@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Documentacao e Relatorios - SafraLogic</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="../css/base.css" rel="stylesheet">
+    <link href="../css/dashboard.css" rel="stylesheet">
+    <link href="../css/notification-system.css" rel="stylesheet">
+</head>
+<body class="bg-light font-inter">
+    <script>
+        (function() {
+            var savedState = localStorage.getItem('sidebarCollapsed');
+            if (savedState === 'true' && window.innerWidth >= 992) {
+                document.body.classList.add('sidebar-collapsed');
+            }
+        })();
+    </script>
+
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <a href="../dashboard.html" class="sidebar-brand">
+                    <i class="fas fa-leaf"></i>
+                    <span>SafraLogic</span>
+                </a>
+            </div>
+
+            <ul class="sidebar-menu">
+                <li class="sidebar-header-label text-uppercase text-muted small fw-bold px-3 mt-3 mb-2" style="font-size: 0.7rem; letter-spacing: 0.05em;">Principal</li>
+                <li class="sidebar-item">
+                    <a href="../dashboard.html" class="sidebar-link">
+                        <i class="fas fa-calendar-alt menu-icon"></i>
+                        <span>Agendamento</span>
+                    </a>
+                </li>
+
+                <li class="sidebar-header-label text-uppercase text-muted small fw-bold px-3 mt-3 mb-2" style="font-size: 0.7rem; letter-spacing: 0.05em;">Gestao Territorial</li>
+                <li class="sidebar-item">
+                    <a href="producers.html" class="sidebar-link">
+                        <i class="fas fa-user-tie menu-icon"></i>
+                        <span>Produtores</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="farms.html" class="sidebar-link">
+                        <i class="fas fa-warehouse menu-icon"></i>
+                        <span>Fazendas</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="fields.html" class="sidebar-link">
+                        <i class="fas fa-draw-polygon menu-icon"></i>
+                        <span>Talhoes</span>
+                    </a>
+                </li>
+
+                <li class="sidebar-header-label text-uppercase text-muted small fw-bold px-3 mt-3 mb-2" style="font-size: 0.7rem; letter-spacing: 0.05em;">Sistema</li>
+                <li class="sidebar-item">
+                    <a href="catalog.html" class="sidebar-link">
+                        <i class="fas fa-book-medical menu-icon"></i>
+                        <span>Biblioteca Agricola</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="reports.html" class="sidebar-link active">
+                        <i class="fas fa-file-lines menu-icon"></i>
+                        <span>Documentacao e Relatorios</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="settings.html" class="sidebar-link">
+                        <i class="fas fa-cog menu-icon"></i>
+                        <span>Configuracoes</span>
+                    </a>
+                </li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-header">
+                <button class="btn btn-link text-dark d-lg-none me-2" id="sidebarToggleMobile">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <button class="btn btn-link text-dark d-none d-lg-block me-3" id="sidebarToggleDesktop">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted small">Sistema /</span>
+                    <span class="fw-semibold small">Documentacao e Relatorios</span>
+                </div>
+
+                <div class="flex-grow-1"></div>
+
+                <div class="dropdown">
+                    <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle" id="profileDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 36px; height: 36px; font-size: 0.9rem;">
+                            RS
+                        </div>
+                        <div class="d-none d-md-block text-end me-1">
+                            <div class="fw-semibold text-dark" style="font-size: 0.85rem; line-height: 1.2;">Ricardo Silva</div>
+                            <div class="text-muted small" style="font-size: 0.75rem;">Administrador</div>
+                        </div>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-3 mt-2" aria-labelledby="profileDropdown">
+                        <li><a class="dropdown-item small py-2" href="profile.html">Perfil</a></li>
+                        <li><a class="dropdown-item small py-2" href="settings.html">Configuracoes</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item small py-2 text-danger" href="#" onclick="ConfirmModal.show({ title: 'Encerrar Sessao', message: 'Deseja realmente sair do sistema?', confirmText: 'Sair', confirmClass: 'btn-danger', onConfirm: function() { window.location.href = '../index.html'; } }); return false;">Sair</a></li>
+                    </ul>
+                </div>
+            </header>
+
+            <div class="page-content animate-page-transition">
+                <div class="d-flex justify-content-between align-items-end mb-4">
+                    <div>
+                        <h1 class="header-title">Documentacao e Relatorios</h1>
+                        <p class="text-muted mb-0 small">Gere documentos profissionais, salve no sistema e envie ao produtor com rastreabilidade completa.</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3 border p-3 p-md-4 mb-4">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <i class="fas fa-file-export text-primary"></i>
+                        <h2 class="h6 mb-0 fw-semibold">Geracao de PDF</h2>
+                    </div>
+
+                    <form id="reportGenerationForm" class="row g-3">
+                        <div class="col-md-6 col-lg-3">
+                            <label for="reportFarmSelect" class="form-label small fw-semibold text-muted">Fazenda *</label>
+                            <select id="reportFarmSelect" class="form-select">
+                                <option value="">Selecione a fazenda</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 col-lg-3">
+                            <label for="reportFieldSelect" class="form-label small fw-semibold text-muted">Talhao *</label>
+                            <select id="reportFieldSelect" class="form-select" disabled>
+                                <option value="">Selecione o talhao</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 col-lg-3">
+                            <label for="reportCycleSelect" class="form-label small fw-semibold text-muted">Safra</label>
+                            <select id="reportCycleSelect" class="form-select" disabled>
+                                <option value="">Selecione a safra</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 col-lg-3">
+                            <label for="reportTypeSelect" class="form-label small fw-semibold text-muted">Tipo de relatorio *</label>
+                            <select id="reportTypeSelect" class="form-select">
+                                <option value="">Selecione o tipo</option>
+                                <option value="visit">Relatorio de Visita Tecnica</option>
+                                <option value="management">Relatorio de Manejo</option>
+                                <option value="full-season">Relatorio de Safra Completa</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 col-lg-3">
+                            <label for="reportPeriodStart" class="form-label small fw-semibold text-muted">Periodo inicial (opcional)</label>
+                            <input type="date" id="reportPeriodStart" class="form-control">
+                        </div>
+                        <div class="col-md-6 col-lg-3">
+                            <label for="reportPeriodEnd" class="form-label small fw-semibold text-muted">Periodo final (opcional)</label>
+                            <input type="date" id="reportPeriodEnd" class="form-control">
+                        </div>
+                        <div class="col-lg-6">
+                            <label for="reportObservation" class="form-label small fw-semibold text-muted">Observacao adicional (opcional)</label>
+                            <input type="text" id="reportObservation" class="form-control" placeholder="Ex: Relatorio para reuniao semanal com o produtor.">
+                        </div>
+
+                        <div class="col-12">
+                            <div id="selectedContextSummary" class="bg-light border rounded-3 p-3 small text-muted">
+                                Selecione fazenda, talhao e tipo de relatorio para carregar automaticamente os dados de produtor, visitas e manejos.
+                            </div>
+                        </div>
+
+                        <div class="col-12 d-flex justify-content-end">
+                            <button type="button" id="generateReportBtn" class="btn btn-primary px-4">
+                                <span class="spinner-border spinner-border-sm me-2 d-none" id="generateReportSpinner" role="status" aria-hidden="true"></span>
+                                <i class="fas fa-file-pdf me-2"></i>
+                                <span id="generateReportBtnText">Gerar PDF</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="bg-white rounded-3 border mb-4">
+                    <div class="d-flex align-items-center justify-content-between p-3 border-bottom">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fas fa-folder-open text-primary"></i>
+                            <h2 class="h6 mb-0 fw-semibold">Lista de Relatorios Gerados</h2>
+                        </div>
+                        <span class="text-muted small" id="reportsCountLabel">0 relatorios</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-custom mb-0 align-middle">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th class="ps-4">Gerado em</th>
+                                    <th>Tipo</th>
+                                    <th>Talhao</th>
+                                    <th>Safra</th>
+                                    <th>Responsavel</th>
+                                    <th class="text-end pe-4">Acoes</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reportsTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div id="reportsEmptyState" class="text-center py-5">
+                        <div class="text-muted mb-2"><i class="fas fa-inbox fa-2x"></i></div>
+                        <p class="text-muted small mb-0">Nenhum relatorio gerado ate o momento.</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3 border p-3 p-md-4 mb-4">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <i class="fas fa-filter text-primary"></i>
+                        <h2 class="h6 mb-0 fw-semibold">Filtros do Historico de Envio</h2>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6 col-lg-2">
+                            <label for="historyFarmFilter" class="form-label small fw-semibold text-muted">Fazenda</label>
+                            <select id="historyFarmFilter" class="form-select">
+                                <option value="">Todas</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 col-lg-2">
+                            <label for="historyFieldFilter" class="form-label small fw-semibold text-muted">Talhao</label>
+                            <select id="historyFieldFilter" class="form-select">
+                                <option value="">Todos</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 col-lg-2">
+                            <label for="historyCycleFilter" class="form-label small fw-semibold text-muted">Safra</label>
+                            <select id="historyCycleFilter" class="form-select">
+                                <option value="">Todas</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 col-lg-2">
+                            <label for="historyTypeFilter" class="form-label small fw-semibold text-muted">Tipo</label>
+                            <select id="historyTypeFilter" class="form-select">
+                                <option value="">Todos</option>
+                                <option value="visit">Visita Tecnica</option>
+                                <option value="management">Manejo</option>
+                                <option value="full-season">Safra Completa</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 col-lg-2">
+                            <label for="historyPeriodStart" class="form-label small fw-semibold text-muted">De</label>
+                            <input type="date" id="historyPeriodStart" class="form-control">
+                        </div>
+                        <div class="col-md-6 col-lg-2">
+                            <label for="historyPeriodEnd" class="form-label small fw-semibold text-muted">Ate</label>
+                            <input type="date" id="historyPeriodEnd" class="form-control">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3 border">
+                    <div class="d-flex align-items-center justify-content-between p-3 border-bottom">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fas fa-paper-plane text-primary"></i>
+                            <h2 class="h6 mb-0 fw-semibold">Historico de Envio</h2>
+                        </div>
+                        <span class="text-muted small" id="sendHistoryCountLabel">0 envios</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-custom mb-0 align-middle">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th class="ps-4">Data e Hora</th>
+                                    <th>Destinatario</th>
+                                    <th>Tipo</th>
+                                    <th>Talhao</th>
+                                    <th>Canal</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sendHistoryTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div id="sendHistoryEmptyState" class="text-center py-5">
+                        <div class="text-muted mb-2"><i class="fas fa-clock-rotate-left fa-2x"></i></div>
+                        <p class="text-muted small mb-0">Nenhum envio registrado para os filtros atuais.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal fade" id="sendReportModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4 shadow-lg">
+                <div class="modal-header border-bottom pb-3">
+                    <h5 class="modal-title fw-bold">Enviar Relatorio</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body py-4">
+                    <input type="hidden" id="sendReportId">
+                    <div class="mb-3">
+                        <label for="sendChannel" class="form-label small fw-semibold text-muted">Canal de envio</label>
+                        <select id="sendChannel" class="form-select">
+                            <option value="whatsapp">WhatsApp</option>
+                            <option value="email">E-mail</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="sendRecipient" class="form-label small fw-semibold text-muted">Destinatario</label>
+                        <input type="text" id="sendRecipient" class="form-control" placeholder="Telefone ou e-mail do produtor">
+                    </div>
+                    <div class="mb-3">
+                        <label for="sendSubject" class="form-label small fw-semibold text-muted">Assunto</label>
+                        <input type="text" id="sendSubject" class="form-control">
+                    </div>
+                    <div class="mb-0">
+                        <label for="sendMessage" class="form-label small fw-semibold text-muted">Mensagem</label>
+                        <textarea id="sendMessage" class="form-control" rows="4"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-top pt-3">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" id="sendReportNowBtn" class="btn btn-primary rounded-pill px-4">
+                        <i class="fas fa-paper-plane me-2"></i>
+                        Enviar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="../js/notification-system.js"></script>
+    <script src="../js/components/confirm-modal.js"></script>
+    <script src="../js/services/mock-backend.js"></script>
+    <script src="../js/services/api-client.js"></script>
+    <script src="../js/services/modules/producer-service.js"></script>
+    <script src="../js/services/modules/property-service.js"></script>
+    <script src="../js/services/modules/field-service.js"></script>
+    <script src="../js/services/modules/cycle-service.js"></script>
+    <script src="../js/services/modules/visit-service.js"></script>
+    <script src="../js/services/modules/operation-service.js"></script>
+    <script src="../js/services/modules/report-service.js"></script>
+    <script src="../js/pages/reports.js"></script>
+    <script src="../js/sidebar.js"></script>
+    <script src="../js/page-transition.js"></script>
+</body>
+</html>

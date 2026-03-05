@@ -1,0 +1,285 @@
+/* SafraLogic - NotificationSystem (Toast Notifications) v2.0 */
+
+:root {
+    --toast-width: 400px;
+    --toast-gap: 12px;
+    --toast-radius: 16px;
+    --toast-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+    --toast-border: 1px solid rgba(255, 255, 255, 0.4);
+    --toast-bg: rgba(255, 255, 255, 0.95);
+    --toast-backdrop: blur(12px);
+}
+
+/* Container fixo no canto superior direito */
+.notification-container {
+    position: fixed;
+    top: 1.5rem;
+    right: 1.5rem;
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+    gap: var(--toast-gap);
+    pointer-events: none;
+    width: var(--toast-width);
+    max-width: calc(100vw - 3rem);
+    perspective: 1000px;
+}
+
+/* Toast individual */
+.notification-toast {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border-radius: var(--toast-radius);
+    background: var(--toast-bg);
+    backdrop-filter: var(--toast-backdrop);
+    -webkit-backdrop-filter: var(--toast-backdrop);
+    border: var(--toast-border);
+    box-shadow: var(--toast-shadow);
+    color: #1e293b;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    pointer-events: auto;
+    position: relative;
+    overflow: hidden;
+    
+    /* Animation definition */
+    animation: toastEnter 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    transform-origin: top center;
+    transition: all 0.3s ease;
+}
+
+.notification-toast.removing {
+    animation: toastExit 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    pointer-events: none;
+}
+
+/* Ícone do toast */
+.notification-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+/* Conteúdo do toast */
+.notification-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+}
+
+.notification-title {
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-bottom: 0.15rem;
+    letter-spacing: -0.01em;
+}
+
+.notification-message {
+    font-size: 0.85rem;
+    color: #64748b;
+    word-wrap: break-word;
+    font-weight: 500;
+}
+
+/* Botão de fechar */
+.notification-close {
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    cursor: pointer;
+    padding: 0.25rem;
+    font-size: 1.1rem;
+    line-height: 1;
+    border-radius: 50%;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    margin-top: 0.25rem;
+}
+
+.notification-close:hover {
+    background-color: rgba(0,0,0,0.05);
+    color: #475569;
+}
+
+/* Barra de progresso */
+.notification-progress {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    background: rgba(0,0,0,0.1);
+    width: 100%;
+}
+
+.notification-progress::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 100%;
+    background: currentColor;
+    transform-origin: left;
+    animation: progressLinear linear forwards;
+}
+
+/* === Tipos de Notificação (Modern Palette) === */
+
+/* Sucesso */
+.notification-toast.notification-success {
+    border-left: 4px solid #10b981;
+}
+.notification-toast.notification-success .notification-icon {
+    background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+    color: #15803d;
+    box-shadow: 0 2px 4px rgba(16, 185, 129, 0.1);
+}
+.notification-toast.notification-success .notification-title {
+    color: #14532d;
+}
+.notification-toast.notification-success .notification-progress {
+    color: #10b981;
+}
+
+/* Erro */
+.notification-toast.notification-error {
+    border-left: 4px solid #ef4444;
+}
+.notification-toast.notification-error .notification-icon {
+    background: linear-gradient(135deg, #fee2e2, #fecaca);
+    color: #b91c1c;
+    box-shadow: 0 2px 4px rgba(239, 68, 68, 0.1);
+}
+.notification-toast.notification-error .notification-title {
+    color: #7f1d1d;
+}
+.notification-toast.notification-error .notification-progress {
+    color: #ef4444;
+}
+
+/* Aviso */
+.notification-toast.notification-warning {
+    border-left: 4px solid #f59e0b;
+}
+.notification-toast.notification-warning .notification-icon {
+    background: linear-gradient(135deg, #fef3c7, #fde68a);
+    color: #b45309;
+    box-shadow: 0 2px 4px rgba(245, 158, 11, 0.1);
+}
+.notification-toast.notification-warning .notification-title {
+    color: #78350f;
+}
+.notification-toast.notification-warning .notification-progress {
+    color: #f59e0b;
+}
+
+/* Info */
+.notification-toast.notification-info {
+    border-left: 4px solid #3b82f6;
+}
+.notification-toast.notification-info .notification-icon {
+    background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+    color: #1d4ed8;
+    box-shadow: 0 2px 4px rgba(59, 130, 246, 0.1);
+}
+.notification-toast.notification-info .notification-title {
+    color: #1e3a8a;
+}
+.notification-toast.notification-info .notification-progress {
+    color: #3b82f6;
+}
+
+/* === Animações === */
+
+@keyframes toastEnter {
+    0% {
+        opacity: 0;
+        transform: translateX(20%) scale(0.95);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+}
+
+@keyframes toastExit {
+    0% {
+        opacity: 1;
+        transform: scale(1);
+        max-height: 200px;
+        margin-bottom: 0;
+    }
+    100% {
+        opacity: 0;
+        transform: scale(0.9);
+        max-height: 0;
+        margin-bottom: calc(var(--toast-gap) * -1);
+        padding: 0;
+        border: 0;
+    }
+}
+
+@keyframes progressLinear {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+}
+
+/* Botão de ação no toast (ex: Desfazer) */
+.notification-action-btn {
+    background: transparent;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    color: #3b82f6;
+    cursor: pointer;
+    padding: 0.3rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+    align-self: center;
+}
+
+.notification-action-btn:hover {
+    background: rgba(59, 130, 246, 0.08);
+    border-color: rgba(59, 130, 246, 0.3);
+    color: #2563eb;
+}
+
+/* Toast sem botão de ação: voltar a 3 colunas */
+.notification-toast:not(:has(.notification-action-btn)) {
+    grid-template-columns: auto 1fr auto;
+}
+
+/* Mobile Responsiveness */
+@media (max-width: 576px) {
+    :root {
+        --toast-width: 100%;
+        --toast-radius: 12px;
+    }
+    
+    .notification-container {
+        top: 1rem;
+        right: 1rem;
+        left: 1rem;
+        width: auto;
+        max-width: none;
+    }
+
+    .notification-toast {
+        padding: 0.875rem 1rem;
+    }
+}

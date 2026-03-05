@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Perfil do Usuario - SafraLogic</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="../css/base.css" rel="stylesheet">
+    <link href="../css/dashboard.css" rel="stylesheet">
+    <link href="../css/profile.css" rel="stylesheet">
+    <link href="../css/notification-system.css" rel="stylesheet">
+</head>
+<body class="bg-light font-inter">
+    <script>
+        (function() {
+            var savedState = localStorage.getItem('sidebarCollapsed');
+            if (savedState === 'true' && window.innerWidth >= 992) {
+                document.body.classList.add('sidebar-collapsed');
+            }
+        })();
+    </script>
+
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <a href="../dashboard.html" class="sidebar-brand">
+                    <i class="fas fa-leaf"></i>
+                    <span>SafraLogic</span>
+                </a>
+            </div>
+
+            <ul class="sidebar-menu">
+                <li class="sidebar-header-label text-uppercase text-muted small fw-bold px-3 mt-3 mb-2" style="font-size: 0.7rem; letter-spacing: 0.05em;">Principal</li>
+                <li class="sidebar-item">
+                    <a href="../dashboard.html" class="sidebar-link">
+                        <i class="fas fa-calendar-alt menu-icon"></i>
+                        <span>Agendamento</span>
+                    </a>
+                </li>
+
+                <li class="sidebar-header-label text-uppercase text-muted small fw-bold px-3 mt-3 mb-2" style="font-size: 0.7rem; letter-spacing: 0.05em;">Gestao Territorial</li>
+                <li class="sidebar-item">
+                    <a href="producers.html" class="sidebar-link">
+                        <i class="fas fa-user-tie menu-icon"></i>
+                        <span>Produtores</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="farms.html" class="sidebar-link">
+                        <i class="fas fa-warehouse menu-icon"></i>
+                        <span>Fazendas</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="fields.html" class="sidebar-link">
+                        <i class="fas fa-draw-polygon menu-icon"></i>
+                        <span>Talhoes</span>
+                    </a>
+                </li>
+
+                <li class="sidebar-header-label text-uppercase text-muted small fw-bold px-3 mt-3 mb-2" style="font-size: 0.7rem; letter-spacing: 0.05em;">Sistema</li>
+                <li class="sidebar-item">
+                    <a href="catalog.html" class="sidebar-link">
+                        <i class="fas fa-book-medical menu-icon"></i>
+                        <span>Biblioteca Agricola</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="reports.html" class="sidebar-link">
+                        <i class="fas fa-file-lines menu-icon"></i>
+                        <span>Documentacao e Relatorios</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="profile.html" class="sidebar-link active">
+                        <i class="fas fa-user menu-icon"></i>
+                        <span>Perfil</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="settings.html" class="sidebar-link">
+                        <i class="fas fa-cog menu-icon"></i>
+                        <span>Configuracoes</span>
+                    </a>
+                </li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-header">
+                <button class="btn btn-link text-dark d-lg-none me-2" id="sidebarToggleMobile">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <button class="btn btn-link text-dark d-none d-lg-block me-3" id="sidebarToggleDesktop">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted small">Sistema /</span>
+                    <span class="fw-semibold small">Perfil do Usuario</span>
+                </div>
+
+                <div class="flex-grow-1"></div>
+
+                <div class="dropdown">
+                    <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle" id="profileDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 36px; height: 36px; font-size: 0.9rem;">
+                            RS
+                        </div>
+                        <div class="d-none d-md-block text-end me-1">
+                            <div class="fw-semibold text-dark" style="font-size: 0.85rem; line-height: 1.2;">Ricardo Silva</div>
+                            <div class="text-muted small" style="font-size: 0.75rem;">Administrador</div>
+                        </div>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-3 mt-2" aria-labelledby="profileDropdown">
+                        <li><a class="dropdown-item small py-2" href="profile.html">Perfil</a></li>
+                        <li><a class="dropdown-item small py-2" href="settings.html">Configuracoes</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item small py-2 text-danger" href="#" onclick="ConfirmModal.show({ title: 'Encerrar Sessao', message: 'Deseja realmente sair do sistema?', confirmText: 'Sair', confirmClass: 'btn-danger', onConfirm: function() { window.location.href = '../index.html'; } }); return false;">Sair</a></li>
+                    </ul>
+                </div>
+            </header>
+
+            <div class="page-content animate-page-transition">
+                <div class="d-flex justify-content-between align-items-end mb-4">
+                    <div>
+                        <h1 class="header-title">Perfil do Usuario</h1>
+                        <p class="text-muted mb-0 small">Atualize seus dados de acesso e exibicao no sistema.</p>
+                    </div>
+                </div>
+
+                <div class="row g-4">
+                    <div class="col-lg-4">
+                        <div class="bg-white rounded-3 border p-4 profile-summary-card h-100">
+                            <div class="d-flex flex-column align-items-center text-center">
+                                <div class="profile-avatar-lg" id="profileAvatarLarge">RS</div>
+                                <h2 class="h5 fw-semibold mb-1" id="profileSummaryName">Ricardo Silva</h2>
+                                <p class="text-muted small mb-3" id="profileSummaryRole">Administrador</p>
+                            </div>
+
+                            <div class="profile-info-list">
+                                <div class="profile-info-item">
+                                    <span class="text-muted small">E-mail</span>
+                                    <strong id="profileSummaryEmail">ricardo.silva@safralogic.com</strong>
+                                </div>
+                                <div class="profile-info-item">
+                                    <span class="text-muted small">Telefone</span>
+                                    <strong id="profileSummaryPhone">(66) 99999-1234</strong>
+                                </div>
+                                <div class="profile-info-item">
+                                    <span class="text-muted small">Departamento</span>
+                                    <strong id="profileSummaryDepartment">Operacoes</strong>
+                                </div>
+                                <div class="profile-info-item">
+                                    <span class="text-muted small">Localidade</span>
+                                    <strong id="profileSummaryLocation">Sorriso, MT</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-8">
+                        <div class="bg-white rounded-3 border p-3 p-md-4 mb-4">
+                            <div class="d-flex align-items-center gap-2 mb-3">
+                                <i class="fas fa-id-badge text-primary"></i>
+                                <h2 class="h6 mb-0 fw-semibold">Dados do Usuario</h2>
+                            </div>
+
+                            <form id="profileForm" class="row g-3" novalidate>
+                                <div class="col-md-6">
+                                    <label for="profileName" class="form-label small fw-semibold text-muted">Nome completo *</label>
+                                    <input type="text" class="form-control" id="profileName" maxlength="80" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="profileRole" class="form-label small fw-semibold text-muted">Cargo *</label>
+                                    <input type="text" class="form-control" id="profileRole" maxlength="60" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="profileEmail" class="form-label small fw-semibold text-muted">E-mail *</label>
+                                    <input type="email" class="form-control" id="profileEmail" maxlength="120" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="profilePhone" class="form-label small fw-semibold text-muted">Telefone</label>
+                                    <input type="text" class="form-control" id="profilePhone" maxlength="24" placeholder="(00) 00000-0000">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="profileDepartment" class="form-label small fw-semibold text-muted">Departamento</label>
+                                    <input type="text" class="form-control" id="profileDepartment" maxlength="80">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="profileLocation" class="form-label small fw-semibold text-muted">Cidade / UF</label>
+                                    <input type="text" class="form-control" id="profileLocation" maxlength="80">
+                                </div>
+
+                                <div class="col-12">
+                                    <div id="profileFeedback" class="alert d-none mb-0 small" role="alert"></div>
+                                </div>
+
+                                <div class="col-12 d-flex justify-content-end">
+                                    <button type="submit" id="saveProfileBtn" class="btn btn-primary px-4">
+                                        <span class="spinner-border spinner-border-sm me-2 d-none" id="saveProfileSpinner" role="status" aria-hidden="true"></span>
+                                        <i class="fas fa-save me-2"></i>
+                                        <span id="saveProfileBtnText">Salvar alteracoes</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="bg-white rounded-3 border p-3 p-md-4">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <i class="fas fa-shield-halved text-primary"></i>
+                                <h2 class="h6 mb-0 fw-semibold">Seguranca e Sessao</h2>
+                            </div>
+                            <p class="text-muted small mb-3">Para recuperar acesso, utilize o fluxo de recuperacao de senha.</p>
+                            <a class="btn btn-outline-primary btn-sm" href="../forgot-password.html">
+                                <i class="fas fa-key me-2"></i>
+                                Recuperar senha
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/notification-system.js"></script>
+    <script src="../js/components/confirm-modal.js"></script>
+    <script src="../js/services/mock-backend.js"></script>
+    <script src="../js/services/api-client.js"></script>
+    <script src="../js/sidebar.js"></script>
+    <script src="../js/page-transition.js"></script>
+    <script src="../js/pages/profile.js"></script>
+</body>
+</html>

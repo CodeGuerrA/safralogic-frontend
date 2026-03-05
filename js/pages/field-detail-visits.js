@@ -1,0 +1,1014 @@
+// SafraLogic - Módulo de Visitas Técnicas
+// Depende de: window.FieldDetail (field-detail.js)
+
+(function() {
+    'use strict';
+
+    var FD = window.FieldDetail;
+    var state = FD.state;
+
+    var MAX_VISIT_PHOTOS = 8;
+    var MAX_PHOTO_SIZE_BYTES = 4 * 1024 * 1024; // 4MB
+    var ALLOWED_PHOTO_TYPES = {
+        'image/jpeg': true,
+        'image/png': true,
+        'image/webp': true
+    };
+
+    var visitPhotoUploadArea = document.getElementById('visitPhotoUploadArea');
+    var visitPhotoAddBtn = document.getElementById('visitPhotoAddBtn');
+    var visitPhotoInput = document.getElementById('visitPhotoInput');
+    var visitPhotoPreview = document.getElementById('visitPhotoPreview');
+    var visitPhotoReadonly = false;
+    var draftVisitPhotos = [];
+
+    var lightboxModalEl = document.getElementById('visitPhotoLightboxModal');
+    var lightboxImageEl = document.getElementById('visitPhotoLightboxImage');
+    var lightboxTitleEl = document.getElementById('visitPhotoLightboxTitle');
+    var lightboxMetaEl = document.getElementById('visitPhotoLightboxMeta');
+    var lightboxPrevBtn = document.getElementById('visitPhotoPrevBtn');
+    var lightboxNextBtn = document.getElementById('visitPhotoNextBtn');
+    var lightboxModal = null;
+    var lightboxState = {
+        photos: [],
+        index: 0,
+        title: 'Evidencia Fotografica'
+    };
+
+    // ===== MODAL DE NOVA VISITA =====
+
+    document.getElementById('newVisitModal').addEventListener('show.bs.modal', function() {
+        var deleteBtnOnOpen = document.getElementById('visitDeleteBtn');
+        if (!state.visitEditMode) {
+            document.getElementById('visitModalTitle').textContent = 'Iniciar Visita Técnica';
+            document.getElementById('visitModalSubmitText').textContent = 'Finalizar Visita';
+            document.getElementById('visitModalSubmitText').parentElement.style.display = 'inline-block';
+            document.getElementById('newVisitModal').querySelectorAll('input, select, textarea').forEach(function(el) { el.disabled = false; });
+            var now = new Date();
+            document.getElementById('visitTitle').value = '';
+            document.getElementById('visitDate').value = now.toISOString().split('T')[0];
+            document.getElementById('visitTimeStart').value = now.toTimeString().slice(0, 5);
+            document.getElementById('visitTimeEnd').value = '';
+            document.getElementById('visitActivities').value = '';
+            document.getElementById('visitDiagnosis').value = '';
+            document.getElementById('visitNextSteps').value = '';
+            clearDiagnostics();
+            draftVisitPhotos = [];
+            renderPhotoPreviewGrid(false);
+            setPhotoUploadReadonly(false);
+            clearPhotoInput();
+            if (deleteBtnOnOpen) deleteBtnOnOpen.classList.add('d-none');
+        }
+    });
+
+    document.getElementById('newVisitModal').addEventListener('hidden.bs.modal', function() {
+        state.visitEditMode = false;
+        state.editingVisitId = null;
+        state.editingVisitIndex = null;
+        visitPhotoReadonly = false;
+        clearPhotoInput();
+    });
+
+    // ===== COMPONENTE DE DIAGNÓSTICO =====
+
+    var diagnosticDatabase = [];
+    var selectedDiagnostics = [];
+
+    CatalogService.getAll().then(function(data) {
+        diagnosticDatabase = data;
+    });
+
+    var searchInput = document.getElementById('diagnosticSearch');
+    var dropdown = document.getElementById('diagnosticDropdown');
+    var chipsContainer = document.getElementById('diagnosticChips');
+
+    var categoryLabels = { praga: 'Pragas', doenca: 'Doenças', deficiencia: 'Deficiências Nutricionais' };
+
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function escapeAttr(str) {
+        return escapeHtml(str);
+    }
+
+    function formatDateTime(isoValue) {
+        if (!isoValue) return '-';
+        var d = new Date(isoValue);
+        if (isNaN(d.getTime())) return '-';
+        var dd = String(d.getDate()).padStart(2, '0');
+        var mm = String(d.getMonth() + 1).padStart(2, '0');
+        var yyyy = d.getFullYear();
+        var hh = String(d.getHours()).padStart(2, '0');
+        var mi = String(d.getMinutes()).padStart(2, '0');
+        return dd + '/' + mm + '/' + yyyy + ' ' + hh + ':' + mi;
+    }
+
+    function getFieldLabel() {
+        var el = document.getElementById('fieldNameTitle');
+        return el ? (el.textContent || '').trim() : 'Talhao';
+    }
+
+    function generatePhotoId() {
+        return 'visit_photo_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+    }
+
+    function clonePhotos(photos) {
+        var safe = Array.isArray(photos) ? photos : [];
+        return safe.map(function(photo) {
+            return {
+                id: photo.id || generatePhotoId(),
+                fileName: photo.fileName || 'foto.jpg',
+                mimeType: photo.mimeType || 'image/jpeg',
+                sizeBytes: Number(photo.sizeBytes || 0),
+                dataUrl: photo.dataUrl || '',
+                createdAt: photo.createdAt || new Date().toISOString(),
+                fieldName: photo.fieldName || getFieldLabel()
+            };
+        });
+    }
+
+    function normalizeVisitPhotos(visit) {
+        if (!visit) return;
+        visit.fotos = clonePhotos(visit.fotos || []);
+    }
+
+    function clearPhotoInput() {
+        if (visitPhotoInput) visitPhotoInput.value = '';
+    }
+
+    function readFileAsDataUrl(file) {
+        return new Promise(function(resolve, reject) {
+            var reader = new FileReader();
+            reader.onload = function() { resolve(reader.result); };
+            reader.onerror = function() { reject(reader.error || new Error('Falha ao ler arquivo')); };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function validatePhotoFile(file) {
+        if (!file) return 'Arquivo invalido.';
+        if (!ALLOWED_PHOTO_TYPES[file.type]) {
+            return 'Formato invalido. Use JPG, PNG ou WEBP.';
+        }
+        if (file.size > MAX_PHOTO_SIZE_BYTES) {
+            return 'Arquivo excede 4MB: ' + (file.name || 'foto');
+        }
+        return '';
+    }
+
+    function setPhotoUploadReadonly(readonly) {
+        visitPhotoReadonly = !!readonly;
+        if (visitPhotoInput) visitPhotoInput.disabled = visitPhotoReadonly;
+        if (visitPhotoAddBtn) visitPhotoAddBtn.disabled = visitPhotoReadonly;
+        if (visitPhotoUploadArea) {
+            visitPhotoUploadArea.classList.toggle('upload-disabled', visitPhotoReadonly);
+            visitPhotoUploadArea.setAttribute('aria-disabled', visitPhotoReadonly ? 'true' : 'false');
+        }
+        renderPhotoPreviewGrid(visitPhotoReadonly);
+    }
+
+    function renderPhotoPreviewGrid(readonly) {
+        if (!visitPhotoPreview) return;
+        var photos = clonePhotos(draftVisitPhotos);
+
+        if (!photos.length) {
+            visitPhotoPreview.innerHTML = '<div class="visit-photo-empty">Nenhuma foto adicionada nesta visita.</div>';
+            return;
+        }
+
+        var html = '';
+        photos.forEach(function(photo, idx) {
+            var meta = formatDateTime(photo.createdAt) + ' • ' + escapeHtml(photo.fieldName || getFieldLabel());
+            html += '<div class="visit-photo-card" data-photo-index="' + idx + '">';
+            html += '<img class="visit-photo-image" src="' + escapeAttr(photo.dataUrl) + '" alt="Foto da visita ' + (idx + 1) + '" data-open-lightbox="' + idx + '">';
+            if (!readonly) {
+                html += '<button type="button" class="visit-photo-remove" data-remove-photo="' + idx + '" aria-label="Remover foto">';
+                html += '<i class="fas fa-times"></i></button>';
+            }
+            html += '<div class="visit-photo-caption">';
+            html += '<div class="text-truncate">' + escapeHtml(photo.fileName || ('foto-' + (idx + 1))) + '</div>';
+            html += '<div class="text-truncate">' + meta + '</div>';
+            html += '</div></div>';
+        });
+        visitPhotoPreview.innerHTML = html;
+
+        visitPhotoPreview.querySelectorAll('[data-open-lightbox]').forEach(function(el) {
+            el.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var photoIndex = Number(this.getAttribute('data-open-lightbox'));
+                openPhotoLightbox(draftVisitPhotos, photoIndex, 'Evidencias da Visita');
+            });
+        });
+
+        visitPhotoPreview.querySelectorAll('[data-remove-photo]').forEach(function(el) {
+            el.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (visitPhotoReadonly) return;
+                var photoIndex = Number(this.getAttribute('data-remove-photo'));
+                if (isNaN(photoIndex)) return;
+                if (photoIndex < 0 || photoIndex >= draftVisitPhotos.length) return;
+                draftVisitPhotos.splice(photoIndex, 1);
+                renderPhotoPreviewGrid(false);
+                NotificationSystem.info('Foto removida da visita.', 'Foto Removida');
+            });
+        });
+    }
+
+    function openPhotoLightbox(photos, startIndex, title) {
+        var list = clonePhotos(photos);
+        if (!list.length || !lightboxModalEl || !lightboxImageEl) return;
+
+        lightboxState.photos = list;
+        lightboxState.index = Math.max(0, Math.min(startIndex || 0, list.length - 1));
+        lightboxState.title = title || 'Evidencia Fotografica';
+
+        updateLightboxContent();
+        if (!lightboxModal) lightboxModal = new bootstrap.Modal(lightboxModalEl);
+        lightboxModal.show();
+    }
+
+    function updateLightboxContent() {
+        if (!lightboxState.photos.length) return;
+        var photo = lightboxState.photos[lightboxState.index];
+        if (!photo || !lightboxImageEl) return;
+
+        lightboxImageEl.src = photo.dataUrl || '';
+        lightboxImageEl.alt = photo.fileName || 'Foto da visita';
+
+        if (lightboxTitleEl) {
+            lightboxTitleEl.textContent = (lightboxState.title || 'Evidencia Fotografica') +
+                ' (' + (lightboxState.index + 1) + '/' + lightboxState.photos.length + ')';
+        }
+        if (lightboxMetaEl) {
+            var sizeKb = photo.sizeBytes ? Math.max(1, Math.round(photo.sizeBytes / 1024)) : 0;
+            lightboxMetaEl.textContent =
+                (photo.fileName || 'foto') + ' • ' +
+                formatDateTime(photo.createdAt) + ' • ' +
+                (photo.fieldName || getFieldLabel()) +
+                (sizeKb ? ' • ' + sizeKb + 'KB' : '');
+        }
+
+        var single = lightboxState.photos.length <= 1;
+        if (lightboxPrevBtn) lightboxPrevBtn.disabled = single;
+        if (lightboxNextBtn) lightboxNextBtn.disabled = single;
+    }
+
+    function handlePhotoFiles(files) {
+        if (visitPhotoReadonly) return;
+        var incoming = Array.prototype.slice.call(files || []);
+        if (!incoming.length) return;
+
+        var slotsLeft = MAX_VISIT_PHOTOS - draftVisitPhotos.length;
+        if (slotsLeft <= 0) {
+            NotificationSystem.warning('Limite maximo de ' + MAX_VISIT_PHOTOS + ' fotos por visita.', 'Limite Atingido');
+            clearPhotoInput();
+            return;
+        }
+
+        var valid = [];
+        for (var i = 0; i < incoming.length; i++) {
+            var err = validatePhotoFile(incoming[i]);
+            if (err) {
+                NotificationSystem.error(err, 'Arquivo Invalido');
+                continue;
+            }
+            valid.push(incoming[i]);
+        }
+
+        if (!valid.length) {
+            clearPhotoInput();
+            return;
+        }
+
+        if (valid.length > slotsLeft) {
+            valid = valid.slice(0, slotsLeft);
+            NotificationSystem.warning('Apenas ' + slotsLeft + ' foto(s) foram adicionadas por limite de capacidade.', 'Limite de Fotos');
+        }
+
+        var readPromises = valid.map(function(file) {
+            return readFileAsDataUrl(file).then(function(dataUrl) {
+                return {
+                    id: generatePhotoId(),
+                    fileName: file.name || 'foto.jpg',
+                    mimeType: file.type || 'image/jpeg',
+                    sizeBytes: Number(file.size || 0),
+                    dataUrl: dataUrl,
+                    createdAt: new Date().toISOString(),
+                    fieldName: getFieldLabel()
+                };
+            });
+        });
+
+        Promise.all(readPromises)
+            .then(function(newPhotos) {
+                draftVisitPhotos = draftVisitPhotos.concat(newPhotos);
+                renderPhotoPreviewGrid(false);
+                NotificationSystem.success(newPhotos.length + ' foto(s) adicionada(s) com sucesso.', 'Evidencias Atualizadas');
+            })
+            .catch(function(err) {
+                console.error('Erro ao processar fotos da visita:', err);
+                NotificationSystem.error('Nao foi possivel processar as fotos selecionadas.', 'Falha no Upload');
+            })
+            .finally(function() {
+                clearPhotoInput();
+            });
+    }
+
+    if (visitPhotoUploadArea) {
+        visitPhotoUploadArea.addEventListener('click', function(e) {
+            if (visitPhotoReadonly) return;
+            if (e.target && e.target.closest('#visitPhotoAddBtn')) return;
+            if (visitPhotoInput) visitPhotoInput.click();
+        });
+    }
+
+    if (visitPhotoAddBtn) {
+        visitPhotoAddBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (visitPhotoReadonly) return;
+            if (visitPhotoInput) visitPhotoInput.click();
+        });
+    }
+
+    if (visitPhotoInput) {
+        visitPhotoInput.addEventListener('change', function(e) {
+            handlePhotoFiles((e.target && e.target.files) || []);
+        });
+    }
+
+    if (lightboxPrevBtn) {
+        lightboxPrevBtn.addEventListener('click', function() {
+            if (lightboxState.photos.length <= 1) return;
+            lightboxState.index = (lightboxState.index - 1 + lightboxState.photos.length) % lightboxState.photos.length;
+            updateLightboxContent();
+        });
+    }
+
+    if (lightboxNextBtn) {
+        lightboxNextBtn.addEventListener('click', function() {
+            if (lightboxState.photos.length <= 1) return;
+            lightboxState.index = (lightboxState.index + 1) % lightboxState.photos.length;
+            updateLightboxContent();
+        });
+    }
+
+    window.openVisitPhotoLightbox = function(visitIndex, photoIndex) {
+        var visit = state.visitsData[visitIndex];
+        if (!visit) return;
+        normalizeVisitPhotos(visit);
+        openPhotoLightbox(visit.fotos, photoIndex || 0, normalizeVisitTitle(visit.title || 'Visita Tecnica'));
+    };
+
+    function filterDiagnostics(query) {
+        var q = query.toLowerCase().trim();
+        if (!q) return diagnosticDatabase.filter(function(item) { return !isSelected(item.id); });
+        return diagnosticDatabase.filter(function(item) {
+            return item.nome.toLowerCase().indexOf(q) !== -1 && !isSelected(item.id);
+        });
+    }
+
+    function isSelected(id) {
+        return selectedDiagnostics.some(function(s) { return s.id === id; });
+    }
+
+    function renderDropdown(query) {
+        var results = filterDiagnostics(query);
+        var html = '';
+        var grouped = {};
+        results.forEach(function(item) {
+            if (!grouped[item.tipo]) grouped[item.tipo] = [];
+            grouped[item.tipo].push(item);
+        });
+
+        var order = ['praga', 'doenca', 'deficiencia'];
+        order.forEach(function(tipo) {
+            if (grouped[tipo] && grouped[tipo].length > 0) {
+                html += '<div class="diagnostic-dropdown-category">' + categoryLabels[tipo] + '</div>';
+                grouped[tipo].forEach(function(item) {
+                    html += '<div class="diagnostic-dropdown-item" data-id="' + item.id + '">';
+                    html += '<span class="item-name">' + item.nome + '</span>';
+                    html += '<span class="item-add-btn">+ Adicionar</span>';
+                    html += '</div>';
+                });
+                delete grouped[tipo];
+            }
+        });
+
+        Object.keys(grouped).forEach(function(tipo) {
+            if (grouped[tipo].length > 0) {
+                html += '<div class="diagnostic-dropdown-category">Outros</div>';
+                grouped[tipo].forEach(function(item) {
+                    html += '<div class="diagnostic-dropdown-item" data-id="' + item.id + '">';
+                    html += '<span class="item-name">' + item.nome + '</span>';
+                    html += '<span class="item-add-btn">+ Adicionar</span>';
+                    html += '</div>';
+                });
+            }
+        });
+
+        if (!html) {
+            html = '<div class="diagnostic-dropdown-item" style="color: var(--color-text-muted); cursor: default; padding: 1rem; text-align: center;">Item não encontrado.<br><small class="text-primary">Cadastre na Biblioteca Agrícola</small></div>';
+        }
+
+        dropdown.innerHTML = html;
+        dropdown.classList.add('show');
+
+        dropdown.querySelectorAll('.diagnostic-dropdown-item[data-id]').forEach(function(el) {
+            el.addEventListener('click', function() {
+                var id = this.getAttribute('data-id');
+                var item = diagnosticDatabase.find(function(d) { return d.id === id; });
+                if (item) addDiagnostic(item, 'Leve');
+            });
+        });
+    }
+
+    function addDiagnostic(item, level) {
+        if (isSelected(item.id)) return;
+        selectedDiagnostics.push({ id: item.id, nome: item.nome, tipo: item.tipo, nivel: level || 'Leve' });
+        renderChips();
+        searchInput.value = '';
+        dropdown.classList.remove('show');
+        searchInput.focus();
+    }
+
+    function removeDiagnostic(id) {
+        selectedDiagnostics = selectedDiagnostics.filter(function(s) { return s.id !== id; });
+        renderChips();
+    }
+
+    function updateDiagnosticLevel(id, level) {
+        selectedDiagnostics.forEach(function(s) { if (s.id === id) s.nivel = level; });
+        renderChips();
+    }
+
+    function getSeverityClass(level) {
+        if (level === 'Severo') return 'severity-severo';
+        if (level === 'Moderado') return 'severity-moderado';
+        return 'severity-leve';
+    }
+
+    function renderChips() {
+        if (selectedDiagnostics.length === 0) {
+            chipsContainer.innerHTML = '<div class="diagnostic-empty">Nenhum diagnóstico selecionado</div>';
+            return;
+        }
+        var html = '';
+        selectedDiagnostics.forEach(function(s) {
+            html += '<div class="diagnostic-chip ' + getSeverityClass(s.nivel) + '" data-id="' + s.id + '">';
+            html += '<span class="chip-name">' + s.nome + '</span>';
+            html += '<select class="chip-level" data-id="' + s.id + '">';
+            html += '<option' + (s.nivel === 'Leve' ? ' selected' : '') + '>Leve</option>';
+            html += '<option' + (s.nivel === 'Moderado' ? ' selected' : '') + '>Moderado</option>';
+            html += '<option' + (s.nivel === 'Severo' ? ' selected' : '') + '>Severo</option>';
+            html += '</select>';
+            html += '<span class="chip-remove" data-id="' + s.id + '"><i class="fas fa-times"></i></span>';
+            html += '</div>';
+        });
+        chipsContainer.innerHTML = html;
+
+        chipsContainer.querySelectorAll('.chip-level').forEach(function(sel) {
+            sel.addEventListener('change', function() {
+                updateDiagnosticLevel(this.getAttribute('data-id'), this.value);
+            });
+        });
+        chipsContainer.querySelectorAll('.chip-remove').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                removeDiagnostic(this.getAttribute('data-id'));
+            });
+        });
+    }
+
+    function clearDiagnostics() {
+        selectedDiagnostics = [];
+        renderChips();
+        searchInput.value = '';
+        dropdown.classList.remove('show');
+    }
+
+    function setDiagnosticsFromData(items) {
+        selectedDiagnostics = [];
+        if (items && items.length) {
+            items.forEach(function(item) {
+                selectedDiagnostics.push({ id: item.id, nome: item.nome, tipo: item.tipo, nivel: item.nivel || 'Leve' });
+            });
+        }
+        renderChips();
+    }
+
+    // Eventos do input de busca
+    searchInput.addEventListener('input', function() {
+        if (this.value.length > 0) { renderDropdown(this.value); }
+        else { dropdown.classList.remove('show'); }
+    });
+
+    searchInput.addEventListener('focus', function() {
+        if (this.value.length > 0) renderDropdown(this.value);
+    });
+
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.diagnostic-search-wrapper')) dropdown.classList.remove('show');
+    });
+
+    // ===== ABRIR DETALHES DE VISITA =====
+
+    function openVisitDetail(index) {
+        var v = state.visitsData[index];
+        if (!v) return;
+        normalizeVisitPhotos(v);
+        state.visitEditMode = true;
+        state.editingVisitId = v.id;
+        state.editingVisitIndex = index;
+
+        document.getElementById('visitModalTitle').textContent = 'Editar Visita Tecnica - ' + normalizeVisitTitle(v.title || '');
+        document.getElementById('visitModalSubmitText').textContent = 'Salvar Alterações';
+        document.getElementById('visitTitle').value = v.title || '';
+        document.getElementById('visitDate').value = v.date || '';
+        document.getElementById('visitTimeStart').value = v.horaInicio || '';
+        document.getElementById('visitTimeEnd').value = v.horaFim || '';
+        document.getElementById('visitActivities').value = v.atividades || '';
+        document.getElementById('visitDiagnosis').value = v.diagnostico || '';
+        document.getElementById('visitNextSteps').value = v.proximasEtapas || '';
+        setDiagnosticsFromData(v.diagnosticos || []);
+        draftVisitPhotos = clonePhotos(v.fotos || []);
+        renderPhotoPreviewGrid(false);
+        setPhotoUploadReadonly(false);
+        clearPhotoInput();
+
+        var deleteBtn = document.getElementById('visitDeleteBtn');
+        if (deleteBtn) deleteBtn.classList.remove('d-none');
+
+        new bootstrap.Modal(document.getElementById('newVisitModal')).show();
+    }
+    window.openVisitDetail = openVisitDetail;
+
+    // ===== RENDERIZAÇÃO DE VISITAS =====
+
+    var filteredVisits = [];
+    var visitsCurrentPage = 1;
+    var visitsPerPage = 5;
+    var visitFilterText = '';
+    var visitDateStart = '';
+    var visitDateEnd = '';
+    var visitSeverity = 'all';
+    var lastEmptyVisitQuery = null;
+    var visitEmptyNotifyTimer = null;
+    var visitAllowEmptyNotification = false;
+
+    function normalizeVisitTitle(rawTitle) {
+        var title = (rawTitle || '').trim().replace(/\s+/g, ' ');
+        if (!title) return 'Visita Tecnica';
+        return title.charAt(0).toUpperCase() + title.slice(1);
+    }
+
+    var visitSearchEl = document.getElementById('visitSearchInput');
+    if (visitSearchEl) {
+        visitSearchEl.addEventListener('input', function(e) {
+            visitFilterText = (e.target.value || '').trim().toLowerCase();
+            visitsCurrentPage = 1;
+            visitAllowEmptyNotification = false;
+            renderVisits();
+            scheduleVisitEmptyNotification();
+        });
+
+        visitSearchEl.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                triggerVisitEmptyNotification();
+            }
+        });
+    }
+
+    var visitDateStartEl = document.getElementById('visitDateStartFilter');
+    if (visitDateStartEl) {
+        visitDateStartEl.addEventListener('change', function(e) {
+            visitDateStart = (e.target.value || '').trim();
+            visitsCurrentPage = 1;
+            clearVisitEmptyNotificationTimer();
+            visitAllowEmptyNotification = true;
+            renderVisits();
+        });
+    }
+
+    var visitDateEndEl = document.getElementById('visitDateEndFilter');
+    if (visitDateEndEl) {
+        visitDateEndEl.addEventListener('change', function(e) {
+            visitDateEnd = (e.target.value || '').trim();
+            visitsCurrentPage = 1;
+            clearVisitEmptyNotificationTimer();
+            visitAllowEmptyNotification = true;
+            renderVisits();
+        });
+    }
+
+    var visitSeverityEl = document.getElementById('visitSeverityFilter');
+    if (visitSeverityEl) {
+        visitSeverityEl.addEventListener('change', function(e) {
+            visitSeverity = (e.target.value || 'all').toLowerCase();
+            visitsCurrentPage = 1;
+            clearVisitEmptyNotificationTimer();
+            visitAllowEmptyNotification = true;
+            renderVisits();
+        });
+    }
+
+    var visitClearBtn = document.getElementById('visitClearFiltersBtn');
+    if (visitClearBtn) {
+        visitClearBtn.addEventListener('click', function() {
+            visitFilterText = '';
+            visitDateStart = '';
+            visitDateEnd = '';
+            visitSeverity = 'all';
+            visitsCurrentPage = 1;
+            visitAllowEmptyNotification = false;
+            clearVisitEmptyNotificationTimer();
+
+            if (visitSearchEl) visitSearchEl.value = '';
+            if (visitDateStartEl) visitDateStartEl.value = '';
+            if (visitDateEndEl) visitDateEndEl.value = '';
+            if (visitSeverityEl) visitSeverityEl.value = 'all';
+
+            renderVisits();
+        });
+    }
+
+    function clearVisitEmptyNotificationTimer() {
+        if (visitEmptyNotifyTimer) {
+            clearTimeout(visitEmptyNotifyTimer);
+            visitEmptyNotifyTimer = null;
+        }
+    }
+
+    function scheduleVisitEmptyNotification() {
+        clearVisitEmptyNotificationTimer();
+        if (!visitFilterText) return;
+        visitEmptyNotifyTimer = setTimeout(function() {
+            visitAllowEmptyNotification = true;
+            renderVisits();
+        }, 500);
+    }
+
+    function triggerVisitEmptyNotification() {
+        clearVisitEmptyNotificationTimer();
+        visitAllowEmptyNotification = true;
+        renderVisits();
+    }
+
+    function normalizeSeverityValue(value) {
+        var normalized = (value || '').toLowerCase().trim();
+        normalized = normalized.replace('é', 'e').replace('ê', 'e').replace('á', 'a').replace('ã', 'a').replace('ç', 'c');
+        if (normalized === 'baixo') return 'leve';
+        return normalized;
+    }
+
+    function getVisitSeverityLabel(value) {
+        if (value === 'alto') return 'Alto';
+        if (value === 'medio') return 'Médio';
+        if (value === 'leve') return 'Leve';
+        return value || 'Severidade';
+    }
+
+    function renderVisitActiveFilters() {
+        var container = document.getElementById('visitActiveFilters');
+        if (!container) return;
+
+        var chips = [];
+        if (visitFilterText) chips.push('Busca: "' + escapeHtml(visitFilterText) + '"');
+        if (visitDateStart) chips.push('De: ' + escapeHtml(FD.formatDate(visitDateStart)));
+        if (visitDateEnd) chips.push('Até: ' + escapeHtml(FD.formatDate(visitDateEnd)));
+        if (visitSeverity !== 'all') chips.push('Severidade: ' + escapeHtml(getVisitSeverityLabel(visitSeverity)));
+
+        if (!chips.length) {
+            container.classList.add('d-none');
+            container.innerHTML = '';
+            return;
+        }
+
+        var html = '';
+        chips.forEach(function(label) {
+            html += '<span class="active-filter-chip"><i class="fas fa-filter"></i>' + label + '</span>';
+        });
+        container.innerHTML = html;
+        container.classList.remove('d-none');
+    }
+
+    function renderVisits(resetPage) {
+        if (resetPage) visitsCurrentPage = 1;
+
+        var timeline = document.getElementById('visitsTimeline');
+        state.visitsData.forEach(function(visit) { normalizeVisitPhotos(visit); });
+        filteredVisits = state.visitsData.filter(function(v) {
+            if (v.cycleId !== state.viewFilter) return false;
+            var visitDate = (v.date || '').slice(0, 10);
+
+            if (visitDateStart && (!visitDate || visitDate < visitDateStart)) return false;
+            if (visitDateEnd && (!visitDate || visitDate > visitDateEnd)) return false;
+
+            if (visitFilterText) {
+                var searchStr = ((v.title || '') + ' ' + (v.atividades || '') + ' ' + (v.proximasEtapas || '') + ' ' + FD.formatDate(v.date || '')).toLowerCase();
+                if (searchStr.indexOf(visitFilterText) === -1) return false;
+            }
+
+            if (visitSeverity !== 'all') {
+                var diagnostics = v.diagnosticos || [];
+                var hasMatch = diagnostics.some(function(diag) {
+                    return normalizeSeverityValue(diag.nivel) === visitSeverity;
+                });
+                if (!hasMatch) return false;
+            }
+            return true;
+        });
+
+        renderVisitActiveFilters();
+
+        var totalPages = Math.max(1, Math.ceil(filteredVisits.length / visitsPerPage));
+        if (visitsCurrentPage > totalPages) {
+            visitsCurrentPage = totalPages;
+        }
+
+        if (filteredVisits.length === 0) {
+            var hasActiveFilters = !!visitFilterText || !!visitDateStart || !!visitDateEnd || visitSeverity !== 'all';
+            if (hasActiveFilters) {
+                var currentKey = [visitFilterText || '__no_text__', visitDateStart || '__no_start__', visitDateEnd || '__no_end__', visitSeverity].join('|');
+                if (visitAllowEmptyNotification && lastEmptyVisitQuery !== currentKey) {
+                    lastEmptyVisitQuery = currentKey;
+                    NotificationSystem.info('Nenhum resultado encontrado com os filtros aplicados.', 'Busca Vazia');
+                    visitAllowEmptyNotification = false;
+                }
+                timeline.innerHTML = '<div class="text-center text-muted py-5"><i class="fas fa-search fa-2x mb-3 opacity-25"></i><p>Nenhuma visita encontrada com os filtros selecionados.</p></div>';
+            } else {
+                timeline.innerHTML = '<div class="text-center text-muted py-5"><i class="fas fa-history fa-2x mb-3 opacity-25"></i><p>Nenhuma visita registrada neste ciclo.</p></div>';
+            }
+            updateVisitsPagination();
+            return;
+        }
+        lastEmptyVisitQuery = null;
+        visitAllowEmptyNotification = false;
+
+        var start = (visitsCurrentPage - 1) * visitsPerPage;
+        var end = start + visitsPerPage;
+        var pageData = filteredVisits.slice(start, end);
+
+        var html = '';
+        pageData.forEach(function(v) {
+            var originalIndex = state.visitsData.indexOf(v);
+
+            html += '<div class="timeline-item clickable" onclick="openVisitDetail(' + originalIndex + ')">';
+            html += '<div class="timeline-dot visit"></div>';
+            html += '<div class="timeline-header">';
+            html += '<div>';
+            html += '<div class="timeline-title">' + escapeHtml(normalizeVisitTitle(v.title || '')) + '</div>';
+            html += '<div class="timeline-date"><i class="fas fa-calendar-alt me-1"></i>' + escapeHtml(FD.formatDate(v.date || '')) + ' • ' + escapeHtml(v.horaInicio || '--:--') + ' — ' + escapeHtml(v.horaFim || '--:--') + '</div>';
+            html += '</div>';
+            html += '<span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-3 py-1" style="font-size: 0.75rem;">Visita Técnica</span>';
+            html += '</div>';
+            html += '<div class="timeline-body">';
+            html += '<p class="mb-2">' + escapeHtml(v.atividades || '-') + '</p>';
+            html += '<p class="mb-0"><strong>Próximas etapas:</strong> ' + escapeHtml(v.proximasEtapas || '-') + '</p>';
+            html += '</div>';
+
+            if (v.fotos && v.fotos.length) {
+                html += '<div class="timeline-photo-strip">';
+                var previewLimit = Math.min(3, v.fotos.length);
+                for (var p = 0; p < previewLimit; p++) {
+                    html += '<img class="timeline-photo-thumb" src="' + escapeAttr(v.fotos[p].dataUrl) + '" alt="Foto visita" data-visit-index="' + originalIndex + '" data-photo-index="' + p + '">';
+                }
+                if (v.fotos.length > previewLimit) {
+                    html += '<span class="timeline-photo-counter">+' + (v.fotos.length - previewLimit) + '</span>';
+                }
+                html += '<span class="timeline-photo-counter">' + v.fotos.length + ' foto(s)</span>';
+                html += '</div>';
+            }
+
+            html += '<div class="timeline-tags">';
+            (v.diagnosticos || []).forEach(function(d) {
+                html += '<span class="badge ' + getSeverityClass(d.nivel) + ' rounded-pill px-2 py-1" style="font-size: 0.72rem;">' + escapeHtml(d.nome) + ' — ' + escapeHtml(d.nivel) + '</span>';
+            });
+            html += '</div></div>';
+        });
+        timeline.innerHTML = html;
+
+        var items = timeline.querySelectorAll('.timeline-item');
+        for (var i = 0; i < items.length; i++) {
+            items[i].classList.add('animate-table-row');
+            items[i].style.animationDelay = (i * 0.02) + 's';
+        }
+
+        timeline.querySelectorAll('.timeline-photo-thumb').forEach(function(thumb) {
+            thumb.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var visitIndex = Number(this.getAttribute('data-visit-index'));
+                var photoIndex = Number(this.getAttribute('data-photo-index'));
+                window.openVisitPhotoLightbox(visitIndex, photoIndex);
+            });
+        });
+
+        updateVisitsPagination();
+        applyHistoryMode();
+    }
+
+    function updateVisitsPagination() {
+        var container = document.getElementById('visitsPaginationContainer');
+        var info = document.getElementById('visitsPaginationInfo');
+        var list = document.getElementById('visitsPaginationList');
+
+        if (!container || filteredVisits.length === 0) {
+            if (container) container.style.setProperty('display', 'none', 'important');
+            return;
+        }
+
+        container.style.display = 'flex';
+        container.style.removeProperty('display');
+
+        var totalItems = filteredVisits.length;
+        var totalPages = Math.ceil(totalItems / visitsPerPage);
+
+        var startItem = ((visitsCurrentPage - 1) * visitsPerPage) + 1;
+        var endItem = Math.min((visitsCurrentPage - 1) * visitsPerPage + visitsPerPage, totalItems);
+        info.innerHTML = 'Exibindo <strong>' + startItem + '-' + endItem + '</strong> de <strong>' + totalItems + '</strong> visitas';
+
+        var html = '';
+
+        var prevDisabled = visitsCurrentPage <= 1 ? 'disabled' : '';
+        html += '<li class="page-item ' + prevDisabled + '"><a class="page-link border-0 bg-transparent" href="#" onclick="changeVisitPage(' + (visitsCurrentPage - 1) + '); return false;">Anterior</a></li>';
+
+        var startPage = Math.max(1, visitsCurrentPage - 2);
+        var endPage = Math.min(totalPages, startPage + 4);
+
+        if (endPage - startPage < 4) {
+            startPage = Math.max(1, endPage - 4);
+        }
+
+        for (var i = startPage; i <= endPage; i++) {
+            var activeClass = i === visitsCurrentPage ? 'active' : '';
+            var activeStyle = i === visitsCurrentPage ? 'style="background-color: var(--color-primary); border-color: var(--color-primary);"' : '';
+            html += '<li class="page-item ' + activeClass + '"><a class="page-link border-0 rounded-2" href="#" ' + activeStyle + ' onclick="changeVisitPage(' + i + '); return false;">' + i + '</a></li>';
+        }
+
+        var nextDisabled = visitsCurrentPage >= totalPages ? 'disabled' : '';
+        html += '<li class="page-item ' + nextDisabled + '"><a class="page-link border-0 bg-transparent" href="#" onclick="changeVisitPage(' + (visitsCurrentPage + 1) + '); return false;">Próximo</a></li>';
+
+        list.innerHTML = html;
+    }
+
+    function changeVisitPage(page) {
+        var totalPages = Math.ceil(filteredVisits.length / visitsPerPage);
+        if (page < 1 || page > totalPages) return;
+
+        visitsCurrentPage = page;
+        renderVisits();
+    }
+    window.changeVisitPage = changeVisitPage;
+
+    // ===== MODO HISTÓRICO (SOMENTE LEITURA) =====
+
+    var _origOpenVisit = openVisitDetail;
+    var _historyWrapped = false;
+
+    function applyHistoryMode() {
+        if (!_historyWrapped) {
+            _historyWrapped = true;
+
+            window.openVisitDetail = function(index) {
+                _origOpenVisit(index);
+                var hist = state.currentCycle && state.viewFilter !== state.currentCycle.id;
+                if (hist) {
+                    document.getElementById('visitModalTitle').textContent = 'Detalhes da Visita Tecnica (Historico)';
+                    var submitBtn = document.getElementById('visitModalSubmitText').parentElement;
+                    var deleteBtn = document.getElementById('visitDeleteBtn');
+                    submitBtn.style.display = 'none';
+                    if (deleteBtn) deleteBtn.classList.add('d-none');
+                    document.getElementById('newVisitModal').querySelectorAll('input, select, textarea').forEach(function(el) { el.disabled = true; });
+                    setPhotoUploadReadonly(true);
+                } else {
+                    var submitBtn2 = document.getElementById('visitModalSubmitText').parentElement;
+                    var deleteBtn2 = document.getElementById('visitDeleteBtn');
+                    submitBtn2.style.display = 'inline-block';
+                    if (deleteBtn2 && state.visitEditMode) deleteBtn2.classList.remove('d-none');
+                    document.getElementById('newVisitModal').querySelectorAll('input, select, textarea').forEach(function(el) { el.disabled = false; });
+                    setPhotoUploadReadonly(false);
+                }
+            };
+        }
+    }
+
+    // ===== HANDLER: SALVAR VISITA =====
+
+    var saveVisitBtn = document.getElementById('visitModalSubmitBtn');
+    if (saveVisitBtn) {
+        saveVisitBtn.addEventListener('click', function() {
+            var inHistory = state.currentCycle && state.viewFilter !== state.currentCycle.id;
+            if (inHistory) {
+                NotificationSystem.warning('Nao e permitido editar visitas em ciclos historicos.', 'Somente Leitura');
+                return;
+            }
+
+            var rawTitle = document.getElementById('visitTitle').value.trim();
+            var date = document.getElementById('visitDate').value;
+
+            // Validação agrupada
+            var missingFields = [];
+            if (!rawTitle) missingFields.push('Título');
+            if (!date) missingFields.push('Data');
+            if (missingFields.length > 0) {
+                NotificationSystem.warning('Preencha os campos obrigatórios: ' + missingFields.join(', ') + '.', 'Campos Obrigatórios');
+                return;
+            }
+
+            var title = normalizeVisitTitle(rawTitle);
+
+            var data = {
+                title: title,
+                date: date,
+                horaInicio: document.getElementById('visitTimeStart').value,
+                horaFim: document.getElementById('visitTimeEnd').value,
+                atividades: document.getElementById('visitActivities').value.trim(),
+                diagnostico: document.getElementById('visitDiagnosis').value,
+                diagnosticos: selectedDiagnostics.slice(),
+                proximasEtapas: document.getElementById('visitNextSteps').value.trim(),
+                fotos: clonePhotos(draftVisitPhotos),
+                cycleId: state.currentCycle ? state.currentCycle.id : 'current'
+            };
+
+            var savePromise;
+            if (state.visitEditMode && state.editingVisitId) {
+                savePromise = VisitService.update(state.editingVisitId, data);
+            } else {
+                savePromise = VisitService.create(state.fieldId, data);
+            }
+
+            savePromise
+                .then(function(result) {
+                    normalizeVisitPhotos(result);
+                    var modal = bootstrap.Modal.getInstance(document.getElementById('newVisitModal'));
+                    if (modal) modal.hide();
+                    if (state.visitEditMode && state.editingVisitIndex !== null) {
+                        state.visitsData[state.editingVisitIndex] = result;
+                        NotificationSystem.success('Visita atualizada com sucesso!', 'Visita Atualizada');
+                    } else {
+                        state.visitsData.unshift(result);
+                        NotificationSystem.success('Visita registrada com sucesso!', 'Visita Registrada');
+                    }
+                    renderVisits();
+                })
+                .catch(function(err) {
+                    console.error('Erro ao salvar visita:', err);
+                    NotificationSystem.error('Não foi possível salvar a visita.', 'Erro ao Salvar');
+                });
+        });
+    }
+
+    var deleteVisitBtn = document.getElementById('visitDeleteBtn');
+    if (deleteVisitBtn) {
+        deleteVisitBtn.addEventListener('click', function() {
+            if (!state.visitEditMode || !state.editingVisitId) return;
+
+            ConfirmModal.show({
+                title: 'Excluir Visita',
+                message: 'Esta visita será removida permanentemente do ciclo atual.',
+                confirmText: 'Excluir',
+                confirmClass: 'btn-danger',
+                onConfirm: function() {
+                    VisitService.delete(state.editingVisitId)
+                        .then(function() {
+                            var modal = bootstrap.Modal.getInstance(document.getElementById('newVisitModal'));
+                            if (modal) modal.hide();
+
+                            state.visitsData = state.visitsData.filter(function(v) {
+                                return v.id !== state.editingVisitId;
+                            });
+
+                            NotificationSystem.success('Visita excluída com sucesso!', 'Visita Removida');
+                            renderVisits(true);
+
+                            var currentCycleCount = state.visitsData.filter(function(v) {
+                                return v.cycleId === state.viewFilter;
+                            }).length;
+                            if (currentCycleCount === 0) {
+                                NotificationSystem.info('Não há visitas no ciclo atual.', 'Ciclo Sem Visitas');
+                            }
+                        })
+                        .catch(function(err) {
+                            console.error('Erro ao excluir visita:', err);
+                            NotificationSystem.error('Não foi possível excluir a visita.', 'Erro ao Excluir');
+                        });
+                }
+            });
+        });
+    }
+
+    // ===== REGISTRO NO NAMESPACE =====
+
+    FD.renderVisits = renderVisits;
+
+})();
+

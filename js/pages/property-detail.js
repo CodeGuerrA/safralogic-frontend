@@ -1,0 +1,270 @@
+// SafraLogic - Lógica da Página de Detalhes da Propriedade
+// Consome dados de PropertyService e FieldService
+
+(function() {
+    'use strict';
+
+    // Lê parâmetros da URL
+    var params = new URLSearchParams(window.location.search);
+    var propertyId = params.get('property') || '1';
+    var producerId = params.get('producer') || '';
+    var producerName = params.get('producerName') || 'Produtor';
+
+    // Dados carregados (compartilhados entre funções)
+    var currentProperty = null;
+    var currentProducer = null;
+
+    // ===== CARREGAMENTO DE DADOS =====
+
+    function loadPage() {
+        // Carrega propriedade, produtor e talhões
+        var promises = [
+            PropertyService.getById(propertyId),
+            FieldService.getByProperty(propertyId)
+        ];
+
+        if (producerId) {
+            if (typeof ProducerService !== 'undefined') {
+                promises.push(ProducerService.getById(producerId));
+            } else {
+                console.warn('ProducerService não definido. Ignorando busca de produtor.');
+                // Resolve com null para manter índices do Promise.all
+                promises.push(Promise.resolve(null));
+            }
+        }
+
+        Promise.all(promises)
+        .then(function(results) {
+            currentProperty = results[0];
+            var fields = results[1];
+            if (results[2]) {
+                currentProducer = results[2];
+                producerName = currentProducer.name;
+            }
+
+            // Se não veio produtorId na URL mas a propriedade tem, tenta buscar
+            if (!currentProducer && currentProperty.producerId) {
+                return ProducerService.getById(currentProperty.producerId).then(function(p) {
+                    currentProducer = p;
+                    producerName = p.name;
+                    producerId = p.id;
+                    renderPropertyProfile(currentProperty);
+                    renderFieldsTable(currentProperty, fields);
+                    setupEditModal(currentProperty);
+                    setupSaveHandlers(currentProperty);
+                });
+            }
+
+            renderPropertyProfile(currentProperty);
+            renderFieldsTable(currentProperty, fields);
+            setupEditModal(currentProperty);
+            setupSaveHandlers(currentProperty);
+        })
+        .catch(function(err) {
+            console.error('Erro ao carregar dados:', err);
+            NotificationSystem.error('Não foi possível carregar os dados da propriedade.', 'Falha no Carregamento');
+        });
+    }
+
+    // ===== RENDERIZAÇÃO DO PERFIL =====
+
+    function renderPropertyProfile(property) {
+        // Define nome do produtor
+        var displayedProducerName = currentProducer ? currentProducer.name : (producerName || 'Produtor');
+
+        // Breadcrumb
+        document.getElementById('breadcrumbProperty').textContent = property.name;
+        var producerLink = document.getElementById('breadcrumbProducerLink');
+        producerLink.textContent = displayedProducerName;
+        if (producerId) {
+            producerLink.href = 'producer-detail.html?producer=' + producerId + '&name=' + encodeURIComponent(displayedProducerName);
+        }
+
+        // Conteúdo da página
+        document.getElementById('propertyNameTitle').textContent = property.name;
+        document.getElementById('propertyProducer').textContent = displayedProducerName;
+        document.title = property.name + ' - SafraLogic';
+
+        // Campos de detalhe
+        var cityEl = document.getElementById('propertyCity');
+        var regionEl = document.getElementById('propertyRegion');
+        if (cityEl) cityEl.textContent = property.city || '—';
+        if (regionEl) regionEl.textContent = property.region || '—';
+
+        // Link de voltar
+        var backLink = document.getElementById('backLink');
+        if (producerId) {
+            backLink.href = 'producer-detail.html?producer=' + producerId + '&name=' + encodeURIComponent(displayedProducerName);
+        } else {
+            backLink.href = 'farms.html'; // Fallback se não tiver produtor
+        }
+        document.getElementById('backLinkProducer').textContent = displayedProducerName;
+    }
+
+    // ===== RENDERIZAÇÃO DA TABELA DE TALHÕES =====
+
+    function renderFieldsTable(property, fields) {
+        var tbody = document.getElementById('fieldsTableBody');
+        if (!tbody) return;
+
+        tbody.innerHTML = '';
+
+        fields.forEach(function(field) {
+            var row = document.createElement('tr');
+            row.style.cursor = 'pointer';
+            row.onclick = function() {
+                navigateToField(field);
+            };
+            row.innerHTML =
+                '<td>' +
+                    '<div class="d-flex align-items-center gap-3">' +
+                        '<div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; min-width: 36px; background-color: ' + (field.iconBg || '#DBEAFE') + '; color: ' + (field.iconColor || '#1D4ED8') + ';">' +
+                            '<i class="fas fa-vector-square" style="font-size: 0.85rem;"></i>' +
+                        '</div>' +
+                        '<div class="fw-semibold text-dark">' + field.name + '</div>' +
+                    '</div>' +
+                '</td>' +
+                '<td>' + (field.area || '—') + ' ha</td>' +
+                '<td class="text-muted">' + (field.crop || '—') + '</td>' +
+                '<td class="text-muted">' + formatSoil(field.soil) + '</td>' +
+                '<td class="text-end">' +
+                    '<i class="fas fa-chevron-right text-muted" style="font-size: 0.8rem;"></i>' +
+                '</td>';
+            tbody.appendChild(row);
+        });
+
+        // Aplica animação escalonada
+        var rows = tbody.querySelectorAll('tr');
+        for (var i = 0; i < rows.length; i++) {
+            rows[i].classList.add('animate-table-row');
+            rows[i].style.animationDelay = (i * 0.02) + 's';
+        }
+
+        // Contagem
+        var countEl = document.getElementById('fieldsCount');
+        if (countEl) {
+            countEl.innerHTML = 'Exibindo <strong>' + fields.length + '</strong> de <strong>' + fields.length + '</strong> talh' + (fields.length === 1 ? 'ão' : 'ões');
+        }
+    }
+
+    function formatSoil(soil) {
+        var soilMap = {
+            'argiloso': 'Argiloso',
+            'arenoso': 'Arenoso',
+            'misto': 'Misto / Franco',
+            'humifero': 'Humífero',
+            'calcario': 'Calcário'
+        };
+        return soilMap[soil] || soil || '—';
+    }
+
+    // ===== NAVEGAÇÃO PARA TALHÃO =====
+
+    function navigateToField(field) {
+        if (!currentProperty) {
+            console.error('Propriedade não carregada. Impossível navegar.');
+            return;
+        }
+
+        var propName = currentProperty.name || 'Propriedade';
+        var prodName = (currentProducer && currentProducer.name) ? currentProducer.name : (producerName || 'Produtor');
+        var prodId = (currentProducer && currentProducer.id) ? currentProducer.id : (producerId || '');
+
+        var url = 'field-detail.html?field=' + field.id +
+                  '&name=' + encodeURIComponent(field.name) +
+                  '&area=' + field.area +
+                  '&propertyName=' + encodeURIComponent(propName) +
+                  '&property=' + propertyId +
+                  '&producerName=' + encodeURIComponent(prodName) +
+                  '&producer=' + prodId;
+
+        if (field.crop) url += '&crop=' + encodeURIComponent(field.crop);
+        if (field.soil) url += '&soil=' + encodeURIComponent(field.soil);
+
+        window.location = url;
+    }
+
+    // Expõe globalmente para chamadas onclick inline no HTML
+    window.navigateToField = navigateToField;
+
+    // ===== MODAL DE EDIÇÃO =====
+
+    function setupEditModal(property) {
+        document.getElementById('editPropertyModal').addEventListener('show.bs.modal', function() {
+            document.getElementById('editPropertyName').value = property.name;
+            document.getElementById('editPropertyCity').value = property.city || '';
+            document.getElementById('editPropertyRegion').value = property.region || '';
+        });
+    }
+
+    // ===== HANDLERS DE SAVE =====
+
+    function setupSaveHandlers(property) {
+        // Salvar edição da propriedade
+        var saveEditBtn = document.getElementById('saveEditPropertyBtn');
+        if (saveEditBtn) {
+            saveEditBtn.addEventListener('click', function() {
+                var name = document.getElementById('editPropertyName').value.trim();
+                if (!name) {
+                    NotificationSystem.warning('Preencha o campo obrigatório: Nome da propriedade.', 'Campos Obrigatórios');
+                    return;
+                }
+
+                var data = {
+                    name: name,
+                    city: document.getElementById('editPropertyCity').value.trim(),
+                    region: document.getElementById('editPropertyRegion').value.trim()
+                };
+
+                PropertyService.update(propertyId, data)
+                    .then(function(updated) {
+                        NotificationSystem.success('Propriedade atualizada com sucesso!', 'Propriedade Atualizada');
+                        var modal = bootstrap.Modal.getInstance(document.getElementById('editPropertyModal'));
+                        if (modal) modal.hide();
+                        currentProperty = updated;
+                        renderPropertyProfile(updated);
+                    })
+                    .catch(function(err) {
+                        NotificationSystem.error('Não foi possível atualizar a propriedade.', 'Erro ao Atualizar');
+                    });
+            });
+        }
+
+        // Salvar novo talhão
+        var saveFieldBtn = document.getElementById('saveFieldBtn');
+        if (saveFieldBtn) {
+            saveFieldBtn.addEventListener('click', function() {
+                var name = document.getElementById('addFieldName').value.trim();
+                if (!name) {
+                    NotificationSystem.warning('Preencha o campo obrigatório: Nome do talhão.', 'Campos Obrigatórios');
+                    return;
+                }
+
+                var data = {
+                    name: name,
+                    area: document.getElementById('addFieldArea').value.trim(),
+                    crop: document.getElementById('addFieldCrop') ? document.getElementById('addFieldCrop').value.trim() : '',
+                    soil: document.getElementById('addFieldSoil') ? document.getElementById('addFieldSoil').value : ''
+                };
+
+                FieldService.create(propertyId, data)
+                    .then(function() {
+                        NotificationSystem.success('Talhão cadastrado com sucesso!', 'Talhão Cadastrado');
+                        var modal = bootstrap.Modal.getInstance(document.getElementById('addFieldModal'));
+                        if (modal) modal.hide();
+                        // Recarrega talhões
+                        FieldService.getByProperty(propertyId).then(function(fields) {
+                            renderFieldsTable(property, fields);
+                        });
+                    })
+                    .catch(function(err) {
+                        NotificationSystem.error('Não foi possível cadastrar o talhão.', 'Erro ao Cadastrar');
+                    });
+            });
+        }
+    }
+
+    // ===== INICIALIZAÇÃO =====
+    loadPage();
+
+})();

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biblioteca Agrícola - SafraLogic</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link href="../css/base.css" rel="stylesheet">
+    <link href="../css/dashboard.css" rel="stylesheet">
+    <link href="../css/notification-system.css" rel="stylesheet">
+</head>
+<body class="bg-light font-inter">
+    <!-- Render Blocking Script -->
+    <script>
+        (function() {
+            const savedState = localStorage.getItem('sidebarCollapsed');
+            if (savedState === 'true' && window.innerWidth >= 992) {
+                document.body.classList.add('sidebar-collapsed');
+            }
+        })();
+    </script>
+
+    <div class="dashboard-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <a href="../dashboard.html" class="sidebar-brand">
+                    <i class="fas fa-leaf"></i>
+                    <span>SafraLogic</span>
+                </a>
+            </div>
+            
+            <ul class="sidebar-menu">
+                <li class="sidebar-header-label text-uppercase text-muted small fw-bold px-3 mt-3 mb-2" style="font-size: 0.7rem; letter-spacing: 0.05em;">Principal</li>
+                <li class="sidebar-item">
+                    <a href="../dashboard.html" class="sidebar-link">
+                        <i class="fas fa-calendar-alt menu-icon"></i>
+                        <span>Agendamento</span>
+                    </a>
+                </li>
+                
+                <li class="sidebar-header-label text-uppercase text-muted small fw-bold px-3 mt-3 mb-2" style="font-size: 0.7rem; letter-spacing: 0.05em;">Gestão Territorial</li>
+                <li class="sidebar-item">
+                    <a href="producers.html" class="sidebar-link">
+                        <i class="fas fa-user-tie menu-icon"></i>
+                        <span>Produtores</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="farms.html" class="sidebar-link">
+                        <i class="fas fa-warehouse menu-icon"></i>
+                        <span>Fazendas</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="fields.html" class="sidebar-link">
+                        <i class="fas fa-draw-polygon menu-icon"></i>
+                        <span>Talhões</span>
+                    </a>
+                </li>
+
+                
+                <li class="sidebar-header-label text-uppercase text-muted small fw-bold px-3 mt-3 mb-2" style="font-size: 0.7rem; letter-spacing: 0.05em;">Sistema</li>
+                <li class="sidebar-item">
+                    <a href="catalog.html" class="sidebar-link active">
+                        <i class="fas fa-book-medical menu-icon"></i>
+                        <span>Biblioteca Agrícola</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="reports.html" class="sidebar-link">
+                        <i class="fas fa-file-lines menu-icon"></i>
+                        <span>Documentação e Relatórios</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="settings.html" class="sidebar-link">
+                        <i class="fas fa-cog menu-icon"></i>
+                        <span>Configurações</span>
+                    </a>
+                </li>
+            </ul>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="top-header">
+                <button class="btn btn-link text-dark d-lg-none me-2" id="sidebarToggleMobile">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <button class="btn btn-link text-dark d-none d-lg-block me-3" id="sidebarToggleDesktop">
+                    <i class="fas fa-bars"></i>
+                </button>
+                
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted small">Sistema /</span>
+                    <span class="fw-semibold small">Biblioteca Agrícola</span>
+                </div>
+
+                <div class="flex-grow-1"></div>
+
+                <div class="dropdown">
+                    <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle" id="profileDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 36px; height: 36px; font-size: 0.9rem;">
+                            RS
+                        </div>
+                        <div class="d-none d-md-block text-end me-1">
+                            <div class="fw-semibold text-dark" style="font-size: 0.85rem; line-height: 1.2;">Ricardo Silva</div>
+                            <div class="text-muted small" style="font-size: 0.75rem;">Administrador</div>
+                        </div>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-3 mt-2" aria-labelledby="profileDropdown">
+                        <li><a class="dropdown-item small py-2" href="profile.html">Perfil</a></li>
+                        <li><a class="dropdown-item small py-2" href="settings.html">Configurações</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item small py-2 text-danger" href="#" onclick="ConfirmModal.show({ title: 'Encerrar Sessão', message: 'Deseja realmente sair do sistema?', confirmText: 'Sair', confirmClass: 'btn-danger', onConfirm: function() { window.location.href = '../index.html'; } }); return false;">Sair</a></li>
+                    </ul>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content animate-page-transition">
+                <!-- Page Header -->
+                <div class="d-flex justify-content-between align-items-end mb-4">
+                    <div>
+                        <h1 class="header-title">Biblioteca Agrícola</h1>
+                        <p class="text-muted mb-0 small">Gestão centralizada de Pragas, Doenças e Deficiências.</p>
+                    </div>
+                    <button class="btn btn-primary d-flex align-items-center gap-2 px-4 py-2 rounded-pill" onclick="openAddModal()">
+                        <i class="fas fa-plus"></i>
+                        <span>Novo Item</span>
+                    </button>
+                </div>
+
+                <!-- Catalog Card -->
+                <div class="bg-white rounded-3 border">
+                    <!-- Toolbar -->
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 p-3 border-bottom">
+                        <div class="d-flex gap-2 w-100">
+                            <div class="position-relative flex-grow-1" style="max-width: 400px;">
+                                <i class="fas fa-search position-absolute text-muted" style="left: 1rem; top: 50%; transform: translateY(-50%); pointer-events: none;"></i>
+                                <input type="text" id="catalogSearch" class="form-control" style="padding-left: 2.75rem; background-color: var(--color-bg-light);" placeholder="Buscar item...">
+                            </div>
+                            <select class="form-select" id="catalogTypeFilter" style="width: 150px;">
+                                <option value="all">Todos</option>
+                                <option value="praga">Pragas</option>
+                                <option value="doenca">Doenças</option>
+                                <option value="deficiencia">Deficiências</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Table -->
+                    <div class="table-responsive">
+                        <table class="table table-custom mb-0 align-middle">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th class="ps-4">Nome</th>
+                                    <th>Tipo</th>
+                                    <th class="text-end pe-4">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="catalogTableBody">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Empty State (hidden by default) -->
+                    <div id="emptyState" class="text-center py-5 d-none">
+                        <div class="text-muted mb-2"><i class="fas fa-box-open fa-2x"></i></div>
+                        <p class="text-muted small mb-0">Nenhum item encontrado.</p>
+                    </div>
+
+                    <!-- Pagination Footer -->
+                    <div class="d-flex justify-content-between align-items-center p-3 border-top" id="paginationFooter">
+                        <span class="text-muted small">Exibindo <strong id="showingStart">0</strong>-<strong id="showingEnd">0</strong> de <strong id="totalItems">0</strong> itens</span>
+                        <nav>
+                            <ul class="pagination pagination-sm mb-0" id="paginationControls">
+                                <!-- Rendered by JS -->
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add/Edit Modal -->
+    <div class="modal fade" id="itemModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4 shadow-lg">
+                <div class="modal-header border-bottom pb-3">
+                    <h5 class="modal-title fw-bold ms-2" id="modalTitle">Novo Item</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body py-4">
+                    <form id="itemForm">
+                        <input type="hidden" id="itemId">
+                        <div class="mb-3">
+                            <label for="itemName" class="form-label small fw-bold text-muted">Nome do Item</label>
+                            <input type="text" class="form-control" id="itemName" required placeholder="Ex: Ferrugem Asiática">
+                        </div>
+                        <div class="mb-3">
+                            <label for="itemType" class="form-label small fw-bold text-muted">Tipo</label>
+                            <select class="form-select" id="itemType" required>
+                                <option value="praga">Praga</option>
+                                <option value="doenca">Doença</option>
+                                <option value="deficiencia">Deficiência</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer border-top pt-3">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary rounded-pill px-4" onclick="saveItem()">Salvar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/notification-system.js"></script>
+    <script src="../js/components/confirm-modal.js"></script>
+    <!-- Service Layer -->
+    <script src="../js/services/mock-backend.js"></script>
+    <script src="../js/services/api-client.js"></script>
+    <script src="../js/services/modules/catalog-service.js"></script>
+    <!-- Page Script -->
+    <script src="../js/pages/catalog.js"></script>
+    <script src="../js/sidebar.js"></script>
+    <script src="../js/page-transition.js"></script>
+</body>
+</html>
+

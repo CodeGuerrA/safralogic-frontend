@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Produtores - SafraLogic</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link href="../css/base.css" rel="stylesheet">
+    <link href="../css/dashboard.css" rel="stylesheet">
+    <link href="../css/notification-system.css" rel="stylesheet">
+</head>
+<body class="bg-light font-inter">
+    <!-- Render Blocking Script to prevent FOUC -->
+    <script>
+        (function() {
+            const savedState = localStorage.getItem('sidebarCollapsed');
+            if (savedState === 'true' && window.innerWidth >= 992) {
+                document.body.classList.add('sidebar-collapsed');
+            }
+        })();
+    </script>
+
+    <div class="dashboard-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <a href="../dashboard.html" class="sidebar-brand">
+                    <i class="fas fa-leaf"></i>
+                    <span>SafraLogic</span>
+                </a>
+            </div>
+            
+            <ul class="sidebar-menu">
+                <li class="sidebar-header-label text-uppercase text-muted small fw-bold px-3 mt-3 mb-2" style="font-size: 0.7rem; letter-spacing: 0.05em;">Principal</li>
+                <li class="sidebar-item">
+                    <a href="../dashboard.html" class="sidebar-link">
+                        <i class="fas fa-calendar-alt menu-icon"></i>
+                        <span>Agendamento</span>
+                    </a>
+                </li>
+                
+                <li class="sidebar-header-label text-uppercase text-muted small fw-bold px-3 mt-3 mb-2" style="font-size: 0.7rem; letter-spacing: 0.05em;">Gestão Territorial</li>
+                <li class="sidebar-item">
+                    <a href="producers.html" class="sidebar-link active">
+                        <i class="fas fa-user-tie menu-icon"></i>
+                        <span>Produtores</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="farms.html" class="sidebar-link">
+                        <i class="fas fa-warehouse menu-icon"></i>
+                        <span>Fazendas</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="fields.html" class="sidebar-link">
+                        <i class="fas fa-draw-polygon menu-icon"></i>
+                        <span>Talhões</span>
+                    </a>
+                </li>
+
+
+                <li class="sidebar-header-label text-uppercase text-muted small fw-bold px-3 mt-3 mb-2" style="font-size: 0.7rem; letter-spacing: 0.05em;">Sistema</li>
+                <li class="sidebar-item">
+                    <a href="catalog.html" class="sidebar-link">
+                        <i class="fas fa-book-medical menu-icon"></i>
+                        <span>Biblioteca Agrícola</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="reports.html" class="sidebar-link">
+                        <i class="fas fa-file-lines menu-icon"></i>
+                        <span>Documentação e Relatórios</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="settings.html" class="sidebar-link">
+                        <i class="fas fa-cog menu-icon"></i>
+                        <span>Configurações</span>
+                    </a>
+                </li>
+            </ul>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="top-header">
+                <button class="btn btn-link text-dark d-lg-none me-2" id="sidebarToggleMobile">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <button class="btn btn-link text-dark d-none d-lg-block me-3" id="sidebarToggleDesktop">
+                    <i class="fas fa-bars"></i>
+                </button>
+                
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted small">Gestão Territorial /</span>
+                    <span class="fw-semibold small">Produtores</span>
+                </div>
+
+                <div class="flex-grow-1"></div>
+
+                <div class="dropdown">
+                    <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle" id="profileDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 36px; height: 36px; font-size: 0.9rem;">
+                            RS
+                        </div>
+                        <div class="d-none d-md-block text-end me-1">
+                            <div class="fw-semibold text-dark" style="font-size: 0.85rem; line-height: 1.2;">Ricardo Silva</div>
+                            <div class="text-muted small" style="font-size: 0.75rem;">Administrador</div>
+                        </div>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-3 mt-2" aria-labelledby="profileDropdown">
+                        <li><a class="dropdown-item small py-2" href="profile.html">Perfil</a></li>
+                        <li><a class="dropdown-item small py-2" href="settings.html">Configurações</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item small py-2 text-danger" href="#" onclick="ConfirmModal.show({ title: 'Encerrar Sessão', message: 'Deseja realmente sair do sistema?', confirmText: 'Sair', confirmClass: 'btn-danger', onConfirm: function() { window.location.href = '../index.html'; } }); return false;">Sair</a></li>
+                    </ul>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content animate-page-transition">
+                <!-- Page Header -->
+                <div class="d-flex justify-content-between align-items-end mb-4">
+                    <div>
+                        <h1 class="header-title">Produtores</h1>
+                        <p class="text-muted mb-0 small">Cadastro e gestão de produtores rurais vinculados.</p>
+                    </div>
+                    <button class="btn btn-primary d-flex align-items-center gap-2 px-4 py-2 rounded-pill" data-bs-toggle="modal" data-bs-target="#addProducerModal">
+                        <i class="fas fa-plus"></i>
+                        <span>Novo Produtor</span>
+                    </button>
+                </div>
+
+                <!-- Data Table Card -->
+                <div class="bg-white rounded-3 border">
+                    <!-- Table Toolbar -->
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 p-3 border-bottom">
+                        <div class="position-relative flex-grow-1" style="max-width: 400px;">
+                            <i class="fas fa-search position-absolute text-muted" style="left: 1rem; top: 50%; transform: translateY(-50%); pointer-events: none;"></i>
+                            <input type="text" class="form-control" style="padding-left: 2.75rem; background-color: var(--color-bg-light);" placeholder="Buscar por nome, CPF ou localização...">
+                        </div>
+                        <button class="btn btn-outline-secondary btn-sm px-3 py-2 rounded-3 d-flex align-items-center gap-2">
+                            <i class="fas fa-download"></i>
+                            <span class="d-none d-md-inline">Exportar</span>
+                        </button>
+                    </div>
+
+                    <!-- Table -->
+                    <div class="table-responsive">
+                        <table class="table table-custom mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Produtor</th>
+                                    <th>CPF / CNPJ</th>
+                                    <th>Localização</th>
+                                    <th>Propriedades</th>
+                                    <th class="text-end">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="producersTableBody">
+                                <tr><td colspan="5" class="text-center text-muted py-4">Carregando produtores...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Table Footer -->
+                    <div class="d-flex justify-content-between align-items-center p-3 border-top">
+                        <span class="text-muted small" id="producersCount">Exibindo <strong>0</strong> de <strong>0</strong> produtores</span>
+                        <nav>
+                            <ul class="pagination pagination-sm mb-0">
+                                <li class="page-item disabled"><a class="page-link border-0 bg-transparent" href="#">Anterior</a></li>
+                                <li class="page-item active"><a class="page-link border-0 rounded-2" href="#" style="background-color: var(--color-primary); border-color: var(--color-primary);">1</a></li>
+                                <li class="page-item disabled"><a class="page-link border-0 bg-transparent" href="#">Próximo</a></li>
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Producer Modal -->
+    <div class="modal fade" id="addProducerModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4 shadow-lg">
+                <div class="modal-header border-bottom pb-3">
+                    <h5 class="modal-title fw-bold ms-2">Novo Produtor</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body py-4">
+                    <form id="producerForm">
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="producerName" placeholder="Nome Completo" required>
+                                    <label for="producerName">Nome Completo</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="producerDoc" placeholder="CPF/CNPJ">
+                                    <label for="producerDoc">CPF / CNPJ</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="tel" class="form-control" id="producerPhone" placeholder="WhatsApp">
+                                    <label for="producerPhone">WhatsApp / Telefone</label>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-floating">
+                                    <input type="email" class="form-control" id="producerEmail" placeholder="E-mail">
+                                    <label for="producerEmail">E-mail</label>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer border-top pt-3">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary rounded-pill px-4" id="saveProducerBtn">Salvar Produtor</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/notification-system.js"></script>
+    <script src="../js/components/confirm-modal.js"></script>
+    <!-- Service Layer -->
+    <script src="../js/services/mock-backend.js"></script>
+    <script src="../js/services/api-client.js"></script>
+    <script src="../js/services/modules/producer-service.js"></script>
+    <script src="../js/services/modules/property-service.js"></script>
+    <!-- Page Logic -->
+    <script src="../js/sidebar.js"></script>
+    <script src="../js/page-transition.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var tbody = document.getElementById('producersTableBody');
+            var countEl = document.getElementById('producersCount');
+            var searchInput = document.querySelector('.form-control[placeholder*="Buscar"]');
+            var allProducers = [];
+            var lastEmptySearchTerm = null;
+
+            // Gera iniciais a partir do nome
+            function getInitials(name) {
+                var parts = name.trim().split(/\s+/);
+                if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+                return name.substring(0, 2).toUpperCase();
+            }
+
+            // Cores de avatar baseadas no ID
+            var avatarPalette = [
+                { bg: '#DBEAFE', color: '#1D4ED8' },
+                { bg: '#FCE7F3', color: '#9D174D' },
+                { bg: '#DCFCE7', color: '#166534' },
+                { bg: '#FEF3C7', color: '#92400E' },
+                { bg: '#EDE9FE', color: '#6D28D9' }
+            ];
+
+            function renderTable(producers) {
+                if (!producers.length) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Nenhum produtor encontrado.</td></tr>';
+                    countEl.innerHTML = 'Exibindo <strong>0</strong> produtores';
+                    return;
+                }
+
+                var html = '';
+                for (var i = 0; i < producers.length; i++) {
+                    var p = producers[i];
+                    var initials = p.initials || getInitials(p.name);
+                    var palette = avatarPalette[parseInt(p.id) % avatarPalette.length] || avatarPalette[0];
+                    var bg = p.avatarBg || palette.bg;
+                    var clr = p.avatarColor || palette.color;
+                    var propCount = p._propertyCount || 0;
+                    var propLabel = propCount === 1 ? 'fazenda' : 'fazendas';
+
+                    html += '<tr onclick="TransitionSystem.navigate(\'producer-detail.html?producer=' + p.id + '&name=' + encodeURIComponent(p.name) + '\')" style="cursor:pointer;">';
+                    html += '<td><div class="d-flex align-items-center gap-3">';
+                    html += '<div class="rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width:40px;height:40px;min-width:40px;background-color:' + bg + ';color:' + clr + ';font-size:0.85rem;">' + initials + '</div>';
+                    html += '<div><div class="fw-semibold text-dark">' + p.name + '</div>';
+                    html += '<div class="text-muted" style="font-size:0.8rem;">' + (p.email || '—') + '</div></div>';
+                    html += '</div></td>';
+                    html += '<td class="text-muted">' + (p.doc || '—') + '</td>';
+                    html += '<td><div class="d-flex align-items-center gap-1">';
+                    html += '<i class="fas fa-map-marker-alt text-muted" style="font-size:0.75rem;"></i>';
+                    html += '<span>' + (p.location || '—') + '</span>';
+                    html += '</div></td>';
+                    html += '<td><span class="fw-semibold">' + propCount + '</span> <span class="text-muted small">' + propLabel + '</span></td>';
+                    html += '<td class="text-end"><i class="fas fa-chevron-right text-muted"></i></td>';
+                    html += '</tr>';
+                }
+                tbody.innerHTML = html;
+                countEl.innerHTML = 'Exibindo <strong>' + producers.length + '</strong> de <strong>' + allProducers.length + '</strong> produtores';
+
+                // Animação escalonada
+                var rows = tbody.querySelectorAll('tr');
+                for (var j = 0; j < rows.length; j++) {
+                    rows[j].classList.add('animate-table-row');
+                    rows[j].style.animationDelay = (j * 0.05) + 's';
+                }
+            }
+
+            // Carrega dados
+            Promise.all([ProducerService.getAll(), PropertyService.getAll()])
+                .then(function(results) {
+                    var producers = results[0];
+                    var properties = results[1];
+
+                    // Conta propriedades por produtor
+                    var propCountMap = {};
+                    for (var i = 0; i < properties.length; i++) {
+                        var pid = properties[i].producerId;
+                        propCountMap[pid] = (propCountMap[pid] || 0) + 1;
+                    }
+                    for (var j = 0; j < producers.length; j++) {
+                        producers[j]._propertyCount = propCountMap[producers[j].id] || 0;
+                    }
+
+                    allProducers = producers;
+                    renderTable(producers);
+                })
+                .catch(function(err) {
+                    console.error('Erro ao carregar produtores:', err);
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-4">Erro ao carregar produtores.</td></tr>';
+                    NotificationSystem.error('Não foi possível carregar os produtores.', 'Falha no Carregamento');
+                });
+
+            // Busca
+            if (searchInput) {
+                searchInput.addEventListener('input', function() {
+                    var term = this.value.toLowerCase().trim();
+                    if (!term) {
+                        lastEmptySearchTerm = null;
+                        renderTable(allProducers);
+                        return;
+                    }
+                    var filtered = allProducers.filter(function(p) {
+                        return (p.name && p.name.toLowerCase().indexOf(term) !== -1) ||
+                               (p.doc && p.doc.indexOf(term) !== -1) ||
+                               (p.location && p.location.toLowerCase().indexOf(term) !== -1);
+                    });
+                    if (filtered.length === 0 && lastEmptySearchTerm !== term) {
+                        lastEmptySearchTerm = term;
+                        NotificationSystem.info('Nenhum resultado encontrado para "' + term + '".', 'Busca Vazia');
+                    } else if (filtered.length > 0) {
+                        lastEmptySearchTerm = null;
+                    }
+                    renderTable(filtered);
+                });
+            }
+
+            // Salvar novo produtor
+            var saveBtn = document.getElementById('saveProducerBtn');
+            if (saveBtn) {
+                saveBtn.addEventListener('click', function() {
+                    var name = document.getElementById('producerName').value.trim();
+                    if (!name) {
+                        NotificationSystem.warning('Informe o nome do produtor.', 'Campos Obrigatórios');
+                        return;
+                    }
+                    saveBtn.disabled = true;
+
+                    var initials = getInitials(name);
+                    var palette = avatarPalette[Math.floor(Math.random() * avatarPalette.length)];
+
+                    ProducerService.create({
+                        name: name,
+                        initials: initials,
+                        avatarBg: palette.bg,
+                        avatarColor: palette.color,
+                        doc: document.getElementById('producerDoc').value.trim(),
+                        phone: document.getElementById('producerPhone').value.trim(),
+                        email: document.getElementById('producerEmail').value.trim()
+                    }).then(function(created) {
+                        bootstrap.Modal.getInstance(document.getElementById('addProducerModal')).hide();
+                        document.getElementById('producerForm').reset();
+                        NotificationSystem.success('Produtor cadastrado com sucesso!', 'Produtor Cadastrado');
+
+                        created._propertyCount = 0;
+                        allProducers.push(created);
+                        renderTable(allProducers);
+                        saveBtn.disabled = false;
+                    }).catch(function() {
+                        NotificationSystem.error('Não foi possível cadastrar o produtor.', 'Erro ao Cadastrar');
+                        saveBtn.disabled = false;
+                    });
+                });
+            }
+        });
+    </script>
+</body>
+</html>
+

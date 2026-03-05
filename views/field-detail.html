@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Talhão - SafraLogic</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="../css/base.css" rel="stylesheet">
+    <link href="../css/dashboard.css" rel="stylesheet">
+    <link href="../css/detail.css" rel="stylesheet">
+    <link href="../css/field-detail.css" rel="stylesheet">
+    <link href="../css/notification-system.css" rel="stylesheet">
+</head>
+<body class="bg-light font-inter">
+    <script>
+        (function() {
+            const savedState = localStorage.getItem('sidebarCollapsed');
+            if (savedState === 'true' && window.innerWidth >= 992) {
+                document.body.classList.add('sidebar-collapsed');
+            }
+        })();
+    </script>
+
+    <div class="dashboard-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <a href="../dashboard.html" class="sidebar-brand">
+                    <i class="fas fa-leaf"></i>
+                    <span>SafraLogic</span>
+                </a>
+            </div>
+            <ul class="sidebar-menu">
+                <li class="sidebar-header-label text-uppercase text-muted small fw-bold px-3 mt-3 mb-2" style="font-size: 0.7rem; letter-spacing: 0.05em;">Principal</li>
+                <li class="sidebar-item">
+                    <a href="../dashboard.html" class="sidebar-link">
+                        <i class="fas fa-calendar-alt menu-icon"></i>
+                        <span>Agendamento</span>
+                    </a>
+                </li>
+                
+                <li class="sidebar-header-label text-uppercase text-muted small fw-bold px-3 mt-3 mb-2" style="font-size: 0.7rem; letter-spacing: 0.05em;">Gestão Territorial</li>
+                <li class="sidebar-item">
+                    <a href="producers.html" class="sidebar-link">
+                        <i class="fas fa-user-tie menu-icon"></i>
+                        <span>Produtores</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="farms.html" class="sidebar-link">
+                        <i class="fas fa-warehouse menu-icon"></i>
+                        <span>Fazendas</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="fields.html" class="sidebar-link active">
+                        <i class="fas fa-draw-polygon menu-icon"></i>
+                        <span>Talhões</span>
+                    </a>
+                </li>
+
+
+                <li class="sidebar-header-label text-uppercase text-muted small fw-bold px-3 mt-3 mb-2" style="font-size: 0.7rem; letter-spacing: 0.05em;">Sistema</li>
+                <li class="sidebar-item">
+                    <a href="catalog.html" class="sidebar-link">
+                        <i class="fas fa-book-medical menu-icon"></i>
+                        <span>Biblioteca Agrícola</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="reports.html" class="sidebar-link">
+                        <i class="fas fa-file-lines menu-icon"></i>
+                        <span>Documentação e Relatórios</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="settings.html" class="sidebar-link">
+                        <i class="fas fa-cog menu-icon"></i>
+                        <span>Configurações</span>
+                    </a>
+                </li>
+            </ul>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="top-header">
+                <button class="btn btn-link text-dark d-lg-none me-2" id="sidebarToggleMobile"><i class="fas fa-bars"></i></button>
+                <button class="btn btn-link text-dark d-none d-lg-block me-3" id="sidebarToggleDesktop"><i class="fas fa-bars"></i></button>
+
+                <div class="d-flex align-items-center gap-2">
+                    <a href="producers.html" class="text-muted small text-decoration-none">Produtores</a>
+                    <span class="text-muted small">/</span>
+                    <a href="#" class="text-muted small text-decoration-none" id="breadcrumbProducerLink">Produtor</a>
+                    <span class="text-muted small">/</span>
+                    <a href="#" class="text-muted small text-decoration-none" id="breadcrumbPropertyLink">Propriedade</a>
+                    <span class="text-muted small">/</span>
+                    <span class="fw-semibold small" id="breadcrumbField">Talhão</span>
+                </div>
+
+                <div class="flex-grow-1"></div>
+
+                <div class="dropdown">
+                    <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle" id="profileDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 36px; height: 36px; font-size: 0.9rem;">RS</div>
+                        <div class="d-none d-md-block text-end me-1">
+                            <div class="fw-semibold text-dark" style="font-size: 0.85rem; line-height: 1.2;">Ricardo Silva</div>
+                            <div class="text-muted small" style="font-size: 0.75rem;">Administrador</div>
+                        </div>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-3 mt-2" aria-labelledby="profileDropdown">
+                        <li><a class="dropdown-item small py-2" href="profile.html">Perfil</a></li>
+                        <li><a class="dropdown-item small py-2" href="settings.html">Configurações</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item small py-2 text-danger" href="#" onclick="ConfirmModal.show({ title: 'Encerrar Sessão', message: 'Deseja realmente sair do sistema?', confirmText: 'Sair', confirmClass: 'btn-danger', onConfirm: function() { window.location.href = '../index.html'; } }); return false;">Sair</a></li>
+                    </ul>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content animate-page-transition">
+
+                <!-- Back Link -->
+                <a href="#" class="back-link" id="backLink">
+                    <i class="fas fa-arrow-left"></i>
+                    <span>Voltar para <span id="backLinkProperty">Propriedade</span></span>
+                </a>
+
+                <!-- Field Profile Card -->
+                <div class="field-profile-card mb-4">
+                    <div class="d-flex align-items-start gap-4">
+                        <div class="field-icon" id="fieldIcon" style="background-color: #DBEAFE; color: #1D4ED8;">
+                            <i class="fas fa-layer-group"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <h1 class="fs-4 fw-bold mb-1" id="fieldNameTitle">TH-01 (Setor Norte)</h1>
+                            <div class="d-flex flex-wrap gap-4 mt-2">
+                                <div class="field-info-item">
+                                    <i class="fas fa-ruler-combined"></i>
+                                    <span id="fieldArea">150 ha</span>
+                                </div>
+                                <div class="field-info-item">
+                                    <i class="fas fa-seedling"></i>
+                                    <span id="fieldCrop">Soja</span>
+                                </div>
+                                <div class="field-info-item">
+                                    <i class="fas fa-tractor"></i>
+                                    <span id="fieldProperty">Fazenda Boa Esperança</span>
+                                </div>
+                                <div class="field-info-item">
+                                    <i class="fas fa-user-tie"></i>
+                                    <span id="fieldProducer">João Silva</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="btn btn-light rounded-3 px-3 py-2 d-flex align-items-center gap-2" title="Editar Talhão" data-bs-toggle="modal" data-bs-target="#editFieldModal">
+                            <i class="fas fa-pen text-muted" style="font-size: 0.8rem;"></i>
+                            <span class="small text-muted fw-medium">Editar</span>
+                        </button>
+                        <div class="vr mx-2 bg-secondary opacity-25"></div>
+                        
+                        <!-- Cycle Selector -->
+                        <div class="dropdown">
+                            <button class="btn btn-white border d-flex align-items-center gap-2 rounded-3 px-3 py-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-history text-primary"></i>
+                                <span class="small fw-medium" id="currentCycleLabel">Safra 2025/26 — Soja</span>
+                                <i class="fas fa-chevron-down text-muted small ms-1"></i>
+                            </button>
+                            <ul class="dropdown-menu shadow-sm border-0 mt-1" id="cycleDropdownMenu">
+                                <li><h6 class="dropdown-header small text-uppercase fw-bold">Histórico de Cultivos</h6></li>
+                                <li><a class="dropdown-item active d-flex justify-content-between align-items-center" href="#" onclick="switchCycle('current')">
+                                    <span>2025/26 — Soja</span>
+                                    <span class="badge bg-success bg-opacity-10 text-success rounded-pill" style="font-size: 0.65rem;">Atual</span>
+                                </a></li>
+                                <!-- Historical items will be injected here -->
+                            </ul>
+                        </div>
+
+                        <!-- End Cycle Button -->
+                        <button class="btn btn-danger bg-danger bg-opacity-10 text-danger border-0 rounded-3 px-3 py-2 d-flex align-items-center gap-2" title="Encerrar Safra" data-bs-toggle="modal" data-bs-target="#endCycleModal">
+                            <i class="fas fa-flag-checkered"></i>
+                            <span class="small fw-bold">Encerrar Ciclo</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Abas: Visitas e Manejo -->
+                <div class="field-tabs">
+                    <ul class="nav nav-tabs" id="fieldTab" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="visits-tab" data-bs-toggle="tab" data-bs-target="#visits-pane" type="button" role="tab" aria-controls="visits-pane" aria-selected="true">
+                                <i class="fas fa-clipboard-list me-2"></i>Visitas Técnicas
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="operations-tab" data-bs-toggle="tab" data-bs-target="#operations-pane" type="button" role="tab" aria-controls="operations-pane" aria-selected="false">
+                                <i class="fas fa-tractor me-2"></i>Manejo / Operações
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="analysis-tab" data-bs-toggle="tab" data-bs-target="#analysis-pane" type="button" role="tab" aria-controls="analysis-pane" aria-selected="false">
+                                <i class="fas fa-flask me-2"></i>Análise de Solo
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content tab-content-area" id="fieldTabContent">
+                        <!-- Aba Visitas -->
+                        <div class="tab-pane fade show active" id="visits-pane" role="tabpanel" aria-labelledby="visits-tab">
+                            <div class="tab-section-header align-items-end">
+                                <div>
+                                    <h3>Histórico de Visitas</h3>
+                                    <p class="text-muted small mb-0">Registro das visitas técnicas ao talhão</p>
+                                </div>
+                                
+                                <!-- Filtros -->
+                                <div class="advanced-filter-bar">
+                                    <div class="position-relative advanced-filter-search">
+                                        <i class="fas fa-search position-absolute text-muted" style="left: 1rem; top: 50%; transform: translateY(-50%); pointer-events: none;"></i>
+                                        <input type="text" class="form-control" style="padding-left: 2.75rem; background-color: var(--color-bg-light);" id="visitSearchInput" placeholder="Buscar visita...">
+                                    </div>
+                                    <input type="date" class="form-control" id="visitDateStartFilter" aria-label="Data inicial da visita">
+                                    <input type="date" class="form-control" id="visitDateEndFilter" aria-label="Data final da visita">
+                                    <select class="form-select" id="visitSeverityFilter" aria-label="Severidade">
+                                        <option value="all">Todas severidades</option>
+                                        <option value="alto">Alto</option>
+                                        <option value="medio">Médio</option>
+                                        <option value="leve">Leve</option>
+                                    </select>
+                                    <button type="button" class="btn btn-outline-secondary" id="visitClearFiltersBtn">Limpar filtros</button>
+                                    <button class="btn btn-primary d-flex align-items-center gap-2 px-4 py-2 rounded-pill" data-bs-toggle="modal" data-bs-target="#newVisitModal">
+                                        <i class="fas fa-plus"></i>
+                                        <span>Iniciar Visita</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="visitActiveFilters" class="active-filters-row d-none"></div>
+                            <div class="timeline" id="visitsTimeline">
+                                <!-- Renderizado dinamicamente -->
+                            </div>
+
+                            <!-- Paginação -->
+                            <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top" id="visitsPaginationContainer" style="display: none !important;">
+                                <span class="text-muted small" id="visitsPaginationInfo">Exibindo <strong>0</strong> de <strong>0</strong> visitas</span>
+                                <nav>
+                                    <ul class="pagination pagination-sm mb-0" id="visitsPaginationList">
+                                        <!-- Renderizado via JS -->
+                                    </ul>
+                                </nav>
+                            </div>
+                        </div>
+
+                        <!-- Aba Operações -->
+                        <div class="tab-pane fade" id="operations-pane" role="tabpanel" aria-labelledby="operations-tab">
+                            <div class="tab-section-header align-items-end">
+                                <div>
+                                    <h3>Cronograma de Operações</h3>
+                                    <p class="text-muted small mb-0">Gerencie o manejo do talhão</p>
+                                </div>
+                                
+                                <!-- Filtros -->
+                                <div class="advanced-filter-bar">
+                                    <div class="position-relative advanced-filter-search">
+                                        <i class="fas fa-search position-absolute text-muted" style="left: 1rem; top: 50%; transform: translateY(-50%); pointer-events: none;"></i>
+                                        <input type="text" class="form-control" style="padding-left: 2.75rem; background-color: var(--color-bg-light);" id="opSearchInput" placeholder="Buscar operação...">
+                                    </div>
+                                    <select class="form-select" id="opStatusFilter">
+                                        <option value="all">Todas</option>
+                                        <option value="pending">Pendentes</option>
+                                        <option value="completed">Finalizadas</option>
+                                    </select>
+                                    <select class="form-select" id="opTypeFilter">
+                                        <option value="all">Todos os tipos</option>
+                                        <option value="plantio">Plantio</option>
+                                        <option value="pulverizacao">Pulverização</option>
+                                        <option value="adubacao">Adubação</option>
+                                        <option value="colheita">Colheita</option>
+                                        <option value="calagem">Calagem</option>
+                                    </select>
+                                    <input type="date" class="form-control" id="opDateStartFilter" aria-label="Data inicial da operação">
+                                    <input type="date" class="form-control" id="opDateEndFilter" aria-label="Data final da operação">
+                                    <button type="button" class="btn btn-outline-secondary" id="opClearFiltersBtn">Limpar filtros</button>
+                                </div>
+                            </div>
+                            <div id="opActiveFilters" class="active-filters-row d-none"></div>
+                            
+                            <div class="timeline" id="operationsTimeline">
+                                <!-- Renderizado dinamicamente -->
+                            </div>
+
+                            <!-- Paginação -->
+                            <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top" id="opsPaginationContainer" style="display: none !important;">
+                                <span class="text-muted small" id="opsPaginationInfo">Exibindo <strong>0</strong> de <strong>0</strong> operações</span>
+                                <nav>
+                                    <ul class="pagination pagination-sm mb-0" id="opsPaginationList">
+                                        <!-- Renderizado via JS -->
+                                    </ul>
+                                </nav>
+                            </div>
+                        </div>
+
+                        <!-- Aba Análise de Solo -->
+                        <div class="tab-pane fade" id="analysis-pane" role="tabpanel" aria-labelledby="analysis-tab">
+                            <div class="tab-section-header">
+                                <h3>Histórico de Análises</h3>
+                                <button class="btn btn-primary d-flex align-items-center gap-2 px-4 py-2 rounded-pill" data-bs-toggle="modal" data-bs-target="#uploadAnalysisModal">
+                                    <i class="fas fa-file-upload"></i>
+                                    <span>Nova Análise</span>
+                                </button>
+                            </div>
+                            <div class="advanced-filter-bar mb-3">
+                                <div class="position-relative advanced-filter-search">
+                                    <i class="fas fa-search position-absolute text-muted" style="left: 1rem; top: 50%; transform: translateY(-50%); pointer-events: none;"></i>
+                                    <input type="text" class="form-control" style="padding-left: 2.75rem; background-color: var(--color-bg-light);" id="analysisSearchInput" placeholder="Buscar laboratório, amostra ou cultura...">
+                                </div>
+                                <input type="date" class="form-control" id="analysisDateStartFilter" aria-label="Data inicial da análise">
+                                <input type="date" class="form-control" id="analysisDateEndFilter" aria-label="Data final da análise">
+                                <select class="form-select" id="analysisDepthFilter">
+                                    <option value="all">Todas as profundidades</option>
+                                    <option value="0-20">0-20 cm</option>
+                                    <option value="20-40">20-40 cm</option>
+                                    <option value="40-60">40-60 cm</option>
+                                </select>
+                                <button type="button" class="btn btn-outline-secondary" id="analysisClearFiltersBtn">Limpar filtros</button>
+                            </div>
+                            <div id="analysisActiveFilters" class="active-filters-row d-none mb-3"></div>
+                             
+                            <div class="card border-0 shadow-sm rounded-4">
+                                <div class="card-body p-0">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover align-middle mb-0" id="analysisTable">
+                                            <thead class="bg-light">
+                                                <tr>
+                                                    <th class="ps-4 py-3 text-muted small fw-bold text-uppercase">Data</th>
+                                                    <th class="py-3 text-muted small fw-bold text-uppercase">Laboratório</th>
+                                                    <th class="py-3 text-muted small fw-bold text-uppercase text-end pe-4">Ações</th>
+
+                                                </tr>
+                                            </thead>
+                                            <tbody id="analysisTableBody">
+                                                <!-- Preenchido via JS -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <!-- Empty State (inicialmente oculto via JS se houver dados) -->
+                                    <div id="analysisEmptyState" class="text-center py-5 d-none">
+                                        <div class="bg-light rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 64px; height: 64px;">
+                                            <i class="fas fa-flask text-muted fa-lg"></i>
+                                        </div>
+                                        <h6 class="fw-bold text-muted">Nenhuma análise registrada</h6>
+                                        <p class="text-muted small mb-0">Faça o upload de um PDF para começar.</p>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center mt-3 pt-3 px-4 pb-3 border-top" id="analysisPaginationContainer" style="display: none !important;">
+                                        <span class="text-muted small" id="analysisPaginationInfo">Exibindo <strong>0</strong> de <strong>0</strong> análises</span>
+                                        <nav>
+                                            <ul class="pagination pagination-sm mb-0" id="analysisPaginationList">
+                                                <!-- Renderizado via JS -->
+                                            </ul>
+                                        </nav>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Edit Field Modal -->
+    <div class="modal fade" id="editFieldModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4 ">
+                <div class="modal-header border-bottom pb-3">
+                    <h5 class="modal-title fw-bold ms-2">Editar Talhão</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body py-4">
+                    <form>
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="editFieldName" placeholder="Nome/Código" required>
+                                    <label for="editFieldName">Identificação (Nome / Código)</label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-floating">
+                                    <input type="number" class="form-control" id="editFieldArea" placeholder="Área (ha)">
+                                    <label for="editFieldArea">Área (ha)</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="editFieldCrop" placeholder="Cultura (Opcional)">
+                                    <label for="editFieldCrop">Cultura Atual (Opcional)</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <select class="form-select" id="editFieldSoil" aria-label="Tipo de Solo">
+                                        <option selected>Selecione...</option>
+                                        <option value="argiloso">Argiloso</option>
+                                        <option value="arenoso">Arenoso</option>
+                                        <option value="misto">Misto / Franco</option>
+                                        <option value="humifero">Humífero</option>
+                                        <option value="calcario">Calcário</option>
+                                    </select>
+                                    <label for="editFieldSoil">Tipo de Solo</label>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer border-top pt-3">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary rounded-pill px-4" id="saveFieldChangesBtn">Salvar Alterações</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Visit Modal -->
+    <div class="modal fade" id="newVisitModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 rounded-4 ">
+                <div class="modal-header border-bottom pb-3">
+                    <h5 class="modal-title fw-bold ms-2"><i class="fas fa-clipboard-list text-primary me-2"></i><span id="visitModalTitle">Iniciar Visita Técnica</span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body py-4" style="max-height: 70vh; overflow-y: auto;">
+                    <form id="visitForm">
+                        <!-- Informações Gerais -->
+                        <div class="modal-section-title">Informações da Visita</div>
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="visitTitle" placeholder="Ex: Monitoramento ferrugem asiática" required>
+                                    <label for="visitTitle">Título da Visita</label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-floating">
+                                    <input type="date" class="form-control" id="visitDate" required>
+                                    <label for="visitDate">Data</label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-floating">
+                                    <input type="time" class="form-control" id="visitTimeStart" required>
+                                    <label for="visitTimeStart">Hora Início</label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-floating">
+                                    <input type="time" class="form-control" id="visitTimeEnd">
+                                    <label for="visitTimeEnd">Hora Fim</label>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-floating">
+                                    <textarea class="form-control" id="visitActivities" placeholder="Atividades" style="height: 80px;"></textarea>
+                                    <label for="visitActivities">Atividades Realizadas</label>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-floating">
+                                    <select class="form-select" id="visitDiagnosis">
+                                        <option value="">Selecione...</option>
+                                        <option value="excellent">Excelente — Cultura saudável</option>
+                                        <option value="good">Bom — Desenvolvimento adequado</option>
+                                        <option value="attention">Atenção — Necessita monitoramento</option>
+                                        <option value="critical">Crítico — Intervenção imediata</option>
+                                    </select>
+                                    <label for="visitDiagnosis">Diagnóstico da Cultura</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Diagnóstico Fitossanitário -->
+                        <div class="modal-section-title">Diagnóstico Fitossanitário</div>
+                        <p class="text-muted small mb-3">Selecione pragas ou doenças identificadas e o nível de infestação.</p>
+
+                        <div class="diagnostic-search-wrapper">
+                            <i class="fas fa-search diagnostic-search-icon"></i>
+                            <input type="text" class="form-control diagnostic-search" id="diagnosticSearch" placeholder="Buscar praga, doença ou deficiência..." autocomplete="off">
+                            <div class="diagnostic-dropdown" id="diagnosticDropdown"></div>
+                        </div>
+                        <div class="diagnostic-chip-container" id="diagnosticChips">
+                            <div class="diagnostic-empty" id="diagnosticEmpty">Nenhum diagnóstico selecionado</div>
+                        </div>
+
+
+                        <!-- Fotos -->
+                        <div class="modal-section-title">Evidências Fotográficas</div>
+                        <div class="visit-photo-upload-area border rounded-3 p-4 text-center" id="visitPhotoUploadArea">
+                            <i class="fas fa-camera text-muted mb-2" style="font-size: 1.5rem;"></i>
+                            <p class="text-muted small mb-1">Clique para adicionar fotos</p>
+                            <p class="text-muted small mb-2" style="font-size: 0.75rem;">JPG, PNG ou WEBP • até 4MB por foto • máximo de 8 fotos</p>
+                            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3" id="visitPhotoAddBtn">
+                                <i class="fas fa-plus me-1"></i>Adicionar Fotos
+                            </button>
+                            <input type="file" id="visitPhotoInput" class="d-none" accept="image/png,image/jpeg,image/webp" multiple>
+                        </div>
+                        <div class="visit-photo-preview-grid mt-3" id="visitPhotoPreview">
+                            <div class="visit-photo-empty">Nenhuma foto adicionada nesta visita.</div>
+                        </div>
+
+                        <!-- Próximas Etapas -->
+                        <div class="modal-section-title">Próximas Etapas</div>
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <div class="form-floating">
+                                    <textarea class="form-control" id="visitNextSteps" placeholder="Recomendações" style="height: 70px;"></textarea>
+                                    <label for="visitNextSteps">Recomendações e Intervenções Futuras</label>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer border-top pt-3">
+                    <button type="button" class="btn btn-outline-danger rounded-pill px-4 me-auto d-none" id="visitDeleteBtn">
+                        <i class="fas fa-trash-alt me-1"></i>Excluir Visita
+                    </button>
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary rounded-pill px-4" id="visitModalSubmitBtn">
+                        <i class="fas fa-check me-1"></i><span id="visitModalSubmitText">Finalizar Visita</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Visit Photo Lightbox Modal -->
+    <div class="modal fade" id="visitPhotoLightboxModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 rounded-4 overflow-hidden">
+                <div class="modal-header border-bottom pb-3">
+                    <h5 class="modal-title fw-bold ms-2">
+                        <i class="fas fa-image text-primary me-2"></i>
+                        <span id="visitPhotoLightboxTitle">Evidência Fotográfica</span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-0 bg-dark-subtle">
+                    <div class="visit-photo-lightbox-frame">
+                        <img id="visitPhotoLightboxImage" alt="Foto da visita">
+                    </div>
+                </div>
+                <div class="modal-footer border-top pt-3 d-flex justify-content-between align-items-center gap-2">
+                    <div class="text-muted small" id="visitPhotoLightboxMeta"></div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-light rounded-pill px-3" id="visitPhotoPrevBtn">
+                            <i class="fas fa-chevron-left me-1"></i>Anterior
+                        </button>
+                        <button type="button" class="btn btn-light rounded-pill px-3" id="visitPhotoNextBtn">
+                            Próxima<i class="fas fa-chevron-right ms-1"></i>
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Fechar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- End Cycle Modal -->
+    <div class="modal fade" id="endCycleModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4">
+                <div class="modal-header border-bottom pb-3">
+                    <h5 class="modal-title fw-bold ms-2 text-danger"><i class="fas fa-flag-checkered me-2"></i>Encerrar Safra Atual</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body py-4">
+                    <p class="text-muted small mb-4">Ao encerrar a safra, todas as visitas e operações atuais serão arquivadas no histórico deste ciclo. O talhão ficará disponível para iniciar um novo cultivo.</p>
+                    <form id="endCycleForm">
+                        <div class="form-floating mb-3">
+                            <input type="date" class="form-control" id="endCycleDate" required>
+                            <label for="endCycleDate">Data de Encerramento</label>
+                        </div>
+                        <div class="form-floating mb-3">
+                            <input type="number" class="form-control" id="endCycleYield" placeholder="Ex: 65">
+                            <label for="endCycleYield">Produtividade Final (sc/ha)</label>
+                        </div>
+                        <div class="form-floating">
+                            <textarea class="form-control" id="endCycleNotes" placeholder="Observações" style="height: 100px"></textarea>
+                            <label for="endCycleNotes">Observações Finais / Lições Aprendidas</label>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer border-top pt-3">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-danger rounded-pill px-4" id="confirmEndCycleBtn">
+                        <span class="fw-bold">Encerrar e Arquivar</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Finalize Operation Confirmation Modal -->
+    <div class="modal fade" id="finalizeOperationModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4">
+                <div class="modal-body p-4 text-center">
+                    <div class="mb-3">
+                        <div class="bg-success bg-opacity-10 text-success rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 64px; height: 64px; font-size: 1.75rem;">
+                            <i class="fas fa-check"></i>
+                        </div>
+                    </div>
+                    <h5 class="fw-bold mb-2">Finalizar Operação?</h5>
+                    <p class="text-muted small mb-4">
+                        Isso marcará a operação como <strong>Concluída</strong> e removerá o agendamento do calendário principal.<br>
+                        Ela permanecerá salva no histórico deste talhão.
+                    </p>
+                    <div class="d-flex justify-content-center gap-2">
+                        <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-success rounded-pill px-4" id="confirmFinalizeBtn">
+                            <span class="fw-bold">Confirmar Conclusão</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Operation Detail Modal -->
+    <div class="modal fade" id="operationDetailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4">
+                <div class="modal-header border-bottom pb-3">
+                    <h5 class="modal-title fw-bold ms-2">
+                        <i class="fas fa-info-circle text-primary me-2"></i>Detalhes da Operação
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body py-4">
+                    <div id="operationDetailContent">
+                        <!-- Content injected via JS -->
+                        <div class="text-center py-3">
+                            <span class="spinner-border spinner-border-sm text-primary" role="status" aria-hidden="true"></span>
+                            <span class="ms-2">Carregando detalhes...</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top pt-3">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Fechar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upload Analysis Modal -->
+    <div class="modal fade" id="uploadAnalysisModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4">
+                <div class="modal-header border-bottom pb-3">
+                    <h5 class="modal-title fw-bold ms-2"><i class="fas fa-file-upload text-primary me-2"></i>Importar Análise</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body py-4 text-center">
+                    <div class="upload-area p-5 border rounded-3 mb-3" style="border-style: dashed !important; background-color: var(--color-bg-light); cursor: pointer;" onclick="document.getElementById('analysisFile').click()">
+                        <i class="fas fa-cloud-upload-alt text-primary mb-3" style="font-size: 3rem;"></i>
+                        <h6 class="fw-bold mb-1">Clique para selecionar o PDF</h6>
+                        <p class="text-muted small mb-0">ou arraste o arquivo aqui</p>
+                        <input type="file" id="analysisFile" class="d-none" accept="application/pdf">
+                    </div>
+                    <div id="filePreview" class="d-none align-items-center justify-content-center gap-2 p-2 bg-white rounded shadow-sm border">
+                        <i class="fas fa-file-pdf text-danger"></i>
+                        <span id="fileName" class="small fw-medium">arquivo.pdf</span>
+                        <button class="btn btn-sm btn-link text-danger p-0 ms-2" onclick="clearAnalysisFile()"><i class="fas fa-times"></i></button>
+                    </div>
+                </div>
+                <div class="modal-footer border-top pt-3">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary rounded-pill px-4" id="processAnalysisBtn" disabled>
+                        <span class="spinner-border spinner-border-sm me-2 d-none" role="status" aria-hidden="true"></span>
+                        Processar e Extrair
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Analysis Modal -->
+    <div class="modal fade" id="editAnalysisModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content border-0 rounded-4">
+                <div class="modal-header border-bottom pb-3">
+                    <h5 class="modal-title fw-bold ms-2"><i class="fas fa-edit text-primary me-2"></i>Detalhes da Análise</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4 bg-light">
+                    <form id="analysisReviewForm">
+                        <input type="hidden" id="editAnalysisId">
+                        <input type="hidden" id="reviewPdfFileName">
+
+                        <!-- Section: Informações Gerais -->
+                        <div class="card border-0 shadow-sm rounded-4 mb-4">
+                            <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
+                                <h6 class="fw-bold text-dark mb-0"><i class="fas fa-info-circle text-primary me-2"></i>Informações Gerais</h6>
+                            </div>
+                            <div class="card-body p-4">
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <div class="form-floating">
+                                            <input type="text" class="form-control" id="reviewSampleId" placeholder="ID da Amostra">
+                                            <label>ID Amostra</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-floating">
+                                            <input type="text" class="form-control" id="reviewLab" placeholder="Laboratório" required>
+                                            <label>Laboratório</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-floating">
+                                            <input type="date" class="form-control" id="reviewDate" required>
+                                            <label>Data Coleta</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-floating">
+                                            <input type="text" class="form-control" id="reviewCulture" placeholder="Cultura">
+                                            <label>Cultura Pretendida</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-floating">
+                                            <select class="form-select" id="reviewDepth">
+                                                <option value="0-20">0 - 20 cm</option>
+                                                <option value="20-40">20 - 40 cm</option>
+                                                <option value="0-40">0 - 40 cm</option>
+                                            </select>
+                                            <label>Profundidade</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Section: Reação do Solo (Acidez) -->
+                        <div class="card border-0 shadow-sm rounded-4 mb-4">
+                            <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
+                                <h6 class="fw-bold text-dark mb-0"><i class="fas fa-flask text-danger me-2"></i>1. Reação do Solo (Acidez)</h6>
+                            </div>
+                            <div class="card-body p-4">
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.1" class="form-control" id="reviewPhWater" placeholder="pH">
+                                            <label>pH (Água)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.1" class="form-control" id="reviewPhCaCl2" placeholder="pH CaCl2">
+                                            <label>pH (CaCl₂)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.1" class="form-control" id="reviewPhKcl" placeholder="pH KCl">
+                                            <label>pH (KCl)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.1" class="form-control" id="reviewIndiceSMP" placeholder="SMP">
+                                            <label>Índ. SMP</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.1" class="form-control" id="reviewAl" placeholder="Al">
+                                            <label>Al (cmol/dm³)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.1" class="form-control" id="reviewHAl" placeholder="H+Al">
+                                            <label>H+Al (cmol/dm³)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.1" class="form-control" id="reviewHTrocavel" placeholder="H+">
+                                            <label>H⁺ Livre</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Section: Macronutrientes -->
+                        <div class="card border-0 shadow-sm rounded-4 mb-4">
+                            <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
+                                <h6 class="fw-bold text-dark mb-0"><i class="fas fa-leaf text-success me-2"></i>2. Macronutrientes</h6>
+                            </div>
+                            <div class="card-body p-4">
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.1" class="form-control" id="reviewP" placeholder="P">
+                                            <label>P (mg/dm³)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-floating">
+                                            <select class="form-select" id="reviewPExtrator">
+                                                <option value="mehlich1">Mehlich-1</option>
+                                                <option value="resina">Resina</option>
+                                                <option value="mehlich3">Mehlich-3</option>
+                                                <option value="bray1">Bray-1</option>
+                                            </select>
+                                            <label>Extrator P</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.1" class="form-control" id="reviewPRem" placeholder="P-rem">
+                                            <label>P-rem (mg/L)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.1" class="form-control" id="reviewK" placeholder="K">
+                                            <label>K (mg/dm³)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.1" class="form-control" id="reviewCa" placeholder="Ca">
+                                            <label>Ca (cmol/dm³)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.1" class="form-control" id="reviewMg" placeholder="Mg">
+                                            <label>Mg (cmol/dm³)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.01" class="form-control" id="reviewNa" placeholder="Na">
+                                            <label>Na (cmol/dm³)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.1" class="form-control" id="reviewS" placeholder="S">
+                                            <label>S (mg/dm³)</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Section: Micronutrientes & Outros -->
+                        <div class="card border-0 shadow-sm rounded-4 mb-4">
+                            <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
+                                <h6 class="fw-bold text-dark mb-0"><i class="fas fa-microscope text-warning me-2"></i>3. Micronutrientes & Extras</h6>
+                            </div>
+                            <div class="card-body p-4">
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <div class="form-floating">
+                                            <select class="form-select" id="reviewMicroExtrator">
+                                                <option value="dtpa">DTPA</option>
+                                                <option value="mehlich1">Mehlich-1</option>
+                                                <option value="mehlich3">Mehlich-3</option>
+                                            </select>
+                                            <label>Extrator</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-floating">
+                                            <select class="form-select" id="reviewBoroExtrator">
+                                                <option value="aguaQuente">Água Quente</option>
+                                                <option value="bacl2">BaCl₂</option>
+                                            </select>
+                                            <label>Ext. Boro</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.01" class="form-control" id="reviewB" placeholder="B">
+                                            <label>B (mg/dm³)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.1" class="form-control" id="reviewCu" placeholder="Cu">
+                                            <label>Cu (mg/dm³)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.1" class="form-control" id="reviewFe" placeholder="Fe">
+                                            <label>Fe (mg/dm³)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.1" class="form-control" id="reviewMn" placeholder="Mn">
+                                            <label>Mn (mg/dm³)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.1" class="form-control" id="reviewZn" placeholder="Zn">
+                                            <label>Zn (mg/dm³)</label>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-12"><hr class="text-muted"></div>
+                                    
+                                    <div class="col-md-4">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.1" class="form-control" id="reviewMo" placeholder="MO">
+                                            <label>M.O. (% ou dag/kg)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.01" class="form-control" id="reviewCE" placeholder="CE">
+                                            <label>CE (dS/m)</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Section: Complexo Sortivo / Índices -->
+                        <div class="card border-0 shadow-sm rounded-4 mb-4">
+                            <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
+                                <h6 class="fw-bold text-dark mb-0"><i class="fas fa-chart-pie text-info me-2"></i>4. Complexo Sortivo / Índices</h6>
+                            </div>
+                            <div class="card-body p-4">
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.1" class="form-control fw-bold bg-light" id="reviewSb" placeholder="SB" readonly>
+                                            <label>Soma de Bases (SB)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.1" class="form-control fw-bold bg-light" id="reviewCtc" placeholder="CTC" readonly>
+                                            <label>CTC Total (T)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.1" class="form-control bg-light" id="reviewCtcEfetiva" placeholder="CTC ef" readonly>
+                                            <label>CTC Efetiva (t)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-floating">
+                                            <input type="number" step="1" class="form-control text-primary fw-bold" id="reviewV" placeholder="V%">
+                                            <label>Saturação Bases (V%)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-floating">
+                                            <input type="number" step="1" class="form-control" id="reviewM" placeholder="m%">
+                                            <label>Saturação Al (m%)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-floating">
+                                            <input type="number" step="0.1" class="form-control" id="reviewPst" placeholder="PST">
+                                            <label>Sat. Sódio (PST %)</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Section: Textura -->
+                        <div class="card border-0 shadow-sm rounded-4 mb-0">
+                            <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
+                                <h6 class="fw-bold text-dark mb-0"><i class="fas fa-layer-group text-secondary me-2"></i>5. Textura Física (%)</h6>
+                            </div>
+                            <div class="card-body p-4">
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <div class="form-floating">
+                                            <input type="number" step="1" class="form-control" id="reviewAreia" placeholder="Areia">
+                                            <label>Areia (%)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-floating">
+                                            <input type="number" step="1" class="form-control" id="reviewSilte" placeholder="Silte">
+                                            <label>Silte (%)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-floating">
+                                            <input type="number" step="1" class="form-control" id="reviewArgila" placeholder="Argila">
+                                            <label>Argila (%)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="form-floating">
+                                            <input type="text" class="form-control bg-light" id="reviewClasseTextural" placeholder="Classificação" readonly>
+                                            <label>Classificação</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer border-top pt-3 bg-white rounded-bottom-4">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary rounded-pill px-4" id="confirmAnalysisBtn">
+                        <i class="fas fa-save me-2"></i> Salvar Alterações
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Cycle Modal -->
+    <div class="modal fade" id="newCycleModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4">
+                <div class="modal-header border-bottom pb-3 bg-success bg-opacity-10">
+                    <h5 class="modal-title fw-bold ms-2 text-success"><i class="fas fa-seedling me-2"></i>Iniciar Nova Safra</h5>
+                </div>
+                <div class="modal-body py-4">
+                    <p class="text-muted small mb-4">Configure o novo ciclo produtivo para este talhão.</p>
+                    <form id="newCycleForm">
+                        <div class="form-floating mb-3">
+                            <input type="text" class="form-control" id="newCycleName" placeholder="Ex: Safra 2026 - Milho Safrinha" required>
+                            <label for="newCycleName">Nome do Ciclo (Ex: Safra 2026 - Milho)</label>
+                        </div>
+                        <div class="form-floating mb-3">
+                            <input type="text" class="form-control" id="newCycleCrop" placeholder="Cultura" required>
+                            <label for="newCycleCrop">Cultura Principal</label>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <div class="form-floating mb-3">
+                                    <input type="date" class="form-control" id="newCycleStartDate" required>
+                                    <label for="newCycleStartDate">Data Início</label>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="form-floating mb-3">
+                                    <input type="number" class="form-control" id="newCycleTarget" placeholder="Meta">
+                                    <label for="newCycleTarget">Meta (sc/ha)</label>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer border-top pt-3">
+                    <button type="button" class="btn btn-light rounded-pill px-4" id="skipNewCycleBtn" data-bs-dismiss="modal">Pular (Deixar em Pousio)</button>
+                    <button type="button" class="btn btn-success rounded-pill px-4" id="confirmNewCycleBtn">
+                        <span class="fw-bold">Iniciar Ciclo</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/notification-system.js"></script>
+    <script src="../js/components/confirm-modal.js"></script>
+    <!-- Constants Layer -->
+    <script src="../js/constants/soil-units.js"></script>
+    <!-- Service Layer -->
+    <script src="../js/services/mock-backend.js"></script>
+    <script src="../js/services/api-client.js"></script>
+    <script src="../js/services/modules/producer-service.js"></script>
+    <script src="../js/services/modules/property-service.js"></script>
+    <script src="../js/services/modules/field-service.js"></script>
+    <script src="../js/services/modules/visit-service.js"></script>
+    <script src="../js/services/modules/cycle-service.js"></script>
+    <script src="../js/services/modules/operation-service.js"></script>
+    <script src="../js/services/modules/soil-analysis-service.js"></script>
+    <script src="../js/services/modules/catalog-service.js"></script>
+    <!-- Page Scripts (modular) -->
+    <script src="../js/pages/field-detail.js"></script>
+    <script src="../js/pages/field-detail-visits.js"></script>
+    <script src="../js/pages/field-detail-operations.js"></script>
+    <script src="../js/pages/field-detail-soil-analysis.js"></script>
+    <script src="../js/sidebar.js"></script>
+    <script src="../js/page-transition.js"></script>
+</body>
+</html>
+

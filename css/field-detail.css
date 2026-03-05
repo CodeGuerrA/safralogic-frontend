@@ -1,0 +1,522 @@
+/* SafraLogic - Estilos Específicos da Página de Detalhes do Talhão */
+
+/* Card de Perfil do Talhão */
+.field-profile-card {
+    background: white;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 2rem;
+}
+.field-icon {
+    width: 64px;
+    height: 64px;
+    min-width: 64px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+.field-info-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+}
+.field-info-item i {
+    width: 16px;
+    text-align: center;
+    font-size: 0.8rem;
+}
+
+/* Abas (Tabs) */
+.field-tabs {
+    background: white;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+.field-tabs .nav-tabs {
+    border-bottom: 1px solid var(--color-border);
+    padding: 0 1.5rem;
+    gap: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+}
+.field-tabs .nav-tabs .nav-link {
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--color-text-muted);
+    font-weight: 500;
+    font-size: 0.9rem;
+    padding: 1rem 1.25rem;
+    border-radius: 0;
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+.field-tabs .nav-tabs .nav-link:hover {
+    color: var(--color-text-main);
+    background: var(--color-bg-light);
+}
+.field-tabs .nav-tabs .nav-link.active {
+    color: var(--color-primary);
+    border-bottom-color: var(--color-primary);
+    background: transparent;
+}
+.tab-content-area { padding: 1.5rem; }
+
+/* Linha do Tempo (Timeline) */
+/* Linha do Tempo (Timeline) */
+.timeline { position: relative; padding-left: 32px; } /* Fixed px for precision */
+.timeline::before {
+    content: '';
+    position: absolute;
+    left: 7px; /* Center at 8px (7 + 1) */
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--color-border);
+    z-index: 0;
+}
+.timeline-item {
+    position: relative;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--color-border);
+    z-index: 1; /* Ensure items are above the line */
+}
+.timeline-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+.timeline-dot {
+    position: absolute;
+    left: -32px; /* Moves to 0px relative to container. Center at 8px (0 + 16/2 with border-box) */
+    top: 4px;    /* Aligns with first line of text */
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 3px solid white;
+    box-shadow: 0 0 0 2px var(--color-border);
+    box-sizing: border-box; /* Critical for size calculation */
+    z-index: 2; /* Ensure dot covers the line */
+    background-color: var(--color-bg-light); /* Fallback */
+}
+.timeline-dot.visit { background: #3B82F6; box-shadow: 0 0 0 2px #3B82F6; }
+/* .operation uses inline styles for color, handled by JS */
+.timeline-dot.alert { background: #F59E0B; box-shadow: 0 0 0 2px #F59E0B; }
+.timeline-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center; /* This might center the title block relative to a tall badge, checking... */
+    margin-bottom: 0.5rem;
+    min-height: 24px; /* Ensure logical height for alignment */
+}
+.timeline-date { font-size: 0.78rem; color: var(--color-text-muted); }
+.timeline-title { font-weight: 600; font-size: 0.95rem; }
+.timeline-body { font-size: 0.85rem; color: var(--color-text-muted); line-height: 1.6; }
+.timeline-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.75rem; }
+
+/* Cabeçalho de seção dentro das abas */
+.tab-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.25rem;
+}
+.tab-section-header h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0;
+    color: var(--color-text-main);
+}
+
+.advanced-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+
+.advanced-filter-search {
+    width: 280px;
+    min-width: 220px;
+    flex: 1 1 280px;
+}
+
+.advanced-filter-bar .form-control,
+.advanced-filter-bar .form-select {
+    min-width: 140px;
+}
+
+.active-filters-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 1rem;
+}
+
+.active-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: #edf4ff;
+    color: #1e3a8a;
+    border: 1px solid #bfdbfe;
+    border-radius: 999px;
+    padding: 0.25rem 0.55rem;
+    font-size: 0.72rem;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+/* Badge de Carência */
+.carencia-active {
+    background: #FEF2F2;
+    border: 1px solid #FECACA;
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+.carencia-active i { color: #DC2626; font-size: 1.1rem; }
+.carencia-active .text { font-size: 0.82rem; color: #991B1B; }
+
+/* Severidade de Pragas */
+.severity-leve { background-color: #DCFCE7; color: #166534; }
+.severity-medio { background-color: #FEF3C7; color: #92400E; }
+.severity-alto { background-color: #FEE2E2; color: #991B1B; }
+
+/* Placeholder de Foto */
+.photo-thumb {
+    width: 56px;
+    height: 56px;
+    border-radius: 8px;
+    background: var(--color-bg-light);
+    border: 1px solid var(--color-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-muted);
+    font-size: 1.1rem;
+}
+
+.visit-photo-upload-area {
+    border-style: dashed !important;
+    background: var(--color-bg-light);
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.visit-photo-upload-area:hover {
+    border-color: var(--color-primary) !important;
+    background: #f0f7ff;
+}
+
+.visit-photo-upload-area.upload-disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.visit-photo-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.visit-photo-empty {
+    grid-column: 1 / -1;
+    border: 1px dashed var(--color-border);
+    border-radius: 10px;
+    padding: 0.85rem;
+    text-align: center;
+    color: var(--color-text-muted);
+    font-size: 0.82rem;
+    background: #fafcff;
+}
+
+.visit-photo-card {
+    position: relative;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fff;
+}
+
+.visit-photo-image {
+    width: 100%;
+    height: 94px;
+    object-fit: cover;
+    display: block;
+    cursor: pointer;
+}
+
+.visit-photo-caption {
+    padding: 0.45rem 0.55rem;
+    border-top: 1px solid var(--color-border);
+    background: #fff;
+    color: var(--color-text-muted);
+    font-size: 0.72rem;
+    line-height: 1.35;
+}
+
+.visit-photo-remove {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.35rem;
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 999px;
+    background: rgba(220, 38, 38, 0.9);
+    color: #fff;
+    font-size: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.timeline-photo-strip {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.55rem;
+}
+
+.timeline-photo-thumb {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    object-fit: cover;
+    border: 1px solid var(--color-border);
+    cursor: pointer;
+}
+
+.timeline-photo-counter {
+    font-size: 0.72rem;
+    color: var(--color-text-muted);
+}
+
+.visit-photo-lightbox-frame {
+    width: 100%;
+    max-height: 68vh;
+    min-height: 240px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.75rem;
+}
+
+.visit-photo-lightbox-frame img {
+    max-width: 100%;
+    max-height: 64vh;
+    object-fit: contain;
+    border-radius: 10px;
+    background: #fff;
+}
+
+/* Seções do Modal */
+.modal-section-title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-top: 1.25rem;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--color-border);
+}
+.modal-section-title:first-child { margin-top: 0; }
+
+/* Checklist de Pragas dentro do modal */
+.pest-check-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--color-bg-light);
+}
+.pest-check-item:last-child { border-bottom: none; }
+
+/* Itens da timeline clicáveis */
+.timeline-item.clickable {
+    cursor: pointer;
+    border-radius: 8px;
+    padding: 1rem;
+    margin-left: -0.5rem;
+    transition: background-color 0.15s ease;
+}
+.timeline-item.clickable:hover {
+    background-color: var(--color-bg-light);
+}
+
+/* Linhas da tabela clicáveis */
+.table-custom tbody tr.clickable-row {
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+.table-custom tbody tr.clickable-row:hover {
+    background-color: var(--color-bg-light);
+}
+
+/* Itens de detalhe no modal de visualização */
+.detail-row {
+    display: flex;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--color-bg-light);
+    font-size: 0.88rem;
+}
+.detail-row:last-child { border-bottom: none; }
+.detail-label {
+    width: 180px;
+    min-width: 180px;
+    font-weight: 500;
+    color: var(--color-text-muted);
+}
+.detail-value {
+    flex: 1;
+    color: var(--color-text-main);
+}
+
+/* Override global card hover effect for operation detailed view in modal */
+#operationDetailContent .card:hover {
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+@media (max-width: 1024px) {
+    .field-profile-card {
+        padding: 1.5rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .field-profile-card {
+        padding: 1rem;
+    }
+
+    .field-icon {
+        width: 56px;
+        height: 56px;
+        min-width: 56px;
+    }
+
+    .tab-content-area {
+        padding: 1rem;
+    }
+
+    .tab-section-header {
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 0.75rem;
+    }
+
+    .advanced-filter-bar {
+        width: 100%;
+    }
+
+    .advanced-filter-search {
+        width: 100%;
+        min-width: 100%;
+        flex: 1 1 100%;
+    }
+
+    .advanced-filter-bar .form-control,
+    .advanced-filter-bar .form-select,
+    .advanced-filter-bar .btn {
+        width: 100%;
+    }
+
+    .timeline {
+        padding-left: 24px;
+    }
+
+    .timeline-dot {
+        left: -24px;
+        width: 14px;
+        height: 14px;
+    }
+
+    .timeline-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.25rem;
+    }
+
+    .detail-label {
+        width: 120px;
+        min-width: 120px;
+    }
+
+    .visit-photo-preview-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 480px) {
+    .timeline {
+        padding-left: 20px;
+    }
+
+    .timeline::before {
+        left: 5px;
+    }
+
+    .timeline-dot {
+        left: -20px;
+        width: 12px;
+        height: 12px;
+        border-width: 2px;
+        top: 6px;
+    }
+
+    .detail-row {
+        flex-direction: column;
+        gap: 0.2rem;
+    }
+
+    .detail-label {
+        width: auto;
+        min-width: 0;
+    }
+
+    .photo-thumb {
+        width: 48px;
+        height: 48px;
+    }
+
+    .visit-photo-preview-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.6rem;
+    }
+
+    .visit-photo-image {
+        height: 86px;
+    }
+
+    .timeline-photo-thumb {
+        width: 28px;
+        height: 28px;
+    }
+
+    .visit-photo-lightbox-frame {
+        max-height: 56vh;
+    }
+
+    .visit-photo-lightbox-frame img {
+        max-height: 52vh;
+    }
+
+    .active-filters-row {
+        margin-bottom: 0.8rem;
+    }
+
+    .active-filter-chip {
+        max-width: 100%;
+        white-space: normal;
+    }
+}
