@@ -118,7 +118,7 @@
                         <li><a class="dropdown-item small py-2" href="profile.html">Perfil</a></li>
                         <li><a class="dropdown-item small py-2" href="settings.html">Configuracoes</a></li>
                         <li><hr class="dropdown-divider"></li>
-                        <li><a class="dropdown-item small py-2 text-danger" href="#" onclick="ConfirmModal.show({ title: 'Encerrar Sessao', message: 'Deseja realmente sair do sistema?', confirmText: 'Sair', confirmClass: 'btn-danger', onConfirm: function() { window.location.href = '../index.html'; } }); return false;">Sair</a></li>
+                        <li><a class="dropdown-item small py-2 text-danger" href="#" onclick="ConfirmModal.show({ title: 'Encerrar Sessao', message: 'Deseja realmente sair do sistema?', confirmText: 'Sair', confirmClass: 'btn-danger', onConfirm: function() { AuthService.logout(); } }); return false;">Sair</a></li>
                     </ul>
                 </div>
             </header>
