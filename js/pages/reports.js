@@ -205,7 +205,7 @@ function renderSends(){
 var ss=filterSends(state.sends).sort(function(a,b){return txt(b.sentAt).localeCompare(txt(a.sentAt));});
 d.sendCount.textContent=ss.length+' envios';d.sendEmpty.classList.toggle('d-none',ss.length>0);if(!ss.length){d.sendBody.innerHTML='';return;}
 var h=[];for(var i=0;i<ss.length;i++){var s=ss[i],r=getReport(s.reportId),f=getField(s.fieldId||(r?r.fieldId:'')),badge=s.status==='enviado'?'text-bg-success':'text-bg-danger';
-h.push('<tr><td class="ps-4 small">'+esc(fmtDT(s.sentAt))+'</td><td class="small">'+esc(txt(s.recipient||'-'))+'</td><td class="small">'+esc(reportTypeLabel(s.reportType||(r?r.type:'')))+'</td><td class="small">'+esc(txt(f?f.name:'-'))+'</td><td class="small">'+esc(s.channel==='email'?'E-mail':'WhatsApp')+'</td><td><span class="badge '+badge+'">'+esc(cap(s.status||'pendente'))+'</span></td></tr>');
+h.push('<tr><td class="ps-4 small">'+esc(fmtDT(s.sentAt))+'</td><td class="small">'+esc(s.channel==='email'?txt(s.recipient||'-'):Formatter.formatPhone(s.recipient))+'</td><td class="small">'+esc(reportTypeLabel(s.reportType||(r?r.type:'')))+'</td><td class="small">'+esc(txt(f?f.name:'-'))+'</td><td class="small">'+esc(s.channel==='email'?'E-mail':'WhatsApp')+'</td><td><span class="badge '+badge+'">'+esc(cap(s.status||'pendente'))+'</span></td></tr>');
 }
 d.sendBody.innerHTML=h.join('');
 }

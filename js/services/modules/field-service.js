@@ -2,7 +2,7 @@
  * SafraLogic — FieldService
  * Serviço de domínio para operações com Talhões.
  */
-const FieldService = (function() {
+var FieldService = (function() {
     'use strict';
 
     return {
@@ -17,13 +17,14 @@ const FieldService = (function() {
         },
 
         /** Lista talhões de uma propriedade */
-        getByProperty: function(propertyId) {
-            return ApiClient.get('/properties/' + propertyId + '/fields');
+        getByProperty: function(farmId) {
+            return ApiClient.get('/fields?farmId=' + farmId);
         },
 
         /** Cria novo talhão vinculado a uma propriedade */
-        create: function(propertyId, data) {
-            return ApiClient.post('/properties/' + propertyId + '/fields', data);
+        create: function(farmId, data) {
+            var fieldData = Object.assign({}, data, { farmId: farmId });
+            return ApiClient.post('/fields', fieldData);
         },
 
         /** Atualiza talhão existente */

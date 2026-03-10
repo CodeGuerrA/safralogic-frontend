@@ -145,7 +145,7 @@
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 p-3 border-bottom">
                         <div class="position-relative flex-grow-1" style="max-width: 400px;">
                             <i class="fas fa-search position-absolute text-muted" style="left: 1rem; top: 50%; transform: translateY(-50%); pointer-events: none;"></i>
-                            <input type="text" class="form-control" style="padding-left: 2.75rem; background-color: var(--color-bg-light);" placeholder="Buscar por nome, CPF ou localização...">
+                            <input type="text" class="form-control" style="padding-left: 2.75rem; background-color: var(--color-bg-light);" placeholder="Buscar por nome, CPF ou WhatsApp...">
                         </div>
                         <button class="btn btn-outline-secondary btn-sm px-3 py-2 rounded-3 d-flex align-items-center gap-2">
                             <i class="fas fa-download"></i>
@@ -159,8 +159,8 @@
                             <thead>
                                 <tr>
                                     <th>Produtor</th>
-                                    <th>CPF / CNPJ</th>
-                                    <th>Localização</th>
+                                    <th>WhatsApp</th>
+                                    <th>Email</th>
                                     <th>Propriedades</th>
                                     <th class="text-end">Ações</th>
                                 </tr>
@@ -175,11 +175,7 @@
                     <div class="d-flex justify-content-between align-items-center p-3 border-top">
                         <span class="text-muted small" id="producersCount">Exibindo <strong>0</strong> de <strong>0</strong> produtores</span>
                         <nav>
-                            <ul class="pagination pagination-sm mb-0">
-                                <li class="page-item disabled"><a class="page-link border-0 bg-transparent" href="#">Anterior</a></li>
-                                <li class="page-item active"><a class="page-link border-0 rounded-2" href="#" style="background-color: var(--color-primary); border-color: var(--color-primary);">1</a></li>
-                                <li class="page-item disabled"><a class="page-link border-0 bg-transparent" href="#">Próximo</a></li>
-                            </ul>
+                            <ul class="pagination pagination-sm mb-0" id="paginationContainer"></ul>
                         </nav>
                     </div>
                 </div>
@@ -213,7 +209,7 @@
                             <div class="col-md-6">
                                 <div class="form-floating">
                                     <input type="tel" class="form-control" id="producerPhone" placeholder="WhatsApp">
-                                    <label for="producerPhone">WhatsApp / Telefone</label>
+                                    <label for="producerPhone">WhatsApp</label>
                                 </div>
                             </div>
                             <div class="col-12">
@@ -235,11 +231,18 @@
 
     <!-- Bootstrap Bundle with Popper -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Auth Guard: redireciona para login se não houver sessão ativa -->
+    <script src="../js/services/modules/auth-guard.js"></script>
     <script src="../js/notification-system.js"></script>
     <script src="../js/components/confirm-modal.js"></script>
     <!-- Service Layer -->
     <script src="../js/services/mock-backend.js"></script>
     <script src="../js/services/api-client.js"></script>
+    <script src="../js/services/modules/token-service.js"></script>
+    <script src="../js/services/modules/auth-service.js"></script>
+    <!-- Session Manager: refresh proativo baseado em atividade do usuário -->
+    <script src="../js/services/modules/session-manager.js"></script>
+    <script src="../js/utils/formatters.js"></script>
     <script src="../js/services/modules/producer-service.js"></script>
     <script src="../js/services/modules/property-service.js"></script>
     <!-- Page Logic -->
@@ -249,9 +252,17 @@
         document.addEventListener('DOMContentLoaded', function() {
             var tbody = document.getElementById('producersTableBody');
             var countEl = document.getElementById('producersCount');
+            var paginationEl = document.getElementById('paginationContainer');
             var searchInput = document.querySelector('.form-control[placeholder*="Buscar"]');
-            var allProducers = [];
+
+            // Estado da paginação
+            var currentPage = 0;
+            var pageSize = 20;
+            var totalPages = 0;
+            var totalElements = 0;
+            var currentSearch = '';
             var lastEmptySearchTerm = null;
+            var searchTimeout = null;
 
             // Gera iniciais a partir do nome
             function getInitials(name) {
@@ -269,40 +280,46 @@
                 { bg: '#EDE9FE', color: '#6D28D9' }
             ];
 
+
+
             function renderTable(producers) {
-                if (!producers.length) {
+                if (!producers || !producers.length) {
                     tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Nenhum produtor encontrado.</td></tr>';
-                    countEl.innerHTML = 'Exibindo <strong>0</strong> produtores';
+                    countEl.innerHTML = 'Exibindo <strong>0</strong> de <strong>0</strong> produtores';
                     return;
                 }
+
+                var start = currentPage * pageSize + 1;
+                var end = Math.min(start + producers.length - 1, totalElements);
+                countEl.innerHTML = 'Exibindo <strong>' + start + '–' + end + '</strong> de <strong>' + totalElements + '</strong> produtores';
 
                 var html = '';
                 for (var i = 0; i < producers.length; i++) {
                     var p = producers[i];
-                    var initials = p.initials || getInitials(p.name);
+                    var name = p.name || 'Sem Nome';
+                    var initials = p.initials || getInitials(name);
                     var palette = avatarPalette[parseInt(p.id) % avatarPalette.length] || avatarPalette[0];
                     var bg = p.avatarBg || palette.bg;
                     var clr = p.avatarColor || palette.color;
                     var propCount = p._propertyCount || 0;
                     var propLabel = propCount === 1 ? 'fazenda' : 'fazendas';
+                    var documentValue = Formatter.formatDocument(p.document || p.doc);
 
-                    html += '<tr onclick="TransitionSystem.navigate(\'producer-detail.html?producer=' + p.id + '&name=' + encodeURIComponent(p.name) + '\')" style="cursor:pointer;">';
+                    html += '<tr onclick="TransitionSystem.navigate(\'producer-detail.html?producer=' + p.id + '&name=' + encodeURIComponent(name) + '\')" style="cursor:pointer;">';
                     html += '<td><div class="d-flex align-items-center gap-3">';
                     html += '<div class="rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width:40px;height:40px;min-width:40px;background-color:' + bg + ';color:' + clr + ';font-size:0.85rem;">' + initials + '</div>';
-                    html += '<div><div class="fw-semibold text-dark">' + p.name + '</div>';
-                    html += '<div class="text-muted" style="font-size:0.8rem;">' + (p.email || '—') + '</div></div>';
+                    html += '<div class="fw-semibold text-dark">' + name + '</div>';
                     html += '</div></td>';
-                    html += '<td class="text-muted">' + (p.doc || '—') + '</td>';
                     html += '<td><div class="d-flex align-items-center gap-1">';
-                    html += '<i class="fas fa-map-marker-alt text-muted" style="font-size:0.75rem;"></i>';
-                    html += '<span>' + (p.location || '—') + '</span>';
+                    html += '<i class="fab fa-whatsapp text-success" style="font-size:0.85rem;"></i>';
+                    html += '<span>' + Formatter.formatPhone(p.whatsapp) + '</span>';
                     html += '</div></td>';
+                    html += '<td class="text-muted">' + (p.email || '—') + '</td>';
                     html += '<td><span class="fw-semibold">' + propCount + '</span> <span class="text-muted small">' + propLabel + '</span></td>';
                     html += '<td class="text-end"><i class="fas fa-chevron-right text-muted"></i></td>';
                     html += '</tr>';
                 }
                 tbody.innerHTML = html;
-                countEl.innerHTML = 'Exibindo <strong>' + producers.length + '</strong> de <strong>' + allProducers.length + '</strong> produtores';
 
                 // Animação escalonada
                 var rows = tbody.querySelectorAll('tr');
@@ -312,52 +329,82 @@
                 }
             }
 
-            // Carrega dados
-            Promise.all([ProducerService.getAll(), PropertyService.getAll()])
-                .then(function(results) {
-                    var producers = results[0];
-                    var properties = results[1];
+            // isLastPage: true quando a página retornou menos itens do que o tamanho da página
+            var isLastPage = false;
 
-                    // Conta propriedades por produtor
-                    var propCountMap = {};
-                    for (var i = 0; i < properties.length; i++) {
-                        var pid = properties[i].producerId;
-                        propCountMap[pid] = (propCountMap[pid] || 0) + 1;
-                    }
-                    for (var j = 0; j < producers.length; j++) {
-                        producers[j]._propertyCount = propCountMap[producers[j].id] || 0;
-                    }
+            function renderPagination() {
+                var primaryColor = 'var(--color-primary)';
+                var html = '';
 
-                    allProducers = producers;
+                // Anterior: <span> quando desabilitado (sem pointer-events), <a> quando clicável
+                if (currentPage === 0) {
+                    html += '<li class="page-item disabled"><span class="page-link border-0 bg-transparent">Anterior</span></li>';
+                } else {
+                    html += '<li class="page-item"><a class="page-link border-0 bg-transparent" href="#" data-page="' + (currentPage - 1) + '">Anterior</a></li>';
+                }
+
+                // Indicador de página atual
+                html += '<li class="page-item active"><span class="page-link border-0 rounded-2" style="background-color:' + primaryColor + ';color:#fff;">' + (currentPage + 1) + (totalPages > 0 ? ' / ' + totalPages : '') + '</span></li>';
+
+                // Próximo: <span> quando desabilitado, <a> quando clicável
+                if (isLastPage) {
+                    html += '<li class="page-item disabled"><span class="page-link border-0 bg-transparent">Próximo</span></li>';
+                } else {
+                    html += '<li class="page-item"><a class="page-link border-0 bg-transparent" href="#" data-page="' + (currentPage + 1) + '">Próximo</a></li>';
+                }
+
+                paginationEl.innerHTML = html;
+            }
+
+            // Event delegation — configurado UMA VEZ, funciona para qualquer re-render do innerHTML
+            paginationEl.addEventListener('click', function(e) {
+                e.preventDefault();
+                var link = e.target.closest('a[data-page]');
+                if (!link) return;
+                var page = parseInt(link.getAttribute('data-page'));
+                if (!isNaN(page) && page >= 0 && page !== currentPage) {
+                    currentPage = page;
+                    loadPage();
+                }
+            });
+
+            function loadPage() {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Carregando...</td></tr>';
+                var promise = currentSearch
+                    ? ProducerService.search(currentSearch, currentPage, pageSize)
+                    : ProducerService.getPage(currentPage, pageSize);
+
+                promise.then(function(response) {
+                    var producers = response && response.content ? response.content : (Array.isArray(response) ? response : []);
+                    totalPages = (response && response.totalPages) ? response.totalPages : Math.ceil(((response && response.totalElements) || 0) / pageSize);
+                    totalElements = (response && response.totalElements) ? response.totalElements : producers.length;
+                    isLastPage = producers.length < pageSize || (totalPages > 0 && currentPage >= totalPages - 1);
                     renderTable(producers);
-                })
-                .catch(function(err) {
+                    renderPagination();
+                }).catch(function(err) {
                     console.error('Erro ao carregar produtores:', err);
                     tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-4">Erro ao carregar produtores.</td></tr>';
                     NotificationSystem.error('Não foi possível carregar os produtores.', 'Falha no Carregamento');
                 });
+            }
 
-            // Busca
+            // Mostra botões imediatamente (Anterior desabilitado, Próximo habilitado por padrão)
+            renderPagination();
+
+            // Carga inicial
+            loadPage();
+
+            // Busca com debounce
             if (searchInput) {
                 searchInput.addEventListener('input', function() {
-                    var term = this.value.toLowerCase().trim();
-                    if (!term) {
+                    var term = this.value.trim();
+                    clearTimeout(searchTimeout);
+                    searchTimeout = setTimeout(function() {
+                        currentSearch = term;
+                        currentPage = 0;
                         lastEmptySearchTerm = null;
-                        renderTable(allProducers);
-                        return;
-                    }
-                    var filtered = allProducers.filter(function(p) {
-                        return (p.name && p.name.toLowerCase().indexOf(term) !== -1) ||
-                               (p.doc && p.doc.indexOf(term) !== -1) ||
-                               (p.location && p.location.toLowerCase().indexOf(term) !== -1);
-                    });
-                    if (filtered.length === 0 && lastEmptySearchTerm !== term) {
-                        lastEmptySearchTerm = term;
-                        NotificationSystem.info('Nenhum resultado encontrado para "' + term + '".', 'Busca Vazia');
-                    } else if (filtered.length > 0) {
-                        lastEmptySearchTerm = null;
-                    }
-                    renderTable(filtered);
+                        loadPage();
+                    }, 400);
                 });
             }
 
@@ -372,30 +419,47 @@
                     }
                     saveBtn.disabled = true;
 
-                    var initials = getInitials(name);
-                    var palette = avatarPalette[Math.floor(Math.random() * avatarPalette.length)];
-
-                    ProducerService.create({
+                    var docValue = document.getElementById('producerDoc').value.replace(/\D/g, '');
+                    var producerData = {
                         name: name,
-                        initials: initials,
-                        avatarBg: palette.bg,
-                        avatarColor: palette.color,
-                        doc: document.getElementById('producerDoc').value.trim(),
-                        phone: document.getElementById('producerPhone').value.trim(),
+                        whatsapp: document.getElementById('producerPhone').value.trim(),
                         email: document.getElementById('producerEmail').value.trim()
-                    }).then(function(created) {
+                    };
+
+                    if (docValue.length === 11) {
+                        producerData.cpf = document.getElementById('producerDoc').value.trim();
+                    } else if (docValue.length === 14) {
+                        producerData.cnpj = document.getElementById('producerDoc').value.trim();
+                    }
+
+                    ProducerService.create(producerData).then(function() {
                         bootstrap.Modal.getInstance(document.getElementById('addProducerModal')).hide();
                         document.getElementById('producerForm').reset();
                         NotificationSystem.success('Produtor cadastrado com sucesso!', 'Produtor Cadastrado');
-
-                        created._propertyCount = 0;
-                        allProducers.push(created);
-                        renderTable(allProducers);
+                        currentPage = 0;
+                        loadPage();
                         saveBtn.disabled = false;
-                    }).catch(function() {
-                        NotificationSystem.error('Não foi possível cadastrar o produtor.', 'Erro ao Cadastrar');
+                    }).catch(function(err) {
+                        var msg = (err && err.message) ? err.message : 'Não foi possível cadastrar o produtor.';
+                        NotificationSystem.error(msg, 'Erro ao Cadastrar');
                         saveBtn.disabled = false;
                     });
+                });
+            }
+
+            // Formatação automática nos campos do modal
+            var docInput = document.getElementById('producerDoc');
+            var phoneInput = document.getElementById('producerPhone');
+
+            if (docInput) {
+                docInput.addEventListener('blur', function() {
+                    this.value = Formatter.formatDocument(this.value);
+                });
+            }
+
+            if (phoneInput) {
+                phoneInput.addEventListener('blur', function() {
+                    this.value = Formatter.formatPhone(this.value);
                 });
             }
         });

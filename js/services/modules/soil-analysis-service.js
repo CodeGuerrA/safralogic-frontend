@@ -2,7 +2,7 @@
  * SafraLogic — SoilAnalysisService
  * Serviço de domínio para operações de Análise de Solo.
  */
-const SoilAnalysisService = (function() {
+var SoilAnalysisService = (function() {
     'use strict';
 
     return {
@@ -16,59 +16,59 @@ const SoilAnalysisService = (function() {
          * Retorna promise com dados extraídos aleatórios para demonstração.
          */
         uploadPdf: function(fieldId, file) {
-            return new Promise((resolve, reject) => {
+            return new Promise(function(resolve, reject) {
                 // Simula delay de processamento (2 segundos)
-                setTimeout(() => {
+                setTimeout(function() {
                     if (!file) {
                         reject({ message: "Nenhum arquivo selecionado." });
                         return;
                     }
 
                     // Textura (Garantir soma = 100%)
-                    let areia = Math.floor(20 + Math.random() * 40);
-                    let silte = Math.floor(10 + Math.random() * 20);
-                    let argila = 100 - areia - silte;
+                    var areia = Math.floor(20 + Math.random() * 40);
+                    var silte = Math.floor(10 + Math.random() * 20);
+                    var argila = 100 - areia - silte;
                     
                     // Derivar classe textural (Embrapa)
-                    let classeTextural = 'Arenoso';
+                    var classeTextural = 'Arenoso';
                     if (argila >= 60) classeTextural = 'Muito Argiloso';
                     else if (argila >= 36) classeTextural = 'Argiloso';
                     else if (argila >= 26) classeTextural = 'Média/Barro';
                     else if (argila >= 16) classeTextural = 'Arenosa/Média';
 
                     // Bases
-                    let caCmolc = 1.5 + Math.random() * 3;
-                    let mgCmolc = 0.5 + Math.random() * 1.5;
-                    let kMg = 30 + Math.random() * 100;
-                    let kCmolc = kMg / 391;
+                    var caCmolc = 1.5 + Math.random() * 3;
+                    var mgCmolc = 0.5 + Math.random() * 1.5;
+                    var kMg = 30 + Math.random() * 100;
+                    var kCmolc = kMg / 391;
                     
                     // Sódio (10% chance de ter sódio para testar PST)
-                    let naCmolc = Math.random() > 0.9 ? +(0.1 + Math.random() * 1.0).toFixed(2) : 0.0;
+                    var naCmolc = Math.random() > 0.9 ? +(0.1 + Math.random() * 1.0).toFixed(2) : 0.0;
 
                     // Cálculos estruturais (Prova Real Padrão)
-                    let sbCmolc = caCmolc + mgCmolc + kCmolc + naCmolc;
-                    let alCmolc = 0 + Math.random() * 0.5;
-                    let halCmolc = 2 + Math.random() * 3;
+                    var sbCmolc = caCmolc + mgCmolc + kCmolc + naCmolc;
+                    var alCmolc = 0 + Math.random() * 0.5;
+                    var halCmolc = 2 + Math.random() * 3;
                     
-                    let tEfetiva = sbCmolc + alCmolc;
-                    let tPh7 = sbCmolc + halCmolc;
+                    var tEfetiva = sbCmolc + alCmolc;
+                    var tPh7 = sbCmolc + halCmolc;
                     
-                    let satBases = (sbCmolc / tPh7) * 100;
-                    let satAl = (alCmolc / tEfetiva) * 100;
-                    let satNa = (naCmolc / tPh7) * 100;
+                    var satBases = (sbCmolc / tPh7) * 100;
+                    var satAl = (alCmolc / tEfetiva) * 100;
+                    var satNa = (naCmolc / tPh7) * 100;
 
                     // Lógica Coerente de pH: Água > CaCl2
-                    let phC = +(4.0 + Math.random() * 2.0).toFixed(1);
-                    let phW = +(phC + 0.5 + Math.random() * 0.3).toFixed(1); // 0.5 a 0.8 acima
+                    var phC = +(4.0 + Math.random() * 2.0).toFixed(1);
+                    var phW = +(phC + 0.5 + Math.random() * 0.3).toFixed(1); // 0.5 a 0.8 acima
 
                     // Lógica Coerente de P-rem baseado em Argila
-                    let pR;
+                    var pR;
                     if (argila >= 60) pR = (4 + Math.random() * 6).toFixed(1); // Baixo P-rem para mtta argila
                     else if (argila >= 36) pR = (10 + Math.random() * 10).toFixed(1); // Médio
                     else pR = (20 + Math.random() * 20).toFixed(1); // Muito P-rem para pouca argila
 
                     // Mock de dados extraídos via OCR
-                    const mockData = {
+                    var mockData = {
                         phWater: phW.toFixed(1),
                         phCaCl2: phC.toFixed(1),
                         phKcl: '',

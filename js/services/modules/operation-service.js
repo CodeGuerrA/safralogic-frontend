@@ -2,10 +2,10 @@
  * SafraLogic — OperationService
  * Serviço de domínio para operações (plantio, colheita, adubação, etc.)
  */
-const OperationService = (function() {
+var OperationService = (function() {
     'use strict';
 
-    const RESOURCE = '/operations';
+    var RESOURCE = '/operations';
 
     return {
         /** Lista todas as operações */

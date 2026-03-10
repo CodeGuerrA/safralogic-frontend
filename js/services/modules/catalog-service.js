@@ -20,8 +20,8 @@ var CatalogService = (function() {
         /** Filtra por tipo: 'praga', 'doenca', 'deficiencia' */
         getByType: function(tipo) {
             return this.getAll().then(function(all) {
-                const filtered = [];
-                for (let i = 0; i < all.length; i++) {
+                var filtered = [];
+                for (var i = 0; i < all.length; i++) {
                     if (all[i].tipo === tipo) filtered.push(all[i]);
                 }
                 return filtered;

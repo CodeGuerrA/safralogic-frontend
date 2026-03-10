@@ -1,8 +1,8 @@
 /**
- * SafraLogic - ReportService
- * Servico de dominio para geracao, persistencia e envio de relatorios.
+ * SafraLogic — ReportService
+ * Serviço de domínio para geração, persistência e envio de relatórios.
  */
-const ReportService = (function() {
+var ReportService = (function() {
     'use strict';
 
     return {

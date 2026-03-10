@@ -1,12 +1,12 @@
 /**
- * SafraLogic - Sistema de Transição de Páginas
+ * SafraLogic — Sistema de Transição de Páginas
  * Gerencia a animação de saída (fade out) antes da navegação para evitar "pisca" (white flash).
  */
 
-const TransitionSystem = (function() {
+var TransitionSystem = (function() {
     'use strict';
 
-    let isNavigating = false;
+    var isNavigating = false;
 
     /**
      * Navega para uma URL com animação de saída.
@@ -17,7 +17,7 @@ const TransitionSystem = (function() {
         isNavigating = true;
 
         // Adiciona classe de saída ao conteúdo principal
-        const content = document.querySelector('.page-content') || document.body;
+        var content = document.querySelector('.page-content') || document.body;
         content.classList.add('animate-page-exit');
 
         // Aguarda a animação terminar antes de navegar
@@ -32,7 +32,7 @@ const TransitionSystem = (function() {
     function init() {
         // Intercepta cliques em links da sidebar para transição suave
         document.addEventListener('click', function(e) {
-            const link = e.target.closest('a');
+            var link = e.target.closest('a');
             
             // Verifica se é um link interno válido e não tem target=_blank
             if (link && 
@@ -48,11 +48,6 @@ const TransitionSystem = (function() {
                 navigate(link.href);
             }
         });
-        
-        // Expose globalmente para uso em onclick="TransitionSystem.navigate(...)"
-        window.TransitionSystem = {
-            navigate: navigate
-        };
     }
 
     // Auto-inicializa se o DOM já estiver carregado
@@ -66,3 +61,6 @@ const TransitionSystem = (function() {
         navigate: navigate
     };
 })();
+
+// Expose globalmente para uso em onclick="TransitionSystem.navigate(...)"
+window.TransitionSystem = TransitionSystem;

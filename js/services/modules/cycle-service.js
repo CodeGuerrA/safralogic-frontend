@@ -2,7 +2,7 @@
  * SafraLogic — CycleService
  * Serviço de domínio para gerenciamento de Ciclos de Cultura.
  */
-const CycleService = (function() {
+var CycleService = (function() {
     'use strict';
 
     return {
@@ -24,8 +24,8 @@ const CycleService = (function() {
         /** Retorna o ciclo ativo de um talhão (status === 'active') */
         getActiveCycle: function(fieldId) {
             return this.getByField(fieldId).then(function(cycles) {
-                let active = null;
-                for (let i = 0; i < cycles.length; i++) {
+                var active = null;
+                for (var i = 0; i < cycles.length; i++) {
                     if (cycles[i].status === 'active') { active = cycles[i]; break; }
                 }
                 return active;
@@ -35,8 +35,8 @@ const CycleService = (function() {
         /** Retorna ciclos encerrados de um talhão */
         getHistory: function(fieldId) {
             return this.getByField(fieldId).then(function(cycles) {
-                const completed = [];
-                for (let i = 0; i < cycles.length; i++) {
+                var completed = [];
+                for (var i = 0; i < cycles.length; i++) {
                     if (cycles[i].status === 'completed') completed.push(cycles[i]);
                 }
                 return completed;

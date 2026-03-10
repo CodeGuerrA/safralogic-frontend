@@ -1,5 +1,5 @@
 /**
- * SafraLogic - NotificationSystem
+ * SafraLogic — NotificationSystem
  * Sistema global de notificações toast.
  * 
  * Uso:
@@ -36,26 +36,26 @@
  *   info('Visualizando ciclo: X', 'Ciclo Alterado')
  */
 
-const NotificationSystem = (function () {
+var NotificationSystem = (function () {
     'use strict';
 
-    const SETTINGS_STORAGE_KEY = 'safraLogic_userSettings_v1';
+    var SETTINGS_STORAGE_KEY = 'safraLogic_userSettings_v1';
 
     // Configuração padrão
-    const DEFAULTS = {
+    var DEFAULTS = {
         duration: 3500,
         maxVisible: 5
     };
 
     // Mapeamento de tipo → ícone e título padrão
-    const TYPE_CONFIG = {
+    var TYPE_CONFIG = {
         success: { icon: 'fa-check',              title: 'Sucesso' },
         error:   { icon: 'fa-xmark',              title: 'Erro' },
         warning: { icon: 'fa-exclamation',         title: 'Atenção' },
         info:    { icon: 'fa-info',                title: 'Informação' }
     };
 
-    let container = null;
+    var container = null;
 
     /**
      * Cria o container de notificações se não existir
@@ -79,12 +79,12 @@ const NotificationSystem = (function () {
     function show(type, message, title, duration) {
         ensureContainer();
 
-        const config = TYPE_CONFIG[type] || TYPE_CONFIG.info;
-        const displayTitle = title || config.title;
-        const displayDuration = typeof duration === 'number' ? duration : getPreferredDuration();
+        var config = TYPE_CONFIG[type] || TYPE_CONFIG.info;
+        var displayTitle = title || config.title;
+        var displayDuration = typeof duration === 'number' ? duration : getPreferredDuration();
 
         // Cria o elemento toast
-        const toast = document.createElement('div');
+        var toast = document.createElement('div');
         toast.className = 'notification-toast notification-' + type;
         toast.setAttribute('role', 'alert');
 

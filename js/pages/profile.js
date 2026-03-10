@@ -41,7 +41,7 @@
         if (name) name.textContent = profile.name || '-';
         if (role) role.textContent = profile.role || '-';
         if (email) email.textContent = profile.email || '-';
-        if (phone) phone.textContent = profile.phone || '-';
+        if (phone) phone.textContent = Formatter.formatPhone(profile.phone);
         if (department) department.textContent = profile.department || '-';
         if (location) location.textContent = profile.location || '-';
     }

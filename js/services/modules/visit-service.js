@@ -2,7 +2,7 @@
  * SafraLogic — VisitService
  * Serviço de domínio para operações com Visitas Técnicas.
  */
-const VisitService = (function() {
+var VisitService = (function() {
     'use strict';
 
     return {

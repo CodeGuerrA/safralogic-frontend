@@ -13,29 +13,52 @@ var AuthService = (function() {
      * @returns {Promise}
      */
     function login(username, password) {
-        // Envia as credenciais para o backend via ApiClient
+        // Garante que nenhum token antigo seja enviado no header da requisição de login.
+        // Spring Security rejeita com 401 se receber um Bearer token inválido,
+        // mesmo em endpoints .permitAll().
+        if (typeof TokenService !== 'undefined') {
+            TokenService.clearTokens();
+        }
         return ApiClient.post('/auth/login', {
             username: username,
             password: password
         }).then(function(response) {
-            // Sucesso no login, salvar token
             if (response && response.accessToken) {
-                TokenService.setToken(response.accessToken);
+                TokenService.setTokens(response.accessToken, response.refreshToken);
+                // Inicia o monitoramento proativo de sessão após login bem-sucedido
+                if (typeof SessionManager !== 'undefined') {
+                    SessionManager.start();
+                }
             }
             return response;
         });
     }
 
     /**
-     * Realiza o logout do usuário
+     * Realiza o logout do sistema
      */
     function logout() {
-        TokenService.clearToken();
-        // Redirecionar para login
-        if (typeof TransitionSystem !== 'undefined') {
-            TransitionSystem.navigate('index.html');
+        // Para o monitoramento proativo antes de qualquer limpeza
+        if (typeof SessionManager !== 'undefined') {
+            SessionManager.stop();
+        }
+        const refreshToken = TokenService.getRefreshToken();
+        const finalize = () => {
+            TokenService.clearTokens();
+            var inViews = window.location.pathname.indexOf('/views/') !== -1;
+            window.location.href = inViews ? '../index.html' : 'index.html';
+        };
+
+        if (refreshToken) {
+            return ApiClient.post('/auth/logout', { refreshToken: refreshToken })
+                .then(finalize)
+                .catch(err => {
+                    console.error('Erro ao invalidar token no logout:', err);
+                    finalize();
+                });
         } else {
-            window.location.href = 'index.html';
+            finalize();
+            return Promise.resolve();
         }
     }
 
@@ -44,7 +67,7 @@ var AuthService = (function() {
      * @returns {boolean}
      */
     function isAuthenticated() {
-        return !!TokenService.getToken();
+        return !!TokenService.getAccessToken();
     }
 
     return {
