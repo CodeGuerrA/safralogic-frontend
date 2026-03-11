@@ -521,7 +521,7 @@ var DashboardController = (function () {
     }
 
     async function deleteOperation(opId) {
-        ConfirmModal.show({
+        NotificationSystem.confirm({
             title: 'Excluir Operação',
             message: 'Esta operação será removida permanentemente do calendário.',
             confirmText: 'Excluir',

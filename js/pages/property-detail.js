@@ -63,7 +63,8 @@
         })
         .catch(function(err) {
             console.error('Erro ao carregar dados:', err);
-            NotificationSystem.error('Não foi possível carregar os dados da propriedade.', 'Falha no Carregamento');
+            var msg = (err && err.message) ? err.message : 'Não foi possível carregar os dados da propriedade.';
+            NotificationSystem.error(msg, 'Falha no Carregamento');
         });
     }
 
@@ -213,7 +214,7 @@
         if (deletePropertyBtn) {
             deletePropertyBtn.addEventListener('click', function() {
                 if (!currentProperty) return;
-                ConfirmModal.show({
+                NotificationSystem.confirm({
                     title: 'Excluir Fazenda',
                     message: 'Deseja realmente excluir a fazenda <strong>' + currentProperty.name + '</strong>? Esta ação excluirá todos os talhões e dados associados a ela e não pode ser desfeita.',
                     confirmText: 'Excluir',
@@ -262,7 +263,8 @@
                         renderPropertyProfile(updated);
                     })
                     .catch(function(err) {
-                        NotificationSystem.error('Não foi possível atualizar a propriedade.', 'Erro ao Atualizar');
+                        var msg = (err && err.message) ? err.message : 'Não foi possível atualizar a propriedade.';
+                        NotificationSystem.error(msg, 'Erro ao Atualizar');
                     });
             });
         }
@@ -299,7 +301,8 @@
                         });
                     })
                     .catch(function(err) {
-                        NotificationSystem.error('Não foi possível cadastrar o talhão.', 'Erro ao Cadastrar');
+                        var msg = (err && err.message) ? err.message : 'Não foi possível cadastrar o talhão.';
+                        NotificationSystem.error(msg, 'Erro ao Cadastrar');
                     });
             });
         }

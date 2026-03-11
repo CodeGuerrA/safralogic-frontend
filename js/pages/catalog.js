@@ -268,7 +268,7 @@
     // ===== EXCLUIR ITEM =====
 
     function deleteItem(id) {
-        ConfirmModal.show({
+        NotificationSystem.confirm({
             title: 'Excluir Item',
             message: 'Este item será removido permanentemente da biblioteca.',
             confirmText: 'Excluir',

@@ -972,7 +972,7 @@
         deleteVisitBtn.addEventListener('click', function() {
             if (!state.visitEditMode || !state.editingVisitId) return;
 
-            ConfirmModal.show({
+            NotificationSystem.confirm({
                 title: 'Excluir Visita',
                 message: 'Esta visita será removida permanentemente do ciclo atual.',
                 confirmText: 'Excluir',

@@ -33,7 +33,8 @@
         })
         .catch(function(err) {
             console.error('Erro ao carregar dados do produtor:', err);
-            NotificationSystem.error('Não foi possível carregar os dados do produtor.', 'Falha no Carregamento');
+            var msg = (err && err.message) ? err.message : 'Não foi possível carregar os dados do produtor.';
+            NotificationSystem.error(msg, 'Falha no Carregamento');
         });
     }
 
@@ -144,7 +145,7 @@
         if (deleteProducerBtn) {
             deleteProducerBtn.addEventListener('click', function() {
                 if (!currentProducer) return;
-                ConfirmModal.show({
+                NotificationSystem.confirm({
                     title: 'Excluir Produtor',
                     message: 'Deseja realmente excluir o produtor <strong>' + currentProducer.name + '</strong>? Esta ação excluirá todas as fazendas e dados associados a ele e não pode ser desfeita.',
                     confirmText: 'Excluir',

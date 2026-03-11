@@ -1,230 +1,170 @@
-/**
- * SafraLogic — NotificationSystem
- * Sistema global de notificações toast.
- * 
- * Uso:
- *   NotificationSystem.success('Registro salvo com sucesso!', 'Título Descritivo');
- *   NotificationSystem.error('Falha ao processar.', 'Título opcional');
- *   NotificationSystem.warning('Campo obrigatório.');
- *   NotificationSystem.info('Operação realizada.');
- *   NotificationSystem.showWithAction('info', 'Arrastado', null, 'Desfazer', callback);
- *
- * ═══ REFERÊNCIA DE MENSAGENS PADRONIZADAS ═══
- *
- * SUCESSO — passado afirmativo + título descritivo:
- *   success('Operação agendada com sucesso!', 'Agendamento Criado')
- *   success('Operação atualizada com sucesso!', 'Operação Atualizada')
- *   success('Operação excluída com sucesso!', 'Operação Excluída')
- *   success('Item salvo com sucesso!', 'Item Salvo')
- *   success('Item excluído com sucesso!', 'Item Excluído')
- *   success('Visita registrada com sucesso!', 'Visita Registrada')
- *   success('Visita atualizada com sucesso!', 'Visita Atualizada')
- *   success('Visita excluída com sucesso!', 'Visita Removida')
- *
- * ERRO — sem dados técnicos, título descritivo:
- *   error('Não foi possível carregar as operações.', 'Falha no Carregamento')
- *   error('Não foi possível salvar a operação.', 'Erro ao Salvar')
- *   error('Formato inválido. Selecione um arquivo PDF.', 'Arquivo Inválido')
- *
- * WARNING — orientação ao usuário:
- *   warning('Preencha os campos obrigatórios: ...', 'Campos Obrigatórios')
- *   warning('Atenção: risco climático detectado.', 'Alerta Climático')
- *
- * INFO — neutro e informativo:
- *   info('Nenhum risco climático para os próximos 5 dias.', 'Previsão Favorável')
- *   info('Nenhum resultado encontrado para "X".', 'Busca Vazia')
- *   info('Visualizando ciclo: X', 'Ciclo Alterado')
- */
-
 var NotificationSystem = (function () {
     'use strict';
 
-    var SETTINGS_STORAGE_KEY = 'safraLogic_userSettings_v1';
-
-    // Configuração padrão
-    var DEFAULTS = {
-        duration: 3500,
-        maxVisible: 5
-    };
-
-    // Mapeamento de tipo → ícone e título padrão
-    var TYPE_CONFIG = {
-        success: { icon: 'fa-check',              title: 'Sucesso' },
-        error:   { icon: 'fa-xmark',              title: 'Erro' },
-        warning: { icon: 'fa-exclamation',         title: 'Atenção' },
-        info:    { icon: 'fa-info',                title: 'Informação' }
-    };
-
-    var container = null;
-
     /**
-     * Cria o container de notificações se não existir
+     * Renders Enterprise Dialog HTML template
      */
-    function ensureContainer() {
-        if (container && document.body.contains(container)) return;
-        container = document.createElement('div');
-        container.className = 'notification-container';
-        container.setAttribute('aria-live', 'polite');
-        container.setAttribute('aria-atomic', 'false');
-        document.body.appendChild(container);
+    function renderDialogHTML(type, title, message) {
+        const icons = {
+            danger: 'fas fa-trash-alt',
+            warning: 'fas fa-exclamation-triangle',
+            success: 'fas fa-check-circle',
+            info: 'fas fa-info-circle'
+        };
+        
+        return `
+            <div class="v-dialog-header">
+                <div class="v-dialog-icon v-icon-${type}">
+                    <i class="${icons[type]}"></i>
+                </div>
+                <h2 class="swal2-title">${title}</h2>
+                <div class="swal2-html-container">${message}</div>
+            </div>
+        `;
     }
 
     /**
-     * Exibe uma notificação
-     * @param {string} type - 'success' | 'error' | 'warning' | 'info'
-     * @param {string} message - Mensagem da notificação
-     * @param {string} [title] - Título customizado (opcional)
-     * @param {number} [duration] - Duração em ms (opcional)
+     * Renders Enterprise Toast HTML template
      */
-    function show(type, message, title, duration) {
-        ensureContainer();
+    function renderToastHTML(type, title, message) {
+        const icons = {
+            success: 'fas fa-check-circle text-success',
+            danger: 'fas fa-times-circle text-danger',
+            warning: 'fas fa-exclamation-circle text-warning',
+            info: 'fas fa-info-circle text-info'
+        };
 
-        var config = TYPE_CONFIG[type] || TYPE_CONFIG.info;
-        var displayTitle = title || config.title;
-        var displayDuration = typeof duration === 'number' ? duration : getPreferredDuration();
-
-        // Cria o elemento toast
-        var toast = document.createElement('div');
-        toast.className = 'notification-toast notification-' + type;
-        toast.setAttribute('role', 'alert');
-
-        toast.innerHTML =
-            '<div class="notification-icon">' +
-                '<i class="fas ' + config.icon + '"></i>' +
-            '</div>' +
-            '<div class="notification-content">' +
-                '<div class="notification-title">' + escapeHtml(displayTitle) + '</div>' +
-                '<div class="notification-message">' + escapeHtml(message) + '</div>' +
-            '</div>' +
-            '<button class="notification-close" aria-label="Fechar">&times;</button>' +
-            '<div class="notification-progress" style="animation-duration: ' + displayDuration + 'ms;"></div>';
-
-        // Handler de fechar
-        toast.querySelector('.notification-close').addEventListener('click', function () {
-            dismiss(toast);
-        });
-
-        // Limita o número de notificações visíveis
-        while (container.children.length >= DEFAULTS.maxVisible) {
-            dismiss(container.firstElementChild);
-        }
-
-        container.appendChild(toast);
-
-        // Auto-dismiss após a duração
-        toast._timeout = setTimeout(function () {
-            dismiss(toast);
-        }, displayDuration);
+        return `
+            <div class="toast-content-wrapper d-flex gap-3 align-items-center">
+                <div class="fs-4 flex-shrink-0">
+                    <i class="${icons[type]}"></i>
+                </div>
+                <div>
+                    <div class="fw-bold text-dark small">${title}</div>
+                    <div class="text-muted small" style="font-size: 0.8rem;">${message}</div>
+                </div>
+            </div>
+        `;
     }
 
-    /**
-     * Exibe uma notificação com botão de ação (ex: Desfazer)
-     * @param {string} type - 'success' | 'error' | 'warning' | 'info'
-     * @param {string} message - Mensagem da notificação
-     * @param {string} [title] - Título customizado (opcional)
-     * @param {string} actionLabel - Texto do botão de ação
-     * @param {Function} actionCallback - Callback ao clicar na ação
-     * @param {number} [duration] - Duração em ms (opcional)
-     */
-    function showWithAction(type, message, title, actionLabel, actionCallback, duration) {
-        ensureContainer();
+    // ========== MIXINS BASE (ENTERPRISE) ==========
 
-        var config = TYPE_CONFIG[type] || TYPE_CONFIG.info;
-        var displayTitle = title || config.title;
-        var displayDuration = duration || 8000;
+    const Toast = Swal.mixin({
+        toast: true,
+        position: 'top-end',
+        showConfirmButton: false,
+        timer: 4000,
+        timerProgressBar: false, // Cleaner minimalist look
+        background: '#ffffff',
+        showClass: { popup: 'v-toast-in' },
+        hideClass: { popup: 'animate__animated animate__fadeOut' }
+    });
 
-        var toast = document.createElement('div');
-        toast.className = 'notification-toast notification-' + type;
-        toast.setAttribute('role', 'alert');
+    const BaseSwal = Swal.mixin({
+        background: '#ffffff',
+        showClass: { popup: 'v-anim-in' },
+        hideClass: { popup: 'animate__animated animate__fadeOut animate__faster' },
+        buttonsStyling: false
+    });
 
-        toast.innerHTML =
-            '<div class="notification-icon">' +
-                '<i class="fas ' + config.icon + '"></i>' +
-            '</div>' +
-            '<div class="notification-content">' +
-                '<div class="notification-title">' + escapeHtml(displayTitle) + '</div>' +
-                '<div class="notification-message">' + escapeHtml(message) + '</div>' +
-            '</div>' +
-            '<button class="notification-action-btn">' + escapeHtml(actionLabel) + '</button>' +
-            '<button class="notification-close" aria-label="Fechar">&times;</button>' +
-            '<div class="notification-progress" style="animation-duration: ' + displayDuration + 'ms;"></div>';
+    // ========== API PÚBLICA ==========
 
-        // Handler do botão de ação
-        toast.querySelector('.notification-action-btn').addEventListener('click', function () {
-            if (actionCallback) actionCallback();
-            dismiss(toast);
-        });
-
-        // Handler de fechar
-        toast.querySelector('.notification-close').addEventListener('click', function () {
-            dismiss(toast);
-        });
-
-        while (container.children.length >= DEFAULTS.maxVisible) {
-            dismiss(container.firstElementChild);
-        }
-
-        container.appendChild(toast);
-
-        toast._timeout = setTimeout(function () {
-            dismiss(toast);
-        }, displayDuration);
-    }
-
-    /**
-     * Remove uma notificação com animação
-     */
-    function dismiss(toast) {
-        if (!toast || toast._dismissed) return;
-        toast._dismissed = true;
-
-        if (toast._timeout) {
-            clearTimeout(toast._timeout);
-        }
-
-        toast.classList.add('removing');
-
-        toast.addEventListener('animationend', function () {
-            if (toast.parentNode) {
-                toast.parentNode.removeChild(toast);
-            }
-        });
-    }
-
-    /**
-     * Escapa HTML para prevenir XSS
-     */
-    function escapeHtml(text) {
-        var div = document.createElement('div');
-        div.appendChild(document.createTextNode(text));
-        return div.innerHTML;
-    }
-
-    function getPreferredDuration() {
-        try {
-            var raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
-            if (!raw) return DEFAULTS.duration;
-            var parsed = JSON.parse(raw);
-            if (parsed.notificationDuration === 'short') return 2000;
-            if (parsed.notificationDuration === 'long') return 6000;
-            return DEFAULTS.duration;
-        } catch (err) {
-            return DEFAULTS.duration;
-        }
-    }
-
-    // API Pública
     return {
-        success: function (message, title, duration) { show('success', message, title, duration); },
-        error:   function (message, title, duration) { show('error',   message, title, duration); },
-        warning: function (message, title, duration) { show('warning', message, title, duration); },
-        info:    function (message, title, duration) { show('info',    message, title, duration); },
-        showWithAction: function (type, message, title, actionLabel, actionCallback, duration) {
-            showWithAction(type, message, title, actionLabel, actionCallback, duration);
+        success: function (message, title) {
+            Toast.fire({
+                customClass: { popup: 'vanguard-toast vanguard-toast-success' },
+                html: renderToastHTML('success', title || 'Sucesso', message)
+            });
+        },
+
+        error: function (message, title) {
+            Toast.fire({
+                customClass: { popup: 'vanguard-toast vanguard-toast-error' },
+                html: renderToastHTML('danger', title || 'Erro no Sistema', message),
+                timer: 6000
+            });
+        },
+
+        warning: function (message, title) {
+            Toast.fire({
+                customClass: { popup: 'vanguard-toast vanguard-toast-warning' },
+                html: renderToastHTML('warning', title || 'Atenção Requerida', message)
+            });
+        },
+
+        info: function (message, title) {
+            Toast.fire({
+                customClass: { popup: 'vanguard-toast vanguard-toast-info' },
+                html: renderToastHTML('info', title || 'Informação', message)
+            });
+        },
+
+        /**
+         * Confirmação Enterprise (Vanguard Elite)
+         */
+        confirm: function (options) {
+            if (!options) return Promise.reject('Options required');
+            
+            const type = options.type || 'warning';
+            const confirmBtnClass = options.confirmClass && options.confirmClass.indexOf('danger') !== -1 ? 'v-btn-danger' : 'v-btn-primary';
+
+            return BaseSwal.fire({
+                customClass: { popup: 'vanguard-dialog' },
+                html: renderDialogHTML(type, options.title || 'Confirmar Ação', options.message || 'Deseja prosseguir com esta operação?'),
+                showCancelButton: true,
+                showConfirmButton: true,
+                confirmButtonText: options.confirmText || 'Confirmar',
+                cancelButtonText: options.cancelText || 'Cancelar',
+                // Custom Actions injection
+                didOpen: (popup) => {
+                    const actions = document.createElement('div');
+                    actions.className = 'vanguard-actions';
+                    
+                    const cancelBtn = document.createElement('button');
+                    cancelBtn.className = 'v-btn v-btn-ghost';
+                    cancelBtn.innerText = options.cancelText || 'Cancelar';
+                    cancelBtn.onclick = () => Swal.clickCancel();
+                    
+                    const confirmBtn = document.createElement('button');
+                    confirmBtn.className = `v-btn ${confirmBtnClass}`;
+                    confirmBtn.innerText = options.confirmText || 'Confirmar';
+                    confirmBtn.onclick = () => Swal.clickConfirm();
+                    
+                    actions.appendChild(cancelBtn);
+                    actions.appendChild(confirmBtn);
+                    
+                    popup.appendChild(actions);
+                }
+            }).then((result) => {
+                if (result.isConfirmed && typeof options.onConfirm === 'function') {
+                    options.onConfirm();
+                } else if (result.dismiss && typeof options.onCancel === 'function') {
+                    options.onCancel();
+                }
+                return result;
+            });
+        },
+
+        showLoading: function (title) {
+            BaseSwal.fire({
+                customClass: { popup: 'vanguard-dialog text-center' },
+                html: `
+                    <div class="v-dialog-header">
+                        <div class="spinner-border text-primary mb-4" style="width: 3rem; height: 3rem;" role="status"></div>
+                        <h2 class="swal2-title">${title || 'Carregando...'}</h2>
+                    </div>
+                `,
+                allowOutsideClick: false,
+                didOpen: () => {
+                    // No need for Swal.showLoading() as we use our custom spinner
+                }
+            });
+        },
+
+        close: function () {
+            Swal.close();
         }
     };
-
 })();
 
-// Expor globalmente
 window.NotificationSystem = NotificationSystem;

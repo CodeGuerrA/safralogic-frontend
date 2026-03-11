@@ -83,15 +83,15 @@ document.addEventListener('DOMContentLoaded', () => {
                             
                             // Se houver sistema de notificações...
                             if (typeof NotificationSystem !== 'undefined') {
-                                // Define uma mensagem padrão de erro
-                                let friendlyMsg = 'A senha ou o usuário estão incorretos. Verifique e tente outra vez.';
-                                
                                 // Tenta pegar a mensagem técnica vinda do backend (se houver)
                                 // O backend retorna AdvancedErrorResponse: { messages: [...], error: "..." }
                                 const technicalMsg = (error.details && error.details.messages && error.details.messages[0])
                                     || (error.details && error.details.error)
                                     || error.message;
 
+                                // Define a mensagem amigável: se houver técnica, usa ela; senão, fallback
+                                let friendlyMsg = technicalMsg || 'A senha ou o usuário estão incorretos. Verifique e tente outra vez.';
+                                    
                                 // Caso especial: se a senha expirou e precisa ser trocada
                                 // Backend retorna HTTP 428 com { isPasswordChangeRequired: true }
                                 if (error.status === 428 || (error.details && error.details.isPasswordChangeRequired) ||

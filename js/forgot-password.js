@@ -83,14 +83,12 @@
                 })
                 .catch(function(error) {
                     console.error('Erro no fluxo de recuperar senha:', error);
-                    var message = 'Nao foi possivel processar sua solicitacao agora.';
+                    var message = (error && error.message) ? error.message : 'Nao foi possivel processar sua solicitacao agora.';
                     var title = 'Falha na Recuperacao';
 
                     if (error && error.status === 404) {
-                        message = 'E-mail nao cadastrado na base de usuarios.';
                         title = 'E-mail Nao Cadastrado';
                     } else if (error && error.status === 400) {
-                        message = 'Dados invalidos para recuperacao de senha.';
                         title = 'Dados Invalidos';
                     }
 

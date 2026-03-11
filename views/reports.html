@@ -8,8 +8,8 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link href="../css/base.css" rel="stylesheet">
+    <link href="../css/notifications.css" rel="stylesheet">
     <link href="../css/dashboard.css" rel="stylesheet">
-    <link href="../css/notification-system.css" rel="stylesheet">
 </head>
 <body class="bg-light font-inter">
     <script>
@@ -111,7 +111,7 @@
                         <li><a class="dropdown-item small py-2" href="profile.html">Perfil</a></li>
                         <li><a class="dropdown-item small py-2" href="settings.html">Configuracoes</a></li>
                         <li><hr class="dropdown-divider"></li>
-                        <li><a class="dropdown-item small py-2 text-danger" href="#" onclick="ConfirmModal.show({ title: 'Encerrar Sessao', message: 'Deseja realmente sair do sistema?', confirmText: 'Sair', confirmClass: 'btn-danger', onConfirm: function() { AuthService.logout(); } }); return false;">Sair</a></li>
+                        <li><a class="dropdown-item small py-2 text-danger" href="#" onclick="NotificationSystem.confirm({ title: 'Encerrar Sessao', message: 'Deseja realmente sair do sistema?', confirmText: 'Sair', confirmClass: 'btn-danger', onConfirm: function() { AuthService.logout(); } }); return false;">Sair</a></li>
                     </ul>
                 </div>
             </header>
@@ -337,8 +337,9 @@
     <!-- Auth Guard: redireciona para login se não houver sessão ativa -->
     <script src="../js/services/modules/auth-guard.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="../js/notification-system.js"></script>
-    <script src="../js/components/confirm-modal.js"></script>
     <script src="../js/services/mock-backend.js"></script>
     <script src="../js/services/api-client.js"></script>
     <script src="../js/services/modules/token-service.js"></script>
