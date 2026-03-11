@@ -36,7 +36,8 @@
         Promise.all(promises)
         .then(function(results) {
             currentProperty = results[0];
-            var fields = results[1];
+            var fieldsResponse = results[1];
+            var fields = Array.isArray(fieldsResponse) ? fieldsResponse : (fieldsResponse && fieldsResponse.content ? fieldsResponse.content : []);
             if (results[2]) {
                 currentProducer = results[2];
                 producerName = currentProducer.name;
@@ -89,7 +90,7 @@
         var cityEl = document.getElementById('propertyCity');
         var regionEl = document.getElementById('propertyRegion');
         if (cityEl) cityEl.textContent = property.city || '—';
-        if (regionEl) regionEl.textContent = property.region || '—';
+        if (regionEl) regionEl.textContent = property.state || property.region || '—';
 
         // Link de voltar
         var backLink = document.getElementById('backLink');
@@ -115,18 +116,21 @@
             row.onclick = function() {
                 navigateToField(field);
             };
+
+            var fieldName = field.identification || field.name || '—';
+            var fieldCrop = field.currentCrop || field.crop || '—';
+
             row.innerHTML =
                 '<td>' +
                     '<div class="d-flex align-items-center gap-3">' +
                         '<div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; min-width: 36px; background-color: ' + (field.iconBg || '#DBEAFE') + '; color: ' + (field.iconColor || '#1D4ED8') + ';">' +
                             '<i class="fas fa-vector-square" style="font-size: 0.85rem;"></i>' +
                         '</div>' +
-                        '<div class="fw-semibold text-dark">' + field.name + '</div>' +
+                        '<div class="fw-semibold text-dark">' + fieldName + '</div>' +
                     '</div>' +
                 '</td>' +
                 '<td>' + (field.area || '—') + ' ha</td>' +
-                '<td class="text-muted">' + (field.crop || '—') + '</td>' +
-                '<td class="text-muted">' + formatSoil(field.soil) + '</td>' +
+                '<td class="text-muted">' + fieldCrop + '</td>' +
                 '<td class="text-end">' +
                     '<i class="fas fa-chevron-right text-muted" style="font-size: 0.8rem;"></i>' +
                 '</td>';
@@ -170,16 +174,20 @@
         var prodName = (currentProducer && currentProducer.name) ? currentProducer.name : (producerName || 'Produtor');
         var prodId = (currentProducer && currentProducer.id) ? currentProducer.id : (producerId || '');
 
+        var fieldName = field.identification || field.name || '';
+        var fieldCrop = field.currentCrop || field.crop || '';
+        var fieldSoil = field.soilType || field.soil || '';
+
         var url = 'field-detail.html?field=' + field.id +
-                  '&name=' + encodeURIComponent(field.name) +
-                  '&area=' + field.area +
+                  '&name=' + encodeURIComponent(fieldName) +
+                  '&area=' + (field.area || '') +
                   '&propertyName=' + encodeURIComponent(propName) +
                   '&property=' + propertyId +
                   '&producerName=' + encodeURIComponent(prodName) +
                   '&producer=' + prodId;
 
-        if (field.crop) url += '&crop=' + encodeURIComponent(field.crop);
-        if (field.soil) url += '&soil=' + encodeURIComponent(field.soil);
+        if (fieldCrop) url += '&crop=' + encodeURIComponent(fieldCrop);
+        if (fieldSoil) url += '&soil=' + encodeURIComponent(fieldSoil);
 
         window.location = url;
     }
@@ -193,13 +201,42 @@
         document.getElementById('editPropertyModal').addEventListener('show.bs.modal', function() {
             document.getElementById('editPropertyName').value = property.name;
             document.getElementById('editPropertyCity').value = property.city || '';
-            document.getElementById('editPropertyRegion').value = property.region || '';
+            document.getElementById('editPropertyRegion').value = property.state || property.region || '';
         });
     }
 
     // ===== HANDLERS DE SAVE =====
 
     function setupSaveHandlers(property) {
+        // Excluir Propriedade
+        var deletePropertyBtn = document.getElementById('deletePropertyBtn');
+        if (deletePropertyBtn) {
+            deletePropertyBtn.addEventListener('click', function() {
+                if (!currentProperty) return;
+                ConfirmModal.show({
+                    title: 'Excluir Fazenda',
+                    message: 'Deseja realmente excluir a fazenda <strong>' + currentProperty.name + '</strong>? Esta ação excluirá todos os talhões e dados associados a ela e não pode ser desfeita.',
+                    confirmText: 'Excluir',
+                    confirmClass: 'btn-danger',
+                    onConfirm: function() {
+                        PropertyService.delete(propertyId).then(function() {
+                            NotificationSystem.success('Fazenda excluída com sucesso.');
+                            setTimeout(function() {
+                                if (producerId) {
+                                    window.location.href = 'producer-detail.html?producer=' + producerId + '&name=' + encodeURIComponent(producerName);
+                                } else {
+                                    window.location.href = 'farms.html';
+                                }
+                            }, 1000);
+                        }).catch(function(err) {
+                            var msg = (err && err.message) ? err.message : 'Erro ao excluir fazenda.';
+                            NotificationSystem.error(msg, 'Erro');
+                        });
+                    }
+                });
+            });
+        }
+
         // Salvar edição da propriedade
         var saveEditBtn = document.getElementById('saveEditPropertyBtn');
         if (saveEditBtn) {
@@ -213,7 +250,7 @@
                 var data = {
                     name: name,
                     city: document.getElementById('editPropertyCity').value.trim(),
-                    region: document.getElementById('editPropertyRegion').value.trim()
+                    state: document.getElementById('editPropertyRegion').value.trim()
                 };
 
                 PropertyService.update(propertyId, data)
@@ -240,11 +277,14 @@
                     return;
                 }
 
+                var soilValue = document.getElementById('addFieldSoil') ? document.getElementById('addFieldSoil').value : '';
+                if (soilValue === 'Selecione...') soilValue = '';
+
                 var data = {
-                    name: name,
-                    area: document.getElementById('addFieldArea').value.trim(),
-                    crop: document.getElementById('addFieldCrop') ? document.getElementById('addFieldCrop').value.trim() : '',
-                    soil: document.getElementById('addFieldSoil') ? document.getElementById('addFieldSoil').value : ''
+                    identification: name,
+                    area: document.getElementById('addFieldArea').value.trim() ? parseFloat(document.getElementById('addFieldArea').value.trim()) : null,
+                    currentCrop: document.getElementById('addFieldCrop') ? document.getElementById('addFieldCrop').value.trim() : '',
+                    soilType: soilValue
                 };
 
                 FieldService.create(propertyId, data)
@@ -253,7 +293,8 @@
                         var modal = bootstrap.Modal.getInstance(document.getElementById('addFieldModal'));
                         if (modal) modal.hide();
                         // Recarrega talhões
-                        FieldService.getByProperty(propertyId).then(function(fields) {
+                        FieldService.getByProperty(propertyId).then(function(fieldsResponse) {
+                            var fields = Array.isArray(fieldsResponse) ? fieldsResponse : (fieldsResponse && fieldsResponse.content ? fieldsResponse.content : []);
                             renderFieldsTable(property, fields);
                         });
                     })

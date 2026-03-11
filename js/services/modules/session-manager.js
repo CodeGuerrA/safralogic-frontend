@@ -1,53 +1,34 @@
 /**
- * SafraLogic — Session Manager (Refresh Proativo)
+ * SafraLogic — Session Manager (Refresh na Expiração com Tolerância Dinâmica)
  *
- * Responsável por renovar o access token ANTES de ele expirar,
- * detectando se o usuário ainda está ativo na plataforma.
- *
- * CICLO DE VIDA:
- *   1. start()  → chamado após login bem-sucedido e após cada refresh
- *   2. Parseia o exp do JWT para saber quando o token expira
- *   3. Agenda timer para (75% da vida útil do token)
- *   4. Timer dispara → verifica atividade:
- *      - Ativo  → refresh silencioso → start() novamente
- *      - Inativo → aviso 60s → redireciona para login
- *   5. stop()   → chamado no logout
- *
- * DEPENDÊNCIAS (carregadas antes deste script nos HTMLs):
- *   - token-service.js  (TokenService)
- *   - api-client.js     (ApiClient.refreshTokens)
- *   - notification-system.js (NotificationSystem — opcional para aviso)
+ * Ciclo do Token e Inatividade:
+ * - O sistema lê as informações de `iat` (emissão) e `exp` (expiração) do Access Token (JWT).
+ * - A diferença entre os dois resulta no "Tempo de Vida Total" (Lifespan) do token.
+ * - O sistema agenda um cronômetro para disparar apenas quando o token estiver expirando.
+ * - Ao expirar, verifica o último movimento do usuário (mouse, teclado, clique).
+ * - Se a inatividade for MAIOR ou IGUAL ao tempo de vida total do token (ex: 15min), desloga.
+ * - Se a inatividade for MENOR que o tempo de vida total (usuário interagiu), renova o token.
  */
 var SessionManager = (function() {
     'use strict';
 
     // ═══════════════════ CONFIGURAÇÃO ════════════════════════════════
     var CFG = {
-        REFRESH_THRESHOLD:    0.75,        // Refresh quando 75% da vida útil passou
-        IDLE_TIMEOUT_MS:      15 * 60000,  // 15 min sem interação → sessão não é renovada
-        WARN_BEFORE_EXPIRE_MS: 60000,      // Aviso 60 segundos antes de encerrar
-        ACTIVITY_THROTTLE_MS:  30000,      // Atualiza lastActivity no máx a cada 30s
-        MIN_REFRESH_INTERVAL_MS: 60000     // Nunca refreshar mais rápido que 1 min
+        // Freio de performance para não registrar todos os movimentos de mouse por segundo
+        ACTIVITY_THROTTLE_MS: 30000       
     };
 
     // ═══════════════════ CHAVES DO STORAGE ═══════════════════════════
-    // Idênticas às de token-service.js — mantidas em sincronia.
     var ACCESS_TOKEN_KEY  = 'safraLogic_access_token';
     var REFRESH_TOKEN_KEY = 'safraLogic_refresh_token';
 
     // ═══════════════════ ESTADO INTERNO ══════════════════════════════
     var lastActivity    = Date.now();
     var throttleTs      = 0;
-    var lastRefreshAt   = 0;
     var isRunning       = false;
-
     var refreshTimer    = null;
-    var warningTimer    = null;
-    var expireTimer     = null;
 
     // ═══════════════════ ACESSO AO STORAGE ═══════════════════════════
-    // Funções de fallback que funcionam mesmo sem o TokenService carregado.
-
     function _getToken() {
         return (typeof TokenService !== 'undefined')
             ? TokenService.getAccessToken()
@@ -79,68 +60,52 @@ var SessionManager = (function() {
     }
 
     // ═══════════════════ PARSING DO JWT ══════════════════════════════
-
+    
     /**
-     * Extrai o timestamp de expiração (em ms) do payload do JWT.
-     * JWT = base64url(header) . base64url(payload) . signature
-     * @param {string} token
-     * @returns {number|null} Timestamp em ms ou null se inválido
+     * Extrai os dados completos de expiração e emissão do JWT.
+     * @returns {Object|null} { exp: ms, iat: ms, lifespan: ms }
      */
-    function parseTokenExpiry(token) {
+    function parseTokenData(token) {
         try {
             var parts = token.split('.');
             if (parts.length !== 3) return null;
 
-            // base64url → base64 padrão
             var b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-            // Adicionar padding se necessário
             while (b64.length % 4 !== 0) b64 += '=';
 
             var payload = JSON.parse(atob(b64));
-            return payload.exp ? (payload.exp * 1000) : null;
+            
+            // Para ter a tolerância exata, precisamos saber quando o token foi emitido (iat) e quando expira (exp)
+            if (!payload.exp || !payload.iat) return null;
+
+            var expMs = payload.exp * 1000;
+            var iatMs = payload.iat * 1000;
+            var lifespanMs = expMs - iatMs;
+
+            return {
+                exp: expMs,
+                iat: iatMs,
+                lifespan: lifespanMs
+            };
         } catch (e) {
             return null;
         }
     }
 
     // ═══════════════════ REDIRECT ════════════════════════════════════
-
     function redirectToLogin() {
         _clearTokens();
         var inViews = window.location.pathname.indexOf('/views/') !== -1;
         window.location.replace(inViews ? '../index.html' : 'index.html');
     }
 
-    // ═══════════════════ TIMERS ═══════════════════════════════════════
-
-    function clearTimers() {
-        if (refreshTimer) { clearTimeout(refreshTimer); refreshTimer = null; }
-        if (warningTimer) { clearTimeout(warningTimer); warningTimer = null; }
-        if (expireTimer)  { clearTimeout(expireTimer);  expireTimer  = null; }
-    }
-
     // ═══════════════════ ATIVIDADE DO USUÁRIO ════════════════════════
-
     function onActivity() {
         var now = Date.now();
-
-        // Throttle: não atualizar mais rápido que ACTIVITY_THROTTLE_MS
         if (now - throttleTs < CFG.ACTIVITY_THROTTLE_MS) return;
+        
         throttleTs   = now;
         lastActivity = now;
-
-        // Se havia um timer de expiração por inatividade, o usuário "voltou"
-        // → cancelar aviso e fazer refresh imediatamente
-        if (warningTimer || expireTimer) {
-            clearTimers();
-            if (isRunning) {
-                doProactiveRefresh();
-            }
-        }
-    }
-
-    function isUserActive() {
-        return (Date.now() - lastActivity) < CFG.IDLE_TIMEOUT_MS;
     }
 
     var ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'];
@@ -159,26 +124,12 @@ var SessionManager = (function() {
 
     // ═══════════════════ LÓGICA DE REFRESH ═══════════════════════════
 
-    /**
-     * Faz o refresh usando o ApiClient (que possui a fila anti-paralelo).
-     * Fallback para fetch direto se ApiClient não estiver disponível.
-     */
-    function doProactiveRefresh() {
-        var now = Date.now();
-
-        // Proteção extra: não refreshar mais rápido que 1 min
-        if (now - lastRefreshAt < CFG.MIN_REFRESH_INTERVAL_MS) {
-            start(); // Só reagendar
-            return;
-        }
-        lastRefreshAt = now;
-
-        // Caminho preferencial: usar ApiClient (tem a fila de waiters)
+    function doRefreshRequest() {
         if (typeof ApiClient !== 'undefined' && typeof ApiClient.refreshTokens === 'function') {
             ApiClient.refreshTokens()
                 .then(function(success) {
                     if (success) {
-                        start(); // Token renovado → reinicia o ciclo
+                        start();
                     } else {
                         redirectToLogin();
                     }
@@ -189,7 +140,6 @@ var SessionManager = (function() {
             return;
         }
 
-        // Fallback: fetch direto (quando ApiClient não está carregado)
         var refreshToken = _getRefreshToken();
         if (!refreshToken) { redirectToLogin(); return; }
 
@@ -213,84 +163,39 @@ var SessionManager = (function() {
             }
         })
         .catch(function() {
-            // Falha de rede: não deslogar (usuário pode ter perdido Wi-Fi momentaneamente)
-            // Simplesmente reagendar para tentar novamente
-            if (isRunning) start();
+            // Em caso de falha de rede tenta novamente em 5 segundos se a aba não fechou
+            if (isRunning) {
+                refreshTimer = setTimeout(doRefreshRequest, 5000);
+            }
         });
     }
 
     /**
-     * Agenda aviso + expiração quando o usuário está inativo.
-     * @param {number} msUntilExpiry - ms restantes até o token expirar
+     * Handler que é chamado exatamente quando o Token está expirando.
+     * @param {number} tokenLifespanMs - O tempo de vida total configurado no backend para este token
      */
-    function scheduleIdleExpiry(msUntilExpiry) {
-        clearTimers();
-
-        var warnAt = msUntilExpiry - CFG.WARN_BEFORE_EXPIRE_MS;
-
-        if (warnAt > 0) {
-            // Ainda há tempo antes do aviso
-            warningTimer = setTimeout(function() {
-                showIdleWarning();
-                expireTimer = setTimeout(redirectToLogin, CFG.WARN_BEFORE_EXPIRE_MS);
-            }, warnAt);
-
-        } else if (msUntilExpiry > 500) {
-            // Já está no período de aviso, mas ainda não expirou
-            showIdleWarning();
-            expireTimer = setTimeout(redirectToLogin, msUntilExpiry);
-
-        } else {
-            // Expirado ou prestes a expirar
-            redirectToLogin();
-        }
-    }
-
-    function showIdleWarning() {
-        if (typeof NotificationSystem !== 'undefined') {
-            NotificationSystem.warning(
-                'Você ficou inativo. Sua sessão será encerrada em 60 segundos.',
-                'Sessão Encerrando',
-                CFG.WARN_BEFORE_EXPIRE_MS
-            );
-        } else {
-            console.warn('[SessionManager] Sessão encerrará por inatividade em 60s.');
-        }
-    }
-
-    /**
-     * Handler do timer proativo.
-     * Disparado quando chegou a hora de verificar se deve renovar.
-     */
-    function onProactiveRefreshTimer() {
+    function onTokenExpireTimer(tokenLifespanMs) {
         refreshTimer = null;
         if (!isRunning) return;
 
-        if (isUserActive()) {
-            // Usuário está ativo → renovar silenciosamente
-            doProactiveRefresh();
+        var timeSinceLastActivity = Date.now() - lastActivity;
+
+        // Tolerância de inatividade: se o usuário ficou inativo por um tempo igual 
+        // ou maior que a vida inteira do token, ele está ausente e deve ser deslogado.
+        if (timeSinceLastActivity >= tokenLifespanMs) {
+            console.warn('[SessionManager] O token expirou e a inatividade do usuário superou a vida útil do token. Encerrando sessão.');
+            redirectToLogin();
         } else {
-            // Usuário inativo → verificar quanto tempo resta e agendar expiração
-            var token = _getToken();
-            if (!token) { redirectToLogin(); return; }
-
-            var expiry = parseTokenExpiry(token);
-            if (!expiry) { redirectToLogin(); return; }
-
-            scheduleIdleExpiry(expiry - Date.now());
+            console.log('[SessionManager] O token expirou, mas o usuário esteve ativo durante a vida útil deste token. Fazendo refresh.');
+            doRefreshRequest();
         }
     }
 
     // ═══════════════════ API PÚBLICA ════════════════════════════════
 
-    /**
-     * Inicia (ou reinicia) o ciclo de refresh proativo.
-     * Deve ser chamado após login e após cada refresh bem-sucedido.
-     */
     function start() {
-        clearTimers();
-        isRunning    = true;
-        lastActivity = Date.now(); // Considera o usuário ativo ao iniciar
+        if (refreshTimer) { clearTimeout(refreshTimer); refreshTimer = null; }
+        isRunning = true;
 
         var token = _getToken();
         if (!token) {
@@ -298,55 +203,49 @@ var SessionManager = (function() {
             return;
         }
 
-        var expiry = parseTokenExpiry(token);
-        if (!expiry) {
-            // Token sem exp (improvável com Keycloak) — tentar refresh em 4 min
-            refreshTimer = setTimeout(onProactiveRefreshTimer, 4 * 60000);
+        var tokenData = parseTokenData(token);
+        if (!tokenData) {
+            // Fallback: se por algum motivo bizarro o token não vier com exp ou iat
+            // Tentaremos renovar a cada 5 min com uma tolerância de 15 minutos fixa de emergência.
+            refreshTimer = setTimeout(function() { 
+                onTokenExpireTimer(15 * 60000); 
+            }, 5 * 60000);
             return;
         }
 
-        var now           = Date.now();
-        var totalLifetime = expiry - (expiry - (Date.now() + 300000)); // estimativa fallback
-        var timeRemaining = expiry - now;
+        var now = Date.now();
+        var timeRemaining = tokenData.exp - now;
 
         if (timeRemaining <= 0) {
-            // Token já expirado — o refresh reativo do ApiClient vai tratar na próxima request
-            // Mas agenda aviso/expiração para o SessionManager
-            scheduleIdleExpiry(0);
+            // Token já expirou. Avalia imediatamente passando o lifespan do token antigo.
+            onTokenExpireTimer(tokenData.lifespan);
             return;
         }
 
-        // Agendamento do refresh proativo:
-        // Dispara quando (1 - REFRESH_THRESHOLD) do tempo restante tiver passado
-        // Ex: timeRemaining = 300s, THRESHOLD = 0.75 → delay = 300 * 0.25 = 75s
-        //     Timer dispara 75s antes do token expirar
-        var refreshDelay = timeRemaining * (1 - CFG.REFRESH_THRESHOLD);
-        refreshDelay = Math.max(refreshDelay, CFG.MIN_REFRESH_INTERVAL_MS);
-        refreshDelay = Math.min(refreshDelay, timeRemaining - 5000); // Sempre antes de expirar
-
-        refreshTimer = setTimeout(onProactiveRefreshTimer, refreshDelay);
+        // Aguarda passar o tempo do access token (acordamos 5 segundos antes dele morrer
+        // para dar tempo da requisição de refresh ir e voltar e não dar erro de API para o usuário)
+        var delay = Math.max(0, timeRemaining - 5000);
+        
+        // Passamos dinamicamente a vida do token para a validação futura
+        refreshTimer = setTimeout(function() {
+            onTokenExpireTimer(tokenData.lifespan);
+        }, delay);
     }
 
-    /**
-     * Para todos os timers e o tracking de atividade.
-     * Deve ser chamado no logout.
-     */
     function stop() {
-        clearTimers();
+        if (refreshTimer) { clearTimeout(refreshTimer); refreshTimer = null; }
         isRunning = false;
         stopActivityTracking();
     }
 
     // ═══════════════════ AUTO-INICIALIZAÇÃO ══════════════════════════
-    // Inicia o tracking de atividade imediatamente (document já existe).
-    // Agenda o start() logo que o script carrega, se houver token presente.
     startActivityTracking();
 
-    // Scripts no final do <body> executam com o DOM pronto.
-    // Se o token já existe (navegação entre páginas protegidas), inicia agora.
     (function autoStart() {
         var token = _getToken();
         if (token) {
+            // Registra a atividade inicial do start (simula que ele acabou de mexer)
+            lastActivity = Date.now();
             start();
         }
     })();
@@ -354,8 +253,7 @@ var SessionManager = (function() {
     // ═══════════════════ EXPORTS ══════════════════════════════════════
     return {
         start: start,
-        stop:  stop,
-        isUserActive: isUserActive
+        stop:  stop
     };
 
 })();

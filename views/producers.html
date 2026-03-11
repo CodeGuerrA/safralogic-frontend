@@ -301,7 +301,7 @@
                     var palette = avatarPalette[parseInt(p.id) % avatarPalette.length] || avatarPalette[0];
                     var bg = p.avatarBg || palette.bg;
                     var clr = p.avatarColor || palette.color;
-                    var propCount = p._propertyCount || 0;
+                    var propCount = p.farmCount || 0;
                     var propLabel = propCount === 1 ? 'fazenda' : 'fazendas';
                     var documentValue = Formatter.formatDocument(p.document || p.doc);
 
@@ -379,6 +379,7 @@
                     totalPages = (response && response.totalPages) ? response.totalPages : Math.ceil(((response && response.totalElements) || 0) / pageSize);
                     totalElements = (response && response.totalElements) ? response.totalElements : producers.length;
                     isLastPage = producers.length < pageSize || (totalPages > 0 && currentPage >= totalPages - 1);
+
                     renderTable(producers);
                     renderPagination();
                 }).catch(function(err) {

@@ -73,7 +73,7 @@ var ConfirmModal = (function () {
         ensureModal();
 
         document.getElementById('confirmModalTitle').textContent = options.title || 'Confirmação';
-        document.getElementById('confirmModalMessage').textContent = options.message || 'Tem certeza que deseja continuar?';
+        document.getElementById('confirmModalMessage').innerHTML = options.message || 'Tem certeza que deseja continuar?';
 
         var btn = document.getElementById('confirmModalBtn');
         btn.textContent = options.confirmText || 'Confirmar';

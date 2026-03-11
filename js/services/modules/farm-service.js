@@ -8,8 +8,11 @@ var FarmService = (function() {
     return {
         /** Lista fazendas de um produtor com paginação */
         getByProducer: function(producerId, page, size) {
-            var url = '/farms?producerId=' + producerId;
-            url += '&page=' + (page || 0) + '&size=' + (size || 20) + '&sort=name,asc';
+            var url = '/farms?';
+            if (producerId !== null && producerId !== undefined) {
+                url += 'producerId=' + producerId + '&';
+            }
+            url += 'page=' + (page || 0) + '&size=' + (size || 20) + '&sort=name,asc';
             return ApiClient.get(url);
         },
 

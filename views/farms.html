@@ -240,37 +240,20 @@
                 }
             }
 
-            // Carrega dados: produtores primeiro, depois fazendas de cada produtor
+            // Carrega dados: produtores primeiro (para o mapa de nomes), depois todas as fazendas em uma única chamada
             ProducerService.getPage(0, 1000)
                 .then(function(response) {
                     var producers = response && response.content ? response.content : (Array.isArray(response) ? response : []);
-
                     for (var i = 0; i < producers.length; i++) {
                         producersMap[producers[i].id] = producers[i];
                     }
-
-                    if (!producers.length) {
-                        allProperties = [];
-                        renderTable([]);
-                        return Promise.resolve([]);
-                    }
-
-                    var farmPromises = producers.map(function(p) {
-                        return FarmService.getByProducer(p.id, 0, 1000);
-                    });
-                    return Promise.all(farmPromises);
+                    // Busca todas as fazendas do usuário em uma única requisição (producerId = null)
+                    return FarmService.getByProducer(null, 0, 1000);
                 })
-                .then(function(farmPages) {
-                    if (!farmPages) return;
-                    var allFarms = [];
-                    for (var i = 0; i < farmPages.length; i++) {
-                        var page = farmPages[i];
-                        var farms = page && page.content ? page.content : (Array.isArray(page) ? page : []);
-                        allFarms = allFarms.concat(farms);
-                    }
-                    allFarms.sort(function(a, b) { return a.name.localeCompare(b.name); });
-                    allProperties = allFarms;
-                    renderTable(allFarms);
+                .then(function(farmPage) {
+                    var farms = farmPage && farmPage.content ? farmPage.content : (Array.isArray(farmPage) ? farmPage : []);
+                    allProperties = farms;
+                    renderTable(farms);
                 })
                 .catch(function(err) {
                     console.error('Erro ao carregar fazendas:', err);

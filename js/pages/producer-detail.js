@@ -140,6 +140,30 @@
 
     function setupSaveHandlers() {
         // Salvar edição do produtor
+        var deleteProducerBtn = document.getElementById('deleteProducerBtn');
+        if (deleteProducerBtn) {
+            deleteProducerBtn.addEventListener('click', function() {
+                if (!currentProducer) return;
+                ConfirmModal.show({
+                    title: 'Excluir Produtor',
+                    message: 'Deseja realmente excluir o produtor <strong>' + currentProducer.name + '</strong>? Esta ação excluirá todas as fazendas e dados associados a ele e não pode ser desfeita.',
+                    confirmText: 'Excluir',
+                    confirmClass: 'btn-danger',
+                    onConfirm: function() {
+                        ProducerService.delete(producerId).then(function() {
+                            NotificationSystem.success('Produtor excluído com sucesso.');
+                            setTimeout(function() {
+                                window.location.href = 'producers.html';
+                            }, 1000);
+                        }).catch(function(err) {
+                            var msg = (err && err.message) ? err.message : 'Erro ao excluir produtor.';
+                            NotificationSystem.error(msg, 'Erro');
+                        });
+                    }
+                });
+            });
+        }
+
         var saveProducerBtn = document.getElementById('saveEditProducerBtn');
         if (saveProducerBtn) {
             saveProducerBtn.addEventListener('click', function() {

@@ -16,9 +16,11 @@ var FieldService = (function() {
             return ApiClient.get('/fields/' + id);
         },
 
-        /** Lista talhões de uma propriedade */
-        getByProperty: function(farmId) {
-            return ApiClient.get('/fields?farmId=' + farmId);
+        /** Lista talhões de uma propriedade com paginação */
+        getByProperty: function(farmId, page, size) {
+            var url = '/fields?farmId=' + farmId;
+            url += '&page=' + (page || 0) + '&size=' + (size || 20) + '&sort=identification,asc';
+            return ApiClient.get(url);
         },
 
         /** Cria novo talhão vinculado a uma propriedade */
