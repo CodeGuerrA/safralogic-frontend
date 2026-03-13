@@ -8,15 +8,24 @@
 (function() {
     'use strict';
 
+    var ROLE_LABELS = {
+        'AGRONOMO': 'Agrônomo',
+        'DEV': 'Desenvolvedor'
+    };
+
+    function formatRole(role) {
+        return ROLE_LABELS[String(role || '').toUpperCase()] || role || '';
+    }
+
     var PROFILE_STORAGE_KEY = 'safraLogic_userProfile_v1';
     var SETTINGS_STORAGE_KEY = 'safraLogic_userSettings_v1';
     var DEFAULT_PROFILE = {
-        name: 'Ricardo Silva',
-        role: 'Administrador',
-        email: 'ricardo.silva@safralogic.com',
-        phone: '(66) 99999-1234',
-        department: 'Operacoes',
-        location: 'Sorriso, MT'
+        name: 'Usuário',
+        role: '',
+        email: '',
+        phone: '',
+        department: '',
+        location: ''
     };
     var DEFAULT_SETTINGS = {
         compactMode: false,
@@ -30,25 +39,40 @@
         return JSON.parse(JSON.stringify(obj));
     }
 
+    function getJwtProfile() {
+        if (typeof TokenService === 'undefined') return null;
+        var info = TokenService.getUserInfo();
+        if (!info) return null;
+        return { name: info.name, email: info.email, role: info.role, phone: '', department: '', location: '' };
+    }
+
     function readProfile() {
         try {
+            var jwtProfile = getJwtProfile();
             var raw = localStorage.getItem(PROFILE_STORAGE_KEY);
-            if (!raw) return normalizeProfile(clone(DEFAULT_PROFILE));
-            var parsed = JSON.parse(raw);
-            return normalizeProfile(parsed);
+            if (raw) {
+                var parsed = JSON.parse(raw);
+                // Se o e-mail do JWT difere do perfil salvo, o usuário logado é outro: usa JWT
+                if (jwtProfile && parsed.email && parsed.email !== jwtProfile.email) {
+                    return normalizeProfile(jwtProfile);
+                }
+                return normalizeProfile(parsed);
+            }
+            // Sem perfil salvo: usa dados reais do JWT
+            return normalizeProfile(jwtProfile || clone(DEFAULT_PROFILE));
         } catch (err) {
-            return normalizeProfile(clone(DEFAULT_PROFILE));
+            return normalizeProfile(getJwtProfile() || clone(DEFAULT_PROFILE));
         }
     }
 
     function normalizeProfile(input) {
         var profile = Object.assign({}, DEFAULT_PROFILE, input || {});
         profile.name = String(profile.name || '').trim() || DEFAULT_PROFILE.name;
-        profile.role = String(profile.role || '').trim() || DEFAULT_PROFILE.role;
-        profile.email = String(profile.email || '').trim() || DEFAULT_PROFILE.email;
-        profile.phone = String(profile.phone || '').trim() || DEFAULT_PROFILE.phone;
-        profile.department = String(profile.department || '').trim() || DEFAULT_PROFILE.department;
-        profile.location = String(profile.location || '').trim() || DEFAULT_PROFILE.location;
+        profile.role = String(profile.role || '').trim();
+        profile.email = String(profile.email || '').trim();
+        profile.phone = String(profile.phone || '').trim();
+        profile.department = String(profile.department || '').trim();
+        profile.location = String(profile.location || '').trim();
         profile.initials = getInitials(profile.name);
         return profile;
     }
@@ -125,7 +149,7 @@
 
         if (avatarEl) avatarEl.textContent = profile.initials;
         if (nameEl) nameEl.textContent = profile.name;
-        if (roleEl) roleEl.textContent = profile.role;
+        if (roleEl) roleEl.textContent = formatRole(profile.role);
 
         var wrapper = trigger.closest('.dropdown');
         var menu = wrapper ? wrapper.querySelector('.dropdown-menu') : null;
@@ -140,14 +164,33 @@
     function applyGlobalSettings(settings, rootDoc) {
         var doc = rootDoc || document;
         if (!doc || !doc.body) return;
+
+        // Adiciona classe para desativar transições temporariamente (evita o "pulo" no carregamento)
+        doc.body.classList.add('no-transition');
+
         doc.body.classList.toggle('pref-compact-ui', settings.compactMode);
         doc.body.classList.toggle('pref-reduced-motion', settings.reducedMotion);
         doc.body.classList.toggle('pref-hide-header-context', settings.hideHeaderContext);
-        if (settings.autoCollapseSidebar && window.innerWidth >= 992) {
+
+        // Lógica de Sidebar: 
+        // 1. Se autoCollapseSidebar estiver ON, colapsa sempre (desktop).
+        // 2. Se autoCollapseSidebar estiver OFF, respeita o último estado manual do usuário (localStorage).
+        var isMobile = window.innerWidth < 992;
+        var manualState = localStorage.getItem('sidebarCollapsed') === 'true';
+        var shouldCollapse = settings.autoCollapseSidebar || (!isMobile && manualState);
+
+        if (shouldCollapse && !isMobile) {
             doc.body.classList.add('sidebar-collapsed');
-        } else if (!settings.autoCollapseSidebar) {
+        } else if (!settings.autoCollapseSidebar && !manualState) {
+            // Só remove se não for auto-colapsar e o estado manual também for expandido
             doc.body.classList.remove('sidebar-collapsed');
         }
+
+        // Força processamento de estilo e remove a trava de transição
+        // no próximo frame de animação para garantir que o estado inicial foi aplicado sem animação
+        requestAnimationFrame(function() {
+            doc.body.classList.remove('no-transition');
+        });
     }
 
     window.UserSettings = {

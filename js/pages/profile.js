@@ -24,6 +24,15 @@
         feedback.textContent = message;
     }
 
+    var ROLE_LABELS = {
+        'AGRONOMO': 'Agrônomo',
+        'DEV': 'Desenvolvedor'
+    };
+
+    function formatRole(role) {
+        return ROLE_LABELS[String(role || '').toUpperCase()] || role || '-';
+    }
+
     function emailLooksValid(email) {
         return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());
     }
@@ -39,7 +48,7 @@
 
         if (avatar) avatar.textContent = profile.initials || 'SL';
         if (name) name.textContent = profile.name || '-';
-        if (role) role.textContent = profile.role || '-';
+        if (role) role.textContent = formatRole(profile.role);
         if (email) email.textContent = profile.email || '-';
         if (phone) phone.textContent = Formatter.formatPhone(profile.phone);
         if (department) department.textContent = profile.department || '-';
