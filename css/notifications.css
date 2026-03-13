@@ -25,9 +25,18 @@
     padding: 0 !important;
 }
 
+/* Base Backdrop (Applied only to Modals, not Toasts) */
 .swal2-backdrop-show {
     background: rgba(15, 23, 42, 0.4) !important;
     backdrop-filter: blur(4px) !important;
+}
+
+/* Explicit Reset for Toast Containers (Fixes the right-side stripe/blur) */
+.swal2-container.swal2-toast-shown,
+.swal2-container.swal2-top-end,
+.swal2-container[data-swal2-toast-container] {
+    background: transparent !important;
+    backdrop-filter: none !important;
 }
 
 /* ── DIALOGS (ENTERPRISE MODALS) ────────────────────────────────── */
@@ -153,6 +162,26 @@
 @keyframes vToastIn {
     from { opacity: 0; transform: translateY(-10px) translateX(20px); }
     to { opacity: 1; transform: translateY(0) translateX(0); }
+}
+
+/* Inline action button inside toast (ex: Desfazer) */
+.v-toast-action-btn {
+    margin-top: 0.5rem;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--v-primary);
+    background: transparent;
+    border: 1px solid var(--v-primary);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    line-height: 1.4;
+}
+
+.v-toast-action-btn:hover {
+    background: var(--v-primary);
+    color: #fff;
 }
 
 /* Hide default Swal elements when using custom HTML templates */

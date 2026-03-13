@@ -24,6 +24,31 @@ var NotificationSystem = (function () {
     }
 
     /**
+     * Renders Enterprise Toast HTML with an inline action button
+     */
+    function renderToastWithActionHTML(type, title, message, actionLabel) {
+        const icons = {
+            success: 'fas fa-check-circle text-success',
+            danger: 'fas fa-times-circle text-danger',
+            warning: 'fas fa-exclamation-circle text-warning',
+            info: 'fas fa-info-circle text-info'
+        };
+
+        return `
+            <div class="toast-content-wrapper d-flex gap-3 align-items-start">
+                <div class="fs-4 flex-shrink-0">
+                    <i class="${icons[type]}"></i>
+                </div>
+                <div style="flex: 1;">
+                    <div class="fw-bold text-dark small">${title}</div>
+                    <div class="text-muted small" style="font-size: 0.8rem;">${message}</div>
+                    <button class="v-toast-action-btn">${actionLabel}</button>
+                </div>
+            </div>
+        `;
+    }
+
+    /**
      * Renders Enterprise Toast HTML template
      */
     function renderToastHTML(type, title, message) {
@@ -56,6 +81,7 @@ var NotificationSystem = (function () {
         timer: 4000,
         timerProgressBar: false, // Cleaner minimalist look
         background: '#ffffff',
+        backdrop: false, // Prevents unintended backdrop backgrounds/blur
         showClass: { popup: 'v-toast-in' },
         hideClass: { popup: 'animate__animated animate__fadeOut' }
     });
@@ -96,6 +122,38 @@ var NotificationSystem = (function () {
             Toast.fire({
                 customClass: { popup: 'vanguard-toast vanguard-toast-info' },
                 html: renderToastHTML('info', title || 'Informação', message)
+            });
+        },
+
+        /**
+         * Toast com botão de ação inline (ex: Desfazer).
+         * @param {string}   type           - 'info' | 'success' | 'warning' | 'danger'
+         * @param {string}   message        - Texto principal
+         * @param {string}   title          - Título em negrito
+         * @param {string}   actionLabel    - Texto do botão (ex: 'Desfazer')
+         * @param {Function} actionCallback - Chamado ao clicar no botão
+         * @param {number}   [timeout=8000] - Auto-fechar após N ms
+         */
+        showWithAction: function (type, message, title, actionLabel, actionCallback, timeout) {
+            var typeKey = type === 'info' ? 'info' : type;
+            var actionCalled = false;
+
+            Toast.fire({
+                customClass: { popup: 'vanguard-toast vanguard-toast-' + typeKey },
+                html: renderToastWithActionHTML(typeKey, title, message, actionLabel),
+                timer: timeout || 8000,
+                didOpen: function (popup) {
+                    var btn = popup.querySelector('.v-toast-action-btn');
+                    if (btn) {
+                        btn.addEventListener('click', function () {
+                            if (!actionCalled) {
+                                actionCalled = true;
+                                Swal.close();
+                                actionCallback();
+                            }
+                        });
+                    }
+                }
             });
         },
 
