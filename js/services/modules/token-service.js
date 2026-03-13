@@ -36,11 +36,42 @@ var TokenService = (function() {
         sessionStorage.removeItem(REFRESH_TOKEN_KEY);
     }
 
+    /**
+     * Decodifica o payload do JWT e retorna dados do usuário logado.
+     * Campos extraídos do Keycloak: name, email, preferred_username, realm_access.roles
+     */
+    function getUserInfo() {
+        var token = getAccessToken();
+        if (!token) return null;
+        try {
+            var parts = token.split('.');
+            if (parts.length !== 3) return null;
+            var payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+
+            var name = payload.name ||
+                [payload.given_name, payload.family_name].filter(Boolean).join(' ') ||
+                payload.preferred_username || '';
+
+            var email = payload.email || '';
+
+            var ignoredRoles = ['default-roles-safra-logic', 'offline_access', 'uma_authorization'];
+            var roles = (payload.realm_access && Array.isArray(payload.realm_access.roles))
+                ? payload.realm_access.roles.filter(function(r) { return ignoredRoles.indexOf(r) === -1; })
+                : [];
+            var role = roles.length > 0 ? roles[0] : '';
+
+            return { name: name, email: email, role: role, preferred_username: payload.preferred_username || '' };
+        } catch (e) {
+            return null;
+        }
+    }
+
     return {
         setTokens:       setTokens,
         getAccessToken:  getAccessToken,
         getRefreshToken: getRefreshToken,
         clearTokens:     clearTokens,
+        getUserInfo:     getUserInfo,
         // Aliases de compatibilidade
         getToken:  getAccessToken,
         setToken:  function(t) { setTokens(t, null); },

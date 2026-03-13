@@ -132,14 +132,14 @@ var MockBackend = (function() {
                 tipo: 'Adubação Foliar', date: '2026-02-12', hora: '10:00',
                 produto: 'Cobre + Manganês', dosagem: '0.5 L/ha', area: '150',
                 equipamento: 'Uniport 3030', operador: 'João Silva',
-                carenciaDias: '', carenciaFim: '', reentrada: '', visitaVinculada: ''
+                visitaVinculada: ''
             },
             {
                 id: 'op2', fieldId: '1', cycleId: 'current',
                 tipo: 'Pulverização', date: '2026-02-08', hora: '14:30',
                 produto: 'Engeo Pleno', dosagem: '200 mL/ha', area: '150',
                 equipamento: 'Pulverizador Jacto Uniport 3030', operador: 'Carlos Operador',
-                carenciaDias: '14', carenciaFim: '22/02/2026', reentrada: '24', visitaVinculada: '1'
+                visitaVinculada: '1'
             },
             {
                 id: 'op_future_1', fieldId: '1', cycleId: 'current',
@@ -147,7 +147,7 @@ var MockBackend = (function() {
                 produto: 'Soja', dosagem: '', area: '150',
                 estimativa: '65 sc/ha', umidade: '14.5', destino: 'Silo 01',
                 equipamento: 'Colhedora John Deere S700', operador: 'Equipe A',
-                carenciaDias: '', carenciaFim: '', reentrada: '', visitaVinculada: ''
+                visitaVinculada: ''
             },
             {
                 id: 'op_future_harvest_example', fieldId: '1', cycleId: 'current',
@@ -155,63 +155,63 @@ var MockBackend = (function() {
                 produto: 'Soja TMG 7062', dosagem: '', area: '150',
                 estimativa: '70 sc/ha', umidade: '14.0', destino: 'Cooperativa',
                 equipamento: 'New Holland CR 8.90', operador: 'Carlos Silva',
-                carenciaDias: '', carenciaFim: '', reentrada: '', visitaVinculada: ''
+                visitaVinculada: ''
             },
             {
                 id: 'op_future_2', fieldId: '2', cycleId: 'current',
                 tipo: 'Aplicação Fungicida', date: '2026-02-20', hora: '09:00',
                 produto: 'Fox Xpro', dosagem: '0.4 L/ha', area: '85',
                 equipamento: 'Uniport 3030', operador: 'João Silva',
-                carenciaDias: '10', carenciaFim: '2026-03-02', reentrada: '24h', visitaVinculada: ''
+                visitaVinculada: ''
             },
             {
                 id: 'op_auto_1', fieldId: '1', cycleId: 'current',
                 tipo: 'Pulverização (Engeo Pleno)', date: '2026-02-17', hora: '08:00',
                 produto: 'Engeo Pleno', dosagem: '-', area: '150',
                 equipamento: 'Pulverizador', operador: 'Agendado',
-                carenciaDias: '', carenciaFim: '', reentrada: '', visitaVinculada: 'v1'
+                visitaVinculada: 'v1'
             },
             {
                 id: 'op_auto_2', fieldId: '1', cycleId: 'current',
                 tipo: 'Calagem', date: '2026-02-05', hora: '07:00',
                 produto: 'Calcário Dolomítico', dosagem: '2.5 ton/ha', area: '150',
                 equipamento: 'Distribuidor', operador: 'Agendado',
-                carenciaDias: '', carenciaFim: '', reentrada: '', visitaVinculada: 'v2'
+                visitaVinculada: 'v2'
             },
             {
                 id: 'op3', fieldId: '1', cycleId: 'current',
                 tipo: 'Plantio', date: '2026-02-01', hora: '06:00',
                 produto: 'Soja TMG 2381 IPRO', dosagem: '14 sem/m', area: '150',
                 equipamento: 'Plantadeira John Deere 2130', operador: 'José Plantador',
-                carenciaDias: '', carenciaFim: '', reentrada: '', visitaVinculada: '2'
+                visitaVinculada: '2'
             },
             {
                 id: 'op4', fieldId: '1', cycleId: 'current',
                 tipo: 'Adubação', date: '2026-01-28', hora: '07:30',
                 produto: 'NPK 04-14-08', dosagem: '350 kg/ha', area: '150',
                 equipamento: 'Distribuidor Stara Tornado 1500', operador: 'Carlos Operador',
-                carenciaDias: '', carenciaFim: '', reentrada: '', visitaVinculada: ''
+                visitaVinculada: ''
             },
             {
                 id: 'op5', fieldId: '1', cycleId: '2025-milho',
                 tipo: 'Colheita', date: '2025-07-15', hora: '08:00',
                 produto: 'Milho Safrinha', dosagem: '-', area: '150',
                 equipamento: 'Colhedora John Deere S700', operador: 'Equipe A',
-                carenciaDias: '', carenciaFim: '', reentrada: '', visitaVinculada: ''
+                visitaVinculada: ''
             },
             {
                 id: 'op6', fieldId: '1', cycleId: '2025-milho',
                 tipo: 'Adubação de Cobertura', date: '2025-03-20', hora: '07:00',
                 produto: 'Ureia', dosagem: '200 kg/ha', area: '150',
                 equipamento: 'Distribuidor Stara', operador: 'Carlos Operador',
-                carenciaDias: '', carenciaFim: '', reentrada: '', visitaVinculada: ''
+                visitaVinculada: ''
             },
             {
                 id: 'op7', fieldId: '1', cycleId: '2024-soja',
                 tipo: 'Colheita', date: '2025-02-15', hora: '07:30',
                 produto: 'Soja Intacta', dosagem: '-', area: '150',
                 equipamento: 'Colhedora Case IH 8250', operador: 'Equipe B',
-                carenciaDias: '', carenciaFim: '', reentrada: '', visitaVinculada: ''
+                visitaVinculada: ''
             }
         ],
 
