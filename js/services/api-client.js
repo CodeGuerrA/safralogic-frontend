@@ -39,6 +39,8 @@ var ApiClient = (function() {
         for (var i = 0; i < PUBLIC_ENDPOINTS.length; i++) {
             if (endpoint === PUBLIC_ENDPOINTS[i]) return true;
         }
+        // Padrão dinâmico: /users/{id}/set-password
+        if (/^\/users\/[^/]+\/set-password$/.test(endpoint)) return true;
         return false;
     }
 
