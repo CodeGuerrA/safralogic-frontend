@@ -60,17 +60,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (typeof AuthService !== 'undefined') {
                     // Chama a função de login enviando usuário e senha para o backend
                     AuthService.login(usernameInput, passwordInput)
-                        .then(function() {
-                            // Se o login der certo (Sucesso):
-                            // Se o sistema de notificações existir...
+                        .then(function(response) {
+                            // Senha temporária detectada: redirecionar para troca obrigatória
+                            if (response && response.isPasswordChangeRequired) {
+                                sessionStorage.setItem('safraLogic_set_password_userId', response.userId);
+                                window.location.href = 'set-password.html';
+                                return;
+                            }
+
+                            // Login normal: ir para o dashboard
                             if (typeof NotificationSystem !== 'undefined') {
-                                // Exibe uma mensagem de sucesso amigável
                                 NotificationSystem.success('Tudo certo! Você será levado ao painel agora.', 'Bem-vindo(a)');
                             }
-                            
-                            // Aguarda 1 segundo para o usuário ler a mensagem antes de redirecionar
+
                             setTimeout(() => {
-                                // Redireciona o navegador para o Dashboard principal
                                 window.location.href = 'dashboard.html';
                             }, 1000);
                         })
