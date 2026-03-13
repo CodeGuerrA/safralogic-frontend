@@ -66,63 +66,45 @@
         var tbody = document.getElementById('propertiesTableBody');
         tbody.innerHTML = '';
 
-        // Conta talhões de cada propriedade
-        var propertyPromises = properties.map(function(prop) {
-            return FieldService.getByProperty(prop.id)
-                .then(function(fieldsResponse) {
-                    // O backend retorna um Page, os dados ficam em .content
-                    var fields = Array.isArray(fieldsResponse) ? fieldsResponse : (fieldsResponse && fieldsResponse.content ? fieldsResponse.content : []);
-                    prop._fieldCount = fields.length;
-                    return prop;
-                })
-                .catch(function(err) {
-                    console.warn('Erro ao carregar talhões da propriedade ' + prop.id, err);
-                    prop._fieldCount = 0;
-                    return prop;
-                });
-        });
+        properties.forEach(function(prop, index) {
+            var fieldCount = prop.fieldCount || 0;
+            var fieldLabel = fieldCount === 1 ? 'talhão' : 'talhões';
 
-        Promise.all(propertyPromises).then(function(propsWithCounts) {
-            propsWithCounts.forEach(function(prop, index) {
-                var fieldCount = prop._fieldCount || 0;
-                var fieldLabel = fieldCount === 1 ? 'talhão' : 'talhões';
-
-                var row = document.createElement('tr');
-                row.classList.add('animate-table-row');
-                row.style.animationDelay = (index * 0.02) + 's';
-                
-                row.style.cursor = 'pointer';
-                row.onclick = function() {
-                    TransitionSystem.navigate('property-detail.html?property=' + prop.id +
-                        '&name=' + encodeURIComponent(prop.name) +
-                        '&producer=' + producerId +
-                        '&producerName=' + encodeURIComponent(producer.name));
-                };
-                row.innerHTML =
-                    '<td>' +
-                        '<div class="d-flex align-items-center gap-3">' +
-                            '<div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; min-width: 36px; background-color: ' + (prop.iconBg || '#DCFCE7') + '; color: ' + (prop.iconColor || '#166534') + ';">' +
-                                '<i class="fas fa-tractor" style="font-size: 0.85rem;"></i>' +
-                            '</div>' +
-                            '<div class="fw-semibold text-dark">' + prop.name + '</div>' +
+            var row = document.createElement('tr');
+            row.classList.add('animate-table-row');
+            row.style.animationDelay = (index * 0.02) + 's';
+            
+            row.style.cursor = 'pointer';
+            row.onclick = function() {
+                TransitionSystem.navigate('property-detail.html?property=' + prop.id +
+                    '&name=' + encodeURIComponent(prop.name) +
+                    '&producer=' + producerId +
+                    '&producerName=' + encodeURIComponent(producer.name));
+            };
+            row.innerHTML =
+                '<td>' +
+                    '<div class="d-flex align-items-center gap-3">' +
+                        '<div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; min-width: 36px; background-color: ' + (prop.iconBg || '#DCFCE7') + '; color: ' + (prop.iconColor || '#166534') + ';">' +
+                            '<i class="fas fa-tractor" style="font-size: 0.85rem;"></i>' +
                         '</div>' +
-                    '</td>' +
-                    '<td>' + (prop.city || '—') + '</td>' +
-                    '<td class="text-muted">' + (prop.state || prop.region || '—') + '</td>' +
-                    '<td>' +
-                        '<span class="fw-semibold">' + fieldCount + '</span> ' +
-                        '<span class="text-muted small">' + fieldLabel + '</span>' +
-                    '</td>' +
-                    '<td class="text-end">' +
-                        '<i class="fas fa-chevron-right text-muted" style="font-size: 0.8rem;"></i>' +
-                    '</td>';
-                tbody.appendChild(row);
-            });
-
-            // Atualiza contagem no rodapé
-            document.getElementById('propertiesCount').innerHTML =
-                'Exibindo <strong>' + properties.length + '</strong> de <strong>' + properties.length + '</strong> propriedade' + (properties.length > 1 ? 's' : '');
+                        '<div class="fw-semibold text-dark">' + prop.name + '</div>' +
+                    '</div>' +
+                '</td>' +
+                '<td>' + (prop.city || '—') + '</td>' +
+                '<td class="text-muted">' + (prop.state || prop.region || '—') + '</td>' +
+                '<td>' +
+                    '<span class="fw-semibold">' + fieldCount + '</span> ' +
+                    '<span class="text-muted small">' + fieldLabel + '</span>' +
+                '</td>' +
+                '<td class="text-end">' +
+                    '<i class="fas fa-chevron-right text-muted" style="font-size: 0.8rem;"></i>' +
+                '</td>';
+            tbody.appendChild(row);
         });
+
+        // Atualiza contagem no rodapé
+        document.getElementById('propertiesCount').innerHTML =
+            'Exibindo <strong>' + properties.length + '</strong> de <strong>' + properties.length + '</strong> propriedade' + (properties.length > 1 ? 's' : '');
     }
 
     // ===== MODAL DE EDIÇÃO =====

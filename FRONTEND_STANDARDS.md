@@ -69,6 +69,15 @@ return ApiClient.get('/endpoint').then(dados => {
 - O nome de Classes/Serviços (singleton) usa `PascalCase` (Ex: `FarmService`).
 - Variáveis comuns, funções e métodos expostos usam `camelCase` (Ex: `getById()`, `farmData`).
 
+### 1.5 Integração com API, Data Mappers e Paginação Spring
+Devido à evolução da API para Spring Boot, existem padrões estritos de consumo de dados:
+
+1. **Paginação Spring Boot:** Endpoints que retornam listas (ex: `GET /fields`, `GET /farms`) usam paginação do Spring (`Page<T>`). O array de resultados reais fica dentro de `res.content`. Todos os métodos `.getAll()` ou equivalentes devem fazer o fallback seguro: `var list = res.content || res;` para suportar tanto mock direto quanto API real.
+2. **Data Mappers Locais e Conferência de DTOs:** Como as chaves de objetos no backend frequentemente divergem da UI (ex: `farmId` vs `propertyId`, `whatsapp` vs `phone`), os Services devem **SEMPRE** conferir os `Response` e `Request DTOs` do backend (Spring Boot) antes de montar os pacotes. Encapsule uma função interna (ex: `mapField(backendField)`) responsável por traduzir os DTOs do backend e criar "aliases" (ex: definir tanto `.whatsapp` quanto `.phone` a partir do mesmo valor) sem quebrar as views. O fluxo reverso (`create` e `update`) também deve tratar e garantir o envio das chaves exatas esperadas pelo backend. Nunca faça mapping no controller/view da página.
+3. **Relacionamentos e "Over-fetching":** O backend é puramente REST e não retorna objetos aninhados (ex: `Producer` inteiro dentro do `Field`). Para preencher a UI com relacionamentos (ex: listar o Nome da Fazenda na tela de Talhões), o Frontend deve:
+   - Carregar os recursos independentes em paralelo via `Promise.all([ServiceA.getAll(), ServiceB.getAll()])`.
+   - Montar "Dicionários / Mapas" (ex: `farmsMap[f.propertyId] = farm`) na View e fazer o join do lado do cliente no momento do render.
+
 ---
 
 ## 2. Padrões CSS e Estilização

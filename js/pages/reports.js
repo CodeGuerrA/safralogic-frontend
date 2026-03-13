@@ -146,7 +146,7 @@ y=newPage(doc,y,12,s);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.se
 var ops=s.operations.slice().sort(function(a,b){return txt(b.date).localeCompare(txt(a.date));});
 if(!ops.length){doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(108,117,125);doc.text('Nenhum manejo encontrado para os filtros selecionados.',16,y);return y+6;}
 for(var i=0;i<ops.length;i++){var o=ops[i];y=newPage(doc,y,22,s);y=block(doc,'Manejo: '+txt(o.tipo||('Registro '+(i+1))),y);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(73,80,87);
-doc.text('Data: '+fmt(o.date),16,y);doc.text('Produto: '+txt(o.produto||'-'),108,y);y+=5;doc.text('Dosagem: '+txt(o.dosagem||'-'),16,y);doc.text('Carencia: '+txt(o.carenciaDias||'-')+' dias',108,y);y+=5;doc.text('Operador: '+txt(o.operador||'-'),16,y);doc.text('Equipamento: '+txt(o.equipamento||'-'),108,y);y+=7;}
+doc.text('Data: '+fmt(o.date),16,y);doc.text('Produto: '+txt(o.produto||'-'),108,y);y+=5;doc.text('Dosagem: '+txt(o.dosagem||'-'),16,y);doc.text('Operador: '+txt(o.operador||'-'),108,y);y+=5;doc.text('Equipamento: '+txt(o.equipamento||'-'),16,y);y+=7;}
 return y;
 }
 function sectionFull(doc,s,y){

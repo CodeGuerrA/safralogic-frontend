@@ -157,11 +157,12 @@
                                     <th>Fazenda</th>
                                     <th>Produtor</th>
                                     <th>Cidade / UF</th>
+                                    <th>Talhões</th>
                                     <th class="text-end">Ações</th>
                                 </tr>
                             </thead>
                             <tbody id="farmsTableBody">
-                                <tr><td colspan="4" class="text-center text-muted py-4">Carregando fazendas...</td></tr>
+                                <tr><td colspan="5" class="text-center text-muted py-4">Carregando fazendas...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -212,7 +213,7 @@
 
             function renderTable(properties) {
                 if (!properties.length) {
-                    tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">Nenhuma fazenda encontrada.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Nenhuma fazenda encontrada.</td></tr>';
                     countEl.innerHTML = 'Exibindo <strong>0</strong> fazendas';
                     return;
                 }
@@ -222,11 +223,14 @@
                     var p = properties[i];
                     var producer = producersMap[p.producerId];
                     var producerName = producer ? producer.name : 'Desconhecido';
+                    var fieldCount = p.fieldCount || 0;
+                    var fieldLabel = fieldCount === 1 ? 'talhão' : 'talhões';
 
                     html += '<tr style="cursor:pointer;" onclick="TransitionSystem.navigate(\'property-detail.html?property=' + p.id + '&producer=' + p.producerId + '\')">';
                     html += '<td><div class="fw-semibold text-dark">' + p.name + '</div></td>';
                     html += '<td><div class="d-flex align-items-center gap-2"><div class="rounded-circle bg-light text-primary d-flex align-items-center justify-content-center" style="width:24px;height:24px;font-size:0.7rem;"><i class="fas fa-user"></i></div><span class="text-muted">' + producerName + '</span></div></td>';
                     html += '<td>' + (p.city || '—') + ' / ' + (p.state || '—') + '</td>';
+                    html += '<td><span class="fw-semibold">' + fieldCount + '</span> <span class="text-muted small">' + fieldLabel + '</span></td>';
                     html += '<td class=\"text-end\"><i class=\"fas fa-chevron-right text-muted\"></i></td>';
                     html += '</tr>';
                 }

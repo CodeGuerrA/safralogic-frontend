@@ -1,5 +1,12 @@
 /* SafraLogic - Layout do Dashboard, Barra Lateral, Componentes */
 
+/* Utilitário para evitar animações indesejadas durante o carregamento ou trocas de estado */
+.no-transition,
+.no-transition * {
+    transition: none !important;
+}
+
+
 /* Container de Layout */
 .dashboard-layout {
     display: flex;
