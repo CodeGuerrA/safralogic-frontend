@@ -37,49 +37,65 @@
         return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());
     }
 
+    function slugifyName(name) {
+        var normalized = String(name || '').trim().toLowerCase();
+        if (typeof normalized.normalize === 'function') {
+            normalized = normalized.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        }
+        normalized = normalized.replace(/[^\w\s.-]/g, ' ').replace(/\s+/g, '.').replace(/\.+/g, '.').replace(/^\./, '').replace(/\.$/, '');
+        return normalized || 'usuario';
+    }
+
+    function resolveUsername(profile) {
+        if (profile && profile.username) return String(profile.username).trim().toLowerCase();
+        if (profile && profile.email && String(profile.email).indexOf('@') !== -1) {
+            return String(profile.email).split('@')[0].trim().toLowerCase();
+        }
+        return slugifyName(profile && profile.name ? profile.name : '');
+    }
+
     function bindSummary(profile) {
         var avatar = byId('profileAvatarLarge');
-        var name = byId('profileSummaryName');
+        var username = byId('profileSummaryUsername');
         var role = byId('profileSummaryRole');
         var email = byId('profileSummaryEmail');
         var phone = byId('profileSummaryPhone');
-        var department = byId('profileSummaryDepartment');
-        var location = byId('profileSummaryLocation');
 
         if (avatar) avatar.textContent = profile.initials || 'SL';
-        if (name) name.textContent = profile.name || '-';
+        if (username) username.textContent = resolveUsername(profile);
         if (role) role.textContent = formatRole(profile.role);
         if (email) email.textContent = profile.email || '-';
         if (phone) phone.textContent = Formatter.formatPhone(profile.phone);
-        if (department) department.textContent = profile.department || '-';
-        if (location) location.textContent = profile.location || '-';
     }
 
     function bindForm(profile) {
         var form = byId('profileForm');
         if (!form) return;
-        byId('profileName').value = profile.name || '';
         byId('profileRole').value = profile.role || '';
         byId('profileEmail').value = profile.email || '';
         byId('profilePhone').value = profile.phone || '';
-        byId('profileDepartment').value = profile.department || '';
-        byId('profileLocation').value = profile.location || '';
     }
 
-    function collectFormPayload() {
+    function collectFormPayload(currentProfile) {
         return {
-            name: byId('profileName').value.trim(),
+            name: (currentProfile && currentProfile.name) ? currentProfile.name : '',
+            username: resolveUsername({
+                username: currentProfile ? currentProfile.username : '',
+                email: byId('profileEmail').value.trim(),
+                name: currentProfile ? currentProfile.name : ''
+            }),
+            userId: (currentProfile && currentProfile.userId) ? currentProfile.userId : '',
             role: byId('profileRole').value.trim(),
             email: byId('profileEmail').value.trim(),
             phone: byId('profilePhone').value.trim(),
-            department: byId('profileDepartment').value.trim(),
-            location: byId('profileLocation').value.trim()
+            department: (currentProfile && currentProfile.department) ? currentProfile.department : '',
+            location: (currentProfile && currentProfile.location) ? currentProfile.location : ''
         };
     }
 
     function validate(payload) {
-        if (!payload.name || !payload.role || !payload.email) {
-            return 'Preencha os campos obrigatorios (nome, cargo e e-mail).';
+        if (!payload.role || !payload.email) {
+            return 'Preencha os campos obrigatorios (cargo e e-mail).';
         }
         if (!emailLooksValid(payload.email)) {
             return 'Informe um e-mail valido.';
@@ -94,6 +110,7 @@
         var saveBtn = byId('saveProfileBtn');
         var spinner = byId('saveProfileSpinner');
         var btnText = byId('saveProfileBtnText');
+        var resetPasswordBtn = byId('resetPasswordBtn');
         if (!form || !saveBtn || !spinner || !btnText) return;
 
         var currentProfile = window.UserProfile.load();
@@ -105,7 +122,7 @@
             showInlineFeedback('danger', '');
             byId('profileFeedback').classList.add('d-none');
 
-            var payload = collectFormPayload();
+            var payload = collectFormPayload(currentProfile);
             var validationError = validate(payload);
             if (validationError) {
                 showInlineFeedback('danger', validationError);
@@ -121,6 +138,7 @@
             setTimeout(function() {
                 try {
                     var saved = window.UserProfile.save(payload);
+                    currentProfile = saved;
                     bindSummary(saved);
                     showInlineFeedback('success', 'Perfil atualizado com sucesso.');
                     byId('profileFeedback').classList.remove('d-none');
@@ -139,5 +157,24 @@
                 }
             }, 250);
         });
+
+        if (resetPasswordBtn) {
+            resetPasswordBtn.addEventListener('click', function() {
+                var tokenInfo = (typeof TokenService !== 'undefined' && typeof TokenService.getUserInfo === 'function')
+                    ? TokenService.getUserInfo()
+                    : null;
+                var userId = (tokenInfo && (tokenInfo.userId || tokenInfo.id)) || currentProfile.userId || '';
+
+                if (!userId) {
+                    if (typeof NotificationSystem !== 'undefined') {
+                        NotificationSystem.warning('Nao foi possivel identificar o usuario logado para resetar a senha.', 'Usuario nao identificado', 4500);
+                    }
+                    return;
+                }
+
+                sessionStorage.setItem('safraLogic_set_password_userId', String(userId));
+                window.location.href = '../set-password.html';
+            });
+        }
     });
 })();

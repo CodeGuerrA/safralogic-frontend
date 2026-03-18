@@ -210,32 +210,33 @@
                     <div class="tab-content tab-content-area" id="fieldTabContent">
                         <!-- Aba Visitas -->
                         <div class="tab-pane fade show active" id="visits-pane" role="tabpanel" aria-labelledby="visits-tab">
-                            <div class="tab-section-header align-items-end">
+                            <div class="tab-section-header tab-section-header-with-filters">
                                 <div>
                                     <h3>Histórico de Visitas</h3>
                                     <p class="text-muted small mb-0">Registro das visitas técnicas ao talhão</p>
                                 </div>
-                                
-                                <!-- Filtros -->
-                                <div class="advanced-filter-bar">
+
+                                <div class="tab-primary-toolbar">
                                     <div class="position-relative advanced-filter-search">
                                         <i class="fas fa-search position-absolute text-muted" style="left: 1rem; top: 50%; transform: translateY(-50%); pointer-events: none;"></i>
                                         <input type="text" class="form-control" style="padding-left: 2.75rem; background-color: var(--color-bg-light);" id="visitSearchInput" placeholder="Buscar visita...">
                                     </div>
-                                    <input type="date" class="form-control" id="visitDateStartFilter" aria-label="Data inicial da visita">
-                                    <input type="date" class="form-control" id="visitDateEndFilter" aria-label="Data final da visita">
-                                    <select class="form-select" id="visitSeverityFilter" aria-label="Severidade">
-                                        <option value="all">Todas severidades</option>
-                                        <option value="alto">Alto</option>
-                                        <option value="medio">Médio</option>
-                                        <option value="leve">Leve</option>
-                                    </select>
-                                    <button type="button" class="btn btn-outline-secondary" id="visitClearFiltersBtn">Limpar filtros</button>
                                     <button class="btn btn-primary d-flex align-items-center gap-2 px-4 py-2 rounded-pill" data-bs-toggle="modal" data-bs-target="#newVisitModal">
                                         <i class="fas fa-plus"></i>
                                         <span>Iniciar Visita</span>
                                     </button>
                                 </div>
+                            </div>
+                            <div class="advanced-filter-bar advanced-filter-extended mb-3">
+                                <input type="date" class="form-control" id="visitDateStartFilter" aria-label="Data inicial da visita">
+                                <input type="date" class="form-control" id="visitDateEndFilter" aria-label="Data final da visita">
+                                <select class="form-select" id="visitSeverityFilter" aria-label="Severidade">
+                                    <option value="all">Todas severidades</option>
+                                    <option value="alto">Alto</option>
+                                    <option value="medio">Médio</option>
+                                    <option value="leve">Leve</option>
+                                </select>
+                                <button type="button" class="btn btn-outline-secondary" id="visitClearFiltersBtn">Limpar filtros</button>
                             </div>
                             <div id="visitActiveFilters" class="active-filters-row d-none"></div>
                             <div class="timeline" id="visitsTimeline">
@@ -255,35 +256,40 @@
 
                         <!-- Aba Operações -->
                         <div class="tab-pane fade" id="operations-pane" role="tabpanel" aria-labelledby="operations-tab">
-                            <div class="tab-section-header align-items-end">
+                            <div class="tab-section-header tab-section-header-with-filters">
                                 <div>
                                     <h3>Cronograma de Operações</h3>
                                     <p class="text-muted small mb-0">Gerencie o manejo do talhão</p>
                                 </div>
-                                
-                                <!-- Filtros -->
-                                <div class="advanced-filter-bar">
+
+                                <div class="tab-primary-toolbar">
                                     <div class="position-relative advanced-filter-search">
                                         <i class="fas fa-search position-absolute text-muted" style="left: 1rem; top: 50%; transform: translateY(-50%); pointer-events: none;"></i>
                                         <input type="text" class="form-control" style="padding-left: 2.75rem; background-color: var(--color-bg-light);" id="opSearchInput" placeholder="Buscar operação...">
                                     </div>
                                     <select class="form-select" id="opStatusFilter">
                                         <option value="all">Todas</option>
+                                        <option value="completed">Finalizado</option>
                                         <option value="pending">Pendentes</option>
-                                        <option value="completed">Finalizadas</option>
                                     </select>
-                                    <select class="form-select" id="opTypeFilter">
-                                        <option value="all">Todos os tipos</option>
-                                        <option value="plantio">Plantio</option>
-                                        <option value="pulverizacao">Pulverização</option>
-                                        <option value="adubacao">Adubação</option>
-                                        <option value="colheita">Colheita</option>
-                                        <option value="calagem">Calagem</option>
-                                    </select>
-                                    <input type="date" class="form-control" id="opDateStartFilter" aria-label="Data inicial da operação">
-                                    <input type="date" class="form-control" id="opDateEndFilter" aria-label="Data final da operação">
-                                    <button type="button" class="btn btn-outline-secondary" id="opClearFiltersBtn">Limpar filtros</button>
+                                    <a href="../dashboard.html" class="btn btn-primary d-flex align-items-center gap-2 px-4 py-2 rounded-pill">
+                                        <i class="fas fa-plus"></i>
+                                        <span>Adicionar Operação</span>
+                                    </a>
                                 </div>
+                            </div>
+                            <div class="advanced-filter-bar advanced-filter-extended mb-3">
+                                <select class="form-select" id="opTypeFilter">
+                                    <option value="all">Todos os tipos</option>
+                                    <option value="plantio">Plantio</option>
+                                    <option value="pulverizacao">Pulverização</option>
+                                    <option value="adubacao">Adubação</option>
+                                    <option value="colheita">Colheita</option>
+                                    <option value="calagem">Calagem</option>
+                                </select>
+                                <input type="date" class="form-control" id="opDateStartFilter" aria-label="Data inicial da operação">
+                                <input type="date" class="form-control" id="opDateEndFilter" aria-label="Data final da operação">
+                                <button type="button" class="btn btn-outline-secondary" id="opClearFiltersBtn">Limpar filtros</button>
                             </div>
                             <div id="opActiveFilters" class="active-filters-row d-none"></div>
                             
@@ -304,18 +310,23 @@
 
                         <!-- Aba Análise de Solo -->
                         <div class="tab-pane fade" id="analysis-pane" role="tabpanel" aria-labelledby="analysis-tab">
-                            <div class="tab-section-header">
-                                <h3>Histórico de Análises</h3>
-                                <button class="btn btn-primary d-flex align-items-center gap-2 px-4 py-2 rounded-pill" data-bs-toggle="modal" data-bs-target="#uploadAnalysisModal">
-                                    <i class="fas fa-file-upload"></i>
-                                    <span>Nova Análise</span>
-                                </button>
-                            </div>
-                            <div class="advanced-filter-bar mb-3">
-                                <div class="position-relative advanced-filter-search">
-                                    <i class="fas fa-search position-absolute text-muted" style="left: 1rem; top: 50%; transform: translateY(-50%); pointer-events: none;"></i>
-                                    <input type="text" class="form-control" style="padding-left: 2.75rem; background-color: var(--color-bg-light);" id="analysisSearchInput" placeholder="Buscar laboratório, amostra ou cultura...">
+                            <div class="tab-section-header tab-section-header-with-filters">
+                                <div>
+                                    <h3>Histórico de Análises</h3>
+                                    <p class="text-muted small mb-0">Acompanhe laudos e indicadores de solo por amostra</p>
                                 </div>
+                                <div class="tab-primary-toolbar">
+                                    <div class="position-relative advanced-filter-search">
+                                        <i class="fas fa-search position-absolute text-muted" style="left: 1rem; top: 50%; transform: translateY(-50%); pointer-events: none;"></i>
+                                        <input type="text" class="form-control" style="padding-left: 2.75rem; background-color: var(--color-bg-light);" id="analysisSearchInput" placeholder="Buscar laboratório, amostra ou cultura...">
+                                    </div>
+                                    <button class="btn btn-primary d-flex align-items-center gap-2 px-4 py-2 rounded-pill" data-bs-toggle="modal" data-bs-target="#uploadAnalysisModal">
+                                        <i class="fas fa-file-upload"></i>
+                                        <span>Nova Análise</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="advanced-filter-bar advanced-filter-extended mb-3">
                                 <input type="date" class="form-control" id="analysisDateStartFilter" aria-label="Data inicial da análise">
                                 <input type="date" class="form-control" id="analysisDateEndFilter" aria-label="Data final da análise">
                                 <select class="form-select" id="analysisDepthFilter">
@@ -1104,4 +1115,3 @@
     <script src="../js/page-transition.js"></script>
 </body>
 </html>
-

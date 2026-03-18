@@ -9,8 +9,7 @@ d.obs=document.getElementById('reportObservation');d.summary=document.getElement
 d.genBtn=document.getElementById('generateReportBtn');d.genTxt=document.getElementById('generateReportBtnText');d.spin=document.getElementById('generateReportSpinner');
 d.reportsBody=document.getElementById('reportsTableBody');d.reportsEmpty=document.getElementById('reportsEmptyState');d.reportsCount=document.getElementById('reportsCountLabel');
 d.hFarm=document.getElementById('historyFarmFilter');d.hField=document.getElementById('historyFieldFilter');d.hCycle=document.getElementById('historyCycleFilter');
-d.hType=document.getElementById('historyTypeFilter');d.hStart=document.getElementById('historyPeriodStart');d.hEnd=document.getElementById('historyPeriodEnd');
-d.sendBody=document.getElementById('sendHistoryTableBody');d.sendEmpty=document.getElementById('sendHistoryEmptyState');d.sendCount=document.getElementById('sendHistoryCountLabel');
+d.hType=document.getElementById('historyTypeFilter');d.hObs=document.getElementById('historyObservationFilter');
 d.sendReportModal=document.getElementById('sendReportModal');d.sendId=document.getElementById('sendReportId');d.sendChannel=document.getElementById('sendChannel');
 d.sendRecipient=document.getElementById('sendRecipient');d.sendSubject=document.getElementById('sendSubject');d.sendMessage=document.getElementById('sendMessage');
 d.sendNow=document.getElementById('sendReportNowBtn');
@@ -21,23 +20,25 @@ d.field.addEventListener('change',function(){syncFarmByField();refreshCycles();u
 [d.cycle,d.type,d.start,d.end].forEach(function(el){el.addEventListener('change',updateSummary);});
 d.genBtn.addEventListener('click',generateReport);
 d.reportsBody.addEventListener('click',onReportAction);
-d.hFarm.addEventListener('change',function(){refreshHistoryFields();renderSends();});
-[d.hField,d.hCycle,d.hType,d.hStart,d.hEnd].forEach(function(el){el.addEventListener('change',renderSends);});
+if(d.hFarm){d.hFarm.addEventListener('change',function(){refreshHistoryFields();refreshHistoryCycles();renderReports();});}
+if(d.hField){d.hField.addEventListener('change',function(){refreshHistoryCycles();renderReports();});}
+[d.hCycle,d.hType].forEach(function(el){if(el)el.addEventListener('change',renderReports);});
+if(d.hObs){d.hObs.addEventListener('input',renderReports);}
 d.sendChannel.addEventListener('change',onChannelChange);
 d.sendNow.addEventListener('click',sendReport);
 }
 async function loadAll(){
 try{
-var r=await Promise.all([ProducerService.getAll(),PropertyService.getAll(),FieldService.getAll(),CycleService.getAll(),VisitService.getAll(),OperationService.getAll(),ReportService.getAll(),ReportService.getAllSends()]);
-state.producers=arr(r[0]);state.properties=arr(r[1]);state.fields=arr(r[2]);state.cycles=arr(r[3]);state.visits=arr(r[4]);state.operations=arr(r[5]);state.reports=arr(r[6]);state.sends=arr(r[7]);
-fillFarmSelects();refreshFields();refreshCycles();refreshHistoryFilters();updateSummary();renderReports();renderSends();
+var r=await Promise.all([ProducerService.getAll(),PropertyService.getAll(),FieldService.getAll(),CycleService.getAll(),VisitService.getAll(),OperationService.getAll(),ReportService.getAll()]);
+state.producers=arr(r[0]);state.properties=arr(r[1]);state.fields=arr(r[2]);state.cycles=arr(r[3]);state.visits=arr(r[4]);state.operations=arr(r[5]);state.reports=arr(r[6]);state.sends=[];
+fillFarmSelects();refreshFields();refreshCycles();refreshHistoryFilters();updateSummary();renderReports();
 }catch(e){console.error('Erro ao carregar relatorios',e);NotificationSystem.error('Nao foi possivel carregar a central de relatorios.','Falha no Carregamento');}
 }
 function arr(v){return Array.isArray(v)?v:[];}
 function fillFarmSelects(){
 var props=state.properties.slice().sort(function(a,b){return txt(a.name).localeCompare(txt(b.name));});
 fillSelect(d.farm,props,'id',function(p){var pr=getProducer(p.producerId);return p.name+' - '+txt(pr?pr.name:'Produtor');},'Selecione a fazenda');
-fillSelect(d.hFarm,props,'id',function(p){return p.name;},'Todas');
+if(d.hFarm)fillSelect(d.hFarm,props,'id',function(p){return p.name;},'Todas');
 }
 function refreshFields(){
 var pid=d.farm.value,cur=d.field.value;
@@ -53,12 +54,29 @@ fillSelect(d.cycle,c,'id',function(x){return x.name;},c.length?'Selecione a safr
 d.cycle.disabled=!fid||!c.length;
 if(cur&&hasId(c,cur))d.cycle.value=cur;else if(c.length===1)d.cycle.value=c[0].id;
 }
-function refreshHistoryFilters(){refreshHistoryFields();var c=state.cycles.slice().sort(function(a,b){return txt(a.name).localeCompare(txt(b.name));});fillSelect(d.hCycle,c,'id',function(x){return x.name;},'Todas');}
+function refreshHistoryFilters(){refreshHistoryFields();refreshHistoryCycles();}
 function refreshHistoryFields(){
+if(!d.hField)return;
 var pid=d.hFarm.value,cur=d.hField.value;
 var f=state.fields.filter(function(x){return !pid||x.propertyId===pid;}).sort(function(a,b){return txt(a.name).localeCompare(txt(b.name));});
 fillSelect(d.hField,f,'id',function(x){return x.name;},'Todos');
 if(cur&&hasId(f,cur))d.hField.value=cur;
+}
+function refreshHistoryCycles(){
+if(!d.hCycle)return;
+var selectedField=d.hField?d.hField.value:'';
+var selectedFarm=d.hFarm?d.hFarm.value:'';
+var current=d.hCycle.value;
+var cycles=state.cycles.filter(function(c){
+if(selectedField)return c.fieldId===selectedField;
+if(selectedFarm){
+var field=getField(c.fieldId);
+return field&&field.propertyId===selectedFarm;
+}
+return true;
+}).sort(function(a,b){return txt(a.name).localeCompare(txt(b.name));});
+fillSelect(d.hCycle,cycles,'id',function(x){return x.name;},'Todas');
+if(current&&hasId(cycles,current))d.hCycle.value=current;
 }
 function fillSelect(el,items,key,labelFn,placeholder){
 var h='<option value="">'+esc(placeholder)+'</option>';
@@ -189,30 +207,34 @@ try{
 if(ch==='whatsapp'){var phone=to.replace(/\D/g,'');if(!phone)throw new Error('Telefone invalido');window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank');}
 else{window.location.href='mailto:'+encodeURIComponent(to)+'?subject='+encodeURIComponent(sub||'Relatorio SafraLogic')+'&body='+encodeURIComponent(msg);}
 await logSend(r,ch,to,sub,msg,'enviado');
-state.sends=arr(await ReportService.getAllSends());renderSends();sendModal.hide();NotificationSystem.success('Envio registrado com sucesso no historico.','Envio Confirmado');
-}catch(err){console.error('Erro ao enviar',err);await logSend(r,ch,to,sub,msg,'falha');state.sends=arr(await ReportService.getAllSends());renderSends();NotificationSystem.error('Nao foi possivel concluir o envio deste relatorio.','Falha no Envio');}
+sendModal.hide();NotificationSystem.success('Relatorio enviado com sucesso.','Envio Confirmado');
+}catch(err){console.error('Erro ao enviar',err);await logSend(r,ch,to,sub,msg,'falha');NotificationSystem.error('Nao foi possivel concluir o envio deste relatorio.','Falha no Envio');}
 }
 function logSend(r,ch,to,sub,msg,status){return ReportService.createSend(r.id,{reportType:r.type,fieldId:r.fieldId,propertyId:r.propertyId,cycleId:r.cycleId||null,recipient:to,channel:ch,status:status,message:msg,subject:sub,sentAt:new Date().toISOString(),sentBy:'Ricardo Silva'});}
 function renderReports(){
-var rs=state.reports.slice().sort(function(a,b){return txt(b.createdAt).localeCompare(txt(a.createdAt));});
+var rs=filterReports(state.reports).sort(function(a,b){return txt(b.createdAt).localeCompare(txt(a.createdAt));});
+var hasFilters=(d.hFarm&&d.hFarm.value)||(d.hField&&d.hField.value)||(d.hCycle&&d.hCycle.value)||(d.hType&&d.hType.value)||(d.hObs&&txt(d.hObs.value).trim());
+var emptyText=d.reportsEmpty?d.reportsEmpty.querySelector('p'):null;
+if(emptyText)emptyText.textContent=hasFilters?'Nenhum relatorio encontrado para os filtros atuais.':'Nenhum relatorio gerado ate o momento.';
 d.reportsCount.textContent=rs.length+' relatorios';d.reportsEmpty.classList.toggle('d-none',rs.length>0);if(!rs.length){d.reportsBody.innerHTML='';return;}
 var h=[];for(var i=0;i<rs.length;i++){var r=rs[i],f=getField(r.fieldId),c=getCycle(r.cycleId);
 h.push('<tr><td class="ps-4 small">'+esc(fmtDT(r.createdAt))+'</td><td class="small">'+esc(reportTypeLabel(r.type))+'</td><td class="small">'+esc(txt(f?f.name:'-'))+'</td><td class="small">'+esc(txt(c?c.name:'Nao aplicavel'))+'</td><td class="small">'+esc(txt(r.generatedBy||'-'))+'</td><td class="text-end pe-4"><button type="button" class="btn btn-sm btn-outline-primary me-2" data-action="download" data-id="'+esc(String(r.id))+'"><i class="fas fa-download me-1"></i>Download</button><button type="button" class="btn btn-sm btn-outline-success" data-action="resend" data-id="'+esc(String(r.id))+'"><i class="fas fa-paper-plane me-1"></i>Reenviar</button></td></tr>');
 }
 d.reportsBody.innerHTML=h.join('');
 }
-function renderSends(){
-var ss=filterSends(state.sends).sort(function(a,b){return txt(b.sentAt).localeCompare(txt(a.sentAt));});
-d.sendCount.textContent=ss.length+' envios';d.sendEmpty.classList.toggle('d-none',ss.length>0);if(!ss.length){d.sendBody.innerHTML='';return;}
-var h=[];for(var i=0;i<ss.length;i++){var s=ss[i],r=getReport(s.reportId),f=getField(s.fieldId||(r?r.fieldId:'')),badge=s.status==='enviado'?'text-bg-success':'text-bg-danger';
-h.push('<tr><td class="ps-4 small">'+esc(fmtDT(s.sentAt))+'</td><td class="small">'+esc(s.channel==='email'?txt(s.recipient||'-'):Formatter.formatPhone(s.recipient))+'</td><td class="small">'+esc(reportTypeLabel(s.reportType||(r?r.type:'')))+'</td><td class="small">'+esc(txt(f?f.name:'-'))+'</td><td class="small">'+esc(s.channel==='email'?'E-mail':'WhatsApp')+'</td><td><span class="badge '+badge+'">'+esc(cap(s.status||'pendente'))+'</span></td></tr>');
+function filterReports(list){
+var farm=d.hFarm?d.hFarm.value:'';var field=d.hField?d.hField.value:'';var cycle=d.hCycle?d.hCycle.value:'';var type=d.hType?d.hType.value:'';var obs=txt(d.hObs?d.hObs.value:'').trim().toLowerCase();
+return list.filter(function(r){
+if(farm&&r.propertyId!==farm)return false;
+if(field&&r.fieldId!==field)return false;
+if(cycle&&txt(r.cycleId)!==cycle)return false;
+if(type&&r.type!==type)return false;
+if(obs){
+var note=txt((r.summary&&r.summary.note)||r.observation||'').toLowerCase();
+if(note.indexOf(obs)===-1)return false;
 }
-d.sendBody.innerHTML=h.join('');
-}
-function filterSends(list){
-var farm=d.hFarm.value,field=d.hField.value,cycle=d.hCycle.value,type=d.hType.value,st=d.hStart.value,en=d.hEnd.value;
-return list.filter(function(s){var r=getReport(s.reportId),sp=s.propertyId||(r?r.propertyId:''),sf=s.fieldId||(r?r.fieldId:''),sc=s.cycleId||(r?r.cycleId:''),ty=s.reportType||(r?r.type:'');
-if(farm&&sp!==farm)return false;if(field&&sf!==field)return false;if(cycle&&sc!==cycle)return false;if(type&&ty!==type)return false;if(!inPeriod(s.sentAt,st,en))return false;return true;});
+return true;
+});
 }
 function filterVisits(fid,cid,st,en){return state.visits.filter(function(v){if(v.fieldId!==fid)return false;if(cid&&v.cycleId!==cid)return false;return inPeriod(v.date,st,en);});}
 function filterOps(fid,cid,st,en){return state.operations.filter(function(o){if(o.fieldId!==fid)return false;if(cid&&o.cycleId!==cid)return false;return inPeriod(o.date,st,en);});}

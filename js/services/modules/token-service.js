@@ -60,7 +60,14 @@ var TokenService = (function() {
                 : [];
             var role = roles.length > 0 ? roles[0] : '';
 
-            return { name: name, email: email, role: role, preferred_username: payload.preferred_username || '' };
+            return {
+                name: name,
+                email: email,
+                role: role,
+                preferred_username: payload.preferred_username || '',
+                username: payload.preferred_username || '',
+                userId: payload.sub || payload.userId || payload.id || ''
+            };
         } catch (e) {
             return null;
         }

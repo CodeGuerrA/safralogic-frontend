@@ -188,39 +188,10 @@
                     </form>
                 </div>
 
-                <div class="bg-white rounded-3 border mb-4">
-                    <div class="d-flex align-items-center justify-content-between p-3 border-bottom">
-                        <div class="d-flex align-items-center gap-2">
-                            <i class="fas fa-folder-open text-primary"></i>
-                            <h2 class="h6 mb-0 fw-semibold">Lista de Relatorios Gerados</h2>
-                        </div>
-                        <span class="text-muted small" id="reportsCountLabel">0 relatorios</span>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="table table-custom mb-0 align-middle">
-                            <thead class="bg-light">
-                                <tr>
-                                    <th class="ps-4">Gerado em</th>
-                                    <th>Tipo</th>
-                                    <th>Talhao</th>
-                                    <th>Safra</th>
-                                    <th>Responsavel</th>
-                                    <th class="text-end pe-4">Acoes</th>
-                                </tr>
-                            </thead>
-                            <tbody id="reportsTableBody"></tbody>
-                        </table>
-                    </div>
-                    <div id="reportsEmptyState" class="text-center py-5">
-                        <div class="text-muted mb-2"><i class="fas fa-inbox fa-2x"></i></div>
-                        <p class="text-muted small mb-0">Nenhum relatorio gerado ate o momento.</p>
-                    </div>
-                </div>
-
                 <div class="bg-white rounded-3 border p-3 p-md-4 mb-4">
                     <div class="d-flex align-items-center gap-2 mb-3">
                         <i class="fas fa-filter text-primary"></i>
-                        <h2 class="h6 mb-0 fw-semibold">Filtros do Historico de Envio</h2>
+                        <h2 class="h6 mb-0 fw-semibold">Filtros da Lista de Relatorios Gerados</h2>
                     </div>
                     <div class="row g-3">
                         <div class="col-md-6 col-lg-2">
@@ -250,43 +221,39 @@
                                 <option value="full-season">Safra Completa</option>
                             </select>
                         </div>
-                        <div class="col-md-6 col-lg-2">
-                            <label for="historyPeriodStart" class="form-label small fw-semibold text-muted">De</label>
-                            <input type="date" id="historyPeriodStart" class="form-control">
-                        </div>
-                        <div class="col-md-6 col-lg-2">
-                            <label for="historyPeriodEnd" class="form-label small fw-semibold text-muted">Ate</label>
-                            <input type="date" id="historyPeriodEnd" class="form-control">
+                        <div class="col-md-12 col-lg-4">
+                            <label for="historyObservationFilter" class="form-label small fw-semibold text-muted">Observacao</label>
+                            <input type="text" id="historyObservationFilter" class="form-control" placeholder="Buscar observacao adicional do relatorio">
                         </div>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-3 border">
+                <div class="bg-white rounded-3 border mb-4">
                     <div class="d-flex align-items-center justify-content-between p-3 border-bottom">
                         <div class="d-flex align-items-center gap-2">
-                            <i class="fas fa-paper-plane text-primary"></i>
-                            <h2 class="h6 mb-0 fw-semibold">Historico de Envio</h2>
+                            <i class="fas fa-folder-open text-primary"></i>
+                            <h2 class="h6 mb-0 fw-semibold">Lista de Relatorios Gerados</h2>
                         </div>
-                        <span class="text-muted small" id="sendHistoryCountLabel">0 envios</span>
+                        <span class="text-muted small" id="reportsCountLabel">0 relatorios</span>
                     </div>
                     <div class="table-responsive">
                         <table class="table table-custom mb-0 align-middle">
                             <thead class="bg-light">
                                 <tr>
-                                    <th class="ps-4">Data e Hora</th>
-                                    <th>Destinatario</th>
+                                    <th class="ps-4">Gerado em</th>
                                     <th>Tipo</th>
                                     <th>Talhao</th>
-                                    <th>Canal</th>
-                                    <th>Status</th>
+                                    <th>Safra</th>
+                                    <th>Responsavel</th>
+                                    <th class="text-end pe-4">Acoes</th>
                                 </tr>
                             </thead>
-                            <tbody id="sendHistoryTableBody"></tbody>
+                            <tbody id="reportsTableBody"></tbody>
                         </table>
                     </div>
-                    <div id="sendHistoryEmptyState" class="text-center py-5">
-                        <div class="text-muted mb-2"><i class="fas fa-clock-rotate-left fa-2x"></i></div>
-                        <p class="text-muted small mb-0">Nenhum envio registrado para os filtros atuais.</p>
+                    <div id="reportsEmptyState" class="text-center py-5">
+                        <div class="text-muted mb-2"><i class="fas fa-inbox fa-2x"></i></div>
+                        <p class="text-muted small mb-0">Nenhum relatorio gerado ate o momento.</p>
                     </div>
                 </div>
             </div>

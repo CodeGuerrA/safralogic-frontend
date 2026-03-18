@@ -21,6 +21,8 @@
     var SETTINGS_STORAGE_KEY = 'safraLogic_userSettings_v1';
     var DEFAULT_PROFILE = {
         name: 'Usuário',
+        username: '',
+        userId: '',
         role: '',
         email: '',
         phone: '',
@@ -43,7 +45,29 @@
         if (typeof TokenService === 'undefined') return null;
         var info = TokenService.getUserInfo();
         if (!info) return null;
-        return { name: info.name, email: info.email, role: info.role, phone: '', department: '', location: '' };
+        return {
+            name: info.name,
+            username: info.preferred_username || info.username || '',
+            userId: info.userId || '',
+            email: info.email,
+            role: info.role,
+            phone: '',
+            department: '',
+            location: ''
+        };
+    }
+
+    function deriveUsername(profile) {
+        if (profile.username) return String(profile.username).trim().toLowerCase();
+        if (profile.email && String(profile.email).indexOf('@') !== -1) {
+            return String(profile.email).split('@')[0].trim().toLowerCase();
+        }
+        var base = String(profile.name || '').trim().toLowerCase();
+        if (typeof base.normalize === 'function') {
+            base = base.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        }
+        base = base.replace(/[^\w\s.-]/g, ' ').replace(/\s+/g, '.').replace(/\.+/g, '.').replace(/^\./, '').replace(/\.$/, '');
+        return base || 'usuario';
     }
 
     function readProfile() {
@@ -68,6 +92,8 @@
     function normalizeProfile(input) {
         var profile = Object.assign({}, DEFAULT_PROFILE, input || {});
         profile.name = String(profile.name || '').trim() || DEFAULT_PROFILE.name;
+        profile.username = deriveUsername(profile);
+        profile.userId = String(profile.userId || '').trim();
         profile.role = String(profile.role || '').trim();
         profile.email = String(profile.email || '').trim();
         profile.phone = String(profile.phone || '').trim();
