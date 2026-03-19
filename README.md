@@ -1,17 +1,17 @@
 # SafraLogic Frontend
 
-Frontend web do projeto SafraLogic (prototipo funcional), construido com HTML, CSS, Bootstrap 5 e JavaScript vanilla.
+Frontend web do projeto SafraLogic (protótipo funcional), construído com HTML, CSS, Bootstrap 5 e JavaScript vanilla.
 
-## Visao geral
+## Visão geral
 
-Este repositorio contem:
-- fluxo de autenticacao (login e recuperar senha)
-- dashboard e navegacao lateral
-- modulos de produtores, propriedades e talhoes
-- detalhe de talhao com visitas, operacoes e analise de solo
-- modulo de documentacao e relatorios
-- telas de perfil e configuracoes
-- notificacoes padronizadas e modal de confirmacao
+Este repositório contém:
+- fluxo de autenticação (login e recuperar senha)
+- dashboard e navegação lateral
+- módulos de produtores, propriedades e talhões
+- detalhe de talhão com visitas, operações e análise de solo
+- módulo de documentação e relatórios
+- telas de perfil e configurações
+- notificações padronizadas e modal de confirmação
 - backend mockado via `localStorage`
 
 ## Stack
@@ -24,69 +24,75 @@ Este repositorio contem:
 
 ## Como rodar localmente
 
-1. Clone o repositorio:
+1. Clone o repositório:
 ```bash
 git clone https://github.com/CodeGuerrA/safralogic-frontend.git
 cd safralogic-frontend
 ```
 
 2. Abra pelo navegador:
-- opcao simples: abrir `index.html`
-- opcao recomendada: usar servidor local estatico (ex.: Live Server)
+- opção simples: abrir `index.html`
+- opção recomendada: usar servidor local estático (ex.: `python3 -m http.server 8088`)
 
 3. Login:
-- usuario e senha sao validados no frontend mockado
-- o app utiliza `MockBackend` com persistencia em `localStorage`
+- usuário e senha são validados no frontend mockado
+- o app utiliza `MockBackend` com persistência em `localStorage`
 
 ## Estrutura principal
 
 ```text
 .
-|-- index.html
-|-- dashboard.html
-|-- forgot-password.html
-|-- css/
-|-- js/
-|   |-- services/
-|   |   |-- api-client.js
-|   |   `-- mock-backend.js
-|   `-- pages/
-|-- views/
-|-- assets/
-`-- docs/
+├── index.html
+├── dashboard.html
+├── forgot-password.html
+├── css/
+├── js/
+│   ├── services/
+│   │   ├── api-client.js
+│   │   └── mock-backend.js
+│   └── pages/
+├── views/
+├── assets/
+└── docs/
 ```
 
-## Modulos implementados
+## Módulos implementados
 
 - Responsividade geral (desktop/tablet/mobile)
-- Notificacoes e confirmacoes padronizadas
-- Relatorios (geracao, historico e reenvio no contexto frontend)
-- Paginacao e padronizacao de interface
+- Notificações e confirmações padronizadas
+- Relatórios (geração, histórico e reenvio no contexto frontend)
+- Paginação e padronização de interface
 - Recuperar senha
-- Perfil do usuario
-- Configuracoes
-- Upload/preview de fotos em visitas tecnicas (com lightbox)
-- Filtros avancados (visitas, operacoes, analise de solo)
+- Perfil do usuário
+- Configurações
+- Upload/preview de fotos em visitas técnicas (com lightbox)
+- Filtros avançados (visitas, operações, análise de solo)
 
-## Qualidade e validacao tecnica
+## Qualidade e validação técnica
 
-Checklist tecnico rapido executado:
+Checklist técnico rápido executado:
 - sintaxe JS (`node --check`) nos arquivos alterados
-- ausencia de `confirm()` nativo na base
-- verificacao de existencia das paginas principais
+- ausência de `confirm()` nativo na base
+- verificação de existência das páginas principais
 
 Detalhes em:
 - `docs/regression-checklist-quick.md`
 - `docs/final-delivery-summary.md`
 
-## Observacoes importantes
+## Observações importantes
 
-- Este frontend roda com backend mockado por padrao (`ApiClient.USE_MOCK = true`).
+- Este frontend roda com backend mockado por padrão (`ApiClient.USE_MOCK = true`).
 - Para integrar backend real, ajustar `js/services/api-client.js`.
-- Alguns fluxos que dependem de backend real (ex.: envio real de email) permanecem simulados.
+- Alguns fluxos que dependem de backend real (ex.: envio real de e-mail) permanecem simulados.
 
-## Documentacao adicional
+## Documentação adicional
 
-- Plano de implementacao: `docs/frontend-implementation-plan.md`
-- Checklist regressivo rapido: `docs/regression-checklist-quick.md`
+- Plano de implementação: `docs/frontend-implementation-plan.md`
+- Checklist regressivo rápido: `docs/regression-checklist-quick.md`
 - Resumo final de entrega: `docs/final-delivery-summary.md`
+
+## Changelog recente
+
+### 2026-03-19
+- **fix(layout):** toolbar das abas Visitas, Manejo e Análise de Solo mantém busca + filtro + botão na mesma linha (desktop/tablet/mobile)
+- **fix(i18n):** revisão completa de acentuação PT-BR em todos os arquivos HTML e JS (settings, profile, reports, forgot-password, field-detail e serviços)
