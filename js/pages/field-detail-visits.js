@@ -111,7 +111,7 @@
 
     function getFieldLabel() {
         var el = document.getElementById('fieldNameTitle');
-        return el ? (el.textContent || '').trim() : 'Talhao';
+        return el ? (el.textContent || '').trim() : 'Talhão';
     }
 
     function generatePhotoId() {
@@ -152,9 +152,9 @@
     }
 
     function validatePhotoFile(file) {
-        if (!file) return 'Arquivo invalido.';
+        if (!file) return 'Arquivo inválido.';
         if (!ALLOWED_PHOTO_TYPES[file.type]) {
-            return 'Formato invalido. Use JPG, PNG ou WEBP.';
+            return 'Formato inválido. Use JPG, PNG ou WEBP.';
         }
         if (file.size > MAX_PHOTO_SIZE_BYTES) {
             return 'Arquivo excede 4MB: ' + (file.name || 'foto');
@@ -277,7 +277,7 @@
         for (var i = 0; i < incoming.length; i++) {
             var err = validatePhotoFile(incoming[i]);
             if (err) {
-                NotificationSystem.error(err, 'Arquivo Invalido');
+                NotificationSystem.error(err, 'Arquivo Inválido');
                 continue;
             }
             valid.push(incoming[i]);
@@ -315,7 +315,7 @@
             })
             .catch(function(err) {
                 console.error('Erro ao processar fotos da visita:', err);
-                NotificationSystem.error('Nao foi possivel processar as fotos selecionadas.', 'Falha no Upload');
+                NotificationSystem.error('Não foi possível processar as fotos selecionadas.', 'Falha no Upload');
             })
             .finally(function() {
                 clearPhotoInput();
@@ -365,7 +365,7 @@
         var visit = state.visitsData[visitIndex];
         if (!visit) return;
         normalizeVisitPhotos(visit);
-        openPhotoLightbox(visit.fotos, photoIndex || 0, normalizeVisitTitle(visit.title || 'Visita Tecnica'));
+        openPhotoLightbox(visit.fotos, photoIndex || 0, normalizeVisitTitle(visit.title || 'Visita Técnica'));
     };
 
     function filterDiagnostics(query) {
@@ -528,7 +528,7 @@
         state.editingVisitId = v.id;
         state.editingVisitIndex = index;
 
-        document.getElementById('visitModalTitle').textContent = 'Editar Visita Tecnica - ' + normalizeVisitTitle(v.title || '');
+        document.getElementById('visitModalTitle').textContent = 'Editar Visita Técnica - ' + normalizeVisitTitle(v.title || '');
         document.getElementById('visitModalSubmitText').textContent = 'Salvar Alterações';
         document.getElementById('visitTitle').value = v.title || '';
         document.getElementById('visitDate').value = v.date || '';
@@ -565,7 +565,7 @@
 
     function normalizeVisitTitle(rawTitle) {
         var title = (rawTitle || '').trim().replace(/\s+/g, ' ');
-        if (!title) return 'Visita Tecnica';
+        if (!title) return 'Visita Técnica';
         return title.charAt(0).toUpperCase() + title.slice(1);
     }
 
@@ -882,7 +882,7 @@
                 _origOpenVisit(index);
                 var hist = state.currentCycle && state.viewFilter !== state.currentCycle.id;
                 if (hist) {
-                    document.getElementById('visitModalTitle').textContent = 'Detalhes da Visita Tecnica (Historico)';
+                    document.getElementById('visitModalTitle').textContent = 'Detalhes da Visita Técnica (Histórico)';
                     var submitBtn = document.getElementById('visitModalSubmitText').parentElement;
                     var deleteBtn = document.getElementById('visitDeleteBtn');
                     submitBtn.style.display = 'none';
@@ -908,7 +908,7 @@
         saveVisitBtn.addEventListener('click', function() {
             var inHistory = state.currentCycle && state.viewFilter !== state.currentCycle.id;
             if (inHistory) {
-                NotificationSystem.warning('Nao e permitido editar visitas em ciclos historicos.', 'Somente Leitura');
+                NotificationSystem.warning('Não é permitido editar visitas em ciclos históricos.', 'Somente Leitura');
                 return;
             }
 

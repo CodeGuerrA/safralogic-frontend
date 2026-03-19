@@ -13,7 +13,7 @@
         if (!button || !spinner || !textEl) return;
         button.disabled = !!loading;
         spinner.classList.toggle('d-none', !loading);
-        textEl.textContent = loading ? 'Salvando...' : 'Salvar alteracoes';
+        textEl.textContent = loading ? 'Salvando...' : 'Salvar alterações';
     }
 
     function showInlineFeedback(type, message) {
@@ -98,7 +98,7 @@
             return 'Preencha os campos obrigatorios (cargo e e-mail).';
         }
         if (!emailLooksValid(payload.email)) {
-            return 'Informe um e-mail valido.';
+            return 'Informe um e-mail válido.';
         }
         return '';
     }
@@ -147,10 +147,10 @@
                     }
                 } catch (err) {
                     console.error('[ProfilePage] Falha ao salvar perfil:', err);
-                    showInlineFeedback('danger', 'Nao foi possivel salvar o perfil. Tente novamente.');
+                    showInlineFeedback('danger', 'Não foi possível salvar o perfil. Tente novamente.');
                     byId('profileFeedback').classList.remove('d-none');
                     if (typeof NotificationSystem !== 'undefined') {
-                        NotificationSystem.error('Nao foi possivel salvar o perfil.', 'Falha ao salvar', 4500);
+                        NotificationSystem.error('Não foi possível salvar o perfil.', 'Falha ao salvar', 4500);
                     }
                 } finally {
                     setLoading(saveBtn, spinner, btnText, false);
@@ -167,7 +167,7 @@
 
                 if (!userId) {
                     if (typeof NotificationSystem !== 'undefined') {
-                        NotificationSystem.warning('Nao foi possivel identificar o usuario logado para resetar a senha.', 'Usuario nao identificado', 4500);
+                        NotificationSystem.warning('Não foi possível identificar o usuário logado para resetar a senha.', 'Usuário não identificado', 4500);
                     }
                     return;
                 }

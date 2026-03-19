@@ -18,7 +18,7 @@ var ApiClient = (function() {
     // ========== CONFIGURAÇÃO ==========
 
     const config = {
-        USE_MOCK: false,                        // false = backend Spring Boot real
+        USE_MOCK: true,                         // true = frontend-only com MockBackend local
         BASE_URL: 'http://localhost:8082/api/v1', // URL base do backend
         LATENCY: 50                             // Latência simulada do mock (ms)
     };

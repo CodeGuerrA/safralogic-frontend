@@ -77,19 +77,19 @@
                     var payload = collect();
                     var saved = window.UserSettings.save(payload);
                     bind(saved);
-                    showFeedback('success', 'Configuracoes atualizadas com sucesso.');
+                    showFeedback('success', 'Configurações atualizadas com sucesso.');
                     if (typeof NotificationSystem !== 'undefined') {
                         NotificationSystem.success(
-                            'Preferencias globais aplicadas.',
-                            'Configuracoes salvas',
+                            'Preferências globais aplicadas.',
+                            'Configurações salvas',
                             getNotificationDurationMs(saved.notificationDuration)
                         );
                     }
                 } catch (err) {
-                    console.error('[SettingsPage] Falha ao salvar configuracoes:', err);
-                    showFeedback('danger', 'Nao foi possivel salvar as configuracoes.');
+                    console.error('[SettingsPage] Falha ao salvar configurações:', err);
+                    showFeedback('danger', 'Não foi possível salvar as configurações.');
                     if (typeof NotificationSystem !== 'undefined') {
-                        NotificationSystem.error('Nao foi possivel salvar as configuracoes.', 'Erro ao salvar', 4500);
+                        NotificationSystem.error('Não foi possível salvar as configurações.', 'Erro ao salvar', 4500);
                     }
                 } finally {
                     setLoading(saveBtn, spinner, btnText, false);
@@ -102,13 +102,13 @@
             try {
                 var defaults = window.UserSettings.reset();
                 bind(defaults);
-                showFeedback('success', 'Configuracoes restauradas para o padrao.');
+                showFeedback('success', 'Configurações restauradas para o padrão.');
                 if (typeof NotificationSystem !== 'undefined') {
-                    NotificationSystem.info('Preferencias restauradas.', 'Padrao aplicado', 3200);
+                    NotificationSystem.info('Preferências restauradas.', 'Padrão aplicado', 3200);
                 }
             } catch (err) {
-                console.error('[SettingsPage] Falha ao restaurar padrao:', err);
-                showFeedback('danger', 'Nao foi possivel restaurar o padrao.');
+                console.error('[SettingsPage] Falha ao restaurar padrão:', err);
+                showFeedback('danger', 'Não foi possível restaurar o padrão.');
             }
         });
     });

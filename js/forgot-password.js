@@ -62,8 +62,8 @@
             if (!valid) {
                 form.classList.add('was-validated');
                 emailInput.setCustomValidity('invalid');
-                NotificationSystem.warning('Informe um e-mail valido para recuperar a senha.', 'E-mail Invalido');
-                showInlineFeedback('error', 'E-mail invalido. Verifique o endereco informado.');
+                NotificationSystem.warning('Informe um e-mail válido para recuperar a senha.', 'E-mail Inválido');
+                showInlineFeedback('error', 'E-mail inválido. Verifique o endereço informado.');
                 return;
             }
 
@@ -75,21 +75,21 @@
                 .then(function(response) {
                     var message = response && response.message
                         ? response.message
-                        : 'Se o e-mail estiver cadastrado, voce recebera as instrucoes.';
-                    NotificationSystem.success(message, 'Solicitacao Enviada');
+                        : 'Se o e-mail estiver cadastrado, você receberá as instruções.';
+                    NotificationSystem.success(message, 'Solicitação Enviada');
                     showInlineFeedback('success', message);
                     form.reset();
                     form.classList.remove('was-validated');
                 })
                 .catch(function(error) {
                     console.error('Erro no fluxo de recuperar senha:', error);
-                    var message = (error && error.message) ? error.message : 'Nao foi possivel processar sua solicitacao agora.';
-                    var title = 'Falha na Recuperacao';
+                    var message = (error && error.message) ? error.message : 'Não foi possível processar sua solicitação agora.';
+                    var title = 'Falha na Recuperação';
 
                     if (error && error.status === 404) {
-                        title = 'E-mail Nao Cadastrado';
+                        title = 'E-mail Não Cadastrado';
                     } else if (error && error.status === 400) {
-                        title = 'Dados Invalidos';
+                        title = 'Dados Inválidos';
                     }
 
                     NotificationSystem.error(message, title);

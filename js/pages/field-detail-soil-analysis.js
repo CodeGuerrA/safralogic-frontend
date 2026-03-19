@@ -339,7 +339,7 @@
              html += '<td>' + (a.lab || '-') + '</td>';
              html += '<td class="text-end pe-4 text-nowrap">';
              if (a.pdfFileName) {
-                 html += '<button class="btn btn-sm btn-light border rounded-pill px-3 me-1" onclick="NotificationSystem.info(\'Visualizacao de PDF indisponivel no prototipo.\', \'Visualizacao Indisponivel\')" title="Ver PDF Original"><i class="fas fa-file-pdf text-danger me-1"></i> PDF</button>';
+                 html += '<button class="btn btn-sm btn-light border rounded-pill px-3 me-1" onclick="NotificationSystem.info(\'Visualização de PDF indisponível no protótipo.\', \'Visualização Indisponível\')" title="Ver PDF Original"><i class="fas fa-file-pdf text-danger me-1"></i> PDF</button>';
              }
              html += '<button class="btn btn-sm btn-light border rounded-pill px-3" onclick="viewAnalysis(\'' + a.id + '\')"><i class="fas fa-edit me-1"></i> Editar</button>';
              html += '</td>';

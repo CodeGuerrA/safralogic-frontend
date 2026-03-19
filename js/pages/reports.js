@@ -32,7 +32,7 @@ try{
 var r=await Promise.all([ProducerService.getAll(),PropertyService.getAll(),FieldService.getAll(),CycleService.getAll(),VisitService.getAll(),OperationService.getAll(),ReportService.getAll()]);
 state.producers=arr(r[0]);state.properties=arr(r[1]);state.fields=arr(r[2]);state.cycles=arr(r[3]);state.visits=arr(r[4]);state.operations=arr(r[5]);state.reports=arr(r[6]);state.sends=[];
 fillFarmSelects();refreshFields();refreshCycles();refreshHistoryFilters();updateSummary();renderReports();
-}catch(e){console.error('Erro ao carregar relatorios',e);NotificationSystem.error('Nao foi possivel carregar a central de relatorios.','Falha no Carregamento');}
+}catch(e){console.error('Erro ao carregar relatórios',e);NotificationSystem.error('Não foi possível carregar a central de relatórios.','Falha no Carregamento');}
 }
 function arr(v){return Array.isArray(v)?v:[];}
 function fillFarmSelects(){
@@ -43,14 +43,14 @@ if(d.hFarm)fillSelect(d.hFarm,props,'id',function(p){return p.name;},'Todas');
 function refreshFields(){
 var pid=d.farm.value,cur=d.field.value;
 var f=state.fields.filter(function(x){return pid&&x.propertyId===pid;});
-fillSelect(d.field,f,'id',function(x){return x.name;},'Selecione o talhao');
+fillSelect(d.field,f,'id',function(x){return x.name;},'Selecione o talhão');
 d.field.disabled=!pid;
 if(cur&&hasId(f,cur))d.field.value=cur;
 }
 function refreshCycles(){
 var fid=d.field.value,cur=d.cycle.value;
 var c=state.cycles.filter(function(x){return x.fieldId===fid;}).sort(function(a,b){return txt(a.name).localeCompare(txt(b.name));});
-fillSelect(d.cycle,c,'id',function(x){return x.name;},c.length?'Selecione a safra':'Nao aplicavel');
+fillSelect(d.cycle,c,'id',function(x){return x.name;},c.length?'Selecione a safra':'Não aplicável');
 d.cycle.disabled=!fid||!c.length;
 if(cur&&hasId(c,cur))d.cycle.value=cur;else if(c.length===1)d.cycle.value=c[0].id;
 }
@@ -85,19 +85,19 @@ el.innerHTML=h;
 }
 function updateSummary(){
 var p=getProperty(d.farm.value),f=getField(d.field.value),c=getCycle(d.cycle.value),pr=p?getProducer(p.producerId):null;
-if(!p||!f||!pr){d.summary.textContent='Selecione fazenda, talhao e tipo de relatorio para carregar automaticamente os dados de produtor, visitas e manejos.';return;}
+if(!p||!f||!pr){d.summary.textContent='Selecione fazenda, talhão e tipo de relatório para carregar automaticamente os dados de produtor, visitas e manejos.';return;}
 var visits=filterVisits(f.id,c?c.id:'',d.start.value,d.end.value),ops=filterOps(f.id,c?c.id:'',d.start.value,d.end.value);
-d.summary.innerHTML='<div><strong>Produtor:</strong> '+esc(txt(pr.name))+'</div><div><strong>Fazenda:</strong> '+esc(txt(p.name))+'</div><div><strong>Talhao:</strong> '+esc(txt(f.name))+'</div><div><strong>Safra:</strong> '+esc(txt(c?c.name:'Nao aplicavel'))+'</div><div><strong>Tipo:</strong> '+esc(reportTypeLabel(d.type.value)||'Nao selecionado')+'</div><div><strong>Base carregada:</strong> '+visits.length+' visitas e '+ops.length+' manejos.</div>';
+d.summary.innerHTML='<div><strong>Produtor:</strong> '+esc(txt(pr.name))+'</div><div><strong>Fazenda:</strong> '+esc(txt(p.name))+'</div><div><strong>Talhão:</strong> '+esc(txt(f.name))+'</div><div><strong>Safra:</strong> '+esc(txt(c?c.name:'Não aplicável'))+'</div><div><strong>Tipo:</strong> '+esc(reportTypeLabel(d.type.value)||'Não selecionado')+'</div><div><strong>Base carregada:</strong> '+visits.length+' visitas e '+ops.length+' manejos.</div>';
 }
 function syncFarmByField(){var f=getField(d.field.value);if(!f)return;var p=getProperty(f.propertyId);if(p)d.farm.value=p.id;}
 function validate(){
 var fid=d.field.value,cid=d.cycle.value,s=d.start.value,e=d.end.value,cycles=state.cycles.filter(function(x){return x.fieldId===fid;});
-if(!d.farm.value)return{ok:false,t:'Campos Obrigatorios',m:'Selecione a fazenda antes de gerar o relatorio.'};
-if(!fid)return{ok:false,t:'Talhao Obrigatorio',m:'Selecione o talhao antes de gerar o relatorio.'};
-if(!d.type.value)return{ok:false,t:'Tipo Obrigatorio',m:'Selecione o tipo de relatorio para continuar.'};
-if(cycles.length&&!cid)return{ok:false,t:'Safra Obrigatoria',m:'Selecione a safra aplicavel para este talhao.'};
-if((s&&!e)||(!s&&e))return{ok:false,t:'Periodo Incompleto',m:'Informe periodo inicial e final para aplicar o filtro.'};
-if(s&&e&&s>e)return{ok:false,t:'Periodo Invalido',m:'A data inicial nao pode ser maior que a data final.'};
+if(!d.farm.value)return{ok:false,t:'Campos Obrigatórios',m:'Selecione a fazenda antes de gerar o relatório.'};
+if(!fid)return{ok:false,t:'Talhão Obrigatório',m:'Selecione o talhão antes de gerar o relatório.'};
+if(!d.type.value)return{ok:false,t:'Tipo Obrigatório',m:'Selecione o tipo de relatório para continuar.'};
+if(cycles.length&&!cid)return{ok:false,t:'Safra Obrigatória',m:'Selecione a safra aplicável para este talhão.'};
+if((s&&!e)||(!s&&e))return{ok:false,t:'Período Incompleto',m:'Informe período inicial e final para aplicar o filtro.'};
+if(s&&e&&s>e)return{ok:false,t:'Período Inválido',m:'A data inicial não pode ser maior que a data final.'};
 return{ok:true};
 }
 function snapshot(){
@@ -107,13 +107,13 @@ return{type:d.type.value,typeLabel:reportTypeLabel(d.type.value),property:p,fiel
 }
 async function generateReport(){
 var v=validate();if(!v.ok){NotificationSystem.warning(v.m,v.t);return;}
-if(!window.jspdf||!window.jspdf.jsPDF){NotificationSystem.error('Biblioteca de PDF indisponivel.','Falha na Geracao');return;}
-var s=snapshot();if(!s){NotificationSystem.error('Nao foi possivel consolidar os dados do relatorio.','Falha na Geracao');return;}
+if(!window.jspdf||!window.jspdf.jsPDF){NotificationSystem.error('Biblioteca de PDF indisponível.','Falha na Geração');return;}
+var s=snapshot();if(!s){NotificationSystem.error('Não foi possível consolidar os dados do relatório.','Falha na Geração');return;}
 setGen(true);
 try{
 var doc=buildPdf(s),payload={type:s.type,fieldId:s.field.id,propertyId:s.property.id,producerId:s.producer.id,cycleId:s.cycle?s.cycle.id:null,periodStart:s.periodStart||null,periodEnd:s.periodEnd||null,generatedBy:s.generatedBy,createdAt:s.createdAt,fileName:fileName(s),fileData:doc.output('datauristring'),summary:{visits:s.visits.length,operations:s.operations.length,note:s.observation||''}};
-await ReportService.create(payload);state.reports=arr(await ReportService.getAll());renderReports();NotificationSystem.success('Relatorio gerado e armazenado com sucesso.','PDF Gerado');
-}catch(e){console.error('Erro ao gerar PDF',e);NotificationSystem.error('Nao foi possivel gerar o PDF deste relatorio.','Erro na Geracao');}
+await ReportService.create(payload);state.reports=arr(await ReportService.getAll());renderReports();NotificationSystem.success('Relatório gerado e armazenado com sucesso.','PDF Gerado');
+}catch(e){console.error('Erro ao gerar PDF',e);NotificationSystem.error('Não foi possível gerar o PDF deste relatório.','Erro na Geração');}
 finally{setGen(false);}
 }
 function setGen(on){d.genBtn.disabled=on;d.spin.classList.toggle('d-none',!on);d.genTxt.textContent=on?'Gerando...':'Gerar PDF';}
@@ -121,46 +121,46 @@ function buildPdf(s){
 var jsPDF=window.jspdf.jsPDF,doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'}),y=header(doc,s,false);
 y=sectionIdentity(doc,s,y);y=sectionSummary(doc,s,y);
 if(s.type==='visit')y=sectionVisits(doc,s,y);else if(s.type==='management')y=sectionOps(doc,s,y);else y=sectionFull(doc,s,y);
-if(s.observation){y=newPage(doc,y,20,s);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Observacao adicional',14,y);y+=6;doc.setFont('helvetica','normal');doc.setFontSize(9);y=wrapped(doc,'Observacao: '+s.observation,16,y,178,4.6,s);}
+if(s.observation){y=newPage(doc,y,20,s);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Observação adicional',14,y);y+=6;doc.setFont('helvetica','normal');doc.setFontSize(9);y=wrapped(doc,'Observação: '+s.observation,16,y,178,4.6,s);}
 footerAll(doc,s);return doc;
 }
 function header(doc,s,cont){
 doc.setFillColor(25,135,84);doc.rect(0,0,210,30,'F');doc.setFillColor(255,255,255);doc.circle(18,15,6,'F');
 doc.setTextColor(25,135,84);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('SL',14.8,17);
-doc.setTextColor(255,255,255);doc.setFontSize(14);doc.text('SafraLogic - Relatorio Tecnico',30,13);
+doc.setTextColor(255,255,255);doc.setFontSize(14);doc.text('SafraLogic - Relatório Técnico',30,13);
 doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Consultoria Agronomica | Documento Institucional',30,19);doc.text('Gerado em: '+fmtDT(s.createdAt),30,24);
-if(cont){doc.setFont('helvetica','italic');doc.text('Continuacao do relatorio',155,24);}
+if(cont){doc.setFont('helvetica','italic');doc.text('Continuação do relatório',155,24);}
 return 38;
 }
 function sectionIdentity(doc,s,y){
 y=newPage(doc,y,36,s);doc.setDrawColor(222,226,230);doc.setFillColor(248,249,250);doc.roundedRect(12,y-5,186,30,2,2,'FD');
-doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(33,37,41);doc.text('Identificacao',16,y+1);
+doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(33,37,41);doc.text('Identificação',16,y+1);
 doc.setFont('helvetica','normal');doc.setFontSize(9);
-doc.text('Produtor: '+txt(s.producer.name),16,y+8);doc.text('Fazenda: '+txt(s.property.name),16,y+14);doc.text('Talhao: '+txt(s.field.name),16,y+20);
-doc.text('Tipo: '+s.typeLabel,108,y+8);doc.text('Safra: '+txt(s.cycle?s.cycle.name:'Nao aplicavel'),108,y+14);doc.text('Periodo: '+period(s.periodStart,s.periodEnd),108,y+20);
+doc.text('Produtor: '+txt(s.producer.name),16,y+8);doc.text('Fazenda: '+txt(s.property.name),16,y+14);doc.text('Talhão: '+txt(s.field.name),16,y+20);
+doc.text('Tipo: '+s.typeLabel,108,y+8);doc.text('Safra: '+txt(s.cycle?s.cycle.name:'Não aplicável'),108,y+14);doc.text('Período: '+period(s.periodStart,s.periodEnd),108,y+20);
 return y+33;
 }
 function sectionSummary(doc,s,y){
 y=newPage(doc,y,26,s);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(33,37,41);doc.text('Resumo Executivo',14,y);y+=6;
 doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(73,80,87);
-var lines=['- Visitas tecnicas consideradas: '+s.visits.length,'- Manejos considerados: '+s.operations.length,'- Responsavel: '+txt(s.generatedBy),'- Documento apto para envio via WhatsApp e E-mail.'];
+var lines=['- Visitas técnicas consideradas: '+s.visits.length,'- Manejos considerados: '+s.operations.length,'- Responsável: '+txt(s.generatedBy),'- Documento apto para envio via WhatsApp e E-mail.'];
 for(var i=0;i<lines.length;i++){y=newPage(doc,y,8,s);doc.text(lines[i],16,y);y+=4.8;}
 return y+2;
 }
 function sectionVisits(doc,s,y){
-y=newPage(doc,y,12,s);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(33,37,41);doc.text('Relatorio de Visitas Tecnicas',14,y);y+=6;
+y=newPage(doc,y,12,s);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(33,37,41);doc.text('Relatório de Visitas Técnicas',14,y);y+=6;
 var visits=s.visits.slice().sort(function(a,b){return txt(b.date).localeCompare(txt(a.date));});
 if(!visits.length){doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(108,117,125);doc.text('Nenhuma visita encontrada para os filtros selecionados.',16,y);return y+6;}
 for(var i=0;i<visits.length;i++){var v=visits[i];y=newPage(doc,y,28,s);y=block(doc,'Visita: '+txt(v.title||('Registro '+(i+1))),y);
-doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(73,80,87);doc.text('Data: '+fmt(v.date),16,y);doc.text('Diagnostico: '+txt(v.diagnostico||'Nao informado'),108,y);y+=5;
-var ds=arr(v.diagnosticos).map(function(x){return txt(x.nome)+' ('+txt(x.nivel||'-')+')';}).join('; ');doc.text('Diagnosticos tecnicos: '+(ds||'Sem diagnosticos registrados'),16,y);y+=5;
-y=wrapped(doc,'Observacoes: '+txt(v.atividades||'Sem observacoes.'),16,y,178,4.5,s);y=wrapped(doc,'Proximas etapas: '+txt(v.proximasEtapas||'Nao informado.'),16,y,178,4.5,s);
+doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(73,80,87);doc.text('Data: '+fmt(v.date),16,y);doc.text('Diagnóstico: '+txt(v.diagnostico||'Não informado'),108,y);y+=5;
+var ds=arr(v.diagnosticos).map(function(x){return txt(x.nome)+' ('+txt(x.nivel||'-')+')';}).join('; ');doc.text('Diagnósticos técnicos: '+(ds||'Sem diagnósticos registrados'),16,y);y+=5;
+y=wrapped(doc,'Observações: '+txt(v.atividades||'Sem observações.'),16,y,178,4.5,s);y=wrapped(doc,'Próximas etapas: '+txt(v.proximasEtapas||'Não informado.'),16,y,178,4.5,s);
 var photos=arr(v.photos||v.fotos);if(!photos.length){y=newPage(doc,y,8,s);doc.text('Fotos com legenda: sem fotos registradas.',16,y);y+=5;}else{y=newPage(doc,y,8,s);doc.text('Fotos com carimbo de data/hora:',16,y);y+=5;
 for(var p=0;p<photos.length;p++){var ph=photos[p],legend=(typeof ph==='string')?ph:txt(ph.legenda||ph.caption||'Foto sem legenda'),stamp=fmtDT((typeof ph==='object'?(ph.dataHora||ph.createdAt):'')||v.date||s.createdAt);y=newPage(doc,y,8,s);doc.text('- '+legend+' | Carimbo: '+stamp,18,y);y+=4.3;}}y+=2;}
 return y;
 }
 function sectionOps(doc,s,y){
-y=newPage(doc,y,12,s);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(33,37,41);doc.text('Relatorio de Manejos',14,y);y+=6;
+y=newPage(doc,y,12,s);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(33,37,41);doc.text('Relatório de Manejos',14,y);y+=6;
 var ops=s.operations.slice().sort(function(a,b){return txt(b.date).localeCompare(txt(a.date));});
 if(!ops.length){doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(108,117,125);doc.text('Nenhum manejo encontrado para os filtros selecionados.',16,y);return y+6;}
 for(var i=0;i<ops.length;i++){var o=ops[i];y=newPage(doc,y,22,s);y=block(doc,'Manejo: '+txt(o.tipo||('Registro '+(i+1))),y);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(73,80,87);
@@ -168,57 +168,57 @@ doc.text('Data: '+fmt(o.date),16,y);doc.text('Produto: '+txt(o.produto||'-'),108
 return y;
 }
 function sectionFull(doc,s,y){
-y=newPage(doc,y,12,s);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(33,37,41);doc.text('Relatorio de Safra Completa',14,y);y+=6;
-var tl=[];for(var i=0;i<s.visits.length;i++)tl.push({date:s.visits[i].date,label:'Visita Tecnica',detail:txt(s.visits[i].title||'Visita sem titulo')});for(var j=0;j<s.operations.length;j++)tl.push({date:s.operations[j].date,label:'Manejo',detail:txt(s.operations[j].tipo||'Manejo sem tipo')});
+y=newPage(doc,y,12,s);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(33,37,41);doc.text('Relatório de Safra Completa',14,y);y+=6;
+var tl=[];for(var i=0;i<s.visits.length;i++)tl.push({date:s.visits[i].date,label:'Visita Técnica',detail:txt(s.visits[i].title||'Visita sem título')});for(var j=0;j<s.operations.length;j++)tl.push({date:s.operations[j].date,label:'Manejo',detail:txt(s.operations[j].tipo||'Manejo sem tipo')});
 tl.sort(function(a,b){return txt(a.date).localeCompare(txt(b.date));});
 if(!tl.length){doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(108,117,125);doc.text('Nenhum evento de safra encontrado para os filtros selecionados.',16,y);y+=6;}
 else{for(var t=0;t<tl.length;t++){y=newPage(doc,y,8,s);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(73,80,87);doc.text(fmt(tl[t].date)+' - '+tl[t].label+': '+tl[t].detail,16,y);y+=4.7;}}
 y=newPage(doc,y,18,s);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(33,37,41);doc.text('Resultados finais',14,y);y+=5;
-var harvest=s.operations.filter(function(o){return txt(o.tipo).toLowerCase().indexOf('colheita')!==-1;});var yieldF=(s.cycle&&s.cycle.yield)?s.cycle.yield:((harvest[0]&&harvest[0].estimativa)?harvest[0].estimativa:'Nao informado');
-doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(73,80,87);doc.text('- Visitas tecnicas na safra: '+s.visits.length,16,y);y+=4.5;doc.text('- Manejos na safra: '+s.operations.length,16,y);y+=4.5;doc.text('- Resultado final estimado: '+txt(yieldF),16,y);y+=4.5;
+var harvest=s.operations.filter(function(o){return txt(o.tipo).toLowerCase().indexOf('colheita')!==-1;});var yieldF=(s.cycle&&s.cycle.yield)?s.cycle.yield:((harvest[0]&&harvest[0].estimativa)?harvest[0].estimativa:'Não informado');
+doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(73,80,87);doc.text('- Visitas técnicas na safra: '+s.visits.length,16,y);y+=4.5;doc.text('- Manejos na safra: '+s.operations.length,16,y);y+=4.5;doc.text('- Resultado final estimado: '+txt(yieldF),16,y);y+=4.5;
 return y;
 }
 function block(doc,title,y){doc.setFillColor(248,249,250);doc.setDrawColor(222,226,230);doc.roundedRect(14,y-4,182,6,1,1,'FD');doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(33,37,41);doc.text(txt(title),16,y);return y+5;}
 function wrapped(doc,text,x,y,maxW,h,s){var lines=doc.splitTextToSize(txt(text),maxW);for(var i=0;i<lines.length;i++){y=newPage(doc,y,h+2,s);doc.text(lines[i],x,y);y+=h;}return y;}
 function newPage(doc,y,need,s){if(y+need<=270)return y;doc.addPage();return header(doc,s,true);}
-function footerAll(doc,s){var n=doc.getNumberOfPages();for(var i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(206,212,218);doc.line(12,281,198,281);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(108,117,125);doc.text('Assinado digitalmente por Eng. Agr. Ricardo Silva',14,286);doc.text('SafraLogic | '+fmtDT(s.createdAt),14,290);doc.text('Pagina '+i+' de '+n,170,290);}}
+function footerAll(doc,s){var n=doc.getNumberOfPages();for(var i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(206,212,218);doc.line(12,281,198,281);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(108,117,125);doc.text('Assinado digitalmente por Eng. Agr. Ricardo Silva',14,286);doc.text('SafraLogic | '+fmtDT(s.createdAt),14,290);doc.text('Página '+i+' de '+n,170,290);}}
 function fileName(s){var stamp=s.createdAt.substring(0,10).replace(/-/g,''),slug=txt(s.field.name||'talhao').toLowerCase().replace(/[^\w\s-]/g,'').replace(/\s+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');return 'relatorio-'+s.type+'-'+slug+'-'+stamp+'.pdf';}
 function onReportAction(e){
 var b=e.target.closest('[data-action]');if(!b)return;var id=b.getAttribute('data-id'),a=b.getAttribute('data-action'),r=getReport(id);if(!r)return;
 if(a==='download')download(r);if(a==='resend')openSend(r);
 }
 function download(r){
-if(!r.fileData){NotificationSystem.error('Este relatorio nao possui arquivo PDF armazenado.','Download Indisponivel');return;}
+if(!r.fileData){NotificationSystem.error('Este relatório não possui arquivo PDF armazenado.','Download Indisponível');return;}
 var a=document.createElement('a');a.href=r.fileData;a.download=r.fileName||'relatorio.pdf';document.body.appendChild(a);a.click();document.body.removeChild(a);NotificationSystem.success('Download iniciado com sucesso.','Arquivo Pronto');
 }
 function openSend(r){
 var p=getProducer(r.producerId),f=getField(r.fieldId),prop=getProperty(r.propertyId);
-d.sendId.value=r.id;d.sendChannel.value='whatsapp';d.sendRecipient.value=p&&p.phone?p.phone:'';d.sendSubject.value=reportTypeLabel(r.type)+' - '+txt(f?f.name:'Talhao');
-d.sendMessage.value='Ola '+txt(p?p.name:'Produtor')+', segue o relatorio referente ao Talhao '+txt(f?f.name:'Talhao')+' da Fazenda '+txt(prop?prop.name:'Fazenda')+'.';
+d.sendId.value=r.id;d.sendChannel.value='whatsapp';d.sendRecipient.value=p&&p.phone?p.phone:'';d.sendSubject.value=reportTypeLabel(r.type)+' - '+txt(f?f.name:'Talhão');
+d.sendMessage.value='Olá '+txt(p?p.name:'Produtor')+', segue o relatório referente ao Talhão '+txt(f?f.name:'Talhão')+' da Fazenda '+txt(prop?prop.name:'Fazenda')+'.';
 sendModal.show();
 }
 function onChannelChange(){var r=getReport(d.sendId.value);if(!r)return;var p=getProducer(r.producerId);d.sendRecipient.value=(d.sendChannel.value==='email')?txt(p&&p.email?p.email:''):txt(p&&p.phone?p.phone:'');}
 async function sendReport(){
-var r=getReport(d.sendId.value);if(!r){NotificationSystem.error('Relatorio nao encontrado para envio.','Erro no Envio');return;}
+var r=getReport(d.sendId.value);if(!r){NotificationSystem.error('Relatório não encontrado para envio.','Erro no Envio');return;}
 var ch=d.sendChannel.value,to=d.sendRecipient.value.trim(),sub=d.sendSubject.value.trim(),msg=d.sendMessage.value.trim();
-if(!to){NotificationSystem.warning('Informe o destinatario antes de enviar.','Destinatario Obrigatorio');return;}
-if(!msg){NotificationSystem.warning('Informe uma mensagem para o envio.','Mensagem Obrigatoria');return;}
+if(!to){NotificationSystem.warning('Informe o destinatário antes de enviar.','Destinatário Obrigatório');return;}
+if(!msg){NotificationSystem.warning('Informe uma mensagem para o envio.','Mensagem Obrigatória');return;}
 try{
-if(ch==='whatsapp'){var phone=to.replace(/\D/g,'');if(!phone)throw new Error('Telefone invalido');window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank');}
-else{window.location.href='mailto:'+encodeURIComponent(to)+'?subject='+encodeURIComponent(sub||'Relatorio SafraLogic')+'&body='+encodeURIComponent(msg);}
+if(ch==='whatsapp'){var phone=to.replace(/\D/g,'');if(!phone)throw new Error('Telefone inválido');window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank');}
+else{window.location.href='mailto:'+encodeURIComponent(to)+'?subject='+encodeURIComponent(sub||'Relatório SafraLogic')+'&body='+encodeURIComponent(msg);}
 await logSend(r,ch,to,sub,msg,'enviado');
-sendModal.hide();NotificationSystem.success('Relatorio enviado com sucesso.','Envio Confirmado');
-}catch(err){console.error('Erro ao enviar',err);await logSend(r,ch,to,sub,msg,'falha');NotificationSystem.error('Nao foi possivel concluir o envio deste relatorio.','Falha no Envio');}
+sendModal.hide();NotificationSystem.success('Relatório enviado com sucesso.','Envio Confirmado');
+}catch(err){console.error('Erro ao enviar',err);await logSend(r,ch,to,sub,msg,'falha');NotificationSystem.error('Não foi possível concluir o envio deste relatório.','Falha no Envio');}
 }
 function logSend(r,ch,to,sub,msg,status){return ReportService.createSend(r.id,{reportType:r.type,fieldId:r.fieldId,propertyId:r.propertyId,cycleId:r.cycleId||null,recipient:to,channel:ch,status:status,message:msg,subject:sub,sentAt:new Date().toISOString(),sentBy:'Ricardo Silva'});}
 function renderReports(){
 var rs=filterReports(state.reports).sort(function(a,b){return txt(b.createdAt).localeCompare(txt(a.createdAt));});
 var hasFilters=(d.hFarm&&d.hFarm.value)||(d.hField&&d.hField.value)||(d.hCycle&&d.hCycle.value)||(d.hType&&d.hType.value)||(d.hObs&&txt(d.hObs.value).trim());
 var emptyText=d.reportsEmpty?d.reportsEmpty.querySelector('p'):null;
-if(emptyText)emptyText.textContent=hasFilters?'Nenhum relatorio encontrado para os filtros atuais.':'Nenhum relatorio gerado ate o momento.';
-d.reportsCount.textContent=rs.length+' relatorios';d.reportsEmpty.classList.toggle('d-none',rs.length>0);if(!rs.length){d.reportsBody.innerHTML='';return;}
+if(emptyText)emptyText.textContent=hasFilters?'Nenhum relatório encontrado para os filtros atuais.':'Nenhum relatório gerado até o momento.';
+d.reportsCount.textContent=rs.length+' relatórios';d.reportsEmpty.classList.toggle('d-none',rs.length>0);if(!rs.length){d.reportsBody.innerHTML='';return;}
 var h=[];for(var i=0;i<rs.length;i++){var r=rs[i],f=getField(r.fieldId),c=getCycle(r.cycleId);
-h.push('<tr><td class="ps-4 small">'+esc(fmtDT(r.createdAt))+'</td><td class="small">'+esc(reportTypeLabel(r.type))+'</td><td class="small">'+esc(txt(f?f.name:'-'))+'</td><td class="small">'+esc(txt(c?c.name:'Nao aplicavel'))+'</td><td class="small">'+esc(txt(r.generatedBy||'-'))+'</td><td class="text-end pe-4"><button type="button" class="btn btn-sm btn-outline-primary me-2" data-action="download" data-id="'+esc(String(r.id))+'"><i class="fas fa-download me-1"></i>Download</button><button type="button" class="btn btn-sm btn-outline-success" data-action="resend" data-id="'+esc(String(r.id))+'"><i class="fas fa-paper-plane me-1"></i>Reenviar</button></td></tr>');
+h.push('<tr><td class="ps-4 small">'+esc(fmtDT(r.createdAt))+'</td><td class="small">'+esc(reportTypeLabel(r.type))+'</td><td class="small">'+esc(txt(f?f.name:'-'))+'</td><td class="small">'+esc(txt(c?c.name:'Não aplicável'))+'</td><td class="small">'+esc(txt(r.generatedBy||'-'))+'</td><td class="text-end pe-4"><button type="button" class="btn btn-sm btn-outline-primary me-2" data-action="download" data-id="'+esc(String(r.id))+'"><i class="fas fa-download me-1"></i>Download</button><button type="button" class="btn btn-sm btn-outline-success" data-action="resend" data-id="'+esc(String(r.id))+'"><i class="fas fa-paper-plane me-1"></i>Reenviar</button></td></tr>');
 }
 d.reportsBody.innerHTML=h.join('');
 }
@@ -239,7 +239,7 @@ return true;
 function filterVisits(fid,cid,st,en){return state.visits.filter(function(v){if(v.fieldId!==fid)return false;if(cid&&v.cycleId!==cid)return false;return inPeriod(v.date,st,en);});}
 function filterOps(fid,cid,st,en){return state.operations.filter(function(o){if(o.fieldId!==fid)return false;if(cid&&o.cycleId!==cid)return false;return inPeriod(o.date,st,en);});}
 function inPeriod(dt,st,en){if(!dt)return true;var d0=txt(dt).substring(0,10);if(st&&d0<st)return false;if(en&&d0>en)return false;return true;}
-function reportTypeLabel(t){if(t==='visit')return 'Relatorio de Visita Tecnica';if(t==='management')return 'Relatorio de Manejo';if(t==='full-season')return 'Relatorio de Safra Completa';return 'Tipo nao informado';}
+function reportTypeLabel(t){if(t==='visit')return 'Relatório de Visita Técnica';if(t==='management')return 'Relatório de Manejo';if(t==='full-season')return 'Relatório de Safra Completa';return 'Tipo não informado';}
 function getProducer(id){for(var i=0;i<state.producers.length;i++)if(state.producers[i].id===id)return state.producers[i];return null;}
 function getProperty(id){for(var i=0;i<state.properties.length;i++)if(state.properties[i].id===id)return state.properties[i];return null;}
 function getField(id){for(var i=0;i<state.fields.length;i++)if(state.fields[i].id===id)return state.fields[i];return null;}
@@ -248,7 +248,7 @@ function getReport(id){for(var i=0;i<state.reports.length;i++)if(state.reports[i
 function hasId(items,id){for(var i=0;i<items.length;i++)if(items[i].id===id)return true;return false;}
 function fmt(v){if(!v)return '-';var d0=new Date(v);if(isNaN(d0.getTime()))return txt(v).substring(0,10);return String(d0.getDate()).padStart(2,'0')+'/'+String(d0.getMonth()+1).padStart(2,'0')+'/'+d0.getFullYear();}
 function fmtDT(v){if(!v)return '-';var d0=new Date(v);if(isNaN(d0.getTime()))return txt(v);return String(d0.getDate()).padStart(2,'0')+'/'+String(d0.getMonth()+1).padStart(2,'0')+'/'+d0.getFullYear()+' '+String(d0.getHours()).padStart(2,'0')+':'+String(d0.getMinutes()).padStart(2,'0');}
-function period(s,e){if(!s||!e)return 'Nao definido';return fmt(s)+' ate '+fmt(e);}
+function period(s,e){if(!s||!e)return 'Não definido';return fmt(s)+' até '+fmt(e);}
 function txt(v){return v===null||v===undefined?'':String(v);}
 function cap(v){var t=txt(v);return t?t.charAt(0).toUpperCase()+t.slice(1):'';}
 function esc(t){return txt(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');}

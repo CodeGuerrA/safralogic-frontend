@@ -320,10 +320,31 @@ var MockBackend = (function() {
                 recipient: '(66) 99999-1234',
                 channel: 'whatsapp',
                 status: 'enviado',
-                message: 'Segue o relatorio tecnico.',
-                subject: 'Relatorio de Visita Tecnica - TH-01',
+                message: 'Segue o relatório técnico.',
+                subject: 'Relatório de Visita Técnica - TH-01',
                 sentBy: 'Ricardo Silva',
                 sentAt: '2026-02-15T14:30:00.000Z'
+            }
+        ],
+
+        auth_users: [
+            {
+                id: 'u_admin',
+                username: 'admin',
+                password: 'Admin@123',
+                mustChangePassword: false,
+                name: 'Administrador SafraLogic',
+                email: 'admin@safralogic.com',
+                role: 'DEV'
+            },
+            {
+                id: 'u_ricardo',
+                username: 'ricardo',
+                password: 'Temp@123',
+                mustChangePassword: true,
+                name: 'Ricardo Silva',
+                email: 'ricardo.silva@safralogic.com',
+                role: 'AGRONOMO'
             }
         ]
     };
@@ -416,21 +437,21 @@ var MockBackend = (function() {
         var emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
         if (!email || !emailRegex.test(email)) {
-            var invalid = new Error('E-mail invalido.');
+            var invalid = new Error('E-mail inválido.');
             invalid.status = 400;
             throw invalid;
         }
 
         var knownEmails = getKnownRecoveryEmails();
         if (!knownEmails[email]) {
-            var notFound = new Error('E-mail nao cadastrado.');
+            var notFound = new Error('E-mail não cadastrado.');
             notFound.status = 404;
             throw notFound;
         }
 
         return {
             success: true,
-            message: 'Se o e-mail estiver cadastrado, voce recebera as instrucoes.'
+            message: 'Se o e-mail estiver cadastrado, você receberá as instruções.'
         };
     }
 
@@ -679,4 +700,3 @@ var MockBackend = (function() {
 })();
 
 window.MockBackend = MockBackend;
-

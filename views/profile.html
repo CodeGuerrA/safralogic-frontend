@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Perfil do Usuario - SafraLogic</title>
+    <title>Perfil do Usuário - SafraLogic</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -40,7 +40,7 @@
                     </a>
                 </li>
 
-                <li class="sidebar-header-label text-uppercase text-muted small fw-bold px-3 mt-3 mb-2" style="font-size: 0.7rem; letter-spacing: 0.05em;">Gestao Territorial</li>
+                <li class="sidebar-header-label text-uppercase text-muted small fw-bold px-3 mt-3 mb-2" style="font-size: 0.7rem; letter-spacing: 0.05em;">Gestão Territorial</li>
                 <li class="sidebar-item">
                     <a href="producers.html" class="sidebar-link">
                         <i class="fas fa-user-tie menu-icon"></i>
@@ -56,7 +56,7 @@
                 <li class="sidebar-item">
                     <a href="fields.html" class="sidebar-link">
                         <i class="fas fa-draw-polygon menu-icon"></i>
-                        <span>Talhoes</span>
+                        <span>Talhões</span>
                     </a>
                 </li>
 
@@ -64,19 +64,19 @@
                 <li class="sidebar-item">
                     <a href="catalog.html" class="sidebar-link">
                         <i class="fas fa-book-medical menu-icon"></i>
-                        <span>Biblioteca Agricola</span>
+                        <span>Biblioteca Agrícola</span>
                     </a>
                 </li>
                 <li class="sidebar-item">
                     <a href="reports.html" class="sidebar-link">
                         <i class="fas fa-file-lines menu-icon"></i>
-                        <span>Documentacao e Relatorios</span>
+                        <span>Documentação e Relatórios</span>
                     </a>
                 </li>
                 <li class="sidebar-item">
                     <a href="settings.html" class="sidebar-link">
                         <i class="fas fa-cog menu-icon"></i>
-                        <span>Configuracoes</span>
+                        <span>Configurações</span>
                     </a>
                 </li>
             </ul>
@@ -93,7 +93,7 @@
 
                 <div class="d-flex align-items-center gap-2">
                     <span class="text-muted small">Sistema /</span>
-                    <span class="fw-semibold small">Perfil do Usuario</span>
+                    <span class="fw-semibold small">Perfil do Usuário</span>
                 </div>
 
                 <div class="flex-grow-1"></div>
@@ -110,9 +110,9 @@
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-3 mt-2" aria-labelledby="profileDropdown">
                         <li><a class="dropdown-item small py-2" href="profile.html">Perfil</a></li>
-                        <li><a class="dropdown-item small py-2" href="settings.html">Configuracoes</a></li>
+                        <li><a class="dropdown-item small py-2" href="settings.html">Configurações</a></li>
                         <li><hr class="dropdown-divider"></li>
-                        <li><a class="dropdown-item small py-2 text-danger" href="#" onclick="NotificationSystem.confirm({ title: 'Encerrar Sessao', message: 'Deseja realmente sair do sistema?', confirmText: 'Sair', confirmClass: 'btn-danger', onConfirm: function() { AuthService.logout(); } }); return false;">Sair</a></li>
+                        <li><a class="dropdown-item small py-2 text-danger" href="#" onclick="NotificationSystem.confirm({ title: 'Encerrar Sessão', message: 'Deseja realmente sair do sistema?', confirmText: 'Sair', confirmClass: 'btn-danger', onConfirm: function() { AuthService.logout(); } }); return false;">Sair</a></li>
                     </ul>
                 </div>
             </header>
@@ -120,8 +120,8 @@
             <div class="page-content animate-page-transition">
                 <div class="d-flex justify-content-between align-items-end mb-4">
                     <div>
-                        <h1 class="header-title">Perfil do Usuario</h1>
-                        <p class="text-muted mb-0 small">Atualize seus dados de acesso e exibicao no sistema.</p>
+                        <h1 class="header-title">Perfil do Usuário</h1>
+                        <p class="text-muted mb-0 small">Atualize seus dados de acesso e exibição no sistema.</p>
                     </div>
                 </div>
 
@@ -151,7 +151,7 @@
                         <div class="bg-white rounded-3 border p-3 p-md-4 mb-4">
                             <div class="d-flex align-items-center gap-2 mb-3">
                                 <i class="fas fa-id-badge text-primary"></i>
-                                <h2 class="h6 mb-0 fw-semibold">Dados do Usuario</h2>
+                                <h2 class="h6 mb-0 fw-semibold">Dados do Usuário</h2>
                             </div>
 
                             <form id="profileForm" class="row g-3" novalidate>
@@ -176,7 +176,7 @@
                                     <button type="submit" id="saveProfileBtn" class="btn btn-primary px-4">
                                         <span class="spinner-border spinner-border-sm me-2 d-none" id="saveProfileSpinner" role="status" aria-hidden="true"></span>
                                         <i class="fas fa-save me-2"></i>
-                                        <span id="saveProfileBtnText">Salvar alteracoes</span>
+                                        <span id="saveProfileBtnText">Salvar alterações</span>
                                     </button>
                                 </div>
                             </form>
@@ -185,9 +185,9 @@
                         <div class="bg-white rounded-3 border p-3 p-md-4">
                             <div class="d-flex align-items-center gap-2 mb-2">
                                 <i class="fas fa-shield-halved text-primary"></i>
-                                <h2 class="h6 mb-0 fw-semibold">Seguranca e Sessao</h2>
+                                <h2 class="h6 mb-0 fw-semibold">Segurança e Sessão</h2>
                             </div>
-                            <p class="text-muted small mb-3">Para usuario logado, utilize o fluxo interno de reset de senha.</p>
+                            <p class="text-muted small mb-3">Para usuário logado, utilize o fluxo interno de reset de senha.</p>
                             <button type="button" class="btn btn-outline-primary btn-sm" id="resetPasswordBtn">
                                 <i class="fas fa-key me-2"></i>
                                 Resetar senha

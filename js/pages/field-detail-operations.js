@@ -229,7 +229,7 @@
 
         var chips = [];
         if (filterText) chips.push('Busca: "' + escapeHtml(filterText) + '"');
-        if (filterStatus !== 'all') chips.push('Status: ' + (filterStatus === 'pending' ? 'Pendentes' : 'Finalizadas'));
+        if (filterStatus !== 'all') chips.push('Status: ' + (filterStatus === 'pending' ? 'Pendentes' : 'Finalizado'));
         if (filterType !== 'all') chips.push('Tipo: ' + getTypeLabel(filterType));
         if (filterDateStart) chips.push('De: ' + escapeHtml(FD.formatDate(filterDateStart)));
         if (filterDateEnd) chips.push('Até: ' + escapeHtml(FD.formatDate(filterDateEnd)));

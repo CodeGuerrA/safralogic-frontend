@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Documentacao e Relatorios - SafraLogic</title>
+    <title>Documentação e Relatórios - SafraLogic</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -39,7 +39,7 @@
                     </a>
                 </li>
 
-                <li class="sidebar-header-label text-uppercase text-muted small fw-bold px-3 mt-3 mb-2" style="font-size: 0.7rem; letter-spacing: 0.05em;">Gestao Territorial</li>
+                <li class="sidebar-header-label text-uppercase text-muted small fw-bold px-3 mt-3 mb-2" style="font-size: 0.7rem; letter-spacing: 0.05em;">Gestão Territorial</li>
                 <li class="sidebar-item">
                     <a href="producers.html" class="sidebar-link">
                         <i class="fas fa-user-tie menu-icon"></i>
@@ -55,7 +55,7 @@
                 <li class="sidebar-item">
                     <a href="fields.html" class="sidebar-link">
                         <i class="fas fa-draw-polygon menu-icon"></i>
-                        <span>Talhoes</span>
+                        <span>Talhões</span>
                     </a>
                 </li>
 
@@ -63,19 +63,19 @@
                 <li class="sidebar-item">
                     <a href="catalog.html" class="sidebar-link">
                         <i class="fas fa-book-medical menu-icon"></i>
-                        <span>Biblioteca Agricola</span>
+                        <span>Biblioteca Agrícola</span>
                     </a>
                 </li>
                 <li class="sidebar-item">
                     <a href="reports.html" class="sidebar-link active">
                         <i class="fas fa-file-lines menu-icon"></i>
-                        <span>Documentacao e Relatorios</span>
+                        <span>Documentação e Relatórios</span>
                     </a>
                 </li>
                 <li class="sidebar-item">
                     <a href="settings.html" class="sidebar-link">
                         <i class="fas fa-cog menu-icon"></i>
-                        <span>Configuracoes</span>
+                        <span>Configurações</span>
                     </a>
                 </li>
             </ul>
@@ -92,7 +92,7 @@
 
                 <div class="d-flex align-items-center gap-2">
                     <span class="text-muted small">Sistema /</span>
-                    <span class="fw-semibold small">Documentacao e Relatorios</span>
+                    <span class="fw-semibold small">Documentação e Relatórios</span>
                 </div>
 
                 <div class="flex-grow-1"></div>
@@ -109,9 +109,9 @@
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-3 mt-2" aria-labelledby="profileDropdown">
                         <li><a class="dropdown-item small py-2" href="profile.html">Perfil</a></li>
-                        <li><a class="dropdown-item small py-2" href="settings.html">Configuracoes</a></li>
+                        <li><a class="dropdown-item small py-2" href="settings.html">Configurações</a></li>
                         <li><hr class="dropdown-divider"></li>
-                        <li><a class="dropdown-item small py-2 text-danger" href="#" onclick="NotificationSystem.confirm({ title: 'Encerrar Sessao', message: 'Deseja realmente sair do sistema?', confirmText: 'Sair', confirmClass: 'btn-danger', onConfirm: function() { AuthService.logout(); } }); return false;">Sair</a></li>
+                        <li><a class="dropdown-item small py-2 text-danger" href="#" onclick="NotificationSystem.confirm({ title: 'Encerrar Sessão', message: 'Deseja realmente sair do sistema?', confirmText: 'Sair', confirmClass: 'btn-danger', onConfirm: function() { AuthService.logout(); } }); return false;">Sair</a></li>
                     </ul>
                 </div>
             </header>
@@ -119,7 +119,7 @@
             <div class="page-content animate-page-transition">
                 <div class="d-flex justify-content-between align-items-end mb-4">
                     <div>
-                        <h1 class="header-title">Documentacao e Relatorios</h1>
+                        <h1 class="header-title">Documentação e Relatórios</h1>
                         <p class="text-muted mb-0 small">Gere documentos profissionais, salve no sistema e envie ao produtor com rastreabilidade completa.</p>
                     </div>
                 </div>
@@ -127,7 +127,7 @@
                 <div class="bg-white rounded-3 border p-3 p-md-4 mb-4">
                     <div class="d-flex align-items-center gap-2 mb-3">
                         <i class="fas fa-file-export text-primary"></i>
-                        <h2 class="h6 mb-0 fw-semibold">Geracao de PDF</h2>
+                        <h2 class="h6 mb-0 fw-semibold">Geração de PDF</h2>
                     </div>
 
                     <form id="reportGenerationForm" class="row g-3">
@@ -138,9 +138,9 @@
                             </select>
                         </div>
                         <div class="col-md-6 col-lg-3">
-                            <label for="reportFieldSelect" class="form-label small fw-semibold text-muted">Talhao *</label>
+                            <label for="reportFieldSelect" class="form-label small fw-semibold text-muted">Talhão *</label>
                             <select id="reportFieldSelect" class="form-select" disabled>
-                                <option value="">Selecione o talhao</option>
+                                <option value="">Selecione o talhão</option>
                             </select>
                         </div>
                         <div class="col-md-6 col-lg-3">
@@ -150,31 +150,31 @@
                             </select>
                         </div>
                         <div class="col-md-6 col-lg-3">
-                            <label for="reportTypeSelect" class="form-label small fw-semibold text-muted">Tipo de relatorio *</label>
+                            <label for="reportTypeSelect" class="form-label small fw-semibold text-muted">Tipo de relatório *</label>
                             <select id="reportTypeSelect" class="form-select">
                                 <option value="">Selecione o tipo</option>
-                                <option value="visit">Relatorio de Visita Tecnica</option>
-                                <option value="management">Relatorio de Manejo</option>
-                                <option value="full-season">Relatorio de Safra Completa</option>
+                                <option value="visit">Relatório de Visita Técnica</option>
+                                <option value="management">Relatório de Manejo</option>
+                                <option value="full-season">Relatório de Safra Completa</option>
                             </select>
                         </div>
 
                         <div class="col-md-6 col-lg-3">
-                            <label for="reportPeriodStart" class="form-label small fw-semibold text-muted">Periodo inicial (opcional)</label>
+                            <label for="reportPeriodStart" class="form-label small fw-semibold text-muted">Período inicial (opcional)</label>
                             <input type="date" id="reportPeriodStart" class="form-control">
                         </div>
                         <div class="col-md-6 col-lg-3">
-                            <label for="reportPeriodEnd" class="form-label small fw-semibold text-muted">Periodo final (opcional)</label>
+                            <label for="reportPeriodEnd" class="form-label small fw-semibold text-muted">Período final (opcional)</label>
                             <input type="date" id="reportPeriodEnd" class="form-control">
                         </div>
                         <div class="col-lg-6">
-                            <label for="reportObservation" class="form-label small fw-semibold text-muted">Observacao adicional (opcional)</label>
-                            <input type="text" id="reportObservation" class="form-control" placeholder="Ex: Relatorio para reuniao semanal com o produtor.">
+                            <label for="reportObservation" class="form-label small fw-semibold text-muted">Observação adicional (opcional)</label>
+                            <input type="text" id="reportObservation" class="form-control" placeholder="Ex: Relatório para reunião semanal com o produtor.">
                         </div>
 
                         <div class="col-12">
                             <div id="selectedContextSummary" class="bg-light border rounded-3 p-3 small text-muted">
-                                Selecione fazenda, talhao e tipo de relatorio para carregar automaticamente os dados de produtor, visitas e manejos.
+                                Selecione fazenda, talhão e tipo de relatório para carregar automaticamente os dados de produtor, visitas e manejos.
                             </div>
                         </div>
 
@@ -191,7 +191,7 @@
                 <div class="bg-white rounded-3 border p-3 p-md-4 mb-4">
                     <div class="d-flex align-items-center gap-2 mb-3">
                         <i class="fas fa-filter text-primary"></i>
-                        <h2 class="h6 mb-0 fw-semibold">Filtros da Lista de Relatorios Gerados</h2>
+                        <h2 class="h6 mb-0 fw-semibold">Filtros da Lista de Relatórios Gerados</h2>
                     </div>
                     <div class="row g-3">
                         <div class="col-md-6 col-lg-2">
@@ -201,7 +201,7 @@
                             </select>
                         </div>
                         <div class="col-md-6 col-lg-2">
-                            <label for="historyFieldFilter" class="form-label small fw-semibold text-muted">Talhao</label>
+                            <label for="historyFieldFilter" class="form-label small fw-semibold text-muted">Talhão</label>
                             <select id="historyFieldFilter" class="form-select">
                                 <option value="">Todos</option>
                             </select>
@@ -216,14 +216,14 @@
                             <label for="historyTypeFilter" class="form-label small fw-semibold text-muted">Tipo</label>
                             <select id="historyTypeFilter" class="form-select">
                                 <option value="">Todos</option>
-                                <option value="visit">Visita Tecnica</option>
+                                <option value="visit">Visita Técnica</option>
                                 <option value="management">Manejo</option>
                                 <option value="full-season">Safra Completa</option>
                             </select>
                         </div>
                         <div class="col-md-12 col-lg-4">
-                            <label for="historyObservationFilter" class="form-label small fw-semibold text-muted">Observacao</label>
-                            <input type="text" id="historyObservationFilter" class="form-control" placeholder="Buscar observacao adicional do relatorio">
+                            <label for="historyObservationFilter" class="form-label small fw-semibold text-muted">Observação</label>
+                            <input type="text" id="historyObservationFilter" class="form-control" placeholder="Buscar observação adicional do relatório">
                         </div>
                     </div>
                 </div>
@@ -232,9 +232,9 @@
                     <div class="d-flex align-items-center justify-content-between p-3 border-bottom">
                         <div class="d-flex align-items-center gap-2">
                             <i class="fas fa-folder-open text-primary"></i>
-                            <h2 class="h6 mb-0 fw-semibold">Lista de Relatorios Gerados</h2>
+                            <h2 class="h6 mb-0 fw-semibold">Lista de Relatórios Gerados</h2>
                         </div>
-                        <span class="text-muted small" id="reportsCountLabel">0 relatorios</span>
+                        <span class="text-muted small" id="reportsCountLabel">0 relatórios</span>
                     </div>
                     <div class="table-responsive">
                         <table class="table table-custom mb-0 align-middle">
@@ -242,10 +242,10 @@
                                 <tr>
                                     <th class="ps-4">Gerado em</th>
                                     <th>Tipo</th>
-                                    <th>Talhao</th>
+                                    <th>Talhão</th>
                                     <th>Safra</th>
-                                    <th>Responsavel</th>
-                                    <th class="text-end pe-4">Acoes</th>
+                                    <th>Responsável</th>
+                                    <th class="text-end pe-4">Ações</th>
                                 </tr>
                             </thead>
                             <tbody id="reportsTableBody"></tbody>
@@ -253,7 +253,7 @@
                     </div>
                     <div id="reportsEmptyState" class="text-center py-5">
                         <div class="text-muted mb-2"><i class="fas fa-inbox fa-2x"></i></div>
-                        <p class="text-muted small mb-0">Nenhum relatorio gerado ate o momento.</p>
+                        <p class="text-muted small mb-0">Nenhum relatório gerado até o momento.</p>
                     </div>
                 </div>
             </div>
@@ -264,7 +264,7 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 rounded-4 shadow-lg">
                 <div class="modal-header border-bottom pb-3">
-                    <h5 class="modal-title fw-bold">Enviar Relatorio</h5>
+                    <h5 class="modal-title fw-bold">Enviar Relatório</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
                 <div class="modal-body py-4">
@@ -277,7 +277,7 @@
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label for="sendRecipient" class="form-label small fw-semibold text-muted">Destinatario</label>
+                        <label for="sendRecipient" class="form-label small fw-semibold text-muted">Destinatário</label>
                         <input type="text" id="sendRecipient" class="form-control" placeholder="Telefone ou e-mail do produtor">
                     </div>
                     <div class="mb-3">
