@@ -426,15 +426,17 @@
             el.addEventListener('click', function() {
                 var id = this.getAttribute('data-id');
                 var item = diagnosticDatabase.find(function(d) { return d.id === id; });
-                if (item) addDiagnostic(item, 'Leve');
+                if (item) addDiagnostic(item, 'LEVE');
+
             });
         });
     }
 
     function addDiagnostic(item, level) {
         if (isSelected(item.id)) return;
-        selectedDiagnostics.push({ id: item.id, nome: item.nome, tipo: item.tipo, nivel: level || 'Leve' });
+        selectedDiagnostics.push({ id: item.id, nome: item.nome, tipo: item.tipo, nivel: level || 'LEVE' });
         renderChips();
+
         searchInput.value = '';
         dropdown.classList.remove('show');
         searchInput.focus();
@@ -451,10 +453,11 @@
     }
 
     function getSeverityClass(level) {
-        if (level === 'Severo') return 'severity-severo';
-        if (level === 'Moderado') return 'severity-moderado';
+        if (level === 'SEVERO') return 'severity-severo';
+        if (level === 'MODERADO') return 'severity-moderado';
         return 'severity-leve';
     }
+
 
     function renderChips() {
         if (selectedDiagnostics.length === 0) {
@@ -466,13 +469,14 @@
             html += '<div class="diagnostic-chip ' + getSeverityClass(s.nivel) + '" data-id="' + s.id + '">';
             html += '<span class="chip-name">' + s.nome + '</span>';
             html += '<select class="chip-level" data-id="' + s.id + '">';
-            html += '<option' + (s.nivel === 'Leve' ? ' selected' : '') + '>Leve</option>';
-            html += '<option' + (s.nivel === 'Moderado' ? ' selected' : '') + '>Moderado</option>';
-            html += '<option' + (s.nivel === 'Severo' ? ' selected' : '') + '>Severo</option>';
+            html += '<option' + (s.nivel === 'LEVE' ? ' selected' : '') + ' value="LEVE">Leve</option>';
+            html += '<option' + (s.nivel === 'MODERADO' ? ' selected' : '') + ' value="MODERADO">Moderado</option>';
+            html += '<option' + (s.nivel === 'SEVERO' ? ' selected' : '') + ' value="SEVERO">Severo</option>';
             html += '</select>';
             html += '<span class="chip-remove" data-id="' + s.id + '"><i class="fas fa-times"></i></span>';
             html += '</div>';
         });
+
         chipsContainer.innerHTML = html;
 
         chipsContainer.querySelectorAll('.chip-level').forEach(function(sel) {
@@ -498,11 +502,12 @@
         selectedDiagnostics = [];
         if (items && items.length) {
             items.forEach(function(item) {
-                selectedDiagnostics.push({ id: item.id, nome: item.nome, tipo: item.tipo, nivel: item.nivel || 'Leve' });
+                selectedDiagnostics.push({ id: item.id, nome: item.nome, tipo: item.tipo, nivel: item.nivel || 'LEVE' });
             });
         }
         renderChips();
     }
+
 
     // Eventos do input de busca
     searchInput.addEventListener('input', function() {
@@ -663,18 +668,16 @@
     }
 
     function normalizeSeverityValue(value) {
-        var normalized = (value || '').toLowerCase().trim();
-        normalized = normalized.replace('é', 'e').replace('ê', 'e').replace('á', 'a').replace('ã', 'a').replace('ç', 'c');
-        if (normalized === 'baixo') return 'leve';
-        return normalized;
+        return (value || '').toUpperCase().trim();
     }
 
     function getVisitSeverityLabel(value) {
-        if (value === 'alto') return 'Alto';
-        if (value === 'medio') return 'Médio';
-        if (value === 'leve') return 'Leve';
+        if (value === 'SEVERO') return 'Severo';
+        if (value === 'MODERADO') return 'Moderado';
+        if (value === 'LEVE') return 'Leve';
         return value || 'Severidade';
     }
+
 
     function renderVisitActiveFilters() {
         var container = document.getElementById('visitActiveFilters');

@@ -432,6 +432,66 @@ var MockBackend = (function() {
         return emailsMap;
     }
 
+    /**
+     * Gera um token no formato base64 que simula um JWT para que o TokenService 
+     * consiga extrair as informações do usuário logado (name, role, username).
+     */
+    function generateFakeJWT(user) {
+        var header = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+        var payload = btoa(JSON.stringify({
+            sub: user.id || 'u_dev',
+            preferred_username: user.username,
+            name: user.name,
+            email: user.email,
+            realm_access: { roles: [user.role || 'USER'] },
+            iat: Math.floor(Date.now() / 1000),
+            exp: Math.floor(Date.now() / 1000) + (60 * 60) // 1 hora
+        })).replace(/=/g, ''); // Removendo padding do base64 para o decoder não quebrar
+        
+        return "fake_header." + payload + ".fake_signature";
+    }
+
+    function handleLogin(payload) {
+        var username = (payload && payload.username ? payload.username : '').toLowerCase().trim();
+        var password = payload && payload.password ? payload.password : '';
+
+        if (!username || !password) {
+            var inputErr = new Error('Usuário e senha são obrigatórios.');
+            inputErr.status = 400;
+            throw inputErr;
+        }
+
+        var users = findAll('auth_users');
+        var user = null;
+        for (var i = 0; i < users.length; i++) {
+            if (users[i].username.toLowerCase() === username) {
+                user = users[i];
+                break;
+            }
+        }
+
+        if (!user || user.password !== password) {
+            var authErr = new Error('Usuário ou senha incorretos.');
+            authErr.status = 401;
+            throw authErr;
+        }
+
+        // Se o usuário precisa trocar de senha (ex: primeira vez logando)
+        if (user.mustChangePassword) {
+            return {
+                isPasswordChangeRequired: true,
+                userId: user.id
+            };
+        }
+
+        return {
+            accessToken: generateFakeJWT(user),
+            refreshToken: 'fake_refresh_token_' + Date.now(),
+            expiresIn: 3600,
+            tokenType: 'Bearer'
+        };
+    }
+
     function handleForgotPassword(payload) {
         var email = (payload && payload.email ? payload.email : '').toLowerCase().trim();
         var emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -477,13 +537,23 @@ var MockBackend = (function() {
         var subId = parts.length > 3 ? parts[3] : null;
 
         // Endpoint dedicado de autenticacao
-        if (resource === 'auth' && id === 'forgot-password') {
-            if (method !== 'POST') {
-                var methodErr = new Error('Metodo nao suportado para /auth/forgot-password');
-                methodErr.status = 405;
-                throw methodErr;
+        if (resource === 'auth') {
+            if (id === 'login') {
+                if (method !== 'POST') {
+                    var methodErr = new Error('Método não suportado para /auth/login');
+                    methodErr.status = 405;
+                    throw methodErr;
+                }
+                return handleLogin(data || {});
             }
-            return handleForgotPassword(data || {});
+            if (id === 'forgot-password') {
+                if (method !== 'POST') {
+                    var methodErr = new Error('Método não suportado para /auth/forgot-password');
+                    methodErr.status = 405;
+                    throw methodErr;
+                }
+                return handleForgotPassword(data || {});
+            }
         }
 
         // ===== Rotas aninhadas: /resource/:id/subResource =====
