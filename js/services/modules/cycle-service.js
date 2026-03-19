@@ -21,12 +21,12 @@ var CycleService = (function() {
             return ApiClient.get('/fields/' + fieldId + '/cycles');
         },
 
-        /** Retorna o ciclo ativo de um talhão (status === 'active') */
+        /** Retorna o ciclo ativo de um talhão (status === 'ACTIVE') */
         getActiveCycle: function(fieldId) {
             return this.getByField(fieldId).then(function(cycles) {
                 var active = null;
                 for (var i = 0; i < cycles.length; i++) {
-                    if (cycles[i].status === 'active') { active = cycles[i]; break; }
+                    if (cycles[i].status === 'ACTIVE') { active = cycles[i]; break; }
                 }
                 return active;
             });
@@ -37,7 +37,7 @@ var CycleService = (function() {
             return this.getByField(fieldId).then(function(cycles) {
                 var completed = [];
                 for (var i = 0; i < cycles.length; i++) {
-                    if (cycles[i].status === 'completed') completed.push(cycles[i]);
+                    if (cycles[i].status === 'COMPLETED' || cycles[i].status === 'completed') completed.push(cycles[i]);
                 }
                 return completed;
             });
@@ -45,15 +45,14 @@ var CycleService = (function() {
 
         /** Inicia novo ciclo de cultura */
         startCycle: function(fieldId, data) {
-            data.status = 'active';
-            data.fieldId = fieldId;
-            return ApiClient.post('/fields/' + fieldId + '/cycles', data);
+            // O backend espera um CreateCycleRequest (vazio no momento)
+            // mas usa o path /fields/{fieldId}/cycles para saber o talhão.
+            return ApiClient.post('/fields/' + fieldId + '/cycles', data || {});
         },
 
         /** Encerra ciclo ativo */
         endCycle: function(cycleId, data) {
-            data.status = 'completed';
-            return ApiClient.put('/cycles/' + cycleId, data);
+            return ApiClient.put('/cycles/' + cycleId + '/finalize', {});
         },
 
         /** Remove ciclo */
