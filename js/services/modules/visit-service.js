@@ -1,37 +1,141 @@
 /**
  * SafraLogic — VisitService
  * Serviço de domínio para operações com Visitas Técnicas.
+ * Conectado ao backend: /fields/{fieldId}/visits, /visits/{id}
  */
 var VisitService = (function() {
     'use strict';
 
+    // Mapeia tipo do backend (PEST/DISEASE/DEFICIENCY) para frontend (praga/doenca/deficiencia)
+    var TYPE_FROM_BACKEND = {
+        'PEST': 'praga',
+        'DISEASE': 'doenca',
+        'DEFICIENCY': 'deficiencia'
+    };
+
+    /** Mapeia um diagnóstico do formato backend para frontend */
+    function mapDiagnosticoFromBackend(d) {
+        if (!d) return null;
+        return {
+            id: d.agrilibraryId,
+            nome: d.nome || '',
+            tipo: TYPE_FROM_BACKEND[d.tipo] || d.tipo || '',
+            nivel: d.nivel || ''
+        };
+    }
+
+    /** Converte HH:MM:SS para HH:MM */
+    function stripSeconds(timeStr) {
+        if (!timeStr) return '';
+        var parts = timeStr.split(':');
+        if (parts.length >= 2) return parts[0] + ':' + parts[1];
+        return timeStr;
+    }
+
+    /** Mapeia uma visita do formato backend para frontend */
+    function mapFromBackend(visit) {
+        if (!visit) return null;
+        return {
+            id: visit.id,
+            fieldId: visit.fieldId,
+            cycleId: visit.cycleId,
+            title: visit.title || '',
+            date: visit.date || '',
+            horaInicio: stripSeconds(visit.horaInicio),
+            horaFim: stripSeconds(visit.horaFim),
+            diagnostico: visit.diagnostico || '',
+            atividades: visit.atividades || '',
+            proximasEtapas: visit.proximasEtapas || '',
+            diagnosticos: Array.isArray(visit.diagnosticos)
+                ? visit.diagnosticos.map(mapDiagnosticoFromBackend)
+                : [],
+            fotos: Array.isArray(visit.fotos)
+                ? visit.fotos.map(function(url) {
+                    return { id: url, dataUrl: url, fileName: url.split('/').pop() || 'foto.jpg', mimeType: 'image/jpeg', sizeBytes: 0, createdAt: visit.createdAt || '', fieldName: '' };
+                })
+                : [],
+            status: visit.status || 'OPEN',
+            createdAt: visit.createdAt || '',
+            updatedAt: visit.updatedAt || ''
+        };
+    }
+
+    /** Mapeia diagnósticos do formato frontend para backend */
+    function mapDiagnosticosToBackend(diagnosticos) {
+        if (!Array.isArray(diagnosticos)) return [];
+        return diagnosticos.map(function(d) {
+            return {
+                agrilibraryId: d.id,
+                nivel: (d.nivel || '').toUpperCase()
+            };
+        });
+    }
+
+    /** Monta o body de criação (sem fotos, horaInicio, horaFim, cycleId) */
+    function mapCreateToBackend(data) {
+        return {
+            title: data.title,
+            date: data.date,
+            diagnostico: data.diagnostico || '',
+            atividades: data.atividades || '',
+            proximasEtapas: data.proximasEtapas || '',
+            diagnosticos: mapDiagnosticosToBackend(data.diagnosticos)
+        };
+    }
+
+    /** Monta o body de update (sem fotos, horaFim) */
+    function mapUpdateToBackend(data) {
+        return {
+            title: data.title,
+            diagnostico: data.diagnostico || '',
+            atividades: data.atividades || '',
+            proximasEtapas: data.proximasEtapas || '',
+            diagnosticos: mapDiagnosticosToBackend(data.diagnosticos)
+        };
+    }
+
     return {
-        /** Lista todas as visitas */
-        getAll: function() {
-            return ApiClient.get('/visits');
+        /** Lista visitas de um talhão (todas, sem limite de paginação) */
+        getByField: function(fieldId) {
+            return ApiClient.get('/fields/' + fieldId + '/visits?size=1000').then(function(res) {
+                var list = res && res.content ? res.content : (Array.isArray(res) ? res : []);
+                return list.map(mapFromBackend);
+            });
         },
 
         /** Busca visita por ID */
         getById: function(id) {
-            return ApiClient.get('/visits/' + id);
+            return ApiClient.get('/visits/' + id).then(mapFromBackend);
         },
 
-        /** Lista visitas de um talhão */
-        getByField: function(fieldId) {
-            return ApiClient.get('/fields/' + fieldId + '/visits');
-        },
-
-        /** Cria nova visita vinculada a um talhão */
+        /** Cria nova visita vinculada a um talhão (sem fotos — upload separado) */
         create: function(fieldId, data) {
-            return ApiClient.post('/fields/' + fieldId + '/visits', data);
+            return ApiClient.post('/fields/' + fieldId + '/visits', mapCreateToBackend(data)).then(mapFromBackend);
         },
 
-        /** Atualiza visita existente */
+        /** Atualiza visita existente (sem fotos, sem horaFim) */
         update: function(id, data) {
-            return ApiClient.put('/visits/' + id, data);
+            return ApiClient.put('/visits/' + id, mapUpdateToBackend(data)).then(mapFromBackend);
         },
 
-        /** Remove visita */
+        /** Finaliza visita (define horaFim = agora no servidor) */
+        finalize: function(id) {
+            return ApiClient.put('/visits/' + id + '/finalize', {}).then(mapFromBackend);
+        },
+
+        /**
+         * Faz upload de uma foto para a visita (multipart/form-data).
+         * @param {number} visitId
+         * @param {File} file - Arquivo de imagem do input
+         * @returns {Promise} VisitResponse atualizada
+         */
+        uploadPhoto: function(visitId, file) {
+            var formData = new FormData();
+            formData.append('file', file);
+            return ApiClient.upload('/visits/' + visitId + '/photos', formData).then(mapFromBackend);
+        },
+
+        /** Remove visita (soft delete no backend, retorna 204) */
         delete: function(id) {
             return ApiClient.del('/visits/' + id);
         }
