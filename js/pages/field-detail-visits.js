@@ -52,7 +52,6 @@
             document.getElementById('visitTimeStart').value = now.toTimeString().slice(0, 5);
             document.getElementById('visitTimeEnd').value = '';
             document.getElementById('visitActivities').value = '';
-            document.getElementById('visitDiagnosis').value = '';
             document.getElementById('visitNextSteps').value = '';
             clearDiagnostics();
             draftVisitPhotos = [];
@@ -543,7 +542,6 @@
         document.getElementById('visitTimeStart').value = v.horaInicio || '';
         document.getElementById('visitTimeEnd').value = v.horaFim || '';
         document.getElementById('visitActivities').value = v.atividades || '';
-        document.getElementById('visitDiagnosis').value = v.diagnostico || '';
         document.getElementById('visitNextSteps').value = v.proximasEtapas || '';
         setDiagnosticsFromData(v.diagnosticos || []);
         draftVisitPhotos = clonePhotos(v.fotos || []);
@@ -902,7 +900,6 @@
                 title: title,
                 date: date,
                 atividades: document.getElementById('visitActivities').value.trim(),
-                diagnostico: document.getElementById('visitDiagnosis').value,
                 diagnosticos: selectedDiagnostics.slice(),
                 proximasEtapas: document.getElementById('visitNextSteps').value.trim()
             };

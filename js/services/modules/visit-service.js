@@ -43,7 +43,6 @@ var VisitService = (function() {
             date: visit.date || '',
             horaInicio: stripSeconds(visit.horaInicio),
             horaFim: stripSeconds(visit.horaFim),
-            diagnostico: visit.diagnostico || '',
             atividades: visit.atividades || '',
             proximasEtapas: visit.proximasEtapas || '',
             diagnosticos: Array.isArray(visit.diagnosticos)
@@ -76,7 +75,6 @@ var VisitService = (function() {
         return {
             title: data.title,
             date: data.date,
-            diagnostico: data.diagnostico || '',
             atividades: data.atividades || '',
             proximasEtapas: data.proximasEtapas || '',
             diagnosticos: mapDiagnosticosToBackend(data.diagnosticos)
@@ -87,7 +85,6 @@ var VisitService = (function() {
     function mapUpdateToBackend(data) {
         return {
             title: data.title,
-            diagnostico: data.diagnostico || '',
             atividades: data.atividades || '',
             proximasEtapas: data.proximasEtapas || '',
             diagnosticos: mapDiagnosticosToBackend(data.diagnosticos)
