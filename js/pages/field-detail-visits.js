@@ -825,7 +825,6 @@
         });
 
         updateVisitsPagination();
-        applyHistoryMode();
     }
 
     function updateVisitsPagination() {
@@ -881,51 +880,11 @@
     }
     window.changeVisitPage = changeVisitPage;
 
-    // ===== MODO HISTÓRICO (SOMENTE LEITURA) =====
-
-    var _origOpenVisit = openVisitDetail;
-    var _historyWrapped = false;
-
-    function applyHistoryMode() {
-        if (!_historyWrapped) {
-            _historyWrapped = true;
-
-            window.openVisitDetail = function(index) {
-                _origOpenVisit(index);
-                var hist = state.currentCycle && state.viewFilter !== state.currentCycle.id;
-                if (hist) {
-                    document.getElementById('visitModalTitle').textContent = 'Detalhes da Visita Técnica (Histórico)';
-                    var submitBtn = document.getElementById('visitModalSubmitText').parentElement;
-                    var deleteBtn = document.getElementById('visitDeleteBtn');
-                    submitBtn.style.display = 'none';
-                    if (deleteBtn) deleteBtn.classList.add('d-none');
-                    document.getElementById('newVisitModal').querySelectorAll('input, select, textarea').forEach(function(el) { el.disabled = true; });
-                    setPhotoUploadReadonly(true);
-                } else {
-                    var submitBtn2 = document.getElementById('visitModalSubmitText').parentElement;
-                    var deleteBtn2 = document.getElementById('visitDeleteBtn');
-                    submitBtn2.style.display = 'inline-block';
-                    if (deleteBtn2 && state.visitEditMode) deleteBtn2.classList.remove('d-none');
-                    document.getElementById('newVisitModal').querySelectorAll('input, select, textarea').forEach(function(el) {
-                        if (el.id !== 'visitTimeStart' && el.id !== 'visitTimeEnd') el.disabled = false;
-                    });
-                    setPhotoUploadReadonly(false);
-                }
-            };
-        }
-    }
-
     // ===== HANDLER: SALVAR VISITA =====
 
     var saveVisitBtn = document.getElementById('visitModalSubmitBtn');
     if (saveVisitBtn) {
         saveVisitBtn.addEventListener('click', function() {
-            var inHistory = state.currentCycle && state.viewFilter !== state.currentCycle.id;
-            if (inHistory) {
-                NotificationSystem.warning('Não é permitido editar visitas em ciclos históricos.', 'Somente Leitura');
-                return;
-            }
-
             var rawTitle = document.getElementById('visitTitle').value.trim();
             var date = document.getElementById('visitDate').value;
 

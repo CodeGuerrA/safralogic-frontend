@@ -150,7 +150,9 @@
 
             state.viewFilter = state.currentCycle.id;
 
-            renderCycleDropdown();
+            var cycleLabel = document.getElementById('currentCycleLabel');
+            if (cycleLabel) cycleLabel.textContent = state.currentCycle.name;
+
             if (window.FieldDetail.renderVisits) window.FieldDetail.renderVisits(true);
             if (window.FieldDetail.renderSoilAnalyses) window.FieldDetail.renderSoilAnalyses();
             if (window.FieldDetail.loadOperations) window.FieldDetail.loadOperations();
@@ -193,72 +195,6 @@
             document.getElementById('editFieldSoil').value = fieldSoil;
         }
     });
-
-    // ===== GERENCIAMENTO DE CICLOS =====
-
-    function switchCycle(cycleId) {
-        state.viewFilter = cycleId;
-        renderCycleDropdown();
-
-        var label = document.getElementById('currentCycleLabel');
-        var addButtons = document.querySelectorAll('.tab-section-header button.btn-primary, .tab-section-header button.btn-light');
-        var endCycleBtn = document.querySelector('[data-bs-target="#endCycleModal"]');
-
-        if (cycleId === state.currentCycle.id) {
-            label.textContent = state.currentCycle.name;
-            label.classList.remove('text-muted');
-            label.classList.add('fw-medium');
-            if (endCycleBtn) endCycleBtn.disabled = false;
-            addButtons.forEach(function(btn) { btn.style.display = 'inline-flex'; });
-        } else {
-            var cycle = null;
-            for (var i = 0; i < state.cyclesHistory.length; i++) {
-                if (state.cyclesHistory[i].id === cycleId) { cycle = state.cyclesHistory[i]; break; }
-            }
-            label.textContent = cycle ? cycle.name + ' (Histórico)' : 'Histórico';
-            label.classList.add('text-muted');
-            if (endCycleBtn) endCycleBtn.disabled = true;
-            addButtons.forEach(function(btn) { btn.style.display = 'none'; });
-        }
-
-        // Notifica módulos sobre troca de ciclo
-        var cycleName = label.textContent;
-        NotificationSystem.info('Visualizando ciclo: ' + cycleName, 'Ciclo Alterado');
-
-        if (window.FieldDetail.renderVisits) window.FieldDetail.renderVisits(true);
-        if (window.FieldDetail.renderSoilAnalyses) window.FieldDetail.renderSoilAnalyses();
-
-        var opTab = document.getElementById('operations-tab');
-        if (opTab && opTab.classList.contains('active') && window.FieldDetail.loadOperations) {
-            window.FieldDetail.loadOperations();
-        }
-    }
-    window.switchCycle = switchCycle;
-
-    function renderCycleDropdown() {
-        var menu = document.getElementById('cycleDropdownMenu');
-        if (!menu || !state.currentCycle) return;
-
-        var html = '<li><h6 class="dropdown-header small text-uppercase fw-bold">Histórico de Cultivos</h6></li>';
-
-        html += '<li><a class="dropdown-item ' + (state.viewFilter === state.currentCycle.id ? 'active' : '') + ' d-flex justify-content-between align-items-center" href="#" onclick="switchCycle(\'' + state.currentCycle.id + '\')">';
-        html += '<span>' + state.currentCycle.name + '</span>';
-        html += '<span class="badge bg-success bg-opacity-10 text-success rounded-pill" style="font-size: 0.65rem;">Atual</span>';
-        html += '</a></li>';
-
-        if (state.cyclesHistory.length > 0) {
-            html += '<li><hr class="dropdown-divider"></li>';
-            state.cyclesHistory.forEach(function(cycle) {
-                html += '<li><a class="dropdown-item ' + (state.viewFilter === cycle.id ? 'active' : '') + ' d-flex justify-content-between align-items-center" href="#" onclick="switchCycle(\'' + cycle.id + '\')">';
-                html += '<span>' + cycle.name + '</span>';
-                html += '<span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill" style="font-size: 0.65rem;">Encerrado</span>';
-                html += '</a></li>';
-            });
-        } else {
-            html += '<li><div class="dropdown-item text-muted small fst-italic">Nenhum histórico disponível</div></li>';
-        }
-        menu.innerHTML = html;
-    }
 
     // ===== HANDLER: SALVAR EDIÇÃO DO TALHÃO =====
 
