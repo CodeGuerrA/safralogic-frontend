@@ -1,21 +1,12 @@
 /**
  * SafraLogic — CycleService
  * Serviço de domínio para gerenciamento de Ciclos de Cultura.
+ * Conectado ao backend: /fields/{fieldId}/cycles, /cycles/{id}/finalize
  */
 var CycleService = (function() {
     'use strict';
 
     return {
-        /** Lista todos os ciclos (apenas para debug ou dashboard geral) */
-        getAll: function() {
-            return ApiClient.get('/cycles');
-        },
-
-        /** Busca ciclo por ID */
-        getById: function(id) {
-            return ApiClient.get('/cycles/' + id);
-        },
-
         /** Lista ciclos de um talhão */
         getByField: function(fieldId) {
             return ApiClient.get('/fields/' + fieldId + '/cycles');
@@ -24,40 +15,34 @@ var CycleService = (function() {
         /** Retorna o ciclo ativo de um talhão (status === 'ACTIVE') */
         getActiveCycle: function(fieldId) {
             return this.getByField(fieldId).then(function(cycles) {
-                var active = null;
-                for (var i = 0; i < cycles.length; i++) {
-                    if (cycles[i].status === 'ACTIVE') { active = cycles[i]; break; }
+                var list = Array.isArray(cycles) ? cycles : [];
+                for (var i = 0; i < list.length; i++) {
+                    if (list[i].status === 'ACTIVE') return list[i];
                 }
-                return active;
+                return null;
             });
         },
 
         /** Retorna ciclos encerrados de um talhão */
         getHistory: function(fieldId) {
             return this.getByField(fieldId).then(function(cycles) {
+                var list = Array.isArray(cycles) ? cycles : [];
                 var completed = [];
-                for (var i = 0; i < cycles.length; i++) {
-                    if (cycles[i].status === 'COMPLETED' || cycles[i].status === 'completed') completed.push(cycles[i]);
+                for (var i = 0; i < list.length; i++) {
+                    if (list[i].status === 'COMPLETED') completed.push(list[i]);
                 }
                 return completed;
             });
         },
 
-        /** Inicia novo ciclo de cultura */
-        startCycle: function(fieldId, data) {
-            // O backend espera um CreateCycleRequest (vazio no momento)
-            // mas usa o path /fields/{fieldId}/cycles para saber o talhão.
-            return ApiClient.post('/fields/' + fieldId + '/cycles', data || {});
+        /** Inicia novo ciclo de cultura (backend auto-gera nome e data) */
+        startCycle: function(fieldId) {
+            return ApiClient.post('/fields/' + fieldId + '/cycles', {});
         },
 
-        /** Encerra ciclo ativo */
-        endCycle: function(cycleId, data) {
+        /** Encerra ciclo ativo (backend define endDate = hoje) */
+        endCycle: function(cycleId) {
             return ApiClient.put('/cycles/' + cycleId + '/finalize', {});
-        },
-
-        /** Remove ciclo */
-        delete: function(id) {
-            return ApiClient.del('/cycles/' + id);
         }
     };
 
