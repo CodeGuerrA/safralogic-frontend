@@ -302,7 +302,8 @@
                     sizeBytes: Number(file.size || 0),
                     dataUrl: dataUrl,
                     createdAt: new Date().toISOString(),
-                    fieldName: getFieldLabel()
+                    fieldName: getFieldLabel(),
+                    rawFile: file   // Preserva File para upload MinIO
                 };
             });
         });
@@ -771,7 +772,13 @@
             html += '<div class="timeline-title">' + escapeHtml(normalizeVisitTitle(v.title || '')) + '</div>';
             html += '<div class="timeline-date"><i class="fas fa-calendar-alt me-1"></i>' + escapeHtml(FD.formatDate(v.date || '')) + ' • ' + escapeHtml(v.horaInicio || '--:--') + ' — ' + escapeHtml(v.horaFim || '--:--') + '</div>';
             html += '</div>';
+            html += '<div class="d-flex align-items-center gap-2">';
+            if (v.status === 'OPEN') {
+                html += '<button class="btn btn-sm btn-outline-success rounded-pill" data-finalize-visit="' + v.id + '" title="Finalizar Visita" onclick="event.stopPropagation();">';
+                html += '<i class="fas fa-check me-1"></i>Finalizar</button>';
+            }
             html += '<span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-3 py-1" style="font-size: 0.75rem;">Visita Técnica</span>';
+            html += '</div>';
             html += '</div>';
             html += '<div class="timeline-body">';
             html += '<p class="mb-2">' + escapeHtml(v.atividades || '-') + '</p>';
@@ -918,7 +925,6 @@
             var rawTitle = document.getElementById('visitTitle').value.trim();
             var date = document.getElementById('visitDate').value;
 
-            // Validação agrupada
             var missingFields = [];
             if (!rawTitle) missingFields.push('Título');
             if (!date) missingFields.push('Data');
@@ -932,14 +938,10 @@
             var data = {
                 title: title,
                 date: date,
-                horaInicio: document.getElementById('visitTimeStart').value,
-                horaFim: document.getElementById('visitTimeEnd').value,
                 atividades: document.getElementById('visitActivities').value.trim(),
                 diagnostico: document.getElementById('visitDiagnosis').value,
                 diagnosticos: selectedDiagnostics.slice(),
-                proximasEtapas: document.getElementById('visitNextSteps').value.trim(),
-                fotos: clonePhotos(draftVisitPhotos),
-                cycleId: state.currentCycle ? state.currentCycle.id : 'current'
+                proximasEtapas: document.getElementById('visitNextSteps').value.trim()
             };
 
             var savePromise;
@@ -951,7 +953,26 @@
 
             savePromise
                 .then(function(result) {
-                    normalizeVisitPhotos(result);
+                    // Upload das fotos novas (apenas arquivos locais com rawFile)
+                    var photosToUpload = [];
+                    for (var i = 0; i < draftVisitPhotos.length; i++) {
+                        if (draftVisitPhotos[i].rawFile) {
+                            photosToUpload.push(draftVisitPhotos[i].rawFile);
+                        }
+                    }
+
+                    if (photosToUpload.length > 0 && result && result.id) {
+                        var uploadChain = Promise.resolve(result);
+                        photosToUpload.forEach(function(file) {
+                            uploadChain = uploadChain.then(function(latestVisit) {
+                                return VisitService.uploadPhoto(latestVisit.id, file);
+                            });
+                        });
+                        return uploadChain;
+                    }
+                    return result;
+                })
+                .then(function(result) {
                     var modal = bootstrap.Modal.getInstance(document.getElementById('newVisitModal'));
                     if (modal) modal.hide();
                     if (state.visitEditMode && state.editingVisitIndex !== null) {
@@ -965,7 +986,8 @@
                 })
                 .catch(function(err) {
                     console.error('Erro ao salvar visita:', err);
-                    NotificationSystem.error('Não foi possível salvar a visita.', 'Erro ao Salvar');
+                    var msg = (err && err.message) || 'Não foi possível salvar a visita.';
+                    NotificationSystem.error(msg, 'Erro ao Salvar');
                 });
         });
     }
@@ -1008,6 +1030,38 @@
             });
         });
     }
+
+    // ===== HANDLER: FINALIZAR VISITA =====
+    document.addEventListener('click', function(e) {
+        var btn = e.target.closest('[data-finalize-visit]');
+        if (!btn) return;
+        var visitId = btn.getAttribute('data-finalize-visit');
+        if (!visitId) return;
+
+        NotificationSystem.confirm({
+            title: 'Finalizar Visita',
+            message: 'Deseja encerrar esta visita? A hora de término será registrada automaticamente.',
+            confirmText: 'Finalizar',
+            confirmClass: 'btn-success',
+            onConfirm: function() {
+                VisitService.finalize(Number(visitId))
+                    .then(function(updated) {
+                        for (var i = 0; i < state.visitsData.length; i++) {
+                            if (state.visitsData[i].id == visitId) {
+                                state.visitsData[i] = updated;
+                                break;
+                            }
+                        }
+                        NotificationSystem.success('Visita finalizada com sucesso!', 'Visita Encerrada');
+                        renderVisits(true);
+                    })
+                    .catch(function(err) {
+                        var msg = (err && err.message) || 'Não foi possível finalizar a visita.';
+                        NotificationSystem.error(msg, 'Erro ao Finalizar');
+                    });
+            }
+        });
+    });
 
     // ===== REGISTRO NO NAMESPACE =====
 
