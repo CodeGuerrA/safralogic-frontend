@@ -134,7 +134,7 @@
             state.currentCycle = null;
             state.cyclesHistory = [];
             for (var i = 0; i < allCycles.length; i++) {
-                if (allCycles[i].status === 'active') {
+                if (allCycles[i].status === 'ACTIVE') {
                     state.currentCycle = allCycles[i];
                 } else {
                     state.cyclesHistory.push(allCycles[i]);
@@ -144,7 +144,7 @@
             if (!state.currentCycle) {
                 state.currentCycle = {
                     id: 'current', name: 'Safra 2025/26 — ' + (fieldCrop || 'Soja'),
-                    culture: fieldCrop || 'Soja', startDate: '2025-10-01', status: 'active'
+                    culture: fieldCrop || 'Soja', startDate: '2025-10-01', status: 'ACTIVE'
                 };
             }
 
@@ -301,19 +301,9 @@
     var endCycleBtn = document.getElementById('confirmEndCycleBtn');
     if (endCycleBtn) {
         endCycleBtn.addEventListener('click', function() {
-            var endDate = document.getElementById('endCycleDate').value;
-            if (!endDate) {
-                NotificationSystem.warning('Preencha o campo obrigatório: Data de encerramento.', 'Campos Obrigatórios');
-                return;
-            }
+            if (!state.currentCycle || !state.currentCycle.id) return;
 
-            var data = {
-                endDate: endDate,
-                yield: document.getElementById('endCycleYield') ? document.getElementById('endCycleYield').value.trim() : '',
-                notes: document.getElementById('endCycleNotes') ? document.getElementById('endCycleNotes').value.trim() : ''
-            };
-
-            CycleService.endCycle(state.currentCycle.id, data)
+            CycleService.endCycle(state.currentCycle.id)
                 .then(function() {
                     NotificationSystem.success('Ciclo encerrado com sucesso!', 'Ciclo Encerrado');
                     var modal = bootstrap.Modal.getInstance(document.getElementById('endCycleModal'));
@@ -321,7 +311,8 @@
                     loadPageData();
                 })
                 .catch(function(err) {
-                    NotificationSystem.error('Não foi possível encerrar o ciclo.', 'Erro ao Encerrar');
+                    var msg = (err && err.message) || 'Não foi possível encerrar o ciclo.';
+                    NotificationSystem.error(msg, 'Erro ao Encerrar');
                 });
         });
     }
@@ -331,22 +322,7 @@
     var startCycleBtn = document.getElementById('confirmNewCycleBtn');
     if (startCycleBtn) {
         startCycleBtn.addEventListener('click', function() {
-            var culture = document.getElementById('newCycleCrop') ? document.getElementById('newCycleCrop').value.trim() : '';
-            if (!culture) {
-                NotificationSystem.warning('Preencha o campo obrigatório: Cultura.', 'Campos Obrigatórios');
-                return;
-            }
-
-            var startDate = document.getElementById('newCycleStartDate') ? document.getElementById('newCycleStartDate').value : new Date().toISOString().split('T')[0];
-            var safraName = document.getElementById('newCycleName') ? document.getElementById('newCycleName').value.trim() : ('Safra — ' + culture);
-
-            var data = {
-                name: safraName,
-                culture: culture,
-                startDate: startDate
-            };
-
-            CycleService.startCycle(fieldId, data)
+            CycleService.startCycle(fieldId)
                 .then(function() {
                     NotificationSystem.success('Novo ciclo iniciado com sucesso!', 'Ciclo Iniciado');
                     var modal = bootstrap.Modal.getInstance(document.getElementById('newCycleModal'));
@@ -354,7 +330,8 @@
                     loadPageData();
                 })
                 .catch(function(err) {
-                    NotificationSystem.error('Não foi possível iniciar o ciclo.', 'Erro ao Iniciar');
+                    var msg = (err && err.message) || 'Não foi possível iniciar o ciclo.';
+                    NotificationSystem.error(msg, 'Erro ao Iniciar');
                 });
         });
     }
