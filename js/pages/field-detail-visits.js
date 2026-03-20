@@ -43,7 +43,9 @@
             document.getElementById('visitModalTitle').textContent = 'Iniciar Visita Técnica';
             document.getElementById('visitModalSubmitText').textContent = 'Finalizar Visita';
             document.getElementById('visitModalSubmitText').parentElement.style.display = 'inline-block';
-            document.getElementById('newVisitModal').querySelectorAll('input, select, textarea').forEach(function(el) { el.disabled = false; });
+            document.getElementById('newVisitModal').querySelectorAll('input, select, textarea').forEach(function(el) {
+                if (el.id !== 'visitTimeStart' && el.id !== 'visitTimeEnd') el.disabled = false;
+            });
             var now = new Date();
             document.getElementById('visitTitle').value = '';
             document.getElementById('visitDate').value = now.toISOString().split('T')[0];
@@ -904,7 +906,9 @@
                     var deleteBtn2 = document.getElementById('visitDeleteBtn');
                     submitBtn2.style.display = 'inline-block';
                     if (deleteBtn2 && state.visitEditMode) deleteBtn2.classList.remove('d-none');
-                    document.getElementById('newVisitModal').querySelectorAll('input, select, textarea').forEach(function(el) { el.disabled = false; });
+                    document.getElementById('newVisitModal').querySelectorAll('input, select, textarea').forEach(function(el) {
+                        if (el.id !== 'visitTimeStart' && el.id !== 'visitTimeEnd') el.disabled = false;
+                    });
                     setPhotoUploadReadonly(false);
                 }
             };
