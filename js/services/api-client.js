@@ -304,6 +304,47 @@ var ApiClient = (function() {
             return this.request('DELETE', endpoint);
         },
 
+        /**
+         * Faz upload multipart/form-data (usado para fotos).
+         * NÃO define Content-Type manualmente — o browser gera o boundary.
+         * @param {string} endpoint - Ex: '/visits/1/photos'
+         * @param {FormData} formData
+         * @returns {Promise}
+         */
+        upload: function(endpoint, formData) {
+            if (config.USE_MOCK) {
+                return Promise.resolve(null);
+            }
+            var headers = { 'Accept': 'application/json' };
+            if (!isPublicEndpoint(endpoint) && typeof TokenService !== 'undefined') {
+                var token = TokenService.getToken();
+                if (token) {
+                    headers['Authorization'] = 'Bearer ' + token;
+                }
+            }
+            return fetch(config.BASE_URL + endpoint, {
+                method: 'POST',
+                headers: headers,
+                body: formData
+            }).then(function(response) {
+                if (!response.ok) {
+                    return response.text().then(function(text) {
+                        var errorData;
+                        try { errorData = text ? JSON.parse(text) : {}; } catch (e) { errorData = { message: text }; }
+                        var errorMsg = (errorData.messages && errorData.messages.length)
+                            ? errorData.messages.join(' ')
+                            : (errorData.error || errorData.message || ('Erro ' + response.status));
+                        var error = new Error(errorMsg);
+                        error.status = response.status;
+                        error.details = errorData;
+                        throw error;
+                    });
+                }
+                if (response.status === 204) return null;
+                return response.json();
+            });
+        },
+
         /** Verifica se está usando mock */
         isMock: function() {
             return config.USE_MOCK;
