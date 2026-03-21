@@ -255,9 +255,13 @@
 
         OperationService.getByField(state.fieldId)
             .then(function(ops) {
-                 operationsData = ops.filter(function(op) {
-                     return op.cycleId === state.viewFilter;
-                 });
+                var isCurrentCycle = state.viewFilter === (state.currentCycle && state.currentCycle.id);
+                operationsData = ops.filter(function(op) {
+                    if (op.cycleId === state.viewFilter) return true;
+                    // Operações criadas com 'current' ou sem cycleId pertencem ao ciclo atual
+                    if (isCurrentCycle && (!op.cycleId || op.cycleId === 'current')) return true;
+                    return false;
+                });
                  operationsData.sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
                  applyFilters();
             })
