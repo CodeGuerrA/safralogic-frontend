@@ -805,7 +805,7 @@
             html += '</div>';
             html += '<div class="d-flex align-items-center gap-2">';
             if (v.status === 'OPEN') {
-                html += '<button class="btn btn-sm btn-outline-success rounded-pill" data-finalize-visit="' + v.id + '" title="Finalizar Visita" onclick="event.stopPropagation();">';
+                html += '<button class="btn btn-sm btn-outline-success rounded-pill" data-finalize-visit="' + v.id + '" title="Finalizar Visita">';
                 html += '<i class="fas fa-check me-1"></i>Finalizar</button>';
             }
             html += '<span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-3 py-1" style="font-size: 0.75rem;">Visita Técnica</span>';
@@ -850,6 +850,40 @@
                 var visitIndex = Number(this.getAttribute('data-visit-index'));
                 var photoIndex = Number(this.getAttribute('data-photo-index'));
                 window.openVisitPhotoLightbox(visitIndex, photoIndex);
+            });
+        });
+
+        // Finalizar visita — listener direto (mesmo padrão das fotos)
+        timeline.querySelectorAll('[data-finalize-visit]').forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var visitId = this.getAttribute('data-finalize-visit');
+                if (!visitId) return;
+
+                NotificationSystem.confirm({
+                    title: 'Finalizar Visita',
+                    message: 'Deseja encerrar esta visita? A hora de término será registrada automaticamente.',
+                    confirmText: 'Finalizar',
+                    confirmClass: 'btn-success',
+                    onConfirm: function() {
+                        VisitService.finalize(Number(visitId))
+                            .then(function(updated) {
+                                for (var i = 0; i < state.visitsData.length; i++) {
+                                    if (state.visitsData[i].id == visitId) {
+                                        state.visitsData[i] = updated;
+                                        break;
+                                    }
+                                }
+                                NotificationSystem.success('Visita finalizada com sucesso!', 'Visita Encerrada');
+                                renderVisits(true);
+                            })
+                            .catch(function(err) {
+                                var msg = (err && err.message) || 'Não foi possível finalizar a visita.';
+                                NotificationSystem.error(msg, 'Erro ao Finalizar');
+                            });
+                    }
+                });
             });
         });
 
@@ -1023,38 +1057,6 @@
             });
         });
     }
-
-    // ===== HANDLER: FINALIZAR VISITA =====
-    document.addEventListener('click', function(e) {
-        var btn = e.target.closest('[data-finalize-visit]');
-        if (!btn) return;
-        var visitId = btn.getAttribute('data-finalize-visit');
-        if (!visitId) return;
-
-        NotificationSystem.confirm({
-            title: 'Finalizar Visita',
-            message: 'Deseja encerrar esta visita? A hora de término será registrada automaticamente.',
-            confirmText: 'Finalizar',
-            confirmClass: 'btn-success',
-            onConfirm: function() {
-                VisitService.finalize(Number(visitId))
-                    .then(function(updated) {
-                        for (var i = 0; i < state.visitsData.length; i++) {
-                            if (state.visitsData[i].id == visitId) {
-                                state.visitsData[i] = updated;
-                                break;
-                            }
-                        }
-                        NotificationSystem.success('Visita finalizada com sucesso!', 'Visita Encerrada');
-                        renderVisits(true);
-                    })
-                    .catch(function(err) {
-                        var msg = (err && err.message) || 'Não foi possível finalizar a visita.';
-                        NotificationSystem.error(msg, 'Erro ao Finalizar');
-                    });
-            }
-        });
-    });
 
     // ===== REGISTRO NO NAMESPACE =====
 
