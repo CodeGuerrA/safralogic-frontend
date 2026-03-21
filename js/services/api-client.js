@@ -243,7 +243,16 @@ var ApiClient = (function() {
 
                 // 204 No Content
                 if (response.status === 204) return null;
-                return response.json();
+                
+                return response.json().then(function(data) {
+                    // ── NORMALIZAÇÃO GLOBAL ─────────────────────────────────────
+                    // Se o backend (Spring Boot) retornar um objeto de página,
+                    // extraímos o 'content' para que os Services recebam um array limpo.
+                    if (data && data.content && Array.isArray(data.content)) {
+                        return data.content;
+                    }
+                    return data;
+                });
             })
             .catch(function(err) {
                 if (err instanceof TypeError) {
@@ -341,7 +350,14 @@ var ApiClient = (function() {
                     });
                 }
                 if (response.status === 204) return null;
-                return response.json();
+                
+                return response.json().then(function(data) {
+                    // Normalização idêntica para uploads que retornam listas/objetos
+                    if (data && data.content && Array.isArray(data.content)) {
+                        return data.content;
+                    }
+                    return data;
+                });
             });
         },
 
@@ -362,6 +378,11 @@ var ApiClient = (function() {
         /** Altera configuração em runtime (útil para testes) */
         configure: function(newConfig) {
             Object.assign(config, newConfig);
+        },
+
+        /** Retorna a URL base configurada */
+        getBaseUrl: function() {
+            return config.BASE_URL;
         }
     };
 

@@ -13,14 +13,14 @@ var VisitService = (function() {
         'DEFICIENCY': 'deficiencia'
     };
 
-    /** Mapeia um diagnóstico do formato backend para frontend */
+    /** Mapeia um item diagnóstico do formato backend para frontend */
     function mapDiagnosticoFromBackend(d) {
         if (!d) return null;
         return {
-            id: d.agrilibraryId,
-            nome: d.nome || '',
-            tipo: TYPE_FROM_BACKEND[d.tipo] || d.tipo || '',
-            nivel: d.nivel || ''
+            id: d.id,
+            nome: d.name || '',
+            tipo: TYPE_FROM_BACKEND[d.type] || d.type || '',
+            nivel: d.nivel || 'LEVE'
         };
     }
 
@@ -43,14 +43,23 @@ var VisitService = (function() {
             date: visit.date || '',
             horaInicio: stripSeconds(visit.horaInicio),
             horaFim: stripSeconds(visit.horaFim),
+            diagnostico: visit.diagnostico || '',
             atividades: visit.atividades || '',
             proximasEtapas: visit.proximasEtapas || '',
-            diagnosticos: Array.isArray(visit.diagnosticos)
-                ? visit.diagnosticos.map(mapDiagnosticoFromBackend)
+            diagnosticos: Array.isArray(visit.diagnosticItems)
+                ? visit.diagnosticItems.map(mapDiagnosticoFromBackend).filter(Boolean)
                 : [],
             fotos: Array.isArray(visit.fotos)
-                ? visit.fotos.map(function(url) {
-                    return { id: url, dataUrl: url, fileName: url.split('/').pop() || 'foto.jpg', mimeType: 'image/jpeg', sizeBytes: 0, createdAt: visit.createdAt || '', fieldName: '' };
+                ? visit.fotos.map(function(key) {
+                    return {
+                        id: key,
+                        dataUrl: ApiClient.getBaseUrl() + '/visits/photos/' + encodeURIComponent(key),
+                        fileName: key.replace(/^[0-9a-f-]+-/, '') || 'foto.jpg',
+                        mimeType: 'image/jpeg',
+                        sizeBytes: 0,
+                        createdAt: visit.createdAt || '',
+                        fieldName: ''
+                    };
                 })
                 : [],
             status: visit.status || 'OPEN',
@@ -59,15 +68,12 @@ var VisitService = (function() {
         };
     }
 
-    /** Mapeia diagnósticos do formato frontend para backend */
-    function mapDiagnosticosToBackend(diagnosticos) {
+    /** Converte diagnósticos selecionados para o formato esperado pelo backend */
+    function extractDiagnosticItems(diagnosticos) {
         if (!Array.isArray(diagnosticos)) return [];
-        return diagnosticos.map(function(d) {
-            return {
-                agrilibraryId: d.id,
-                nivel: (d.nivel || '').toUpperCase()
-            };
-        });
+        return diagnosticos
+            .filter(function(d) { return d.nome; })
+            .map(function(d) { return { name: d.nome, nivel: d.nivel || 'LEVE' }; });
     }
 
     /** Monta o body de criação (sem fotos, horaInicio, horaFim, cycleId) */
@@ -75,20 +81,34 @@ var VisitService = (function() {
         return {
             title: data.title,
             date: data.date,
+            diagnostico: data.diagnostico || '',
             atividades: data.atividades || '',
             proximasEtapas: data.proximasEtapas || '',
-            diagnosticos: mapDiagnosticosToBackend(data.diagnosticos)
+            diagnosticItems: extractDiagnosticItems(data.diagnosticos)
         };
     }
 
-    /** Monta o body de update (sem fotos, horaFim) */
+    /** Monta o body de update (inclui fotos remanescentes para sincronizar remoções) */
     function mapUpdateToBackend(data) {
-        return {
+        var result = {
             title: data.title,
+            diagnostico: data.diagnostico || '',
             atividades: data.atividades || '',
             proximasEtapas: data.proximasEtapas || '',
-            diagnosticos: mapDiagnosticosToBackend(data.diagnosticos)
+            diagnosticItems: extractDiagnosticItems(data.diagnosticos)
         };
+        if (data.fotos !== undefined) {
+            result.fotos = extractRemainingFotoKeys(data.fotos);
+        }
+        return result;
+    }
+
+    /** Extrai objectKeys das fotos existentes (sem rawFile = já estão no MinIO) */
+    function extractRemainingFotoKeys(fotos) {
+        if (!Array.isArray(fotos)) return [];
+        return fotos
+            .filter(function(p) { return !p.rawFile; })
+            .map(function(p) { return p.id; });
     }
 
     return {
