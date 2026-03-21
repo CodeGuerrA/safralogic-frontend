@@ -51,6 +51,7 @@
             document.getElementById('visitDate').value = now.toISOString().split('T')[0];
             document.getElementById('visitTimeStart').value = now.toTimeString().slice(0, 5);
             document.getElementById('visitTimeEnd').value = '';
+            document.getElementById('visitDiagnostico').value = '';
             document.getElementById('visitActivities').value = '';
             document.getElementById('visitNextSteps').value = '';
             clearDiagnostics();
@@ -426,7 +427,7 @@
 
         dropdown.querySelectorAll('.diagnostic-dropdown-item[data-id]').forEach(function(el) {
             el.addEventListener('click', function() {
-                var id = this.getAttribute('data-id');
+                var id = Number(this.getAttribute('data-id'));
                 var item = diagnosticDatabase.find(function(d) { return d.id === id; });
                 if (item) addDiagnostic(item, 'LEVE');
 
@@ -445,12 +446,15 @@
     }
 
     function removeDiagnostic(id) {
-        selectedDiagnostics = selectedDiagnostics.filter(function(s) { return s.id !== id; });
+        var numId = Number(id);
+        selectedDiagnostics = selectedDiagnostics.filter(function(s) { return s.id !== numId; });
         renderChips();
     }
 
     function updateDiagnosticLevel(id, level) {
-        selectedDiagnostics.forEach(function(s) { if (s.id === id) s.nivel = level; });
+        selectedDiagnostics.forEach(function(s) { 
+            if (s.id == id) s.nivel = level; 
+        });
         renderChips();
     }
 
@@ -541,6 +545,7 @@
         document.getElementById('visitDate').value = v.date || '';
         document.getElementById('visitTimeStart').value = v.horaInicio || '';
         document.getElementById('visitTimeEnd').value = v.horaFim || '';
+        document.getElementById('visitDiagnostico').value = v.diagnostico || '';
         document.getElementById('visitActivities').value = v.atividades || '';
         document.getElementById('visitNextSteps').value = v.proximasEtapas || '';
         setDiagnosticsFromData(v.diagnosticos || []);
@@ -899,9 +904,11 @@
             var data = {
                 title: title,
                 date: date,
+                diagnostico: document.getElementById('visitDiagnostico').value.trim(),
                 atividades: document.getElementById('visitActivities').value.trim(),
                 diagnosticos: selectedDiagnostics.slice(),
-                proximasEtapas: document.getElementById('visitNextSteps').value.trim()
+                proximasEtapas: document.getElementById('visitNextSteps').value.trim(),
+                fotos: draftVisitPhotos.slice()
             };
 
             var savePromise;
