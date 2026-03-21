@@ -209,10 +209,55 @@
 }
 
 
-/* Severidade de Pragas */
-.severity-leve { background-color: #DCFCE7; color: #166534; }
-.severity-moderado { background-color: #FEF3C7; color: #92400E; }
-.severity-severo { background-color: #FEE2E2; color: #991B1B; }
+/* Severidade de Pragas e Estilos de Chip */
+.diagnostic-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    border: 1px solid transparent;
+    transition: all 0.2s ease;
+    margin-right: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.chip-name {
+    white-space: nowrap;
+}
+
+.chip-level {
+    background: transparent;
+    border: none;
+    border-left: 1px solid rgba(0,0,0,0.1);
+    padding-left: 0.6rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: inherit;
+    cursor: pointer;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.chip-remove {
+    cursor: pointer;
+    opacity: 0.6;
+    transition: opacity 0.2s;
+    font-size: 0.75rem;
+    display: flex;
+    align-items: center;
+}
+
+.chip-remove:hover {
+    opacity: 1;
+}
+
+.severity-leve { background-color: #DCFCE7; color: #166534; border-color: #86EFAC; }
+.severity-moderado { background-color: #FEF3C7; color: #92400E; border-color: #FDE68A; }
+.severity-severo { background-color: #FEE2E2; color: #991B1B; border-color: #FCA5A5; }
 
 
 /* Placeholder de Foto */
@@ -304,6 +349,57 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
+}
+
+/* ── Soft-delete: card marcado para remoção ── */
+.visit-photo-card--removing .visit-photo-image {
+    opacity: 0.35;
+    filter: grayscale(60%);
+    cursor: default;
+}
+
+.visit-photo-remove-overlay {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 94px;
+    background: rgba(220, 38, 38, 0.45);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 600;
+    pointer-events: none;
+}
+
+.visit-photo-remove-overlay i {
+    font-size: 1.1rem;
+}
+
+.visit-photo-restore {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.35rem;
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 999px;
+    background: rgba(22, 163, 74, 0.9);
+    color: #fff;
+    font-size: 0.72rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 2;
+}
+
+.visit-photo-card--removing .visit-photo-caption {
+    background: #fff5f5;
+    color: #dc2626;
+    font-style: italic;
 }
 
 .timeline-photo-strip {
