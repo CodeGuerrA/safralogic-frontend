@@ -561,11 +561,14 @@
         var v = state.visitsData[index];
         if (!v) return;
         normalizeVisitPhotos(v);
+        var isFinalized = v.status === 'FINALIZED';
         state.visitEditMode = true;
         state.editingVisitId = v.id;
         state.editingVisitIndex = index;
 
-        document.getElementById('visitModalTitle').textContent = 'Editar Visita Técnica - ' + normalizeVisitTitle(v.title || '');
+        document.getElementById('visitModalTitle').textContent = isFinalized
+            ? 'Ver Visita — ' + normalizeVisitTitle(v.title || '') + ' (Somente Leitura)'
+            : 'Editar Visita Técnica - ' + normalizeVisitTitle(v.title || '');
         document.getElementById('visitModalSubmitText').textContent = 'Salvar Alterações';
         document.getElementById('visitTitle').value = v.title || '';
         document.getElementById('visitDate').value = v.date || '';
@@ -577,11 +580,37 @@
         setDiagnosticsFromData(v.diagnosticos || []);
         draftVisitPhotos = clonePhotos(v.fotos || []);
         renderPhotoPreviewGrid(false);
-        setPhotoUploadReadonly(false);
+        setPhotoUploadReadonly(isFinalized);
         clearPhotoInput();
 
         var deleteBtn = document.getElementById('visitDeleteBtn');
-        if (deleteBtn) deleteBtn.classList.remove('d-none');
+        if (deleteBtn) {
+            if (isFinalized) {
+                deleteBtn.classList.add('d-none');
+            } else {
+                deleteBtn.classList.remove('d-none');
+            }
+        }
+
+        var submitBtn = document.getElementById('visitModalSubmitText');
+        if (submitBtn) submitBtn.parentElement.style.display = isFinalized ? 'none' : 'inline-block';
+
+        if (isFinalized) {
+            document.getElementById('newVisitModal').querySelectorAll('input, select, textarea').forEach(function(el) {
+                el.disabled = true;
+            });
+            if (searchInput) searchInput.disabled = true;
+            chipsContainer.querySelectorAll('.chip-remove').forEach(function(el) {
+                el.style.display = 'none';
+            });
+            chipsContainer.querySelectorAll('.chip-level').forEach(function(sel) {
+                sel.disabled = true;
+            });
+        } else {
+            document.getElementById('newVisitModal').querySelectorAll('input, select, textarea').forEach(function(el) {
+                if (el.id !== 'visitTimeStart' && el.id !== 'visitTimeEnd') el.disabled = false;
+            });
+        }
 
         new bootstrap.Modal(document.getElementById('newVisitModal')).show();
     }
@@ -807,6 +836,8 @@
             if (v.status === 'OPEN') {
                 html += '<button class="btn btn-sm btn-outline-success rounded-pill" data-finalize-visit="' + v.id + '" title="Finalizar Visita">';
                 html += '<i class="fas fa-check me-1"></i>Finalizar</button>';
+            } else if (v.status === 'FINALIZED') {
+                html += '<span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-2 py-1" style="font-size: 0.72rem;"><i class="fas fa-check-circle me-1"></i>Finalizada</span>';
             }
             html += '<span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-3 py-1" style="font-size: 0.75rem;">Visita Técnica</span>';
             html += '</div>';
@@ -948,6 +979,12 @@
     var saveVisitBtn = document.getElementById('visitModalSubmitBtn');
     if (saveVisitBtn) {
         saveVisitBtn.addEventListener('click', function() {
+            var currentVisit = state.editingVisitIndex !== null ? state.visitsData[state.editingVisitIndex] : null;
+            if (currentVisit && currentVisit.status === 'FINALIZED') {
+                NotificationSystem.warning('Esta visita já foi finalizada e não pode ser editada.', 'Somente Leitura');
+                return;
+            }
+
             var rawTitle = document.getElementById('visitTitle').value.trim();
             var date = document.getElementById('visitDate').value;
 
