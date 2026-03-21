@@ -130,7 +130,9 @@
                 sizeBytes: Number(photo.sizeBytes || 0),
                 dataUrl: photo.dataUrl || '',
                 createdAt: photo.createdAt || new Date().toISOString(),
-                fieldName: photo.fieldName || getFieldLabel()
+                fieldName: photo.fieldName || getFieldLabel(),
+                rawFile: photo.rawFile || null,
+                markedForRemoval: photo.markedForRemoval || false
             };
         });
     }
@@ -187,16 +189,29 @@
         var html = '';
         photos.forEach(function(photo, idx) {
             var meta = formatDateTime(photo.createdAt) + ' • ' + escapeHtml(photo.fieldName || getFieldLabel());
-            html += '<div class="visit-photo-card" data-photo-index="' + idx + '">';
-            html += '<img class="visit-photo-image" src="' + escapeAttr(photo.dataUrl) + '" alt="Foto da visita ' + (idx + 1) + '" data-open-lightbox="' + idx + '">';
-            if (!readonly) {
-                html += '<button type="button" class="visit-photo-remove" data-remove-photo="' + idx + '" aria-label="Remover foto">';
-                html += '<i class="fas fa-times"></i></button>';
+            var isRemoving = photo.markedForRemoval;
+            var cardClass = 'visit-photo-card' + (isRemoving ? ' visit-photo-card--removing' : '');
+            html += '<div class="' + cardClass + '" data-photo-index="' + idx + '">';
+            if (isRemoving) {
+                html += '<img class="visit-photo-image" src="' + escapeAttr(photo.dataUrl) + '" alt="Foto marcada para remoção ' + (idx + 1) + '">';
+                html += '<div class="visit-photo-remove-overlay"><i class="fas fa-trash"></i><span>Será removida</span></div>';
+                if (!readonly) {
+                    html += '<button type="button" class="visit-photo-restore" data-restore-photo="' + idx + '" aria-label="Restaurar foto">';
+                    html += '<i class="fas fa-undo"></i></button>';
+                }
+                html += '<div class="visit-photo-caption">Será removida ao salvar</div>';
+            } else {
+                html += '<img class="visit-photo-image" src="' + escapeAttr(photo.dataUrl) + '" alt="Foto da visita ' + (idx + 1) + '" data-open-lightbox="' + idx + '">';
+                if (!readonly) {
+                    html += '<button type="button" class="visit-photo-remove" data-remove-photo="' + idx + '" aria-label="Remover foto">';
+                    html += '<i class="fas fa-times"></i></button>';
+                }
+                html += '<div class="visit-photo-caption">';
+                html += '<div class="text-truncate">' + escapeHtml(photo.fileName || ('foto-' + (idx + 1))) + '</div>';
+                html += '<div class="text-truncate">' + meta + '</div>';
+                html += '</div>';
             }
-            html += '<div class="visit-photo-caption">';
-            html += '<div class="text-truncate">' + escapeHtml(photo.fileName || ('foto-' + (idx + 1))) + '</div>';
-            html += '<div class="text-truncate">' + meta + '</div>';
-            html += '</div></div>';
+            html += '</div>';
         });
         visitPhotoPreview.innerHTML = html;
 
@@ -215,11 +230,21 @@
                 e.stopPropagation();
                 if (visitPhotoReadonly) return;
                 var photoIndex = Number(this.getAttribute('data-remove-photo'));
-                if (isNaN(photoIndex)) return;
-                if (photoIndex < 0 || photoIndex >= draftVisitPhotos.length) return;
-                draftVisitPhotos.splice(photoIndex, 1);
+                if (isNaN(photoIndex) || photoIndex < 0 || photoIndex >= draftVisitPhotos.length) return;
+                draftVisitPhotos[photoIndex].markedForRemoval = true;
                 renderPhotoPreviewGrid(false);
-                NotificationSystem.info('Foto removida da visita.', 'Foto Removida');
+            });
+        });
+
+        visitPhotoPreview.querySelectorAll('[data-restore-photo]').forEach(function(el) {
+            el.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (visitPhotoReadonly) return;
+                var photoIndex = Number(this.getAttribute('data-restore-photo'));
+                if (isNaN(photoIndex) || photoIndex < 0 || photoIndex >= draftVisitPhotos.length) return;
+                draftVisitPhotos[photoIndex].markedForRemoval = false;
+                renderPhotoPreviewGrid(false);
             });
         });
     }
@@ -268,7 +293,8 @@
         var incoming = Array.prototype.slice.call(files || []);
         if (!incoming.length) return;
 
-        var slotsLeft = MAX_VISIT_PHOTOS - draftVisitPhotos.length;
+        var activeCount = draftVisitPhotos.filter(function(p) { return !p.markedForRemoval; }).length;
+        var slotsLeft = MAX_VISIT_PHOTOS - activeCount;
         if (slotsLeft <= 0) {
             NotificationSystem.warning('Limite maximo de ' + MAX_VISIT_PHOTOS + ' fotos por visita.', 'Limite Atingido');
             clearPhotoInput();
@@ -923,7 +949,7 @@
                     // Upload das fotos novas (apenas arquivos locais com rawFile)
                     var photosToUpload = [];
                     for (var i = 0; i < draftVisitPhotos.length; i++) {
-                        if (draftVisitPhotos[i].rawFile) {
+                        if (draftVisitPhotos[i].rawFile && !draftVisitPhotos[i].markedForRemoval) {
                             photosToUpload.push(draftVisitPhotos[i].rawFile);
                         }
                     }
