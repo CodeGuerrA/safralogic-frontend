@@ -162,16 +162,22 @@
                         </button>
                         <div class="vr mx-2 bg-secondary opacity-25"></div>
 
-                        <!-- Cycle Display -->
-                        <div class="d-flex align-items-center gap-2 rounded-3 px-3 py-2 border bg-white">
+                        <!-- Cycle Display (hidden until cycle loaded) -->
+                        <div class="d-flex align-items-center gap-2 rounded-3 px-3 py-2 border bg-white d-none" id="cycleDisplayBadge">
                             <i class="fas fa-leaf text-primary"></i>
-                            <span class="small fw-medium" id="currentCycleLabel">Safra 2025/26 — Soja</span>
+                            <span class="small fw-medium" id="currentCycleLabel"></span>
                         </div>
 
-                        <!-- End Cycle Button -->
-                        <button class="btn btn-danger bg-danger bg-opacity-10 text-danger border-0 rounded-3 px-3 py-2 d-flex align-items-center gap-2" title="Encerrar Safra" data-bs-toggle="modal" data-bs-target="#endCycleModal">
+                        <!-- End Cycle Button (hidden until cycle loaded) -->
+                        <button class="btn btn-danger bg-danger bg-opacity-10 text-danger border-0 rounded-3 px-3 py-2 d-flex align-items-center gap-2 d-none" id="endCycleBtn" title="Encerrar Safra" data-bs-toggle="modal" data-bs-target="#endCycleModal">
                             <i class="fas fa-flag-checkered"></i>
                             <span class="small fw-bold">Encerrar Ciclo</span>
+                        </button>
+
+                        <!-- Start Cycle Button (shown when no active cycle) -->
+                        <button class="btn btn-success bg-success bg-opacity-10 text-success border-0 rounded-3 px-3 py-2 d-flex align-items-center gap-2 d-none" id="startCycleToolbarBtn" data-bs-toggle="modal" data-bs-target="#newCycleModal">
+                            <i class="fas fa-seedling"></i>
+                            <span class="small fw-bold">Iniciar Safra</span>
                         </button>
                     </div>
                 </div>
@@ -210,7 +216,7 @@
                                         <i class="fas fa-search position-absolute text-muted" style="left: 1rem; top: 50%; transform: translateY(-50%); pointer-events: none;"></i>
                                         <input type="text" class="form-control" style="padding-left: 2.75rem; background-color: var(--color-bg-light);" id="visitSearchInput" placeholder="Buscar visita...">
                                     </div>
-                                    <button class="btn btn-primary d-flex align-items-center gap-2 px-4 py-2 rounded-pill" data-bs-toggle="modal" data-bs-target="#newVisitModal">
+                                    <button class="btn btn-primary d-flex align-items-center gap-2 px-4 py-2 rounded-pill d-none" id="startVisitBtn" data-bs-toggle="modal" data-bs-target="#newVisitModal">
                                         <i class="fas fa-plus"></i>
                                         <span>Iniciar Visita</span>
                                     </button>
@@ -261,10 +267,6 @@
                                         <option value="completed">Finalizado</option>
                                         <option value="pending">Pendentes</option>
                                     </select>
-                                    <a href="../dashboard.html" class="btn btn-primary d-flex align-items-center gap-2 px-4 py-2 rounded-pill">
-                                        <i class="fas fa-plus"></i>
-                                        <span>Adicionar Operação</span>
-                                    </a>
                                 </div>
                             </div>
                             <div class="advanced-filter-bar advanced-filter-extended mb-3">
@@ -464,6 +466,17 @@
                                 <div class="form-floating">
                                     <textarea class="form-control" id="visitActivities" placeholder="Atividades" style="height: 80px;"></textarea>
                                     <label for="visitActivities">Atividades Realizadas</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Diagnóstico Geral -->
+                        <div class="modal-section-title">Diagnóstico Geral</div>
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <div class="form-floating">
+                                    <textarea class="form-control" id="visitDiagnostico" placeholder="Diagnóstico" style="height: 80px;"></textarea>
+                                    <label for="visitDiagnostico">Diagnóstico Geral da Situação</label>
                                 </div>
                             </div>
                         </div>
