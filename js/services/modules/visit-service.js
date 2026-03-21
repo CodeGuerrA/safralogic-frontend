@@ -107,7 +107,7 @@ var VisitService = (function() {
     function extractRemainingFotoKeys(fotos) {
         if (!Array.isArray(fotos)) return [];
         return fotos
-            .filter(function(p) { return !p.rawFile; })
+            .filter(function(p) { return !p.rawFile && !p.markedForRemoval; })
             .map(function(p) { return p.id; });
     }
 
