@@ -196,22 +196,28 @@
     function toggleActionButtons(isActiveCycleSelected) {
         var hasActiveCycle = !!state.currentCycle;
         var startVisitBtn = document.getElementById('startVisitBtn');
+        var startAnalysisBtn = document.getElementById('startAnalysisBtn');
         var uploadBtn = document.querySelector('[data-bs-target="#uploadAnalysisModal"]');
         var endCycleBtn = document.getElementById('endCycleBtn');
 
         // Botões que só aparecem se o ciclo ativo estiver selecionado
+        var isVisible = hasActiveCycle && isActiveCycleSelected;
+
         if (startVisitBtn) {
-            startVisitBtn.classList.toggle('d-none', !(hasActiveCycle && isActiveCycleSelected));
+            startVisitBtn.classList.toggle('d-none', !isVisible);
+        }
+
+        if (startAnalysisBtn) {
+            startAnalysisBtn.classList.toggle('d-none', !isVisible);
         }
 
         // Escondemos o botão de "Encerrar Ciclo" do cabeçalho se estivermos olhando o passado
-        // para evitar que o usuário encerre o ciclo atual por engano enquanto olha o histórico
         if (endCycleBtn) {
-            endCycleBtn.classList.toggle('d-none', !(hasActiveCycle && isActiveCycleSelected));
+            endCycleBtn.classList.toggle('d-none', !isVisible);
         }
 
         if (uploadBtn) {
-            uploadBtn.style.display = isActiveCycleSelected ? 'flex' : 'none';
+            uploadBtn.style.display = isVisible ? 'flex' : 'none';
         }
     }
 
