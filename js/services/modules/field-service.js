@@ -22,16 +22,10 @@ var FieldService = (function() {
     }
 
     return {
-        /** Lista todos os talhões */
         getAll: function() {
-            // Pode precisar buscar todos os talhoes, como o backend usa paginacao com padrao de 10 por pagina,
-            // podemos passar um size grande ou usar endpoint especifico se existir
             return ApiClient.get('/fields?size=1000').then(function(res) {
-                var list = res.content || res;
-                if (Array.isArray(list)) {
-                    return list.map(mapField);
-                }
-                return [];
+                var list = Array.isArray(res) ? res : [];
+                return list.map(mapField);
             });
         },
 
@@ -45,11 +39,8 @@ var FieldService = (function() {
             var url = '/fields?farmId=' + farmId;
             url += '&page=' + (page || 0) + '&size=' + (size || 1000) + '&sort=identification,asc';
             return ApiClient.get(url).then(function(res) {
-                var list = res.content || res;
-                if (Array.isArray(list)) {
-                    return list.map(mapField);
-                }
-                return [];
+                var list = Array.isArray(res) ? res : [];
+                return list.map(mapField);
             });
         },
 

@@ -6,7 +6,7 @@
 
     // Lê o ID do produtor a partir dos parâmetros da URL
     var params = new URLSearchParams(window.location.search);
-    var producerId = params.get('producer') || '1';
+    var producerId = params.get('producer') || '';
     var currentProducer = null;
 
     // ===== CARREGAMENTO DE DADOS =====

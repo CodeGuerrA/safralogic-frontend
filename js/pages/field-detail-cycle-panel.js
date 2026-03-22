@@ -33,7 +33,11 @@
         var history = state.cyclesHistory || [];
         var selectedCycle = findCycleById(state.selectedCycleId);
         
-        if (!selectedCycle && currentCycle) {
+        // Se não houver seleção nem ciclo ativo, tenta pegar o primeiro do histórico
+        if (!selectedCycle && !currentCycle && history.length > 0) {
+            selectedCycle = history[0];
+            state.selectedCycleId = selectedCycle.id;
+        } else if (!selectedCycle && currentCycle) {
             selectedCycle = currentCycle;
         }
 

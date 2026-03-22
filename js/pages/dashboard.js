@@ -109,18 +109,20 @@ var DashboardController = (function () {
     // ═══════════════════════════════════════════════════════════
     async function loadContextData() {
         try {
+            // PADRÃO RESILIENTE: Cada chamada tem seu catch para não quebrar o dashboard todo
             var results = await Promise.all([
-                FieldService.getAll(),
-                PropertyService.getAll(),
-                ProducerService.getAll()
+                FieldService.getAll().catch(function(e) { console.error('Erro fields:', e); return []; }),
+                PropertyService.getAll().catch(function(e) { console.error('Erro properties:', e); return []; }),
+                ProducerService.getAll().catch(function(e) { console.error('Erro producers:', e); return []; })
             ]);
 
+            // Com a normalização do ApiClient, results[N] já é o array limpo
             (results[0] || []).forEach(function (f) { cache.fields[f.id] = f; });
             (results[1] || []).forEach(function (p) { cache.properties[p.id] = p; });
             (results[2] || []).forEach(function (p) { cache.producers[p.id] = p; });
         } catch (e) {
-            console.error('Erro ao carregar contexto:', e);
-            NotificationSystem.error('Erro ao carregar dados do agendamento.', 'Falha no Carregamento');
+            console.error('Erro inesperado no contexto:', e);
+            NotificationSystem.error('Erro ao processar dados do agendamento.', 'Falha no Carregamento');
         }
     }
 

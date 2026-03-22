@@ -43,6 +43,26 @@ var CycleService = (function() {
         /** Encerra ciclo ativo (backend define endDate = hoje) */
         endCycle: function(cycleId) {
             return ApiClient.put('/cycles/' + cycleId + '/finalize', {});
+        },
+
+        /** Retorna ciclo pelo ID */
+        getCycleById: function(cycleId) {
+            return ApiClient.get('/cycles/' + cycleId);
+        },
+
+        /** Retorna visitas de um ciclo */
+        getVisits: function(cycleId) {
+            return ApiClient.get('/cycles/' + cycleId + '/visits?size=1000');
+        },
+
+        /** Retorna operações de um ciclo */
+        getOperations: function(cycleId) {
+            return ApiClient.get('/cycles/' + cycleId + '/operations?size=1000');
+        },
+
+        /** Retorna análises de solo de um ciclo */
+        getSoilAnalyses: function(cycleId) {
+            return ApiClient.get('/cycles/' + cycleId + '/soil-analyses?size=1000');
         }
     };
 

@@ -119,6 +119,11 @@ var OperationService = (function() {
             return ApiClient.put(RESOURCE + '/' + id, payload).then(mapOperation);
         },
 
+        /** Finaliza operação (marca como COMPLETED) */
+        finalize: function(id) {
+            return ApiClient.put(RESOURCE + '/' + id + '/finalize', {}).then(mapOperation);
+        },
+
         /** Remove operação */
         delete: function(id) {
             return ApiClient.del(RESOURCE + '/' + id);

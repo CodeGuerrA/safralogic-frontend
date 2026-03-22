@@ -42,6 +42,7 @@ var VisitService = (function() {
             title: visit.title || '',
             date: visit.date || '',
             horaInicio: stripSeconds(visit.horaInicio),
+            dataFim: visit.dataFim || '',
             horaFim: stripSeconds(visit.horaFim),
             diagnostico: visit.diagnostico || '',
             atividades: visit.atividades || '',

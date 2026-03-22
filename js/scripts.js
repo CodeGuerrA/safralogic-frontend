@@ -93,7 +93,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                     || error.message;
 
                                 // Define a mensagem amigável: se houver técnica, usa ela; senão, fallback
-                                let friendlyMsg = technicalMsg || 'A senha ou o usuário estão incorretos. Verifique e tente outra vez.';
+                                let friendlyMsg = technicalMsg || 'O usuário ou a senha estão incorretos. Verifique e tente outra vez.';
                                     
                                 // Caso especial: se a senha expirou e precisa ser trocada
                                 // Backend retorna HTTP 428 com { isPasswordChangeRequired: true }

@@ -551,7 +551,7 @@
         btn.disabled = true;
         btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processando...';
 
-        OperationService.update(pendingFinalizeOpId, { status: 'completed' })
+        OperationService.finalize(pendingFinalizeOpId)
             .then(function() {
                 if(finalizeModal) finalizeModal.hide();
                 NotificationSystem.success('Operação registrada no histórico.', 'Operação Finalizada');

@@ -175,15 +175,21 @@
             if (window.FieldDetail.renderSoilAnalyses) window.FieldDetail.renderSoilAnalyses();
             if (window.FieldDetail.loadOperations) window.FieldDetail.loadOperations();
 
-            // Set initial selection to active cycle (or null)
-            state.selectedCycleId = state.currentCycle ? state.currentCycle.id : null;
-            state.selectedCycleName = state.currentCycle ? state.currentCycle.name : '';
+            // Se não houver ciclo ativo, seleciona o último do histórico por padrão
+            if (!state.currentCycle && state.cyclesHistory.length > 0) {
+                state.selectedCycleId = state.cyclesHistory[0].id;
+                state.selectedCycleName = state.cyclesHistory[0].name;
+                state.viewFilter = state.selectedCycleId;
+            } else {
+                state.selectedCycleId = state.currentCycle ? state.currentCycle.id : null;
+                state.selectedCycleName = state.currentCycle ? state.currentCycle.name : '';
+            }
             
             if (window.FieldDetail.renderCyclePanel) window.FieldDetail.renderCyclePanel();
 
             // Sincroniza visibilidade dos botões após a seleção inicial estar definida
-            if (state.currentCycle && window.FieldDetail.toggleActionButtons) {
-                window.FieldDetail.toggleActionButtons(true);
+            if (window.FieldDetail.toggleActionButtons) {
+                window.FieldDetail.toggleActionButtons(hasActiveCycle);
             }
         })
         .catch(function(err) {

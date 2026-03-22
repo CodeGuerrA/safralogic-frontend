@@ -26,25 +26,17 @@ var ProducerService = (function() {
 
     // ═══════════════════ API PÚBLICA ══════════════════════════════
     return {
-        /** Lista todos os produtores */
         getAll: function() {
             return ApiClient.get(RESOURCE + '?size=1000').then(function(res) {
-                var list = res.content || res;
-                if (Array.isArray(list)) {
-                    return list.map(mapProducer);
-                }
-                return [];
+                var list = Array.isArray(res) ? res : [];
+                return list.map(mapProducer);
             });
         },
 
-        /** Lista produtores com paginação server-side */
         getPage: function(page, size) {
             return ApiClient.get(RESOURCE + '?page=' + page + '&size=' + (size || 20) + '&sort=name,asc').then(function(res) {
-                var list = res.content || res;
-                if (Array.isArray(list)) {
-                    return list.map(mapProducer);
-                }
-                return [];
+                var list = Array.isArray(res) ? res : [];
+                return list.map(mapProducer);
             });
         },
 
@@ -79,11 +71,8 @@ var ProducerService = (function() {
                 url += '&page=' + page + '&size=' + (size || 20) + '&sort=name,asc';
             }
             return ApiClient.get(url).then(function(res) {
-                var list = res.content || res;
-                if (Array.isArray(list)) {
-                    return list.map(mapProducer);
-                }
-                return [];
+                var list = Array.isArray(res) ? res : [];
+                return list.map(mapProducer);
             });
         }
     };

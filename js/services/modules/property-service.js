@@ -22,14 +22,10 @@ var PropertyService = (function() {
     }
 
     return {
-        /** Lista todas as propriedades */
         getAll: function() {
             return ApiClient.get('/farms?size=1000').then(function(res) {
-                var list = res.content || res;
-                if (Array.isArray(list)) {
-                    return list.map(mapFarm);
-                }
-                return [];
+                var list = Array.isArray(res) ? res : [];
+                return list.map(mapFarm);
             });
         },
 
@@ -38,14 +34,10 @@ var PropertyService = (function() {
             return ApiClient.get('/farms/' + id).then(mapFarm);
         },
 
-        /** Lista propriedades de um produtor */
         getByProducer: function(producerId) {
             return ApiClient.get('/farms?producerId=' + producerId + '&size=1000').then(function(res) {
-                var list = res.content || res;
-                if (Array.isArray(list)) {
-                    return list.map(mapFarm);
-                }
-                return [];
+                var list = Array.isArray(res) ? res : [];
+                return list.map(mapFarm);
             });
         },
 

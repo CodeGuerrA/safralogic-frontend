@@ -6,9 +6,9 @@
 
     // Lê parâmetros da URL
     var params = new URLSearchParams(window.location.search);
-    var propertyId = params.get('property') || '1';
+    var propertyId = params.get('property') || '';
     var producerId = params.get('producer') || '';
-    var producerName = params.get('producerName') || 'Produtor';
+    var producerName = params.get('producerName') || '';
 
     // Dados carregados (compartilhados entre funções)
     var currentProperty = null;
@@ -72,7 +72,7 @@
 
     function renderPropertyProfile(property) {
         // Define nome do produtor
-        var displayedProducerName = currentProducer ? currentProducer.name : (producerName || 'Produtor');
+        var displayedProducerName = currentProducer ? currentProducer.name : (producerName || '');
 
         // Breadcrumb
         document.getElementById('breadcrumbProperty').textContent = property.name;
@@ -171,8 +171,8 @@
             return;
         }
 
-        var propName = currentProperty.name || 'Propriedade';
-        var prodName = (currentProducer && currentProducer.name) ? currentProducer.name : (producerName || 'Produtor');
+        var propName = currentProperty.name || '';
+        var prodName = (currentProducer && currentProducer.name) ? currentProducer.name : (producerName || '');
         var prodId = (currentProducer && currentProducer.id) ? currentProducer.id : (producerId || '');
 
         var fieldName = field.identification || field.name || '';
