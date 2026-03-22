@@ -47,10 +47,9 @@
                 if (el.id !== 'visitTimeStart' && el.id !== 'visitDateEnd' && el.id !== 'visitTimeEnd') el.disabled = false;
             });
             var now = new Date();
-            var timeWithSeconds = now.toTimeString().slice(0, 8); // format "HH:mm:ss"
             document.getElementById('visitTitle').value = '';
             document.getElementById('visitDate').value = now.toISOString().split('T')[0];
-            document.getElementById('visitTimeStart').value = timeWithSeconds;
+            document.getElementById('visitTimeStart').value = now.toTimeString().slice(0, 5);
             document.getElementById('visitDateEnd').value = '';
             document.getElementById('visitTimeEnd').value = '';
             document.getElementById('visitDiagnostico').value = '';
@@ -99,6 +98,13 @@
 
     function escapeAttr(str) {
         return escapeHtml(str);
+    }
+
+    function formatTimeOnly(timeStr) {
+        if (!timeStr) return '';
+        var parts = timeStr.split(':');
+        if (parts.length < 2) return timeStr;
+        return parts[0].padStart(2, '0') + ':' + parts[1].padStart(2, '0');
     }
 
     function formatDateTime(isoValue) {
@@ -574,9 +580,9 @@
         document.getElementById('visitModalSubmitText').textContent = 'Salvar Alterações';
         document.getElementById('visitTitle').value = v.title || '';
         document.getElementById('visitDate').value = v.date || '';
-        document.getElementById('visitTimeStart').value = v.horaInicio || '';
+        document.getElementById('visitTimeStart').value = formatTimeOnly(v.horaInicio);
         document.getElementById('visitDateEnd').value = v.dataFim || '';
-        document.getElementById('visitTimeEnd').value = v.horaFim || '';
+        document.getElementById('visitTimeEnd').value = formatTimeOnly(v.horaFim);
         document.getElementById('visitDiagnostico').value = v.diagnostico || '';
         document.getElementById('visitActivities').value = v.atividades || '';
         document.getElementById('visitNextSteps').value = v.proximasEtapas || '';
@@ -833,11 +839,11 @@
             html += '<div class="timeline-header">';
             html += '<div>';
             html += '<div class="timeline-title">' + escapeHtml(normalizeVisitTitle(v.title || '')) + '</div>';
-            var timeRange = escapeHtml(v.horaInicio || '--:--') + ' — ';
+            var timeRange = escapeHtml(formatTimeOnly(v.horaInicio) || '--:--') + ' — ';
             if (v.dataFim && v.dataFim !== v.date) {
-                timeRange += escapeHtml(FD.formatDate(v.dataFim)) + ' ' + escapeHtml(v.horaFim || '--:--');
+                timeRange += escapeHtml(FD.formatDate(v.dataFim)) + ' ' + escapeHtml(formatTimeOnly(v.horaFim) || '--:--');
             } else {
-                timeRange += escapeHtml(v.horaFim || '--:--');
+                timeRange += escapeHtml(formatTimeOnly(v.horaFim) || '--:--');
             }
             html += '<div class="timeline-date"><i class="fas fa-calendar-alt me-1"></i>' + escapeHtml(FD.formatDate(v.date || '')) + ' • ' + timeRange + '</div>';
             html += '</div>';
