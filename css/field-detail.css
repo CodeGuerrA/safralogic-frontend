@@ -663,3 +663,205 @@
         white-space: normal;
     }
 }
+
+/* ===== MODERN CYCLE SELECTOR & LAYOUT ===== */
+
+.field-main-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.cycle-selector-container {
+    background: #fff;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.cycle-selector-info {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-grow: 1;
+}
+
+.cycle-selector-icon {
+    width: 48px;
+    height: 48px;
+    background: #EFF6FF;
+    color: #3B82F6;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+}
+
+.cycle-selector-details {
+    display: flex;
+    flex-direction: column;
+}
+
+.cycle-selector-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-muted);
+    margin-bottom: 0.2rem;
+}
+
+.cycle-selector-value {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #111827;
+    margin: 0;
+}
+
+.cycle-selector-dates {
+    font-size: 0.82rem;
+    color: var(--color-text-muted);
+    margin-top: 0.15rem;
+}
+
+/* Badge indicativo de modo histórico */
+.mode-indicator {
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.mode-indicator.active-mode {
+    background: #DCFCE7;
+    color: #166534;
+}
+
+.mode-indicator.history-mode {
+    background: #FEF3C7;
+    color: #92400E;
+    border: 1px solid #FDE68A;
+}
+
+/* Seletor Dropdown Estilizado */
+.cycle-dropdown-wrapper {
+    position: relative;
+    min-width: 240px;
+}
+
+.cycle-dropdown-btn {
+    width: 100%;
+    background: #fff;
+    border: 1px solid #D1D5DB;
+    border-radius: 10px;
+    padding: 0.65rem 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-weight: 500;
+}
+
+.cycle-dropdown-btn:hover {
+    border-color: var(--color-primary);
+    background: #F9FAFB;
+}
+
+.cycle-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 320px;
+    background: #fff;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+    z-index: 1000;
+    padding: 0.75rem;
+    max-height: 400px;
+    overflow-y: auto;
+    display: none;
+}
+
+.cycle-dropdown-menu.show {
+    display: block;
+    animation: fadeInSlideDown 0.2s ease;
+}
+
+@keyframes fadeInSlideDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.cycle-dropdown-header {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.5rem 0.5rem 0.25rem;
+    margin-bottom: 0.25rem;
+}
+
+.cycle-item {
+    display: flex;
+    flex-direction: column;
+    padding: 0.75rem;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-bottom: 0.25rem;
+}
+
+.cycle-item:hover {
+    background: #F3F4F6;
+}
+
+.cycle-item.selected {
+    background: #EFF6FF;
+    border-left: 3px solid #3B82F6;
+}
+
+.cycle-item-name {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #111827;
+}
+
+.cycle-item-dates {
+    font-size: 0.78rem;
+    color: var(--color-text-muted);
+    margin-top: 0.2rem;
+}
+
+/* Modals and Overlays context */
+.historical-view-active .tab-content-area {
+    background-color: #fafafa;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .cycle-selector-container {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 1rem;
+    }
+    
+    .cycle-dropdown-wrapper {
+        min-width: 100%;
+    }
+    
+    .cycle-dropdown-menu {
+        width: 100%;
+    }
+}

@@ -7,15 +7,15 @@
     // ===== PARÂMETROS DA URL =====
 
     var params = new URLSearchParams(window.location.search);
-    var fieldId = params.get('field') || '1';
-    var fieldName = params.get('name') || 'Talhão 01';
+    var fieldId = params.get('field') || '';
+    var fieldName = params.get('name') || '';
     var fieldAreaParam = params.get('area') || '0';
-    var propertyName = params.get('propertyName') || 'Propriedade';
+    var propertyName = params.get('propertyName') || '';
     var propertyId = params.get('property') || '';
-    var producerName = params.get('producerName') || 'Produtor';
+    var producerName = params.get('producerName') || '';
     var producerId = params.get('producer') || '';
-    var fieldCrop = params.get('crop') || 'Soja';
-    var fieldSoil = params.get('soil');
+    var fieldCrop = params.get('crop') || '';
+    var fieldSoil = params.get('soil') || '';
 
     // ===== ESTADO COMPARTILHADO =====
 
@@ -28,7 +28,12 @@
         soilAnalysesData: [],
         visitEditMode: false,
         editingVisitId: null,
-        editingVisitIndex: null
+        editingVisitIndex: null,
+        // Cycle history selection
+        selectedCycleId: null,
+        selectedCycleName: '',
+        _cachedVisitsData: null,
+        _cachedSoilData: null
     };
 
     // ===== UTILITÁRIOS =====
@@ -48,7 +53,8 @@
         // Callbacks registrados pelos módulos
         renderVisits: null,
         renderSoilAnalyses: null,
-        loadOperations: null
+        loadOperations: null,
+        renderCyclePanel: null
     };
 
     // ===== INICIALIZAÇÃO DA PÁGINA (ESTÁTICO) =====
@@ -95,7 +101,7 @@
     function loadPageData() {
         var loadChain = Promise.resolve();
 
-        if ((!propertyName || propertyName === 'Propriedade' || !producerName || producerName === 'Produtor') && fieldId) {
+        if ((!propertyName || !producerName) && fieldId) {
             loadChain = FieldService.getAll().then(function(allFields) {
                 var field = allFields.find(function(f) { return f.id == fieldId; });
                 if (field) {
@@ -120,16 +126,23 @@
         }
 
         loadChain.then(function() {
+            // Usamos catch individual em cada serviço para que a página funcione 
+            // mesmo se uma das APIs (como a de solo) der erro 500 no backend.
             return Promise.all([
-                VisitService.getByField(fieldId),
-                CycleService.getByField(fieldId),
-                SoilAnalysisService.getByField(fieldId)
+                VisitService.getByField(fieldId).catch(function(err) { console.error('Erro visitas:', err); return []; }),
+                CycleService.getByField(fieldId).catch(function(err) { console.error('Erro ciclo:', err); return []; }),
+                SoilAnalysisService.getByField(fieldId).catch(function(err) { console.error('Erro solo:', err); return []; })
             ]);
         })
         .then(function(results) {
+            // Com a normalização global no ApiClient, results[N] já contém o array limpo (ou vazio)
             state.visitsData = results[0] || [];
             var allCycles = results[1] || [];
             state.soilAnalysesData = results[2] || [];
+
+            // Cache for restoring when user re-selects the active cycle
+            state._cachedVisitsData = state.visitsData.slice();
+            state._cachedSoilData = state.soilAnalysesData.slice();
 
             state.currentCycle = null;
             state.cyclesHistory = [];
@@ -141,25 +154,35 @@
                 }
             }
 
-            if (!state.currentCycle) {
-                state.currentCycle = {
-                    id: 'current', name: 'Safra 2025/26 — ' + (fieldCrop || 'Soja'),
-                    culture: fieldCrop || 'Soja', startDate: '2025-10-01', status: 'ACTIVE'
-                };
-            }
-
-            state.viewFilter = state.currentCycle.id;
-
+            var cycleBadge = document.getElementById('cycleDisplayBadge');
             var cycleLabel = document.getElementById('currentCycleLabel');
-            if (cycleLabel) cycleLabel.textContent = state.currentCycle.name;
+            var endCycleBtnEl = document.getElementById('endCycleBtn');
+            var startVisitBtnEl = document.getElementById('startVisitBtn');
+            var startCycleBtnEl = document.getElementById('startCycleToolbarBtn');
+
+            var hasActiveCycle = !!state.currentCycle;
+
+            // TOGGLE DE ELEMENTOS (Sincronização Final)
+            if (startCycleBtnEl) startCycleBtnEl.classList.toggle('d-none', hasActiveCycle);
+
+            if (hasActiveCycle) {
+                state.viewFilter = state.currentCycle.id;
+            } else {
+                state.viewFilter = '__no_cycle__';
+            }
 
             if (window.FieldDetail.renderVisits) window.FieldDetail.renderVisits(true);
             if (window.FieldDetail.renderSoilAnalyses) window.FieldDetail.renderSoilAnalyses();
             if (window.FieldDetail.loadOperations) window.FieldDetail.loadOperations();
+
+            // Set initial selection to active cycle (or null)
+            state.selectedCycleId = state.currentCycle ? state.currentCycle.id : null;
+            state.selectedCycleName = state.currentCycle ? state.currentCycle.name : '';
+            if (window.FieldDetail.renderCyclePanel) window.FieldDetail.renderCyclePanel();
         })
         .catch(function(err) {
-            console.error('Erro ao carregar dados do talhão:', err);
-            NotificationSystem.error('Não foi possível carregar os dados do talhão.', 'Falha no Carregamento');
+            console.error('Erro crítico ao carregar dados do talhão:', err);
+            NotificationSystem.error('Não foi possível carregar as informações do talhão.', 'Falha Geral');
         });
     }
 

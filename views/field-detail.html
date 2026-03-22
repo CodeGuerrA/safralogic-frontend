@@ -182,8 +182,19 @@
                     </div>
                 </div>
 
-                <!-- Abas: Visitas e Manejo -->
-                <div class="field-tabs">
+                <!-- Modern Cycle Selection Area (replacing sidebar) -->
+                <div class="field-main-container">
+                    
+                    <!-- Dynamic Cycle Selector (Rendered by field-detail-cycle-panel.js) -->
+                    <div id="cyclePanel" class="cycle-selector-container">
+                        <!-- Loading or Dynamic Content -->
+                    </div>
+
+                    <div class="cycle-tabs-column">
+                        <!-- Abas: Visitas e Manejo (unchanged) -->
+
+                        <!-- Abas: Visitas e Manejo (unchanged) -->
+                        <div class="field-tabs">
                     <ul class="nav nav-tabs" id="fieldTab" role="tablist">
                         <li class="nav-item" role="presentation">
                             <button class="nav-link active" id="visits-tab" data-bs-toggle="tab" data-bs-target="#visits-pane" type="button" role="tab" aria-controls="visits-pane" aria-selected="true">
@@ -309,7 +320,7 @@
                                 <div class="tab-primary-toolbar">
                                     <div class="position-relative advanced-filter-search">
                                         <i class="fas fa-search position-absolute text-muted" style="left: 1rem; top: 50%; transform: translateY(-50%); pointer-events: none;"></i>
-                                        <input type="text" class="form-control" style="padding-left: 2.75rem; background-color: var(--color-bg-light);" id="analysisSearchInput" placeholder="Buscar laboratório, amostra ou cultura...">
+                                        <input type="text" class="form-control" style="padding-left: 2.75rem; background-color: var(--color-bg-light);" id="analysisSearchInput" placeholder="Buscar por nome do arquivo...">
                                     </div>
                                     <button class="btn btn-primary d-flex align-items-center gap-2 px-4 py-2 rounded-pill" data-bs-toggle="modal" data-bs-target="#uploadAnalysisModal">
                                         <i class="fas fa-file-upload"></i>
@@ -320,12 +331,6 @@
                             <div class="advanced-filter-bar advanced-filter-extended mb-3">
                                 <input type="date" class="form-control" id="analysisDateStartFilter" aria-label="Data inicial da análise">
                                 <input type="date" class="form-control" id="analysisDateEndFilter" aria-label="Data final da análise">
-                                <select class="form-select" id="analysisDepthFilter">
-                                    <option value="all">Todas as profundidades</option>
-                                    <option value="0-20">0-20 cm</option>
-                                    <option value="20-40">20-40 cm</option>
-                                    <option value="40-60">40-60 cm</option>
-                                </select>
                                 <button type="button" class="btn btn-outline-secondary" id="analysisClearFiltersBtn">Limpar filtros</button>
                             </div>
                             <div id="analysisActiveFilters" class="active-filters-row d-none mb-3"></div>
@@ -337,7 +342,7 @@
                                             <thead class="bg-light">
                                                 <tr>
                                                     <th class="ps-4 py-3 text-muted small fw-bold text-uppercase">Data</th>
-                                                    <th class="py-3 text-muted small fw-bold text-uppercase">Laboratório</th>
+                                                    <th class="py-3 text-muted small fw-bold text-uppercase">Arquivo</th>
                                                     <th class="py-3 text-muted small fw-bold text-uppercase text-end pe-4">Ações</th>
 
                                                 </tr>
@@ -366,8 +371,13 @@
                                 </div>
                             </div>
                         </div>
-                    </div>
-                </div>
+                    </div><!-- /tab-content -->
+                        </div><!-- /field-tabs -->
+
+
+                    </div><!-- /cycle-tabs-column -->
+
+                </div><!-- /cycle-history-layout -->
             </div>
         </main>
     </div>
@@ -454,6 +464,12 @@
                                 <div class="form-floating">
                                     <input type="time" class="form-control" id="visitTimeStart" readonly disabled>
                                     <label for="visitTimeStart">Hora Início (automático)</label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-floating">
+                                    <input type="date" class="form-control" id="visitDateEnd" readonly disabled>
+                                    <label for="visitDateEnd">Data Fim (via Finalizar)</label>
                                 </div>
                             </div>
                             <div class="col-md-4">
@@ -669,355 +685,15 @@
                     <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
                     <button type="button" class="btn btn-primary rounded-pill px-4" id="processAnalysisBtn" disabled>
                         <span class="spinner-border spinner-border-sm me-2 d-none" role="status" aria-hidden="true"></span>
-                        Processar e Extrair
+                        Fazer Upload
                     </button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Edit Analysis Modal -->
-    <div class="modal fade" id="editAnalysisModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-scrollable">
-            <div class="modal-content border-0 rounded-4">
-                <div class="modal-header border-bottom pb-3">
-                    <h5 class="modal-title fw-bold ms-2"><i class="fas fa-edit text-primary me-2"></i>Detalhes da Análise</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body p-4 bg-light">
-                    <form id="analysisReviewForm">
-                        <input type="hidden" id="editAnalysisId">
-                        <input type="hidden" id="reviewPdfFileName">
+    <!-- (editAnalysisModal removed) -->
 
-                        <!-- Section: Informações Gerais -->
-                        <div class="card border-0 shadow-sm rounded-4 mb-4">
-                            <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
-                                <h6 class="fw-bold text-dark mb-0"><i class="fas fa-info-circle text-primary me-2"></i>Informações Gerais</h6>
-                            </div>
-                            <div class="card-body p-4">
-                                <div class="row g-3">
-                                    <div class="col-md-4">
-                                        <div class="form-floating">
-                                            <input type="text" class="form-control" id="reviewSampleId" placeholder="ID da Amostra">
-                                            <label>ID Amostra</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="form-floating">
-                                            <input type="text" class="form-control" id="reviewLab" placeholder="Laboratório" required>
-                                            <label>Laboratório</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="form-floating">
-                                            <input type="date" class="form-control" id="reviewDate" required>
-                                            <label>Data Coleta</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="form-floating">
-                                            <input type="text" class="form-control" id="reviewCulture" placeholder="Cultura">
-                                            <label>Cultura Pretendida</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="form-floating">
-                                            <select class="form-select" id="reviewDepth">
-                                                <option value="0-20">0 - 20 cm</option>
-                                                <option value="20-40">20 - 40 cm</option>
-                                                <option value="0-40">0 - 40 cm</option>
-                                            </select>
-                                            <label>Profundidade</label>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Section: Reação do Solo (Acidez) -->
-                        <div class="card border-0 shadow-sm rounded-4 mb-4">
-                            <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
-                                <h6 class="fw-bold text-dark mb-0"><i class="fas fa-flask text-danger me-2"></i>1. Reação do Solo (Acidez)</h6>
-                            </div>
-                            <div class="card-body p-4">
-                                <div class="row g-3">
-                                    <div class="col-md-3">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.1" class="form-control" id="reviewPhWater" placeholder="pH">
-                                            <label>pH (Água)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.1" class="form-control" id="reviewPhCaCl2" placeholder="pH CaCl2">
-                                            <label>pH (CaCl₂)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.1" class="form-control" id="reviewPhKcl" placeholder="pH KCl">
-                                            <label>pH (KCl)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.1" class="form-control" id="reviewIndiceSMP" placeholder="SMP">
-                                            <label>Índ. SMP</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.1" class="form-control" id="reviewAl" placeholder="Al">
-                                            <label>Al (cmol/dm³)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.1" class="form-control" id="reviewHAl" placeholder="H+Al">
-                                            <label>H+Al (cmol/dm³)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.1" class="form-control" id="reviewHTrocavel" placeholder="H+">
-                                            <label>H⁺ Livre</label>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Section: Macronutrientes -->
-                        <div class="card border-0 shadow-sm rounded-4 mb-4">
-                            <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
-                                <h6 class="fw-bold text-dark mb-0"><i class="fas fa-leaf text-success me-2"></i>2. Macronutrientes</h6>
-                            </div>
-                            <div class="card-body p-4">
-                                <div class="row g-3">
-                                    <div class="col-md-3">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.1" class="form-control" id="reviewP" placeholder="P">
-                                            <label>P (mg/dm³)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="form-floating">
-                                            <select class="form-select" id="reviewPExtrator">
-                                                <option value="mehlich1">Mehlich-1</option>
-                                                <option value="resina">Resina</option>
-                                                <option value="mehlich3">Mehlich-3</option>
-                                                <option value="bray1">Bray-1</option>
-                                            </select>
-                                            <label>Extrator P</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.1" class="form-control" id="reviewPRem" placeholder="P-rem">
-                                            <label>P-rem (mg/L)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.1" class="form-control" id="reviewK" placeholder="K">
-                                            <label>K (mg/dm³)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.1" class="form-control" id="reviewCa" placeholder="Ca">
-                                            <label>Ca (cmol/dm³)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.1" class="form-control" id="reviewMg" placeholder="Mg">
-                                            <label>Mg (cmol/dm³)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.01" class="form-control" id="reviewNa" placeholder="Na">
-                                            <label>Na (cmol/dm³)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.1" class="form-control" id="reviewS" placeholder="S">
-                                            <label>S (mg/dm³)</label>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Section: Micronutrientes & Outros -->
-                        <div class="card border-0 shadow-sm rounded-4 mb-4">
-                            <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
-                                <h6 class="fw-bold text-dark mb-0"><i class="fas fa-microscope text-warning me-2"></i>3. Micronutrientes & Extras</h6>
-                            </div>
-                            <div class="card-body p-4">
-                                <div class="row g-3">
-                                    <div class="col-md-3">
-                                        <div class="form-floating">
-                                            <select class="form-select" id="reviewMicroExtrator">
-                                                <option value="dtpa">DTPA</option>
-                                                <option value="mehlich1">Mehlich-1</option>
-                                                <option value="mehlich3">Mehlich-3</option>
-                                            </select>
-                                            <label>Extrator</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="form-floating">
-                                            <select class="form-select" id="reviewBoroExtrator">
-                                                <option value="aguaQuente">Água Quente</option>
-                                                <option value="bacl2">BaCl₂</option>
-                                            </select>
-                                            <label>Ext. Boro</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.01" class="form-control" id="reviewB" placeholder="B">
-                                            <label>B (mg/dm³)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.1" class="form-control" id="reviewCu" placeholder="Cu">
-                                            <label>Cu (mg/dm³)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.1" class="form-control" id="reviewFe" placeholder="Fe">
-                                            <label>Fe (mg/dm³)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.1" class="form-control" id="reviewMn" placeholder="Mn">
-                                            <label>Mn (mg/dm³)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.1" class="form-control" id="reviewZn" placeholder="Zn">
-                                            <label>Zn (mg/dm³)</label>
-                                        </div>
-                                    </div>
-
-                                    <div class="col-12"><hr class="text-muted"></div>
-
-                                    <div class="col-md-4">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.1" class="form-control" id="reviewMo" placeholder="MO">
-                                            <label>M.O. (% ou dag/kg)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.01" class="form-control" id="reviewCE" placeholder="CE">
-                                            <label>CE (dS/m)</label>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Section: Complexo Sortivo / Índices -->
-                        <div class="card border-0 shadow-sm rounded-4 mb-4">
-                            <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
-                                <h6 class="fw-bold text-dark mb-0"><i class="fas fa-chart-pie text-info me-2"></i>4. Complexo Sortivo / Índices</h6>
-                            </div>
-                            <div class="card-body p-4">
-                                <div class="row g-3">
-                                    <div class="col-md-4">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.1" class="form-control fw-bold bg-light" id="reviewSb" placeholder="SB" readonly>
-                                            <label>Soma de Bases (SB)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.1" class="form-control fw-bold bg-light" id="reviewCtc" placeholder="CTC" readonly>
-                                            <label>CTC Total (T)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.1" class="form-control bg-light" id="reviewCtcEfetiva" placeholder="CTC ef" readonly>
-                                            <label>CTC Efetiva (t)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="form-floating">
-                                            <input type="number" step="1" class="form-control text-primary fw-bold" id="reviewV" placeholder="V%">
-                                            <label>Saturação Bases (V%)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="form-floating">
-                                            <input type="number" step="1" class="form-control" id="reviewM" placeholder="m%">
-                                            <label>Saturação Al (m%)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="form-floating">
-                                            <input type="number" step="0.1" class="form-control" id="reviewPst" placeholder="PST">
-                                            <label>Sat. Sódio (PST %)</label>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Section: Textura -->
-                        <div class="card border-0 shadow-sm rounded-4 mb-0">
-                            <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
-                                <h6 class="fw-bold text-dark mb-0"><i class="fas fa-layer-group text-secondary me-2"></i>5. Textura Física (%)</h6>
-                            </div>
-                            <div class="card-body p-4">
-                                <div class="row g-3">
-                                    <div class="col-md-3">
-                                        <div class="form-floating">
-                                            <input type="number" step="1" class="form-control" id="reviewAreia" placeholder="Areia">
-                                            <label>Areia (%)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="form-floating">
-                                            <input type="number" step="1" class="form-control" id="reviewSilte" placeholder="Silte">
-                                            <label>Silte (%)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="form-floating">
-                                            <input type="number" step="1" class="form-control" id="reviewArgila" placeholder="Argila">
-                                            <label>Argila (%)</label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="form-floating">
-                                            <input type="text" class="form-control bg-light" id="reviewClasseTextural" placeholder="Classificação" readonly>
-                                            <label>Classificação</label>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-                <div class="modal-footer border-top pt-3 bg-white rounded-bottom-4">
-                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-primary rounded-pill px-4" id="confirmAnalysisBtn">
-                        <i class="fas fa-save me-2"></i> Salvar Alterações
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
 
     <!-- New Cycle Modal -->
     <div class="modal fade" id="newCycleModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
@@ -1068,6 +744,7 @@
     <script src="../js/services/modules/catalog-service.js"></script>
     <!-- Page Scripts (modular) -->
     <script src="../js/pages/field-detail.js"></script>
+    <script src="../js/pages/field-detail-cycle-panel.js"></script>
     <script src="../js/pages/field-detail-visits.js"></script>
     <script src="../js/pages/field-detail-operations.js"></script>
     <script src="../js/pages/field-detail-soil-analysis.js"></script>
