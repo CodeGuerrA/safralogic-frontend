@@ -607,6 +607,7 @@
         if (isFinalized) {
             document.getElementById('newVisitModal').querySelectorAll('input, select, textarea').forEach(function(el) {
                 el.disabled = true;
+                if (el.tagName === 'TEXTAREA') el.style.resize = 'none';
             });
             if (searchInput) searchInput.disabled = true;
             chipsContainer.querySelectorAll('.chip-remove').forEach(function(el) {
@@ -617,7 +618,10 @@
             });
         } else {
             document.getElementById('newVisitModal').querySelectorAll('input, select, textarea').forEach(function(el) {
-                if (el.id !== 'visitTimeStart' && el.id !== 'visitDateEnd' && el.id !== 'visitTimeEnd') el.disabled = false;
+                if (el.id !== 'visitTimeStart' && el.id !== 'visitDateEnd' && el.id !== 'visitTimeEnd') {
+                    el.disabled = false;
+                    if (el.tagName === 'TEXTAREA') el.style.resize = 'vertical';
+                }
             });
         }
 
