@@ -44,12 +44,14 @@
             document.getElementById('visitModalSubmitText').textContent = 'Finalizar Visita';
             document.getElementById('visitModalSubmitText').parentElement.style.display = 'inline-block';
             document.getElementById('newVisitModal').querySelectorAll('input, select, textarea').forEach(function(el) {
-                if (el.id !== 'visitTimeStart' && el.id !== 'visitTimeEnd') el.disabled = false;
+                if (el.id !== 'visitTimeStart' && el.id !== 'visitDateEnd' && el.id !== 'visitTimeEnd') el.disabled = false;
             });
             var now = new Date();
+            var timeWithSeconds = now.toTimeString().slice(0, 8); // format "HH:mm:ss"
             document.getElementById('visitTitle').value = '';
             document.getElementById('visitDate').value = now.toISOString().split('T')[0];
-            document.getElementById('visitTimeStart').value = now.toTimeString().slice(0, 5);
+            document.getElementById('visitTimeStart').value = timeWithSeconds;
+            document.getElementById('visitDateEnd').value = '';
             document.getElementById('visitTimeEnd').value = '';
             document.getElementById('visitDiagnostico').value = '';
             document.getElementById('visitActivities').value = '';
@@ -573,6 +575,7 @@
         document.getElementById('visitTitle').value = v.title || '';
         document.getElementById('visitDate').value = v.date || '';
         document.getElementById('visitTimeStart').value = v.horaInicio || '';
+        document.getElementById('visitDateEnd').value = v.dataFim || '';
         document.getElementById('visitTimeEnd').value = v.horaFim || '';
         document.getElementById('visitDiagnostico').value = v.diagnostico || '';
         document.getElementById('visitActivities').value = v.atividades || '';
@@ -608,7 +611,7 @@
             });
         } else {
             document.getElementById('newVisitModal').querySelectorAll('input, select, textarea').forEach(function(el) {
-                if (el.id !== 'visitTimeStart' && el.id !== 'visitTimeEnd') el.disabled = false;
+                if (el.id !== 'visitTimeStart' && el.id !== 'visitDateEnd' && el.id !== 'visitTimeEnd') el.disabled = false;
             });
         }
 
@@ -830,7 +833,13 @@
             html += '<div class="timeline-header">';
             html += '<div>';
             html += '<div class="timeline-title">' + escapeHtml(normalizeVisitTitle(v.title || '')) + '</div>';
-            html += '<div class="timeline-date"><i class="fas fa-calendar-alt me-1"></i>' + escapeHtml(FD.formatDate(v.date || '')) + ' • ' + escapeHtml(v.horaInicio || '--:--') + ' — ' + escapeHtml(v.horaFim || '--:--') + '</div>';
+            var timeRange = escapeHtml(v.horaInicio || '--:--') + ' — ';
+            if (v.dataFim && v.dataFim !== v.date) {
+                timeRange += escapeHtml(FD.formatDate(v.dataFim)) + ' ' + escapeHtml(v.horaFim || '--:--');
+            } else {
+                timeRange += escapeHtml(v.horaFim || '--:--');
+            }
+            html += '<div class="timeline-date"><i class="fas fa-calendar-alt me-1"></i>' + escapeHtml(FD.formatDate(v.date || '')) + ' • ' + timeRange + '</div>';
             html += '</div>';
             html += '<div class="d-flex align-items-center gap-2">';
             if (v.status === 'OPEN') {

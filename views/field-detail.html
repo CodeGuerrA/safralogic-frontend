@@ -446,36 +446,35 @@
                 <div class="modal-body py-4" style="max-height: 70vh; overflow-y: auto;">
                     <form id="visitForm">
                         <!-- Informações Gerais -->
-                        <div class="modal-section-title">Informações da Visita</div>
-                        <div class="row g-3">
-                            <div class="col-12">
-                                <div class="form-floating">
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <div class="form-floating mb-2">
                                     <input type="text" class="form-control" id="visitTitle" placeholder="Ex: Monitoramento ferrugem asiática" required>
                                     <label for="visitTitle">Título da Visita</label>
                                 </div>
                             </div>
-                            <div class="col-md-4">
-                                <div class="form-floating">
+                            <div class="col-md-2">
+                                <div class="form-floating mb-2">
                                     <input type="date" class="form-control" id="visitDate" required>
-                                    <label for="visitDate">Data</label>
+                                    <label for="visitDate">Data Início</label>
                                 </div>
                             </div>
-                            <div class="col-md-4">
-                                <div class="form-floating">
-                                    <input type="time" class="form-control" id="visitTimeStart" readonly disabled>
-                                    <label for="visitTimeStart">Hora Início (automático)</label>
+                            <div class="col-md-2">
+                                <div class="form-floating mb-2">
+                                    <input type="time" class="form-control" id="visitTimeStart" step="1" readonly disabled>
+                                    <label for="visitTimeStart">Início</label>
                                 </div>
                             </div>
-                            <div class="col-md-4">
-                                <div class="form-floating">
+                            <div class="col-md-2">
+                                <div class="form-floating mb-2">
                                     <input type="date" class="form-control" id="visitDateEnd" readonly disabled>
-                                    <label for="visitDateEnd">Data Fim (via Finalizar)</label>
+                                    <label for="visitDateEnd">Data Fim</label>
                                 </div>
                             </div>
-                            <div class="col-md-4">
-                                <div class="form-floating">
-                                    <input type="time" class="form-control" id="visitTimeEnd" readonly disabled>
-                                    <label for="visitTimeEnd">Hora Fim (via Finalizar)</label>
+                            <div class="col-md-2">
+                                <div class="form-floating mb-2">
+                                    <input type="time" class="form-control" id="visitTimeEnd" step="1" readonly disabled>
+                                    <label for="visitTimeEnd">Término</label>
                                 </div>
                             </div>
                             <div class="col-12">
