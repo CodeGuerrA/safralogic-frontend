@@ -224,5 +224,6 @@
     // ===== REGISTRO NO NAMESPACE =====
 
     FD.renderCyclePanel = renderCyclePanel;
+    FD.toggleActionButtons = toggleActionButtons;
 
 })();

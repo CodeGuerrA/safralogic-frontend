@@ -178,7 +178,13 @@
             // Set initial selection to active cycle (or null)
             state.selectedCycleId = state.currentCycle ? state.currentCycle.id : null;
             state.selectedCycleName = state.currentCycle ? state.currentCycle.name : '';
+            
             if (window.FieldDetail.renderCyclePanel) window.FieldDetail.renderCyclePanel();
+
+            // Sincroniza visibilidade dos botões após a seleção inicial estar definida
+            if (state.currentCycle && window.FieldDetail.toggleActionButtons) {
+                window.FieldDetail.toggleActionButtons(true);
+            }
         })
         .catch(function(err) {
             console.error('Erro crítico ao carregar dados do talhão:', err);
