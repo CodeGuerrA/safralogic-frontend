@@ -229,5 +229,6 @@
 
     FD.renderCyclePanel = renderCyclePanel;
     FD.toggleActionButtons = toggleActionButtons;
+    FD.selectCycle = selectCycle;
 
 })();

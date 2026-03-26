@@ -50,19 +50,19 @@ var CycleService = (function() {
             return ApiClient.get('/cycles/' + cycleId);
         },
 
-        /** Retorna visitas de um ciclo */
+        /** Retorna visitas de um ciclo (mapeadas para formato frontend) */
         getVisits: function(cycleId) {
-            return ApiClient.get('/cycles/' + cycleId + '/visits?size=1000');
+            return VisitService.getByCycle(cycleId);
         },
 
-        /** Retorna operações de um ciclo */
+        /** Retorna operações de um ciclo (mapeadas para formato frontend) */
         getOperations: function(cycleId) {
-            return ApiClient.get('/cycles/' + cycleId + '/operations?size=1000');
+            return OperationService.getByCycle(cycleId);
         },
 
-        /** Retorna análises de solo de um ciclo */
+        /** Retorna análises de solo de um ciclo (mapeadas para formato frontend) */
         getSoilAnalyses: function(cycleId) {
-            return ApiClient.get('/cycles/' + cycleId + '/soil-analyses?size=1000');
+            return SoilAnalysisService.getByCycle(cycleId);
         }
     };
 

@@ -14,6 +14,8 @@
     <link href="../css/base.css" rel="stylesheet">
     <link href="../css/notifications.css" rel="stylesheet">
     <link href="../css/dashboard.css" rel="stylesheet">
+    <link href="../css/ai-assistant.css" rel="stylesheet">
+    <link href="../css/ai-chat-widget.css" rel="stylesheet">
 </head>
 <body class="bg-light font-inter">
     <!-- Render Blocking Script -->
@@ -79,7 +81,14 @@
                         <span>Documentação e Relatórios</span>
                     </a>
                 </li>
+                                <li class="sidebar-header-label text-uppercase text-muted small fw-bold px-3 mt-3 mb-2" style="font-size: 0.7rem; letter-spacing: 0.05em;">Inteligência</li>
                 <li class="sidebar-item">
+                    <a href="ai-assistant.html" class="sidebar-link ai-nav-link">
+                        <span class="menu-icon" style="position:relative;display:inline-flex;"><i class="fas fa-sparkles"></i><span class="ai-nav-pulse"></span></span>
+                        <span>Assistente IA</span>
+                    </a>
+                </li>
+<li class="sidebar-item">
                     <a href="settings.html" class="sidebar-link">
                         <i class="fas fa-cog menu-icon"></i>
                         <span>Configurações</span>
@@ -245,6 +254,9 @@
     <script src="../js/pages/catalog.js"></script>
     <script src="../js/sidebar.js"></script>
     <script src="../js/page-transition.js"></script>
+    <!-- AI Chat Widget -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="../js/components/ai-chat-widget.js"></script>
 </body>
 </html>
 

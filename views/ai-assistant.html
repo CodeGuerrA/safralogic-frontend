@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Assistente IA — SafraLogic</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- Markdown rendering -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <!-- PDF.js (extração de texto de PDF no cliente) -->
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs" type="module" id="pdfjs-script"></script>
+  <script>
+    import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs').then(m => {
+      window.pdfjsLib = m;
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs';
+    }).catch(() => {});
+  </script>
+  <!-- KaTeX (fórmulas agronômicas) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"
+          onload="window._katexReady = true;"></script>
+  <!-- highlight.js (código) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <!-- SafraLogic CSS -->
+  <link href="../css/base.css" rel="stylesheet">
+  <link href="../css/notifications.css" rel="stylesheet">
+  <link href="../css/dashboard.css" rel="stylesheet">
+  <link href="../css/ai-assistant.css" rel="stylesheet">
+</head>
+<body class="font-inter">
+
+  <!-- Prevent FOUC sidebar -->
+  <script>
+    (function() {
+      var s = localStorage.getItem('sidebarCollapsed');
+      if (s === 'true' && window.innerWidth >= 992) document.body.classList.add('sidebar-collapsed');
+    })();
+  </script>
+
+  <div class="dashboard-layout">
+
+    <!-- ════════════════════════════════════════
+         SIDEBAR PRINCIPAL
+    ════════════════════════════════════════ -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="../dashboard.html" class="sidebar-brand">
+          <i class="fas fa-leaf"></i>
+          <span>SafraLogic</span>
+        </a>
+      </div>
+      <ul class="sidebar-menu">
+        <li class="sidebar-header-label" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--color-text-light);margin:1.5rem 1rem .5rem;font-weight:600;">Principal</li>
+        <li class="sidebar-item">
+          <a href="../dashboard.html" class="sidebar-link">
+            <i class="fas fa-calendar-alt menu-icon"></i><span>Agendamento</span>
+          </a>
+        </li>
+        <li class="sidebar-header-label" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--color-text-light);margin:1.5rem 1rem .5rem;font-weight:600;">Gestão Territorial</li>
+        <li class="sidebar-item">
+          <a href="producers.html" class="sidebar-link"><i class="fas fa-user-tie menu-icon"></i><span>Produtores</span></a>
+        </li>
+        <li class="sidebar-item">
+          <a href="farms.html" class="sidebar-link"><i class="fas fa-warehouse menu-icon"></i><span>Fazendas</span></a>
+        </li>
+        <li class="sidebar-item">
+          <a href="fields.html" class="sidebar-link"><i class="fas fa-draw-polygon menu-icon"></i><span>Talhões</span></a>
+        </li>
+        <li class="sidebar-header-label" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--color-text-light);margin:1.5rem 1rem .5rem;font-weight:600;">Sistema</li>
+        <li class="sidebar-item">
+          <a href="catalog.html" class="sidebar-link"><i class="fas fa-book-medical menu-icon"></i><span>Biblioteca Agrícola</span></a>
+        </li>
+        <li class="sidebar-item">
+          <a href="reports.html" class="sidebar-link"><i class="fas fa-file-lines menu-icon"></i><span>Documentação e Relatórios</span></a>
+        </li>
+        <!-- IA (ativo) -->
+        <li class="sidebar-header-label" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--color-text-light);margin:1.5rem 1rem .5rem;font-weight:600;">Inteligência</li>
+        <li class="sidebar-item">
+          <a href="ai-assistant.html" class="sidebar-link active ai-nav-link">
+            <span class="menu-icon" style="position:relative;display:inline-flex;">
+              <i class="fas fa-sparkles"></i>
+              <span class="ai-nav-pulse"></span>
+            </span>
+            <span>Assistente IA</span>
+          </a>
+        </li>
+        <li class="sidebar-header-label" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--color-text-light);margin:1.5rem 1rem .5rem;font-weight:600;">Configurações</li>
+        <li class="sidebar-item">
+          <a href="settings.html" class="sidebar-link"><i class="fas fa-cog menu-icon"></i><span>Configurações</span></a>
+        </li>
+      </ul>
+    </aside>
+
+    <!-- ════════════════════════════════════════
+         MAIN CONTENT
+    ════════════════════════════════════════ -->
+    <main class="main-content" style="overflow:hidden;">
+
+      <!-- TOP HEADER -->
+      <header class="top-header">
+        <button class="btn btn-link text-dark d-lg-none me-2" id="sidebarToggleMobile">
+          <i class="fas fa-bars"></i>
+        </button>
+        <button class="btn btn-link text-dark d-none d-lg-block me-3" id="sidebarToggleDesktop">
+          <i class="fas fa-bars"></i>
+        </button>
+        <div class="d-flex align-items-center gap-2">
+          <span class="text-muted small">Inteligência /</span>
+          <span class="fw-semibold small">Assistente IA</span>
+        </div>
+        <div class="flex-grow-1"></div>
+        <div class="dropdown">
+          <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle"
+             id="profileDropdown" data-bs-toggle="dropdown">
+            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2"
+                 style="width:36px;height:36px;font-size:.9rem;">RS</div>
+            <div class="d-none d-md-block text-end me-1">
+              <div class="fw-semibold text-dark" style="font-size:.85rem;line-height:1.2;">Ricardo Silva</div>
+              <div class="text-muted small" style="font-size:.75rem;">Administrador</div>
+            </div>
+          </a>
+          <ul class="dropdown-menu dropdown-menu-end border-0 shadow-sm rounded-3 mt-2">
+            <li><a class="dropdown-item small py-2" href="profile.html">Perfil</a></li>
+            <li><a class="dropdown-item small py-2" href="settings.html">Configurações</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item small py-2 text-danger" href="#">Sair</a></li>
+          </ul>
+        </div>
+      </header>
+
+      <!-- ════════════════════════════════════════
+           MÓDULO AI — Layout Refatorado
+      ════════════════════════════════════════ -->
+      <div class="ai-module-layout" id="aiModuleLayout">
+
+        <!-- ── Área do chat (full-width, sem sidebar) ── -->
+        <section class="ai-chat-area" id="aiChatArea" style="position:relative;">
+
+          <!-- Header do chat -->
+          <div class="ai-chat-header">
+            <div class="ai-chat-header-brand">
+              <div class="ai-chat-header-logo">
+                <i class="fas fa-leaf"></i>
+              </div>
+              <div class="ai-chat-header-info">
+                <h6 class="ai-chat-header-title">SafraLogic AI</h6>
+                <p class="ai-chat-header-subtitle">Assistente de Cálculos Agronômicos</p>
+              </div>
+            </div>
+            <div class="ai-chat-header-spacer"></div>
+
+            <div class="ai-header-actions">
+              <button class="ai-header-btn" id="clearChatBtn" title="Limpar conversa">
+                <i class="fas fa-eraser"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Mensagens -->
+          <div class="ai-messages-container" id="messagesContainer">
+            <div class="ai-messages-inner" id="messagesInner">
+              <!-- Populado via JS -->
+            </div>
+          </div>
+
+          <!-- Botão scroll ao fundo -->
+          <button class="ai-scroll-to-bottom" id="scrollToBottomBtn" title="Ir ao final">
+            <i class="fas fa-chevron-down"></i>
+          </button>
+
+          <!-- Input -->
+          <div class="ai-input-area">
+            <div class="ai-input-container">
+
+              <!-- Chip de arquivo anexado -->
+              <div class="ai-pdf-chip" id="pdfChip" style="display:none;">
+                <div class="ai-pdf-chip-icon">
+                  <i class="fas fa-leaf"></i>
+                </div>
+                <div class="ai-pdf-chip-info">
+                  <span class="ai-pdf-chip-name" id="pdfChipName"></span>
+                  <span class="ai-pdf-chip-size" id="pdfChipSize"></span>
+                </div>
+                <div class="ai-pdf-chip-badge">PDF</div>
+                <button class="ai-pdf-chip-remove" id="pdfChipRemove" title="Remover anexo">
+                  <i class="fas fa-times"></i>
+                </button>
+              </div>
+
+              <div class="ai-input-wrapper" id="inputWrapper">
+                <div class="ai-input-top">
+                  <textarea
+                    class="ai-textarea"
+                    id="chatInput"
+                    placeholder="Envie dados de análise de solo ou faça uma pergunta agronômica…"
+                    rows="1"
+                  ></textarea>
+                  <button class="ai-send-btn" id="sendBtn" disabled title="Enviar (Enter)">
+                    <i class="fas fa-arrow-up"></i>
+                  </button>
+                </div>
+                <div class="ai-input-bottom">
+                  <!-- Botão de anexar arquivo -->
+                  <input type="file" id="pdfFileInput" accept=".pdf,.txt,.csv,.doc,.docx,.jpg,.jpeg,.png,.webp" style="display:none;">
+                  <button class="ai-attach-pdf-btn" id="attachPdfBtn" title="Anexar arquivo (PDF, TXT, CSV, DOC)">
+                    <span class="ai-attach-pdf-icon">
+                      <i class="fas fa-leaf"></i>
+                    </span>
+                    <span class="ai-attach-pdf-label">Anexar arquivo</span>
+                  </button>
+                  <div class="ai-input-spacer"></div>
+                  <span class="ai-input-hint">
+                    <kbd class="ai-kbd">Enter</kbd> enviar &nbsp;
+                    <kbd class="ai-kbd">Shift</kbd><kbd class="ai-kbd">Enter</kbd> nova linha
+                  </span>
+                </div>
+              </div>
+              <div class="ai-footer-disclaimer">
+                SafraLogic AI utiliza ferramentas MCP certificadas. Verifique recomendações críticas com seu agrônomo de confiança.
+              </div>
+            </div>
+          </div>
+
+        </section>
+      </div><!-- /ai-module-layout -->
+    </main>
+  </div><!-- /dashboard-layout -->
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- SweetAlert2 -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <!-- SafraLogic -->
+  <script src="../js/notification-system.js"></script>
+  <script src="../js/sidebar.js"></script>
+
+  <!-- ════════════════════════════════════════
+       AI ASSISTANT — Refatorado
+       Assistente auxiliar de cálculos com
+       visualização de ferramentas MCP
+  ════════════════════════════════════════ -->
+  <script>
+  (() => {
+    'use strict';
+
+    // ── Config ──────────────────────────────────────
+    const API_ENDPOINT = 'http://localhost:8082/v1/agent/chat';
+
+
+    // ── Mapeamento de Ferramentas MCP ──────────────
+    // Nomes internos → nomes amigáveis para o usuário
+    const TOOL_MAP = {
+      callOcrAgent: {
+        name: 'Extração Visual (OCR)',
+        icon: 'fas fa-eye',
+        category: 'tools',
+        description: 'Interpretando imagem e extraindo dados'
+      },
+      callAgronomicExpert: {
+        name: 'Cérebro Agronômico',
+        icon: 'fas fa-calculator',
+        category: 'tools',
+        description: 'Executando cálculos agronômicos via MCP'
+      },
+      calcular_necessidade_calagem: {
+        name: 'Cálculo de Calagem',
+        icon: 'fas fa-flask',
+        category: 'liming',
+        description: 'Necessidade de calcário pelo método regional'
+      },
+      calcular_adubacao_npk: {
+        name: 'Adubação NPK',
+        icon: 'fas fa-seedling',
+        category: 'fertilization',
+        description: 'Doses de N, P₂O₅ e K₂O por produtividade'
+      },
+      calcular_gessagem: {
+        name: 'Gessagem',
+        icon: 'fas fa-cubes',
+        category: 'gypsum',
+        description: 'Fosfogesso para perfil subsuperficial'
+      },
+      interpretar_analise_solo: {
+        name: 'Interpretação de Solo',
+        icon: 'fas fa-chart-bar',
+        category: 'analysis',
+        description: 'Classificação de nutrientes e fertilidade'
+      },
+      calcular_micronutrientes: {
+        name: 'Micronutrientes',
+        icon: 'fas fa-microscope',
+        category: 'micro',
+        description: 'Boro, zinco, cobre, manganês e mais'
+      },
+      calcular_bases: {
+        name: 'Bases Trocáveis (CTC/V%)',
+        icon: 'fas fa-atom',
+        category: 'bases',
+        description: 'Soma de bases, CTC e saturação por bases'
+      },
+      callReviewerAgent: {
+        name: 'Revisão Técnica',
+        icon: 'fas fa-clipboard-check',
+        category: 'review',
+        description: 'Elaboração do laudo técnico final'
+      },
+      sequential_thinking: {
+        name: 'Planejamento de Análise',
+        icon: 'fas fa-brain',
+        category: 'thinking',
+        description: 'Decomposição e planejamento dos cálculos'
+      }
+    };
+
+    // Fallback para ferramentas desconhecidas
+    function getToolInfo(toolName) {
+      return TOOL_MAP[toolName] || {
+        name: toolName,
+        icon: 'fas fa-wrench',
+        category: 'default',
+        description: 'Ferramenta MCP'
+      };
+    }
+
+    // ── Estado ──────────────────────────────────────
+    let isStreaming = false;
+
+    // ── DOM ──────────────────────────────────────────
+    const messagesInner     = document.getElementById('messagesInner');
+    const messagesContainer = document.getElementById('messagesContainer');
+    const chatInput         = document.getElementById('chatInput');
+    const sendBtn           = document.getElementById('sendBtn');
+    const attachPdfBtn      = document.getElementById('attachPdfBtn');
+    const pdfFileInput      = document.getElementById('pdfFileInput');
+    const pdfChip           = document.getElementById('pdfChip');
+    const pdfChipName       = document.getElementById('pdfChipName');
+    const pdfChipSize       = document.getElementById('pdfChipSize');
+    const pdfChipRemove     = document.getElementById('pdfChipRemove');
+    const scrollBtn         = document.getElementById('scrollToBottomBtn');
+    const clearChatBtn      = document.getElementById('clearChatBtn');
+
+    let attachedPdf = null; // { name, size, text, isImage }
+
+    // ── marked.js config ────────────────────────────
+    marked.use({ gfm: true, breaks: true });
+
+    // ── Init ────────────────────────────────────────
+    showEmptyState();
+
+    // ── Limpar conversa ─────────────────────────────
+    clearChatBtn.addEventListener('click', () => {
+      if (isStreaming) return;
+      if (messagesInner.querySelector('.ai-empty-state')) return; // já vazio
+      messagesInner.innerHTML = '';
+      showEmptyState();
+    });
+
+    // ── PDF: abrir seletor ───────────────────────────
+    attachPdfBtn.addEventListener('click', () => pdfFileInput.click());
+
+    pdfFileInput.addEventListener('change', async () => {
+      const file = pdfFileInput.files[0];
+      if (!file) return;
+      pdfFileInput.value = '';
+
+      if (file.size > 10 * 1024 * 1024) {
+        NotificationSystem.warning('O limite é 10 MB. Reduza o arquivo e tente novamente.', 'Arquivo muito grande');
+        return;
+      }
+
+      const btnOrigHTML = attachPdfBtn.innerHTML;
+      attachPdfBtn.innerHTML = `
+        <span class="ai-attach-pdf-icon"><i class="fas fa-spinner fa-spin"></i></span>
+        <span class="ai-attach-pdf-label">Lendo…</span>`;
+      attachPdfBtn.disabled = true;
+
+      try {
+        const ext = file.name.split('.').pop().toLowerCase();
+        const isImage = ['jpg','jpeg','png','webp'].includes(ext);
+
+        let fileText;
+        let previewDataUrl = null;
+        let extractedImages = [];
+
+        if (isImage) {
+          previewDataUrl = await new Promise((res, rej) => {
+            const r = new FileReader();
+            r.onload  = () => res(r.result);
+            r.onerror = () => rej(new Error('Falha ao ler imagem.'));
+            r.readAsDataURL(file);
+          });
+          fileText = `[Imagem: ${file.name} (${formatBytes(file.size)}) enviada para análise OCR]`;
+          extractedImages = [previewDataUrl];
+        } else {
+          const result = await extractFileText(file);
+          fileText = result.text;
+          extractedImages = result.images;
+        }
+
+        attachedPdf = { name: file.name, size: file.size, text: fileText, isImage, images: extractedImages };
+
+        const badgeEl = pdfChip.querySelector('.ai-pdf-chip-badge');
+        if (badgeEl) badgeEl.textContent = ext.toUpperCase();
+
+        const iconEl = pdfChip.querySelector('.ai-pdf-chip-icon');
+        if (iconEl) {
+          if (isImage && previewDataUrl) {
+            iconEl.innerHTML = `<img src="${previewDataUrl}" alt="preview"
+              style="width:34px;height:34px;object-fit:cover;border-radius:9px;">`;
+          } else {
+            iconEl.innerHTML = '<i class="fas fa-leaf"></i>';
+          }
+        }
+
+        pdfChipName.textContent = file.name;
+        pdfChipSize.textContent = formatBytes(file.size);
+        pdfChip.style.display   = 'flex';
+
+        updateSendBtn();
+      } catch (err) {
+        NotificationSystem.error(err.message, 'Erro ao ler arquivo');
+        attachedPdf = null;
+      } finally {
+        attachPdfBtn.innerHTML = btnOrigHTML;
+        attachPdfBtn.disabled  = false;
+      }
+    });
+
+    pdfChipRemove.addEventListener('click', () => {
+      attachedPdf           = null;
+      pdfChip.style.display = 'none';
+      updateSendBtn();
+    });
+
+    function updateSendBtn() {
+      sendBtn.disabled = (chatInput.value.trim() === '' && !attachedPdf) || isStreaming;
+    }
+
+    // ── Input: auto-resize + habilitar envio ─────────
+    chatInput.addEventListener('input', () => {
+      autoResize(chatInput);
+      updateSendBtn();
+    });
+
+    chatInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        if (!sendBtn.disabled) handleSend();
+      }
+    });
+
+    sendBtn.addEventListener('click', handleSend);
+
+    // ── Scroll ───────────────────────────────────────
+    messagesContainer.addEventListener('scroll', () => {
+      const dist = messagesContainer.scrollHeight - messagesContainer.scrollTop - messagesContainer.clientHeight;
+      scrollBtn.classList.toggle('visible', dist > 100);
+    });
+    scrollBtn.addEventListener('click', () => scrollToBottom());
+
+    // ════════════════════════════════════════
+    // ENVIO E STREAM
+    // ════════════════════════════════════════
+    async function handleSend() {
+      const typed = chatInput.value.trim();
+      if ((!typed && !attachedPdf) || isStreaming) return;
+
+      // Imagem sem texto → avisa
+      if (attachedPdf && attachedPdf.isImage && !typed) {
+        NotificationSystem.info(
+          'Descreva o que deseja saber sobre a imagem antes de enviar.',
+          'Adicione uma pergunta'
+        );
+        chatInput.focus();
+        return;
+      }
+
+      // Monta texto final
+      let apiText     = typed;
+      let userDisplay = typed;
+
+      if (attachedPdf) {
+        const fileBlock = attachedPdf.isImage
+          ? `${attachedPdf.text}`
+          : `[Arquivo ${attachedPdf.name.split('.').pop().toUpperCase()}: ${attachedPdf.name}]\n\n${attachedPdf.text}`;
+
+        apiText = typed ? `${fileBlock}\n\n---\n\n${typed}` : fileBlock;
+        userDisplay = typed
+          ? typed
+          : `Analisar o arquivo: ${attachedPdf.name}`;
+      }
+
+      // Adiciona mensagem do usuário
+      appendUserBubble(userDisplay, nowTime(), attachedPdf ? attachedPdf.name : null);
+
+      // Limpa estado de anexo
+      if (attachedPdf) {
+        attachedPdf           = null;
+        pdfChip.style.display = 'none';
+      }
+
+      // Remove empty state
+      const empty = messagesInner.querySelector('.ai-empty-state');
+      if (empty) empty.remove();
+
+      chatInput.value = '';
+      chatInput.style.height = 'auto';
+      setInputDisabled(true);
+
+      scrollToBottom();
+      await streamResponse(apiText);
+    }
+
+    async function streamResponse(userText) {
+      isStreaming = true;
+
+      // ── Cria o bloco da IA ──
+      const aiBlock = document.createElement('div');
+      aiBlock.className = 'ai-message assistant-message';
+      aiBlock.innerHTML = `
+        <div class="ai-message-avatar">
+          <i class="fas fa-leaf" style="font-size:.85rem;"></i>
+        </div>
+        <div class="ai-message-body" id="aiBubbleBody">
+          <div class="ai-message-meta">
+            <span class="ai-message-sender">SafraLogic AI</span>
+            <span class="ai-message-time" id="aiMsgTime">${nowTime()}</span>
+          </div>
+          <div class="ai-message-bubble" id="aiBubble">
+            <div class="ai-typing-dots" id="typingDots">
+              <div class="ai-typing-dot"></div>
+              <div class="ai-typing-dot"></div>
+              <div class="ai-typing-dot"></div>
+            </div>
+          </div>
+        </div>`;
+      messagesInner.appendChild(aiBlock);
+      scrollToBottom();
+
+      const bubble     = aiBlock.querySelector('#aiBubble');
+      const typingDots = aiBlock.querySelector('#typingDots');
+
+      // Estado da stream
+      let contentAccum   = '';
+      let contentDiv     = null;
+      let buffer         = '';
+      let toolPipeline   = null;  // Container para tool cards
+      let toolCards      = {};    // Map tool name → { card, startTime }
+      let contentReady   = false; // true quando conteúdo real começa a chegar
+
+      function ensureContentDiv() {
+        if (!contentDiv) {
+          contentDiv = document.createElement('div');
+          contentDiv.className = 'ai-bubble-content';
+          bubble.appendChild(contentDiv);
+        }
+        return contentDiv;
+      }
+
+      function ensureToolPipeline() {
+        if (!toolPipeline) {
+          const td = bubble.querySelector('#typingDots');
+          if (td) td.remove();
+          toolPipeline = document.createElement('div');
+          toolPipeline.className = 'ai-tool-pipeline';
+          bubble.appendChild(toolPipeline);
+        }
+        return toolPipeline;
+      }
+
+      function renderContentDiv() {
+        if (!contentDiv || !contentAccum) return;
+        contentDiv.innerHTML = marked.parse(contentAccum);
+        contentDiv.querySelectorAll('pre code').forEach(b => hljs.highlightElement(b));
+        if (window._katexReady && window.renderMathInElement) {
+          renderMathInElement(contentDiv, {
+            delimiters: [
+              { left: '$$', right: '$$', display: true },
+              { left: '$',  right: '$',  display: false }
+            ],
+            throwOnError: false
+          });
+        }
+        scrollToBottom();
+      }
+
+      function handleToolEvent(toolName, status, content) {
+        const info = getToolInfo(toolName);
+        ensureToolPipeline();
+
+        if (status === 'running') {
+          // Se já existe um card para esse tool (por algum retry ou evento duplicado), não criamos outro
+          if (toolCards[toolName]) return;
+
+          const card = createToolCard(toolName, info, 'running');
+          toolPipeline.appendChild(card);
+          toolCards[toolName] = { card, startTime: Date.now(), hasContent: false };
+          scrollToBottom();
+        } else if (status === 'success' || status === 'error') {
+          const entry = toolCards[toolName];
+          if (entry) {
+            const elapsed = formatDuration(Date.now() - entry.startTime);
+            let statusText = status === 'success' ? 'Concluído' : 'Erro ao executar';
+            
+            if (status === 'success') {
+              if (toolName === 'callReviewerAgent') statusText = 'Laudo técnico elaborado';
+              else if (toolName === 'callOcrAgent') statusText = 'Dados extraídos';
+              else if (toolName === 'callAgronomicExpert') statusText = 'Análise agronômica concluída';
+            }
+            
+            setToolCardStatus(entry.card, status, statusText, elapsed);
+          }
+        } else if (status === 'processing' && content) {
+          const entry = toolCards[toolName];
+          if (entry) {
+            const statusEl = entry.card.querySelector('.ai-tool-call-status');
+            if (statusEl) {
+              if (!entry.hasContent) {
+                statusEl.textContent = '';
+                entry.hasContent = true;
+              }
+              statusEl.textContent += content;
+              scrollToBottom();
+            }
+          }
+        }
+      }
+
+      function processToken(token) {
+        // Se temos tool pipeline, conteúdo vem depois dos tool events
+        if (!contentReady && toolPipeline) {
+          contentReady = true;
+          const td = bubble.querySelector('#typingDots');
+          if (td) td.remove();
+        }
+
+        contentAccum += token;
+        if (!contentReady) {
+          // Sem pipeline de tools → resposta direta (saudação, capacidades)
+          typingDots.remove();
+          contentReady = true;
+        }
+        ensureContentDiv();
+        renderContentDiv();
+      }
+
+      // ── Fetch SSE ──
+      try {
+        const response = await fetch(API_ENDPOINT, {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({ mensagem: userText, images: attachedPdf ? attachedPdf.images : undefined })
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status} — ${response.statusText}`);
+        }
+
+        const reader  = response.body.getReader();
+        const decoder = new TextDecoder();
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+
+          const events = buffer.split('\n\n');
+          buffer = events.pop();
+
+          for (const event of events) {
+            const lines = event.split('\n').filter(l => l.startsWith('data:'));
+            for (const line of lines) {
+              const jsonStr = line.slice(5).trim();
+              if (!jsonStr || jsonStr === '[DONE]') continue;
+              try {
+                const parsed = JSON.parse(jsonStr);
+                if (parsed.type === 'tool_event') {
+                  handleToolEvent(parsed.tool, parsed.status, parsed.content);
+                } else if (parsed.content !== undefined) {
+                  processToken(parsed.content);
+                }
+              } catch {
+                processToken(jsonStr);
+              }
+            }
+          }
+        }
+
+        // Processa resíduo final
+        if (buffer) {
+          const lines = buffer.split('\n').filter(l => l.startsWith('data:'));
+          for (const line of lines) {
+            const jsonStr = line.slice(5).trim();
+            if (!jsonStr || jsonStr === '[DONE]') continue;
+            try {
+              const parsed = JSON.parse(jsonStr);
+              if (parsed.type === 'tool_event') {
+                handleToolEvent(parsed.tool, parsed.status, parsed.content);
+              } else if (parsed.content !== undefined) {
+                processToken(parsed.content);
+              }
+            } catch {
+              processToken(jsonStr);
+            }
+          }
+        }
+
+      } catch (err) {
+        const td = bubble.querySelector('#typingDots');
+        if (td) td.remove();
+
+        contentAccum = `**Erro de conexão:** ${escapeHtml(err.message)}\n\nVerifique se o backend está rodando em \`localhost:8082\`.`;
+        ensureContentDiv();
+        renderContentDiv();
+        console.error('[SafraLogic AI]', err);
+      } finally {
+
+        // Remove typing dots residual
+        const td = bubble.querySelector('#typingDots');
+        if (td) td.remove();
+
+        // Renderização final
+        if (contentAccum) {
+          ensureContentDiv();
+          renderContentDiv();
+        } else if (!contentDiv) {
+          bubble.innerHTML = '<em class="text-muted">Sem resposta.</em>';
+        }
+
+        // Ações pós-mensagem
+        const actions = document.createElement('div');
+        actions.className = 'ai-message-actions';
+        actions.innerHTML = `
+          <button class="ai-msg-action-btn" title="Copiar resposta" onclick="copyAiResponse(this)">
+            <i class="fas fa-copy"></i>
+          </button>
+          <button class="ai-msg-action-btn" title="Positivo">
+            <i class="fas fa-thumbs-up"></i>
+          </button>
+          <button class="ai-msg-action-btn" title="Negativo">
+            <i class="fas fa-thumbs-down"></i>
+          </button>`;
+        aiBlock.querySelector('.ai-message-body').appendChild(actions);
+
+        setInputDisabled(false);
+        isStreaming = false;
+        scrollToBottom();
+      }
+    }
+
+    // ════════════════════════════════════════
+    // TOOL CARDS — Visualização MCP Premium
+    // ════════════════════════════════════════
+    function createToolCard(toolName, toolInfo, state) {
+      const uid = 'tc_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+      const div = document.createElement('div');
+      div.className = `ai-tool-call tool-${state}`;
+      div.id = uid;
+      div.dataset.category = toolInfo.category;
+      div.dataset.startTime = Date.now();
+
+      const stateIcons = {
+        running: `<i class="${toolInfo.icon} fa-rotate"></i>`,
+        success: '<i class="fas fa-check"></i>',
+        error:   '<i class="fas fa-xmark"></i>'
+      };
+
+      const statusTexts = {
+        running: toolInfo.description + '…',
+        success: 'Concluído',
+        error:   'Erro ao executar'
+      };
+
+      div.innerHTML = `
+        <div class="ai-tool-call-header" onclick="toggleToolCardById('${uid}')">
+          <div class="ai-tool-call-icon">${stateIcons[state]}</div>
+          <div class="ai-tool-call-info">
+            <div class="ai-tool-call-name">${toolInfo.name}</div>
+            <div class="ai-tool-call-status">${statusTexts[state]}</div>
+          </div>
+          <span class="ai-tool-call-duration" style="display:none;"></span>
+          <button class="ai-tool-call-toggle" id="toggle_${uid}">
+            <i class="fas fa-chevron-down"></i>
+          </button>
+        </div>
+        <div class="ai-tool-call-body" id="body_${uid}"></div>`;
+      return div;
+    }
+
+    function setToolCardStatus(card, state, statusText, elapsed) {
+      card.className = `ai-tool-call tool-${state}`;
+      // Preserve category
+      const category = card.dataset.category || 'default';
+      card.dataset.category = category;
+
+      card.querySelector('.ai-tool-call-status').textContent = statusText;
+
+      const iconMap = {
+        success: '<i class="fas fa-check"></i>',
+        error:   '<i class="fas fa-xmark"></i>'
+      };
+      const iconEl = card.querySelector('.ai-tool-call-icon');
+      if (iconMap[state]) iconEl.innerHTML = iconMap[state];
+
+      // Mostrar duração
+      if (elapsed) {
+        const durationEl = card.querySelector('.ai-tool-call-duration');
+        if (durationEl) {
+          durationEl.textContent = elapsed;
+          durationEl.style.display = '';
+        }
+      }
+    }
+
+    window.toggleToolCardById = function(uid) {
+      const body   = document.getElementById('body_' + uid);
+      const toggle = document.getElementById('toggle_' + uid);
+      if (!body) return;
+      body.classList.toggle('open');
+      if (toggle) toggle.classList.toggle('open');
+    };
+
+    // ════════════════════════════════════════
+    // RENDERIZAÇÃO DE MENSAGENS
+    // ════════════════════════════════════════
+    function appendUserBubble(text, time, pdfName) {
+      const div = document.createElement('div');
+      div.className = 'ai-message user-message';
+
+      const pdfBadge = pdfName
+        ? `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;background:rgba(255,255,255,0.15);border-radius:6px;font-size:.72rem;margin-bottom:6px;">
+             <i class="fas fa-paperclip" style="font-size:.65rem;"></i> ${escapeHtml(pdfName)}
+           </span><br>`
+        : '';
+
+      div.innerHTML = `
+        <div class="ai-message-avatar">RS</div>
+        <div class="ai-message-body">
+          <div class="ai-message-meta">
+            <span class="ai-message-sender">Você</span>
+            <span class="ai-message-time">${time}</span>
+          </div>
+          <div class="ai-message-bubble">${pdfBadge}${escapeHtml(text).replace(/\n/g, '<br>')}</div>
+          <div class="ai-message-actions">
+            <button class="ai-msg-action-btn" title="Copiar" onclick="navigator.clipboard.writeText(this.closest('.ai-message').querySelector('.ai-message-bubble').innerText)">
+              <i class="fas fa-copy"></i>
+            </button>
+          </div>
+        </div>`;
+      messagesInner.appendChild(div);
+    }
+
+    // Copiar resposta da IA
+    window.copyAiResponse = function(btn) {
+      const bubble = btn.closest('.ai-message-body').querySelector('.ai-bubble-content');
+      if (bubble) navigator.clipboard.writeText(bubble.innerText).then(() => {
+        const icon = btn.querySelector('i');
+        icon.className = 'fas fa-check';
+        setTimeout(() => { icon.className = 'fas fa-copy'; }, 1500);
+      });
+    };
+
+    // ════════════════════════════════════════
+    // EMPTY STATE
+    // ════════════════════════════════════════
+    function showEmptyState() {
+      messagesInner.innerHTML = `
+        <div class="ai-empty-state">
+          <div class="ai-empty-icon">
+            <i class="fas fa-leaf"></i>
+          </div>
+          <h4>Assistente de Cálculos Agronômicos</h4>
+          <p>
+            Análises técnicas de solo com ferramentas MCP certificadas.<br>
+            Envie sua análise de solo e receba cálculos de calagem, adubação NPK, gessagem e muito mais.
+          </p>
+          <div class="ai-empty-tools-badge">
+            <i class="fas fa-wrench" style="font-size:.7rem;"></i>
+            <span>9 ferramentas MCP disponíveis</span>
+          </div>
+          <div class="ai-suggestions-grid">
+            <button class="ai-suggestion-card" onclick="useSuggestion('Olá! Quais ferramentas de cálculo você possui?')">
+              <div class="ai-suggestion-card-icon">🧮</div>
+              <div class="ai-suggestion-card-label">Ferramentas disponíveis</div>
+              <div class="ai-suggestion-card-desc">Ver todas as ferramentas de cálculo MCP</div>
+            </button>
+            <button class="ai-suggestion-card" onclick="useSuggestion('Calcule a necessidade de calagem pelo Método V% para soja. pH CaCl₂=5,2; V1=42%; argila=35%')">
+              <div class="ai-suggestion-card-icon">🧪</div>
+              <div class="ai-suggestion-card-label">Calagem pelo Método V%</div>
+              <div class="ai-suggestion-card-desc">Necessidade de calcário por saturação por bases</div>
+            </button>
+            <button class="ai-suggestion-card" onclick="useSuggestion('Recomende adubação NPK para milho com produtividade esperada de 8 t/ha. P=8 mg/dm³; K=70 mg/dm³; textura argilosa. UF: GO')">
+              <div class="ai-suggestion-card-icon">🌱</div>
+              <div class="ai-suggestion-card-label">Adubação NPK — Milho</div>
+              <div class="ai-suggestion-card-desc">Doses de N, P₂O₅ e K₂O por produtividade</div>
+            </button>
+            <button class="ai-suggestion-card" onclick="useSuggestion('Interprete esta análise de solo completa: pH CaCl₂=5,4; MO=28g/dm³; P=12mg/dm³; K=85mg/dm³; Ca=2,8cmol/dm³; Mg=1,2cmol/dm³; Al=0,3cmol/dm³; argila=40%. Cultura: soja. UF: MT')">
+              <div class="ai-suggestion-card-icon">📊</div>
+              <div class="ai-suggestion-card-label">Interpretação completa de solo</div>
+              <div class="ai-suggestion-card-desc">pH, MO, macronutrientes, V%, m%, CTC e mais</div>
+            </button>
+          </div>
+        </div>`;
+    }
+
+    window.useSuggestion = function(text) {
+      chatInput.value = text;
+      autoResize(chatInput);
+      sendBtn.disabled = false;
+      handleSend();
+    };
+
+    // ════════════════════════════════════════
+    // UTILITIES
+    // ════════════════════════════════════════
+    function autoResize(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 180) + 'px';
+    }
+
+    function scrollToBottom(smooth = true) {
+      messagesContainer.scrollTo({
+        top: messagesContainer.scrollHeight,
+        behavior: smooth ? 'smooth' : 'auto'
+      });
+    }
+
+    function setInputDisabled(disabled) {
+      chatInput.disabled = disabled;
+      sendBtn.disabled   = disabled;
+      if (!disabled) chatInput.focus();
+    }
+
+    function nowTime() {
+      return new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function formatDuration(ms) {
+      if (ms < 1000) return ms + 'ms';
+      const s = (ms / 1000).toFixed(1);
+      return s + 's';
+    }
+
+    // Extrai texto de PDF, TXT, CSV ou DOC e imagens base64 via Canvas se necessário
+    async function extractFileText(file) {
+      const ext = file.name.split('.').pop().toLowerCase();
+
+      if (ext === 'pdf') {
+        if (!window.pdfjsLib) throw new Error('PDF.js não carregado. Tente novamente em instantes.');
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        let text = '';
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          text += content.items.map(item => item.str).join(' ') + '\\n';
+        }
+
+        let images = [];
+        // Inteligência: se o PDF não tem texto (< 50 chars), ele foi escaneado. Gerar imagem para OCR do GPT-4o.
+        if (text.trim().length < 50) {
+           text = `[PDF Escaneado: ${file.name} - processado via Vision OCR]`;
+           const pagesToCapture = Math.min(pdf.numPages, 3);
+           for (let i = 1; i <= pagesToCapture; i++) {
+              const page = await pdf.getPage(i);
+              const viewport = page.getViewport({ scale: 1.5 });
+              const canvas = document.createElement('canvas');
+              const ctx = canvas.getContext('2d');
+              canvas.width = viewport.width;
+              canvas.height = viewport.height;
+              await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+              images.push(canvas.toDataURL('image/jpeg', 0.8));
+           }
+        }
+
+        if (!text.trim() && images.length === 0) throw new Error('Não foi possível processar este PDF.');
+        return { text: text.trim(), images: images };
+      }
+
+      if (['txt', 'csv', 'md'].includes(ext)) {
+        return { text: await file.text(), images: [] };
+      }
+
+      if (['doc', 'docx'].includes(ext)) {
+        return { text: `[Arquivo ${ext.toUpperCase()} anexado: ${file.name}]\\nNota: extração de texto .docx requer processamento no servidor. Envie como .txt ou .pdf para melhor resultado.`, images: [] };
+      }
+
+      throw new Error(`Formato .${ext} não suportado para documentos puros. Para fotos, use jpeg/png.`);
+    }
+
+  })();
+  </script>
+</body>
+</html>

@@ -20,6 +20,14 @@ var SoilAnalysisService = (function() {
     }
 
     return {
+        /** Lista análises de solo de um ciclo específico (mapeadas) */
+        getByCycle: function(cycleId) {
+            return ApiClient.get('/cycles/' + cycleId + '/soil-analyses?size=1000').then(function(res) {
+                var list = Array.isArray(res) ? res : (res && Array.isArray(res.content) ? res.content : []);
+                return list.map(mapAnalysis);
+            });
+        },
+
         /** Lista análises de solo do talhão */
         getByField: function(fieldId) {
             return ApiClient.get('/fields/' + fieldId + '/soil-analyses').then(function(res) {

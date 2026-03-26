@@ -252,18 +252,19 @@
 
     function loadOperations() {
         if (typeof OperationService === 'undefined') return;
+        if (!state.selectedCycleId && !state.currentCycle) return;
 
-        OperationService.getByField(state.fieldId)
+        var isActiveCycle = state.currentCycle &&
+            (!state.selectedCycleId || state.selectedCycleId === state.currentCycle.id);
+        var promise = isActiveCycle
+            ? OperationService.getByField(state.fieldId)
+            : CycleService.getOperations(state.selectedCycleId);
+
+        promise
             .then(function(ops) {
-                var isCurrentCycle = state.viewFilter === (state.currentCycle && state.currentCycle.id);
-                operationsData = ops.filter(function(op) {
-                    if (op.cycleId === state.viewFilter) return true;
-                    // Operações criadas com 'current' ou sem cycleId pertencem ao ciclo atual
-                    if (isCurrentCycle && (!op.cycleId || op.cycleId === 'current')) return true;
-                    return false;
-                });
-                 operationsData.sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
-                 applyFilters();
+                operationsData = (ops || []).slice();
+                operationsData.sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
+                applyFilters();
             })
             .catch(function(err) {
                 console.error('Erro ao carregar operações:', err);
@@ -392,7 +393,7 @@
         var pageData = filteredOperations.slice(start, end);
 
         var html = '';
-        var isHistoryMode = state.viewFilter !== state.currentCycle.id;
+        var isHistoryMode = !state.currentCycle || state.viewFilter !== state.currentCycle.id;
 
         pageData.forEach(function(op) {
             var isCompleted = op.status === 'completed';

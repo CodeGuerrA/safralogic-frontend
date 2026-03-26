@@ -38,6 +38,23 @@
 
     // ===== UTILITÁRIOS =====
 
+    var SOIL_MAP = {
+        'argiloso': 'Argiloso', 'arenoso': 'Arenoso',
+        'misto': 'Misto / Franco', 'humifero': 'Humífero', 'calcario': 'Calcário'
+    };
+
+    function updateSoilDisplay(soilValue) {
+        var container = document.getElementById('fieldSoilContainer');
+        var label = document.getElementById('fieldSoilDisplay');
+        if (!container || !label) return;
+        if (soilValue) {
+            label.textContent = SOIL_MAP[soilValue] || soilValue;
+            container.classList.remove('d-none');
+        } else {
+            container.classList.add('d-none');
+        }
+    }
+
     function formatDate(dateStr) {
         if (!dateStr) return '';
         var parts = dateStr.split('-');
@@ -77,20 +94,7 @@
     document.title = fieldName + ' - SafraLogic';
 
     // Solo
-    if (fieldSoil) {
-        var soilMap = {
-            'argiloso': 'Argiloso', 'arenoso': 'Arenoso',
-            'misto': 'Misto / Franco', 'humifero': 'Humífero', 'calcario': 'Calcário'
-        };
-        var soilLabel = soilMap[fieldSoil] || fieldSoil;
-        var infoContainer = document.querySelector('.field-profile-card .d-flex.flex-wrap.gap-4');
-        if (infoContainer) {
-            var soilDiv = document.createElement('div');
-            soilDiv.className = 'field-info-item';
-            soilDiv.innerHTML = '<i class="fas fa-mountain"></i><span id="fieldSoilDisplay">' + soilLabel + '</span>';
-            infoContainer.appendChild(soilDiv);
-        }
-    }
+    updateSoilDisplay(fieldSoil);
 
     // Link de voltar
     document.getElementById('backLink').href = 'property-detail.html?property=' + propertyId + '&name=' + encodeURIComponent(propertyName) + '&producer=' + producerId + '&producerName=' + encodeURIComponent(producerName);
@@ -175,21 +179,19 @@
             if (window.FieldDetail.renderSoilAnalyses) window.FieldDetail.renderSoilAnalyses();
             if (window.FieldDetail.loadOperations) window.FieldDetail.loadOperations();
 
-            // Se não houver ciclo ativo, seleciona o último do histórico por padrão
+            // Se não houver ciclo ativo, seleciona o primeiro do histórico e busca seus dados
             if (!state.currentCycle && state.cyclesHistory.length > 0) {
-                state.selectedCycleId = state.cyclesHistory[0].id;
-                state.selectedCycleName = state.cyclesHistory[0].name;
-                state.viewFilter = state.selectedCycleId;
+                if (window.FieldDetail.renderCyclePanel) window.FieldDetail.renderCyclePanel();
+                if (window.FieldDetail.selectCycle) {
+                    window.FieldDetail.selectCycle(state.cyclesHistory[0]);
+                }
             } else {
                 state.selectedCycleId = state.currentCycle ? state.currentCycle.id : null;
                 state.selectedCycleName = state.currentCycle ? state.currentCycle.name : '';
-            }
-            
-            if (window.FieldDetail.renderCyclePanel) window.FieldDetail.renderCyclePanel();
-
-            // Sincroniza visibilidade dos botões após a seleção inicial estar definida
-            if (window.FieldDetail.toggleActionButtons) {
-                window.FieldDetail.toggleActionButtons(hasActiveCycle);
+                if (window.FieldDetail.renderCyclePanel) window.FieldDetail.renderCyclePanel();
+                if (window.FieldDetail.toggleActionButtons) {
+                    window.FieldDetail.toggleActionButtons(hasActiveCycle);
+                }
             }
         })
         .catch(function(err) {
@@ -215,6 +217,7 @@
         document.getElementById('fieldProducer').textContent = producerName;
         document.getElementById('fieldCrop').textContent = fieldCrop;
         document.title = fieldName + ' - SafraLogic';
+        updateSoilDisplay(fieldSoil);
 
         document.getElementById('backLink').href = 'property-detail.html?property=' + propertyId + '&name=' + encodeURIComponent(propertyName) + '&producer=' + producerId + '&producerName=' + encodeURIComponent(producerName);
         document.getElementById('backLinkProperty').textContent = propertyName;
@@ -260,6 +263,8 @@
                     fieldName = updated.name;
                     fieldAreaParam = updated.area;
                     fieldCrop = updated.crop;
+                    fieldSoil = updated.soil || '';
+                    updateSoilDisplay(fieldSoil);
                 })
                 .catch(function(err) {
                     NotificationSystem.error('Não foi possível atualizar o talhão.', 'Erro ao Atualizar');

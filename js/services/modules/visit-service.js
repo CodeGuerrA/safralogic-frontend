@@ -113,6 +113,14 @@ var VisitService = (function() {
     }
 
     return {
+        /** Lista visitas de um ciclo específico (mapeadas) */
+        getByCycle: function(cycleId) {
+            return ApiClient.get('/cycles/' + cycleId + '/visits?size=1000').then(function(res) {
+                var list = Array.isArray(res) ? res : (res && Array.isArray(res.content) ? res.content : []);
+                return list.map(mapFromBackend);
+            });
+        },
+
         /** Lista visitas de um talhão (todas, sem limite de paginação) */
         getByField: function(fieldId) {
             return ApiClient.get('/fields/' + fieldId + '/visits?size=1000').then(function(res) {

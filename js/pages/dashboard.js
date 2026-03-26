@@ -100,8 +100,6 @@ var DashboardController = (function () {
         await initCalendar();
         bindEvents();
         
-        // Check for weather risks in upcoming operations
-        setTimeout(checkUpcomingWeather, 1000);
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -482,6 +480,8 @@ var DashboardController = (function () {
             return;
         }
 
+        var activeCycle = await CycleService.getActiveCycle(parseInt(fieldId));
+
         var data = {
             fieldId: fieldId,
             tipo: tipo,
@@ -494,7 +494,7 @@ var DashboardController = (function () {
             operador: operador,
             umidade: umidade,
             destino: destino,
-            cycleId: 'current'
+            cycleId: activeCycle ? activeCycle.id : null
         };
 
         // CORREÇÃO: Para Colheita, o campo visível no form como "Dosagem" é na verdade "Estimativa"
@@ -637,75 +637,6 @@ var DashboardController = (function () {
         // Weather Checks REMOVED (Solicitado: sem alerta de agendamento)
     }
 
-    // ═══════════════════════════════════════════════════════════
-    //  WEATHER INTEGRATION (Notificações Apenas)
-    // ═══════════════════════════════════════════════════════════
-    // Função checkWeather removida - alertas apenas via notificação prévia (checkUpcomingWeather)
-
-    async function checkUpcomingWeather() {
-        try {
-            var ops = await OperationService.getAll() || [];
-            var today = new Date();
-            var limit = new Date();
-            limit.setDate(today.getDate() + 5); // Verifica próximos 5 dias
-
-            var upcomingOps = ops.filter(function(op) {
-                var d = new Date(op.date + 'T00:00:00');
-                return d >= today && d <= limit;
-            });
-
-            if (upcomingOps.length === 0) return;
-
-            var risksFound = [];
-
-            // Analisa todas as operações
-            var promises = upcomingOps.map(function(op) {
-                return WeatherService.checkOperation(op.tipo, op.date).then(function(analysis) {
-                    if (!analysis.safe) {
-                        return { 
-                            op: op, 
-                            risk: analysis.risks[0].message 
-                        };
-                    }
-                    return null;
-                });
-            });
-
-            var results = await Promise.all(promises);
-            // Filtra nulos
-            risksFound = results.filter(function(r) { return r !== null; });
-
-            if (risksFound.length > 0) {
-                // Lógica de Agrupamento:
-                // Se houver apenas 1 risco, mostra detalhado.
-                // Se houver > 1, mostra resumido.
-                
-                setTimeout(function() {
-                    if (risksFound.length === 1) {
-                        var riskItem = risksFound[0];
-                        var ctx = resolveContext(riskItem.op.fieldId);
-                        var dateParts = riskItem.op.date.split('-');
-                        var fmtDate = dateParts[2] + '/' + dateParts[1];
-                        
-                        var msg = 'Atenção: Operação de ' + riskItem.op.tipo + ' em ' + fmtDate + ' (' + ctx.field.name + ') tem risco: ' + riskItem.risk;
-                        NotificationSystem.warning(msg, 'Alerta Climático', 8000);
-                    } else {
-                        var msg = 'Atenção: Foram detectados riscos climáticos em ' + risksFound.length + ' operações agendadas para os próximos 5 dias. Verifique o agendamento.';
-                        NotificationSystem.warning(msg, 'Alerta Climático Múltiplo', 8000);
-                    }
-                }, 1000);
-            } else {
-                // Clima favorável — informar ao usuário
-                setTimeout(function() {
-                    NotificationSystem.info('Nenhum risco climático detectado para os próximos 5 dias.', 'Previsão Favorável');
-                }, 1000);
-            }
-
-        } catch (e) {
-            console.error('Erro na verificação climática automática:', e);
-            NotificationSystem.error('Não foi possível verificar os riscos climáticos agora.', 'Falha na Análise Climática');
-        }
-    }
 
     // ═══════════════════════════════════════════════════════════
     //  UTILS
