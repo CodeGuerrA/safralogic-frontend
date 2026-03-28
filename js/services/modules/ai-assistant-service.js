@@ -78,11 +78,16 @@ var AiAssistantService = (function() {
                     // deve ter acontecido ANTES do JSON.parse se o backend for padrão.
                     // Se o JSON falhar no parse por causa do espaço extra, o catch resolve.
                     
-                    if (event.event === 'token' || event.type === 'token') {
+                    if (event.event === 'tool_start') {
+                        if (callbacks.onToolEvent) callbacks.onToolEvent(event.tool, 'running', null);
+                    } else if (event.event === 'tool_done') {
+                        if (callbacks.onToolEvent) callbacks.onToolEvent(event.tool, 'success', null);
+                    } else if (event.event === 'tool_error') {
+                        if (callbacks.onToolEvent) callbacks.onToolEvent(event.tool, 'error', null);
+                    } else if (event.event === 'token' || event.type === 'token') {
                         const token = event.delta || event.content || event.text || '';
                         if (callbacks.onToken) callbacks.onToken(token);
-                    }
-                    else {
+                    } else {
                         const fallbackToken = event.delta || event.content || event.text || '';
                         if (fallbackToken && callbacks.onToken) callbacks.onToken(fallbackToken);
                     }

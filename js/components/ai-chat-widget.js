@@ -27,7 +27,11 @@
     interpretar_analise_solo:     { name: 'Análise de Solo', icon: 'fas fa-microscope',category: 'tools', loadingText: 'Interpretando análise de solo…' },
     interpretar_micronutrientes:  { name: 'Micronutrientes', icon: 'fas fa-atom',      category: 'tools' },
     get_usage_guide:              { name: 'Guia de Uso',     icon: 'fas fa-book',      category: 'tools' },
-    sequential_thinking:          { name: 'Raciocínio AI',   icon: 'fas fa-brain',     category: 'tools', loadingText: 'Planejando análise…' }
+    sequential_thinking:          { name: 'Raciocínio AI',       icon: 'fas fa-brain',        category: 'tools', loadingText: 'Planejando análise…' },
+    searchAgroKnowledge:          { name: 'Base Embrapa',         icon: 'fas fa-seedling',     category: 'tools', loadingText: 'Consultando base Embrapa…' },
+    searchProdutosFormulados:     { name: 'AGROFIT/MAPA',         icon: 'fas fa-shield-alt',   category: 'tools', loadingText: 'Consultando defensivos registrados…' },
+    createProducer:               { name: 'Cadastro de Produtor', icon: 'fas fa-user-plus',    category: 'tools', loadingText: 'Cadastrando produtor…' },
+    createFarm:                   { name: 'Cadastro de Fazenda',  icon: 'fas fa-tractor',      category: 'tools', loadingText: 'Cadastrando fazenda…' }
   };
 
   function getToolInfo(name) {
@@ -222,7 +226,18 @@
 
   function renderMd(text) {
     if (window.marked) {
-      try { return marked.parse(text); } catch (_) { /* fallback */ }
+      try {
+        const renderer = new marked.Renderer();
+        renderer.link = function(token) {
+          const href = token.href || '';
+          // token.text pode ser undefined em marked v12 quando é autolink de email
+          const label = token.text || token.raw || href;
+          // Não renderiza emails como link clicável — exibe só o texto
+          if (href.startsWith('mailto:')) return label;
+          return `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+        };
+        return marked.parse(text, { renderer });
+      } catch (_) { /* fallback */ }
     }
     return parseMarkdown(text);
   }
@@ -235,7 +250,7 @@
     }
     return 'Usuário';
   }
-  const AI_NAME = 'SafraLogicAi';
+  const AI_NAME = 'Inteligência Agronômica';
 
   // ── Inject HTML ──
   function injectWidget() {
@@ -253,7 +268,7 @@
       <div class="ai-widget-header">
         <div class="ai-widget-header-logo"><i class="fas fa-leaf"></i></div>
         <div class="ai-widget-header-info">
-          <h6 class="ai-widget-header-title">SafraLogic AI</h6>
+          <h6 class="ai-widget-header-title">SafraLogic · Inteligência Agronômica</h6>
           <p class="ai-widget-header-subtitle">Assistente de Cálculos Agronômicos</p>
         </div>
         <button class="ai-widget-close-btn" id="aiWidgetCloseBtn" title="Fechar"><i class="fas fa-xmark"></i></button>
@@ -261,7 +276,7 @@
       <div class="ai-widget-messages" id="aiWidgetMessages">
         <div class="ai-widget-empty" id="aiWidgetEmpty">
           <div class="ai-widget-empty-icon"><i class="fas fa-leaf"></i></div>
-          <h6>Assistente Agronômico</h6>
+          <h6>Inteligência Agronômica</h6>
           <p>Calcule calagem, gessagem, adubação NPK e interprete análises de solo com precisão técnica.</p>
           <div class="ai-widget-suggestions" id="aiWidgetSuggestions">
             <button class="ai-widget-suggestion" data-query="Calcule a calagem pelo método V% para soja em MT"><i class="fas fa-flask"></i>Calagem V% Soja</button>
@@ -285,7 +300,7 @@
           </div>
         </div>
       </div>
-      <div class="ai-widget-disclaimer">SafraLogic AI · Ferramentas MCP certificadas</div>
+      <div class="ai-widget-disclaimer">Inteligência Agronômica · SafraLogic</div>
     `;
     document.body.appendChild(modal);
 
@@ -293,7 +308,7 @@
     const fab = document.createElement('button');
     fab.className = 'ai-widget-fab';
     fab.id = 'aiWidgetFab';
-    fab.title = 'Assistente IA';
+    fab.title = 'Inteligência Agronômica';
     fab.innerHTML = `<i class="fas fa-comment-dots"></i><i class="fas fa-xmark"></i><span class="ai-widget-fab-badge" id="aiWidgetBadge"></span>`;
     document.body.appendChild(fab);
 
