@@ -42,6 +42,146 @@
     return ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`;
   }
 
+  // ── Badge de notificação ──
+  const BADGE_KEY = 'safralogic_ai_badge';
+
+  function showBadge() {
+    const badge = document.getElementById('aiWidgetBadge');
+    if (badge) badge.style.display = 'flex';
+    localStorage.setItem(BADGE_KEY, '1');
+  }
+
+  function clearBadge() {
+    const badge = document.getElementById('aiWidgetBadge');
+    if (badge) badge.style.display = 'none';
+    localStorage.removeItem(BADGE_KEY);
+  }
+
+  function restoreBadge() {
+    if (localStorage.getItem(BADGE_KEY) === '1') showBadge();
+  }
+
+  // ── IndexedDB helpers (leitura da página) ──
+  function openIdb() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open('safralogic_ai_db', 1);
+      req.onupgradeneeded = e => e.target.result.createObjectStore('jobs', { keyPath: 'jobId' });
+      req.onsuccess  = e => resolve(e.target.result);
+      req.onerror    = e => reject(e.target.error);
+    });
+  }
+
+  async function readLatestJobFromIdb() {
+    try {
+      const db = await openIdb();
+      return new Promise((resolve, reject) => {
+        const tx  = db.transaction('jobs', 'readonly');
+        const req = tx.objectStore('jobs').getAll();
+        req.onsuccess = e => {
+          const jobs = e.target.result;
+          if (!jobs.length) { resolve(null); return; }
+          jobs.sort((a, b) => b.startedAt - a.startedAt);
+          resolve(jobs[0]);
+        };
+        req.onerror = e => reject(e.target.error);
+      });
+    } catch (_) { return null; }
+  }
+
+  async function markJobRead(jobId) {
+    try {
+      const db = await openIdb();
+      return new Promise(resolve => {
+        const tx    = db.transaction('jobs', 'readwrite');
+        const store = tx.objectStore('jobs');
+        const req   = store.get(jobId);
+        req.onsuccess = e => {
+          const job = e.target.result;
+          if (job) { job.status = 'read'; store.put(job); }
+        };
+        tx.oncomplete = () => resolve();
+        tx.onerror    = () => resolve();
+      });
+    } catch (_) {}
+  }
+
+  function patchLastEmptyAiBubble(job) {
+    const lastEmptyAi = [...messages].reverse().find(m => m.role === 'ai' && !m.content);
+    if (!lastEmptyAi) return;
+
+    lastEmptyAi.content = job.accumulated || (job.status === 'error' ? '_A resposta foi interrompida. Por favor, tente novamente._' : '');
+    lastEmptyAi.tools   = (job.toolEvents || [])
+      .filter(te => te.status !== 'running')
+      .map(te => ({
+        name:       te.tool,
+        status:     te.status === 'success' ? 'success' : 'error',
+        statusText: te.status === 'success' ? 'Concluído' : 'Erro',
+        elapsed:    te.elapsedMs ? formatDuration(te.elapsedMs) : ''
+      }));
+
+    saveHistory();
+
+    const allAiEls = messagesContainer.querySelectorAll('.ai-widget-msg.ai');
+    const lastAiEl = allAiEls[allAiEls.length - 1];
+    if (!lastAiEl) return;
+
+    const bubbleEl = lastAiEl.querySelector('.ai-widget-msg-bubble');
+    if (!bubbleEl) return;
+
+    const typing = bubbleEl.querySelector('.ai-widget-typing');
+    if (typing) typing.remove();
+
+    if (lastEmptyAi.tools.length > 0) {
+      let pipeline = bubbleEl.querySelector('.ai-widget-tool-pipeline');
+      if (!pipeline) {
+        pipeline = document.createElement('div');
+        pipeline.className = 'ai-widget-tool-pipeline';
+        bubbleEl.insertBefore(pipeline, bubbleEl.firstChild);
+      }
+      pipeline.innerHTML = '';
+      lastEmptyAi.tools.forEach(t => {
+        const info = getToolInfo(t.name);
+        const card = createToolCard(t.name, info);
+        setToolCardStatus(card, t.status, t.statusText, t.elapsed);
+        pipeline.appendChild(card);
+      });
+    }
+
+    if (lastEmptyAi.content) {
+      let contentDiv = bubbleEl.querySelector('.ai-widget-md-content');
+      if (!contentDiv) {
+        contentDiv = document.createElement('div');
+        contentDiv.className = 'ai-widget-md-content';
+        bubbleEl.appendChild(contentDiv);
+      }
+      contentDiv.innerHTML = renderMd(lastEmptyAi.content);
+    }
+
+    scrollToBottom();
+  }
+
+  async function checkAndResumeBackgroundJob() {
+    const job = await readLatestJobFromIdb();
+    if (!job || job.status === 'read') return;
+
+    if (job.status === 'complete') {
+      patchLastEmptyAiBubble(job);
+      if (!isOpen) showBadge();
+      await markJobRead(job.jobId);
+    } else if (job.status === 'error') {
+      patchLastEmptyAiBubble(job);
+      await markJobRead(job.jobId);
+    } else if (job.status === 'streaming') {
+      // Job travado há mais de 10 min = SW crashou ou backend caiu
+      const STALE_MS = 10 * 60 * 1000;
+      if (Date.now() - job.startedAt > STALE_MS) {
+        patchLastEmptyAiBubble(job);
+        await markJobRead(job.jobId);
+      }
+      // senão: notificationBc receberá job_complete quando SW terminar
+    }
+  }
+
   function escapeHtml(s) {
     const d = document.createElement('div');
     d.textContent = s;
@@ -330,6 +470,7 @@
 
   let isOpen = localStorage.getItem('safralogic_ai_open') === 'true';
   let isSending = false;
+  let notificationBc = null;
   let attachedPdf = null;
 
   const HISTORY_KEY = 'safralogic_ai_history';
@@ -440,6 +581,7 @@
     backdrop.classList.toggle('visible', isOpen);
     fab.classList.toggle('active', isOpen);
     if (isOpen) {
+      clearBadge();
       textarea.focus();
       scrollToBottom();
     }
@@ -625,14 +767,43 @@
   }
 
   async function init() {
-     try {
-       await ensureMarked();
-     } catch (e) {
-       console.warn('Aviso: O widget de chat IA operará sem renderização de Markdown:', e.message);
-     }
-     if (messages.length > 0) {
-       messages.forEach(renderMessage);
-     }
+    try {
+      await ensureMarked();
+    } catch (e) {
+      console.warn('Aviso: O widget de chat IA operará sem renderização de Markdown:', e.message);
+    }
+
+    // Pre-register SW so controller is ready before first send
+    if (servicePromise) {
+      servicePromise.then(() => {
+        if (typeof AiAssistantService !== 'undefined') AiAssistantService.initSW();
+      });
+    } else if (typeof AiAssistantService !== 'undefined') {
+      AiAssistantService.initSW();
+    }
+
+    // Persistent notification channel (catches job_complete/job_error on any page)
+    if ('BroadcastChannel' in window) {
+      notificationBc = new BroadcastChannel('safralogic_ai');
+      notificationBc.onmessage = async (e) => {
+        if (e.data.event !== 'job_complete' && e.data.event !== 'job_error') return;
+        const job = await readLatestJobFromIdb();
+        if (!job || job.status === 'read') return;
+        patchLastEmptyAiBubble(job);
+        if (e.data.event === 'job_complete' && !isOpen) showBadge();
+        await markJobRead(job.jobId);
+      };
+    }
+
+    if (messages.length > 0) {
+      messages.forEach(renderMessage);
+    }
+
+    // Restaura badge se estava ativo antes da navegação
+    if (!isOpen) restoreBadge();
+
+    // Check for a background job that completed while user was on another page
+    await checkAndResumeBackgroundJob();
   }
   init();
 
@@ -711,6 +882,7 @@
     // ── Stream state ──
     const aiMsgObj = { role: 'ai', content: '', tools: [] };
     messages.push(aiMsgObj);
+    saveHistory(); // persiste o placeholder vazio para que outras páginas possam patchear via SW
 
     let contentAccum = '';
     let contentDiv = null;
@@ -792,8 +964,15 @@
             else if (toolName === 'interpretar_analise_solo') statusText = 'Análise concluída';
           }
 
-          setToolCardStatus(entry.card, status, statusText, elapsed);
-          
+          if (status === 'success') {
+            // LLM ainda está gerando o texto — adia "Concluído" para o finalize()
+            entry.finalText = statusText;
+            entry.elapsed = elapsed;
+            setToolCardStatus(entry.card, status, 'Formulando resposta…', null);
+          } else {
+            setToolCardStatus(entry.card, status, statusText, elapsed);
+          }
+
           // Atualiza objeto persistente
           const toolData = aiMsgObj.tools.find(t => t.name === toolName);
           if (toolData) {
@@ -868,6 +1047,13 @@
     }
 
     function finalize() {
+      // Finaliza tool cards que ficaram em estado intermediário ("Formulando resposta…")
+      Object.values(toolCards).forEach(entry => {
+        if (entry.finalText) {
+          setToolCardStatus(entry.card, 'success', entry.finalText, entry.elapsed);
+        }
+      });
+
       // Limpeza vigorosa de qualquer estado de carregamento
       const typingIndicators = bubble.querySelectorAll('.ai-widget-typing');
       typingIndicators.forEach(el => el.remove());

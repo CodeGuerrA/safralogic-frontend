@@ -7,9 +7,92 @@
 var AiAssistantService = (function() {
     'use strict';
 
+    // ── Service Worker Support ──────────────────────────────────────────────
+
+    var _swReady = false;
+    var _swInitPromise = null;
+
+    function initSW() {
+        if (_swInitPromise) return _swInitPromise;
+        if (!('serviceWorker' in navigator) || !('BroadcastChannel' in window)) {
+            _swInitPromise = Promise.resolve(false);
+            return _swInitPromise;
+        }
+        _swInitPromise = navigator.serviceWorker.register('/ai-sw.js')
+            .then(function() { return navigator.serviceWorker.ready; })
+            .then(function() { _swReady = true; return true; })
+            .catch(function() { return false; });
+        return _swInitPromise;
+    }
+
+    function getSwController() {
+        return new Promise(function(resolve) {
+            if (navigator.serviceWorker.controller) {
+                resolve(navigator.serviceWorker.controller);
+                return;
+            }
+            navigator.serviceWorker.addEventListener('controllerchange', function() {
+                resolve(navigator.serviceWorker.controller);
+            }, { once: true });
+        });
+    }
+
+    function sendMessageViaSW(message, fileData, callbacks) {
+        var jobId = (typeof crypto !== 'undefined' && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : (Date.now().toString(36) + Math.random().toString(36).slice(2));
+
+        var token = typeof TokenService !== 'undefined' ? TokenService.getToken() : null;
+        var headers = {
+            'Content-Type': 'application/json',
+            'Accept':       'text/event-stream'
+        };
+        if (token) headers['Authorization'] = 'Bearer ' + token;
+
+        var payload = {
+            message:    message,
+            fileBase64: fileData ? fileData.base64    : null,
+            mimeType:   fileData ? fileData.mimeType  : null
+        };
+
+        var bc = new BroadcastChannel('safralogic_ai');
+        bc.onmessage = function(e) {
+            var data = e.data;
+            if (data.jobId !== jobId) return;
+
+            if (data.event === 'token') {
+                if (callbacks.onToken) callbacks.onToken(data.token);
+            } else if (data.event === 'tool_event') {
+                if (callbacks.onToolEvent) callbacks.onToolEvent(data.tool, data.status, null);
+            } else if (data.event === 'job_complete') {
+                bc.close();
+                if (callbacks.onComplete) callbacks.onComplete();
+            } else if (data.event === 'job_error') {
+                bc.close();
+                if (callbacks.onError) callbacks.onError(new Error(data.error || 'Erro no stream'));
+            }
+        };
+
+        AiAssistantService._currentJobId = jobId;
+
+        getSwController().then(function(controller) {
+            var url = ApiClient.getBaseUrl() + '/ai/stream';
+            controller.postMessage({ type: 'start_stream', jobId: jobId, url: url, headers: headers, payload: payload });
+        });
+    }
+
+    async function sendMessage(message, fileData, callbacks) {
+        var swOk = await initSW();
+        if (swOk) {
+            sendMessageViaSW(message, fileData, callbacks);
+        } else {
+            sendMessageDirect(message, fileData, callbacks);
+        }
+    }
+
     /**
      * Envia uma mensagem para o Agente de IA com suporte a streaming e arquivos.
-     * 
+     *
      * @param {string} message - A mensagem de texto do usuário.
      * @param {Object} fileData - Objeto opcional com { base64, mimeType }.
      * @param {Object} callbacks - Objeto com callbacks para eventos do stream.
@@ -18,7 +101,7 @@ var AiAssistantService = (function() {
      * @param {Function} callbacks.onComplete - Chamado após o sucesso.
      * @param {Function} callbacks.onError - Chamado em caso de erro.
      */
-    function sendMessage(message, fileData, callbacks) {
+    function sendMessageDirect(message, fileData, callbacks) {
         const endpoint = '/ai/stream';
         const baseUrl = ApiClient.getBaseUrl();
         const url = baseUrl + endpoint;
@@ -133,6 +216,7 @@ var AiAssistantService = (function() {
     }
 
     return {
+        initSW:      initSW,
         sendMessage: sendMessage
     };
 })();

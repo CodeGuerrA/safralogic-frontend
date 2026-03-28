@@ -718,8 +718,15 @@
               else if (toolName === 'callAgronomicExpert') statusText = 'Análise agronômica concluída';
             }
             
-            setToolCardStatus(entry.card, status, statusText, elapsed);
-            
+            if (status === 'success') {
+              // LLM ainda está gerando o texto — adia "Concluído" para o finalize()
+              entry.finalText = statusText;
+              entry.elapsed = elapsed;
+              setToolCardStatus(entry.card, status, 'Formulando resposta…', null);
+            } else {
+              setToolCardStatus(entry.card, status, statusText, elapsed);
+            }
+
             // Atualiza objeto persistente
             const toolData = aiMsgObj.tools.find(t => t.name === toolName);
             if (toolData) {
@@ -805,6 +812,13 @@
       }
 
       function finalize() {
+        // Finaliza tool cards que ficaram em estado intermediário ("Formulando resposta…")
+        Object.values(toolCards).forEach(entry => {
+          if (entry.finalText) {
+            setToolCardStatus(entry.card, 'success', entry.finalText, entry.elapsed);
+          }
+        });
+
         // Remove typing dots residual
         const td = bubble.querySelector('#typingDots');
         if (td) td.remove();
