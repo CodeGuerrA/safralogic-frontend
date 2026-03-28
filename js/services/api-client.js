@@ -46,10 +46,10 @@ var ApiClient = (function() {
 
     // ========== HEADERS ==========
 
-    function getAuthHeaders(endpoint) {
+    function getAuthHeaders(endpoint, acceptType) {
         const headers = {
             'Content-Type': 'application/json',
-            'Accept': 'application/json'
+            'Accept': acceptType || 'application/json'
         };
 
         if (!isPublicEndpoint(endpoint) && typeof TokenService !== 'undefined') {
@@ -380,6 +380,10 @@ var ApiClient = (function() {
             Object.assign(config, newConfig);
         },
 
+        /** Retorna os headers de autenticação atuais */
+        getHeaders: function(endpoint, acceptType) {
+            return getAuthHeaders(endpoint || '/', acceptType);
+        },
         /** Retorna a URL base configurada */
         getBaseUrl: function() {
             return config.BASE_URL;

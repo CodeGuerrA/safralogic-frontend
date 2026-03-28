@@ -10,23 +10,24 @@
   if (document.querySelector('.ai-module-layout')) return;
 
   // ── Config ──
-  const API_ENDPOINT = 'http://localhost:8082/v1/agent/chat';
+
 
   // ── Tool Map (mesmo do assistente full) ──
   const TOOL_MAP = {
-    callOcrAgent:        { name: 'Extração Visual (OCR)', icon: 'fas fa-eye', category: 'tools', loadingText: 'Extraindo dados da imagem…' },
+    callOcrWorker:        { name: 'Extração Visual (OCR)', icon: 'fas fa-eye', category: 'tools', loadingText: 'Extraindo dados da imagem…' },
     callAgronomicExpert: { name: 'Cérebro Agronômico', icon: 'fas fa-calculator', category: 'tools', loadingText: 'Processando cálculos…' },
     callReviewerAgent:   { name: 'Revisão Técnica',        icon: 'fas fa-clipboard-check', category: 'review', loadingText: 'Elaborando laudo técnico…' },
-    calcular_necessidade_calagem: { name: 'Calagem (V%)',   icon: 'fas fa-flask',      category: 'tools' },
-    calcular_calagem_al_ca_mg:    { name: 'Calagem (Al)',   icon: 'fas fa-flask',      category: 'tools' },
-    recomendar_calcario:          { name: 'Recom. Calcário',icon: 'fas fa-mountain',   category: 'tools' },
-    calcular_gessagem:            { name: 'Gessagem',       icon: 'fas fa-layer-group',category: 'tools' },
+    calcular_necessidade_calagem: { name: 'Calagem (V%)',   icon: 'fas fa-flask',      category: 'tools', loadingText: 'Calculando calagem…' },
+    calcular_calagem_al_ca_mg:    { name: 'Calagem (Al)',   icon: 'fas fa-flask',      category: 'tools', loadingText: 'Calculando calagem…' },
+    recomendar_calcario:          { name: 'Recom. Calcário',icon: 'fas fa-mountain',   category: 'tools', loadingText: 'Recomendando calcário…' },
+    calcular_gessagem:            { name: 'Gessagem',       icon: 'fas fa-layer-group',category: 'tools', loadingText: 'Calculando gessagem…' },
     calcular_saturacao_bases:     { name: 'Saturação Bases', icon: 'fas fa-chart-pie', category: 'tools' },
     calcular_relacao_ca_mg:       { name: 'Relação Ca:Mg',  icon: 'fas fa-balance-scale', category: 'tools' },
-    recomendar_adubacao_npk:      { name: 'Adubação NPK',   icon: 'fas fa-seedling',  category: 'tools' },
+    recomendar_adubacao_npk:      { name: 'Adubação NPK',   icon: 'fas fa-seedling',  category: 'tools', loadingText: 'Calculando NPK…' },
     interpretar_analise_solo:     { name: 'Análise de Solo', icon: 'fas fa-microscope',category: 'tools', loadingText: 'Interpretando análise de solo…' },
     interpretar_micronutrientes:  { name: 'Micronutrientes', icon: 'fas fa-atom',      category: 'tools' },
     get_usage_guide:              { name: 'Guia de Uso',     icon: 'fas fa-book',      category: 'tools' },
+    sequential_thinking:          { name: 'Raciocínio AI',   icon: 'fas fa-brain',     category: 'tools', loadingText: 'Planejando análise…' }
   };
 
   function getToolInfo(name) {
@@ -42,6 +43,199 @@
     d.textContent = s;
     return d.innerHTML;
   }
+
+  // ── Inline Markdown Parser (primary renderer — sem dependência de CDN) ──
+  function htmlEsc(s) {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function inlineMd(text) {
+    let t = htmlEsc(text);
+    // Bold **text** ou __text__
+    t = t.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    t = t.replace(/__(.+?)__/g, '<strong>$1</strong>');
+    // Italic *text* ou _text_ (não dentro de palavras)
+    t = t.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+    t = t.replace(/(?<![a-zA-Z0-9])_([^_\n]+)_(?![a-zA-Z0-9])/g, '<em>$1</em>');
+    // Inline code
+    t = t.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+    // Strikethrough
+    t = t.replace(/~~(.+?)~~/g, '<s>$1</s>');
+    return t;
+  }
+
+  function buildTable(lines) {
+    if (lines.length < 2) {
+      return '<p>' + lines.map(htmlEsc).join('<br>') + '</p>';
+    }
+    const parseRow = (line) =>
+      line.replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+
+    const isSeparator = (line) => /^[\s|:\-]+$/.test(line);
+    let headerIdx = 0;
+    let separatorIdx = 1;
+    // Detecta se a linha 1 é separador
+    if (!isSeparator(lines[1])) return '<p>' + lines.map(htmlEsc).join('<br>') + '</p>';
+
+    const headers = parseRow(lines[headerIdx]);
+    const rows = lines.slice(separatorIdx + 1)
+      .filter(l => l.includes('|'))
+      .map(parseRow);
+
+    let t = '<div class="ai-widget-table-wrap"><table><thead><tr>';
+    headers.forEach(h => { t += `<th>${inlineMd(h)}</th>`; });
+    t += '</tr></thead><tbody>';
+    rows.forEach(row => {
+      if (!row.length || (row.length === 1 && !row[0])) return;
+      t += '<tr>';
+      const maxCols = Math.max(headers.length, row.length);
+      for (let c = 0; c < maxCols; c++) {
+        t += `<td>${inlineMd(row[c] || '')}</td>`;
+      }
+      t += '</tr>';
+    });
+    t += '</tbody></table></div>';
+    return t;
+  }
+
+  function parseMarkdown(text) {
+    if (!text) return '';
+    const lines = text.split('\n');
+    const out = [];
+    let i = 0;
+
+    while (i < lines.length) {
+      const line = lines[i];
+      const trimmed = line.trim();
+
+      // Fenced code block
+      if (/^```/.test(trimmed)) {
+        const lang = trimmed.slice(3).trim();
+        const codeLines = [];
+        i++;
+        while (i < lines.length && !/^```\s*$/.test(lines[i].trim())) {
+          codeLines.push(lines[i]);
+          i++;
+        }
+        i++; // fecha ```
+        const langAttr = lang ? ` class="language-${htmlEsc(lang)}"` : '';
+        out.push(`<pre><code${langAttr}>${codeLines.map(htmlEsc).join('\n')}</code></pre>`);
+        continue;
+      }
+
+      // Heading  # ## ###
+      const hm = line.match(/^(#{1,6})\s+(.+)/);
+      if (hm) {
+        const lvl = hm[1].length;
+        out.push(`<h${lvl}>${inlineMd(hm[2])}</h${lvl}>`);
+        i++; continue;
+      }
+
+      // Horizontal rule
+      if (/^[-*_]{3,}\s*$/.test(trimmed)) {
+        out.push('<hr>');
+        i++; continue;
+      }
+
+      // Blockquote
+      if (/^>\s?/.test(line)) {
+        const bqLines = [];
+        while (i < lines.length && /^>\s?/.test(lines[i])) {
+          bqLines.push(lines[i].replace(/^>\s?/, ''));
+          i++;
+        }
+        out.push(`<blockquote>${bqLines.map(inlineMd).join('<br>')}</blockquote>`);
+        continue;
+      }
+
+      // Table: linha atual tem | E próxima linha é separador
+      if (line.includes('|')) {
+        const nextLine = lines[i + 1] || '';
+        const isSep = /^[\s|:\-]+$/.test(nextLine) && nextLine.includes('-');
+        if (isSep) {
+          const tblLines = [];
+          while (i < lines.length && lines[i].includes('|')) {
+            tblLines.push(lines[i]);
+            i++;
+          }
+          out.push(buildTable(tblLines));
+          continue;
+        }
+      }
+
+      // Unordered list
+      if (/^\s*[-*+]\s+/.test(line)) {
+        const items = [];
+        while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
+          items.push(`<li>${inlineMd(lines[i].replace(/^\s*[-*+]\s+/, ''))}</li>`);
+          i++;
+        }
+        out.push(`<ul>${items.join('')}</ul>`);
+        continue;
+      }
+
+      // Ordered list
+      if (/^\s*\d+\.\s+/.test(line)) {
+        const items = [];
+        while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+          items.push(`<li>${inlineMd(lines[i].replace(/^\s*\d+\.\s+/, ''))}</li>`);
+          i++;
+        }
+        out.push(`<ol>${items.join('')}</ol>`);
+        continue;
+      }
+
+      // Empty line
+      if (!trimmed) { i++; continue; }
+
+      // Paragraph: coleta linhas consecutivas não-especiais
+      const paraLines = [];
+      while (i < lines.length) {
+        const l = lines[i];
+        const lt = l.trim();
+        if (!lt) break;
+        if (/^#{1,6}\s/.test(l)) break;
+        if (/^```/.test(lt)) break;
+        if (/^\s*[-*+]\s/.test(l)) break;
+        if (/^\s*\d+\.\s/.test(l)) break;
+        if (/^[-*_]{3,}\s*$/.test(lt)) break;
+        if (/^>\s?/.test(l)) break;
+        // Para tabela: só quebra se a PRÓXIMA linha for separador
+        if (l.includes('|')) {
+          const nl = lines[i + 1] || '';
+          if (/^[\s|:\-]+$/.test(nl) && nl.includes('-')) break;
+        }
+        paraLines.push(l);
+        i++;
+      }
+      if (paraLines.length) {
+        out.push(`<p>${paraLines.map(inlineMd).join('<br>')}</p>`);
+      }
+    }
+
+    return out.join('\n');
+  }
+
+  function renderMd(text) {
+    if (window.marked) {
+      try { return marked.parse(text); } catch (_) { /* fallback */ }
+    }
+    return parseMarkdown(text);
+  }
+
+  // ── Identidade ──
+  function getUserName() {
+    if (typeof TokenService !== 'undefined') {
+      const info = TokenService.getUserInfo();
+      if (info) return info.username || info.name || 'Usuário';
+    }
+    return 'Usuário';
+  }
+  const AI_NAME = 'SafraLogicAi';
 
   // ── Inject HTML ──
   function injectWidget() {
@@ -119,9 +313,23 @@
   const fileName = document.getElementById('aiWidgetFileName');
   const fileRemove = document.getElementById('aiWidgetFileRemove');
 
-  let isOpen = false;
+  let isOpen = localStorage.getItem('safralogic_ai_open') === 'true';
   let isSending = false;
   let attachedPdf = null;
+
+  const HISTORY_KEY = 'safralogic_ai_history';
+  const MAX_HISTORY_MESSAGES = 60;
+
+  function loadHistory() {
+    try {
+      const raw = localStorage.getItem(HISTORY_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  let messages = loadHistory();
 
   attachBtn.addEventListener('click', () => fileInput.click());
   fileInput.addEventListener('change', async () => {
@@ -137,22 +345,34 @@
       let fileText;
       let extractedImages = [];
 
-      if (isImage) {
+      if (isImage || ext === 'pdf') {
         const dataUrl = await new Promise((res, rej) => {
           const r = new FileReader();
           r.onload = () => res(r.result);
           r.onerror = () => rej(new Error('Erro'));
           r.readAsDataURL(file);
         });
-        fileText = `[Imagem: ${file.name} enviada para análise OCR]`;
-        extractedImages = [dataUrl];
+        
+        if (isImage) {
+            fileText = `[Imagem: ${file.name} enviada para análise OCR]`;
+            extractedImages = [dataUrl];
+        } else {
+            fileText = `[PDF: ${file.name} enviado diretamente via Vision/Document API]`;
+            extractedImages = [dataUrl];
+        }
       } else {
         const result = await extractFileText(file);
         fileText = result.text;
         extractedImages = result.images;
       }
 
-      attachedPdf = { name: file.name, text: fileText, images: extractedImages, isImage };
+      attachedPdf = { 
+          name: file.name, 
+          text: fileText, 
+          base64: extractedImages[0]?.split(',')[1],
+          mimeType: extractedImages[0]?.split(';')[0].split(':')[1],
+          isImage 
+      };
       fileName.textContent = file.name;
       fileChip.style.display = 'flex';
       sendBtn.disabled = false;
@@ -169,24 +389,30 @@
     sendBtn.disabled = !textarea.value.trim();
   });
 
-  // ── Load marked.js and pdf.js ──
+  // ── Load marked.js ──
   function ensureMarked() {
-    return new Promise((resolve) => {
-      if (window.marked && window.pdfjsLib) return resolve();
-      const s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/marked/marked.min.js';
-      s.onload = () => {
-        if (!window.pdfjsLib) {
-           const p = document.createElement('script');
-           p.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-           p.onload = () => resolve();
-           p.onerror = () => resolve();
-           document.head.appendChild(p);
+    return new Promise((resolve, reject) => {
+      const applyOptions = () => {
+        if (typeof marked !== 'undefined') {
+          // Configura marked globalmente (gfm e breaks são essenciais para o assistente agronômico)
+          try {
+            marked.use({ gfm: true, breaks: true, pedantic: false });
+          } catch (_) { /* opções inválidas ignoradas */ }
+          resolve();
         } else {
-           resolve();
+          reject(new Error('Marked.js script carregado mas objeto global não encontrado.'));
         }
       };
-      s.onerror = () => resolve();
+
+      if (window.marked) {
+        applyOptions();
+        return;
+      }
+      
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js';
+      s.onload = applyOptions;
+      s.onerror = () => reject(new Error('Erro crítico ao carregar marked.js pelo CDN. Fallback para texto puro.'));
       document.head.appendChild(s);
     });
   }
@@ -194,6 +420,7 @@
   // ── Toggle Widget ──
   function toggleWidget() {
     isOpen = !isOpen;
+    localStorage.setItem('safralogic_ai_open', isOpen);
     modal.classList.toggle('visible', isOpen);
     backdrop.classList.toggle('visible', isOpen);
     fab.classList.toggle('active', isOpen);
@@ -203,11 +430,49 @@
     }
   }
 
+  // Inicializa estado visual
+  if (isOpen) {
+    modal.classList.add('visible');
+    backdrop.classList.add('visible');
+    fab.classList.add('active');
+  }
+
   fab.addEventListener('click', toggleWidget);
   closeBtn.addEventListener('click', toggleWidget);
   backdrop.addEventListener('click', toggleWidget);
 
+  // ── Import Service if not present ──
+  let serviceLoaded = typeof AiAssistantService !== 'undefined';
+  let servicePromise = null;
+
+  if (!serviceLoaded) {
+    servicePromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      
+      // Resolve path robustly relative to the widget script position
+      const scriptTags = document.getElementsByTagName('script');
+      let basePath = '';
+      for (let i = 0; i < scriptTags.length; i++) {
+        if (scriptTags[i].src && scriptTags[i].src.includes('ai-chat-widget.js')) {
+          basePath = scriptTags[i].src.substring(0, scriptTags[i].src.indexOf('js/components/ai-chat-widget.js'));
+          break;
+        }
+      }
+      
+      s.src = (basePath || '') + 'js/services/modules/ai-assistant-service.js';
+      s.onload = () => {
+        serviceLoaded = true;
+        resolve();
+      };
+      s.onerror = () => reject(new Error('Falha ao carregar AiAssistantService'));
+      document.head.appendChild(s);
+    });
+  } else {
+    servicePromise = Promise.resolve();
+  }
+
   // ── Input handling ──
+
   textarea.addEventListener('input', () => {
     sendBtn.disabled = (!textarea.value.trim() && !attachedPdf) || isSending;
     textarea.style.height = 'auto';
@@ -241,18 +506,28 @@
     });
   }
 
+  function saveHistory() {
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(messages.slice(-MAX_HISTORY_MESSAGES)));
+    } catch (_) {
+      // localStorage cheio ou indisponível — ignora silenciosamente
+    }
+  }
+
   // ── Create tool card ──
   function createToolCard(toolName, info) {
     const card = document.createElement('div');
     card.className = 'ai-widget-tool-card';
-    card.dataset.category = info.category;
+    card.dataset.category = info.category || 'tools';
     card.innerHTML = `
       <div class="ai-widget-tool-card-icon"><i class="${info.icon}"></i></div>
       <div class="ai-widget-tool-card-info">
         <div class="ai-widget-tool-card-name">${escapeHtml(info.name)}</div>
         <div class="ai-widget-tool-card-status">${escapeHtml(info.loadingText || 'Executando…')}</div>
       </div>
-      <div class="ai-widget-tool-card-spinner"></div>
+      <div class="ai-widget-tool-card-spinner is-loading">
+        <div class="ai-widget-tool-pulse"></div>
+      </div>
     `;
     return card;
   }
@@ -260,14 +535,92 @@
   function setToolCardStatus(card, status, text, elapsed) {
     const statusEl = card.querySelector('.ai-widget-tool-card-status');
     const spinner = card.querySelector('.ai-widget-tool-card-spinner');
-    if (statusEl) statusEl.textContent = elapsed ? `${text} · ${elapsed}` : text;
+    
+    if (statusEl) {
+        statusEl.textContent = elapsed ? `${text} · ${elapsed}` : text;
+    }
+
     if (spinner) {
-      spinner.remove();
+      spinner.classList.remove('is-loading');
+      spinner.innerHTML = ''; // Remove pulse animation
       const icon = document.createElement('i');
-      icon.className = status === 'success' ? 'fas fa-check-circle' : 'fas fa-times-circle';
-      card.appendChild(icon);
+      if (status === 'success') {
+          icon.className = 'fas fa-check-circle animate-pop-in';
+          card.classList.add('tool-success');
+      } else {
+          icon.className = 'fas fa-times-circle animate-pop-in';
+          card.classList.add('tool-error');
+      }
+      spinner.appendChild(icon);
     }
   }
+
+  function renderMessage(msg) {
+    if (emptyState) emptyState.style.display = 'none';
+
+    const msgEl = document.createElement('div');
+    msgEl.className = `ai-widget-msg ${msg.role}`;
+    
+    if (msg.role === 'user') {
+      const userName = getUserName();
+      msgEl.innerHTML = `
+        <div class="ai-widget-msg-avatar"><i class="fas fa-user"></i></div>
+        <div class="ai-widget-msg-body">
+          <span class="ai-widget-msg-name">${escapeHtml(userName)}</span>
+          <div class="ai-widget-msg-bubble">
+            ${msg.fileName ? `<div style="font-size:0.75rem;opacity:0.8;margin-bottom:4px;"><i class="fas fa-paperclip"></i> ${escapeHtml(msg.fileName)}</div>` : ''}
+            ${escapeHtml(msg.content)}
+          </div>
+        </div>
+      `;
+    } else {
+      msgEl.innerHTML = `
+        <div class="ai-widget-msg-avatar"><i class="fas fa-leaf"></i></div>
+        <div class="ai-widget-msg-body">
+          <span class="ai-widget-msg-name">${AI_NAME}</span>
+          <div class="ai-widget-msg-bubble"></div>
+        </div>
+      `;
+      const bubble = msgEl.querySelector('.ai-widget-msg-bubble');
+      
+      // Renderiza Tools se houver
+      if (msg.tools && msg.tools.length > 0) {
+        const pipeline = document.createElement('div');
+        pipeline.className = 'ai-widget-tool-pipeline';
+        msg.tools.forEach(t => {
+          const info = getToolInfo(t.name);
+          const card = createToolCard(t.name, info);
+          setToolCardStatus(card, t.status, t.statusText || (t.status === 'success' ? 'Concluído' : 'Erro'), t.elapsed);
+          pipeline.appendChild(card);
+        });
+        bubble.appendChild(pipeline);
+      }
+
+      // Renderiza Conteúdo Markdown
+      if (msg.content) {
+        const contentDiv = document.createElement('div');
+        contentDiv.className = 'ai-widget-md-content';
+        contentDiv.innerHTML = renderMd(msg.content);
+        bubble.appendChild(contentDiv);
+      }
+    }
+    
+    messagesContainer.appendChild(msgEl);
+    scrollToBottom();
+  }
+
+  async function init() {
+     try {
+       await ensureMarked();
+     } catch (e) {
+       console.warn('Aviso: O widget de chat IA operará sem renderização de Markdown:', e.message);
+     }
+     if (messages.length > 0) {
+       messages.forEach(renderMessage);
+     }
+  }
+  init();
+
 
   // ── Send & Stream ──
   async function handleSend() {
@@ -283,27 +636,39 @@
     let userDisplay = userText;
 
     if (attachedPdf) {
-      const fileBlock = attachedPdf.isImage ? attachedPdf.text : `[Arquivo anexado: ${attachedPdf.name}]\\n\\n${attachedPdf.text}`;
-      apiText = userText ? `${fileBlock}\\n\\n---\\n\\n${userText}` : fileBlock;
+      const fileBlock = attachedPdf.isImage ? attachedPdf.text : `[Arquivo anexado: ${attachedPdf.name}]\n\n${attachedPdf.text}`;
+      apiText = userText ? `${fileBlock}\n\n---\n\n${userText}` : fileBlock;
       userDisplay = userText ? userText : `Analisar o arquivo: ${attachedPdf.name}`;
       fileChip.style.display = 'none';
     }
+
+    const currentMsg = { 
+      role: 'user', 
+      content: userDisplay, 
+      fileName: attachedPdf ? attachedPdf.name : null 
+    };
+    messages.push(currentMsg);
+    saveHistory();
 
     // Hide empty state
     if (emptyState) emptyState.style.display = 'none';
 
     const userMsg = document.createElement('div');
     userMsg.className = 'ai-widget-msg user';
+    const userName = getUserName();
     userMsg.innerHTML = `
       <div class="ai-widget-msg-avatar"><i class="fas fa-user"></i></div>
-      <div class="ai-widget-msg-bubble">
-        ${attachedPdf ? `<div style="font-size:0.75rem;opacity:0.8;margin-bottom:4px;"><i class="fas fa-paperclip"></i> ${escapeHtml(attachedPdf.name)}</div>` : ''}
-        ${escapeHtml(userDisplay)}
+      <div class="ai-widget-msg-body">
+        <span class="ai-widget-msg-name">${escapeHtml(userName)}</span>
+        <div class="ai-widget-msg-bubble">
+          ${currentMsg.fileName ? `<div style="font-size:0.75rem;opacity:0.8;margin-bottom:4px;"><i class="fas fa-paperclip"></i> ${escapeHtml(currentMsg.fileName)}</div>` : ''}
+          ${escapeHtml(userDisplay)}
+        </div>
       </div>
     `;
     messagesContainer.appendChild(userMsg);
 
-    const requestImages = attachedPdf ? attachedPdf.images : undefined;
+    const attachedPdfData = attachedPdf;
     attachedPdf = null;
 
     // AI bubble (with typing)
@@ -311,9 +676,12 @@
     aiMsg.className = 'ai-widget-msg ai';
     aiMsg.innerHTML = `
       <div class="ai-widget-msg-avatar"><i class="fas fa-leaf"></i></div>
-      <div class="ai-widget-msg-bubble" id="aiWidgetCurrentBubble">
-        <div class="ai-widget-typing" id="aiWidgetTyping">
-          <span></span><span></span><span></span>
+      <div class="ai-widget-msg-body">
+        <span class="ai-widget-msg-name">${AI_NAME}</span>
+        <div class="ai-widget-msg-bubble" id="aiWidgetCurrentBubble">
+          <div class="ai-widget-typing" id="aiWidgetTyping">
+            <span></span><span></span><span></span>
+          </div>
         </div>
       </div>
     `;
@@ -326,6 +694,9 @@
     typingDots.removeAttribute('id');
 
     // ── Stream state ──
+    const aiMsgObj = { role: 'ai', content: '', tools: [] };
+    messages.push(aiMsgObj);
+
     let contentAccum = '';
     let contentDiv = null;
     let buffer = '';
@@ -333,20 +704,24 @@
     let toolCards = {};
     let contentReady = false;
 
-    await ensureMarked();
+    // Tenta carregar marked.js em paralelo — não bloqueia o stream
+    ensureMarked().catch(() => {});
 
     function ensureContentDiv() {
       if (!contentDiv) {
         contentDiv = document.createElement('div');
+        contentDiv.className = 'ai-widget-md-content';
         bubble.appendChild(contentDiv);
       }
       return contentDiv;
     }
 
     function ensureToolPipeline() {
+      // Sempre tenta remover o indicador de digitação ao iniciar qualquer tool card
+      const td = bubble.querySelector('.ai-widget-typing');
+      if (td) td.remove();
+
       if (!toolPipeline) {
-        const td = bubble.querySelector('.ai-widget-typing');
-        if (td) td.remove();
         toolPipeline = document.createElement('div');
         toolPipeline.className = 'ai-widget-tool-pipeline';
         bubble.appendChild(toolPipeline);
@@ -356,11 +731,7 @@
 
     function renderContentDiv() {
       if (!contentDiv || !contentAccum) return;
-      if (window.marked) {
-        contentDiv.innerHTML = marked.parse(contentAccum);
-      } else {
-        contentDiv.textContent = contentAccum;
-      }
+      contentDiv.innerHTML = renderMd(contentAccum);
       scrollToBottom();
     }
 
@@ -369,29 +740,52 @@
       ensureToolPipeline();
 
       if (status === 'running') {
-        // Se já existe um card para esse tool (por algum retry ou evento duplicado), não criamos outro
-        if (toolCards[toolName]) return;
+        // Se já existe um card para esse tool, atualiza o status se houver content
+        if (toolCards[toolName]) {
+            if (content) {
+                const statusEl = toolCards[toolName].card.querySelector('.ai-widget-tool-card-status');
+                if (statusEl) statusEl.textContent = content;
+            }
+            return;
+        }
 
         const card = createToolCard(toolName, info);
+        if (content) {
+            const statusEl = card.querySelector('.ai-widget-tool-card-status');
+            if (statusEl) statusEl.textContent = content;
+        }
+        
         toolPipeline.appendChild(card);
         toolCards[toolName] = { card, startTime: Date.now(), hasContent: false };
+        
+        // Adiciona ao objeto persistente
+        aiMsgObj.tools.push({ name: toolName, status: 'running' });
+        
         scrollToBottom();
       } else if (status === 'success' || status === 'error') {
         const entry = toolCards[toolName];
         if (entry) {
           const elapsed = formatDuration(Date.now() - entry.startTime);
-          let statusText = 'Concluído';
+          let statusText = status === 'success' ? 'Concluído' : 'Erro na ferramenta';
           
-          if (status === 'error') {
-            statusText = 'Erro na ferramenta';
-          } else {
-            // Textos customizados de sucesso
+          if (content) {
+              statusText = content;
+          } else if (status === 'success') {
+            // Textos customizados de sucesso se não houver content
             if (toolName === 'callReviewerAgent') statusText = 'Laudo elaborado';
-            else if (toolName === 'callOcrAgent') statusText = 'Dados extraídos';
+            else if (toolName === 'callOcrWorker') statusText = 'Dados extraídos';
             else if (toolName === 'interpretar_analise_solo') statusText = 'Análise concluída';
           }
 
           setToolCardStatus(entry.card, status, statusText, elapsed);
+          
+          // Atualiza objeto persistente
+          const toolData = aiMsgObj.tools.find(t => t.name === toolName);
+          if (toolData) {
+              toolData.status = status;
+              toolData.statusText = statusText;
+              toolData.elapsed = elapsed;
+          }
         }
       } else if (status === 'processing' && content) {
         const entry = toolCards[toolName];
@@ -411,124 +805,77 @@
     }
 
     function processToken(token) {
-      if (!contentReady && toolPipeline) {
+      if (!contentReady) {
         contentReady = true;
         const td = bubble.querySelector('.ai-widget-typing');
         if (td) td.remove();
       }
       contentAccum += token;
-      if (!contentReady) {
-        const td = bubble.querySelector('.ai-widget-typing');
-        if (td) td.remove();
-        contentReady = true;
-      }
       ensureContentDiv();
       renderContentDiv();
     }
 
-    // ── Fetch SSE ──
+    // ── Send via Service ──
+    const filePayload = attachedPdfData ? {
+        base64: attachedPdfData.base64,
+        mimeType: attachedPdfData.mimeType
+    } : null;
+
     try {
-      const response = await fetch(API_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mensagem: apiText, images: requestImages || [] })
+      if (servicePromise) await servicePromise;
+      if (typeof AiAssistantService === 'undefined') throw new Error('AiAssistantService não está disponível.');
+
+      AiAssistantService.sendMessage(apiText, filePayload, {
+        onToken: (token) => {
+          processToken(token);
+        },
+        onToolEvent: (toolName, status, content) => {
+          handleToolEvent(toolName, status, content);
+        },
+        onComplete: () => {
+          finalize();
+        },
+        onError: (err) => {
+          handleError(err);
+        }
       });
-
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const events = buffer.split('\n\n');
-        buffer = events.pop();
-
-        for (const event of events) {
-          const lines = event.split('\n').filter(l => l.startsWith('data:'));
-          for (const line of lines) {
-            const jsonStr = line.slice(5).trim();
-            if (!jsonStr || jsonStr === '[DONE]') continue;
-            try {
-              const parsed = JSON.parse(jsonStr);
-              if (parsed.type === 'tool_event') {
-                handleToolEvent(parsed.tool, parsed.status, parsed.content);
-              } else if (parsed.content !== undefined) {
-                processToken(parsed.content);
-              }
-            } catch {
-              processToken(jsonStr);
-            }
-          }
-        }
-      }
-
-      // Resíduo
-      if (buffer) {
-        const lines = buffer.split('\n').filter(l => l.startsWith('data:'));
-        for (const line of lines) {
-          const jsonStr = line.slice(5).trim();
-          if (!jsonStr || jsonStr === '[DONE]') continue;
-          try {
-            const parsed = JSON.parse(jsonStr);
-            if (parsed.type === 'tool_event') {
-              handleToolEvent(parsed.tool, parsed.status, parsed.content);
-            } else if (parsed.content !== undefined) {
-              processToken(parsed.content);
-            }
-          } catch {
-            processToken(jsonStr);
-          }
-        }
-      }
-
     } catch (err) {
+      handleError(err);
+    }
+
+    function handleError(err) {
       const td = bubble.querySelector('.ai-widget-typing');
       if (td) td.remove();
-      contentAccum = `**Erro:** ${escapeHtml(err.message)}`;
+      contentAccum = `**Erro:** ${htmlEsc(err.message)}`;
       ensureContentDiv();
       renderContentDiv();
-    } finally {
-      const td = bubble.querySelector('.ai-widget-typing');
-      if (td) td.remove();
+      finalize();
+    }
+
+    function finalize() {
+      // Limpeza vigorosa de qualquer estado de carregamento
+      const typingIndicators = bubble.querySelectorAll('.ai-widget-typing');
+      typingIndicators.forEach(el => el.remove());
+      
       if (contentAccum) {
         ensureContentDiv();
         renderContentDiv();
+        aiMsgObj.content = contentAccum;
       }
+      
+      saveHistory();
+
       isSending = false;
       sendBtn.disabled = !textarea.value.trim();
+      
+      // Auto-focus no campo de texto para facilitar a próxima interação
+      if (isOpen) textarea.focus();
     }
   }
 
+
   async function extractFileText(file) {
       const ext = file.name.split('.').pop().toLowerCase();
-      if (ext === 'pdf') {
-        const arrayBuffer = await file.arrayBuffer();
-        const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-        let text = '';
-        for (let i = 1; i <= pdf.numPages; i++) {
-          const page = await pdf.getPage(i);
-          const content = await page.getTextContent();
-          text += content.items.map(item => item.str).join(' ') + '\\n';
-        }
-        let images = [];
-        if (text.trim().length < 50) {
-           text = `[PDF Escaneado processado via Vision OCR]`;
-           const maxPages = Math.min(pdf.numPages, 3);
-           for (let i = 1; i <= maxPages; i++) {
-              const page = await pdf.getPage(i);
-              const viewport = page.getViewport({ scale: 1.5 });
-              const canvas = document.createElement('canvas');
-              const ctx = canvas.getContext('2d');
-              canvas.width = viewport.width; canvas.height = viewport.height;
-              await page.render({ canvasContext: ctx, viewport: viewport }).promise;
-              images.push(canvas.toDataURL('image/jpeg', 0.8));
-           }
-        }
-        return { text: text.trim(), images: images };
-      }
       if (['txt', 'csv', 'md'].includes(ext)) return { text: await file.text(), images: [] };
       return { text: `[Arquivo: ${file.name}]`, images: [] };
   }

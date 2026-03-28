@@ -1,0 +1,135 @@
+/**
+ * SafraLogic — AI Assistant Service
+ * 
+ * Camada de serviço para interagir com o módulo de IA do backend.
+ * Abstrai a complexidade do streaming SSE e eventos de ferramentas (MCP).
+ */
+var AiAssistantService = (function() {
+    'use strict';
+
+    /**
+     * Envia uma mensagem para o Agente de IA com suporte a streaming e arquivos.
+     * 
+     * @param {string} message - A mensagem de texto do usuário.
+     * @param {Object} fileData - Objeto opcional com { base64, mimeType }.
+     * @param {Object} callbacks - Objeto com callbacks para eventos do stream.
+     * @param {Function} callbacks.onToken - Chamado com pedaços de texto.
+     * @param {Function} callbacks.onToolEvent - Chamado para eventos de ferramentas.
+     * @param {Function} callbacks.onComplete - Chamado após o sucesso.
+     * @param {Function} callbacks.onError - Chamado em caso de erro.
+     */
+    function sendMessage(message, fileData, callbacks) {
+        const endpoint = '/ai/stream';
+        const baseUrl = ApiClient.getBaseUrl();
+        const url = baseUrl + endpoint;
+        
+        const payload = {
+            message: message,
+            fileBase64: fileData ? fileData.base64 : null,
+            mimeType: fileData ? fileData.mimeType : null
+        };
+
+        const headers = ApiClient.getHeaders(endpoint);
+        headers['Accept'] = 'text/event-stream';
+        headers['Content-Type'] = 'application/json';
+
+        fetch(url, {
+            method: 'POST',
+            headers: headers,
+            body: JSON.stringify(payload)
+        })
+        .then(response => {
+            if (!response.ok) {
+                return response.text().then(text => {
+                    throw new Error(text || `Erro ${response.status}`);
+                });
+            }
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let accumulated = '';
+
+            // Processa uma linha individual do stream SSE
+            function processLine(line) {
+                if (!line.startsWith('data:')) return;
+                
+                // Extrai o conteúdo após 'data:'
+                let rawContent = line.substring(5);
+                
+                // IMPORTANTE: Só removemos um espaço se ele existir E houver mais conteúdo depois,
+                // ou se estivermos confiantes que é um espaço de protocolo SSE.
+                // Para o Spring AI, muitas vezes o primeiro caractere JÁ É parte do dado.
+                let content = rawContent;
+                if (content.startsWith(' ') && content.length > 1) {
+                    // Se começa com espaço e tem mais coisa, pode ser o espaço de protocolo
+                    // mas se for APENAS um espaço, o espaço É o conteúdo.
+                    // Na dúvida para este projeto, vamos ser MAIS PERMISSIVOS:
+                    // Se o usuário está vendo 'Comoassistente', o backend está mandando 'data: assistente'
+                    // e estamos removendo o espaço que deveria estar lá.
+                    // Decisão: Não remover o espaço inicial se for texto puro.
+                }
+
+                if (content === '[DONE]') return;
+
+                try {
+                    // Tenta JSON (mais seguro)
+                    const event = JSON.parse(content);
+                    // No JSON, o espaço está dentro da string, então substring(1) do protocolo SSE
+                    // deve ter acontecido ANTES do JSON.parse se o backend for padrão.
+                    // Se o JSON falhar no parse por causa do espaço extra, o catch resolve.
+                    
+                    if (event.event === 'token' || event.type === 'token') {
+                        const token = event.delta || event.content || event.text || '';
+                        if (callbacks.onToken) callbacks.onToken(token);
+                    }
+                    else {
+                        const fallbackToken = event.delta || event.content || event.text || '';
+                        if (fallbackToken && callbacks.onToken) callbacks.onToken(fallbackToken);
+                    }
+                } catch (e) {
+                    // Se não for JSON, usamos o rawContent integral (preserva espaços e \n)
+                    // REMOVIDO: content = content.substring(1)
+                    // Usamos rawContent diretamente para garantir que 'data: assistente' vá como ' assistente'
+                    if (callbacks.onToken) callbacks.onToken(rawContent);
+                }
+            }
+
+            function read() {
+                return reader.read().then(({ done, value }) => {
+                    if (done) {
+                        if (accumulated && accumulated.trim().startsWith('data:')) {
+                            processLine(accumulated.trim());
+                        }
+                        if (callbacks.onComplete) callbacks.onComplete();
+                        return;
+                    }
+
+                    accumulated += decoder.decode(value, { stream: true });
+                    const lines = accumulated.split(/\r?\n/);
+                    accumulated = lines.pop(); // Mantém o resto incompleto para o próximo chunk
+
+                    for (const line of lines) {
+                        if (line.trim().startsWith('data:')) {
+                            // Passamos a linha integral (sem trim) para processLine lidar com o espaço
+                            processLine(line);
+                        }
+                    }
+
+                    return read();
+                });
+            }
+
+            return read();
+        })
+        .catch(err => {
+            console.error('[AiAssistantService] Erro no stream:', err);
+            if (callbacks.onError) callbacks.onError(err);
+        });
+    }
+
+    return {
+        sendMessage: sendMessage
+    };
+})();
+
+window.AiAssistantService = AiAssistantService;

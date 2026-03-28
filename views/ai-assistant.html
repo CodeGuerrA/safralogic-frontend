@@ -12,7 +12,7 @@
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <!-- Markdown rendering -->
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js"></script>
   <!-- PDF.js (extração de texto de PDF no cliente) -->
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs" type="module" id="pdfjs-script"></script>
   <script>
@@ -30,11 +30,14 @@
   <!-- highlight.js (código) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-  <!-- SafraLogic CSS -->
+  <!-- SafraLogic Assets -->
   <link href="../css/base.css" rel="stylesheet">
   <link href="../css/notifications.css" rel="stylesheet">
   <link href="../css/dashboard.css" rel="stylesheet">
   <link href="../css/ai-assistant.css" rel="stylesheet">
+
+  <!-- SafraLogic Services -->
+  <script src="../js/services/modules/ai-assistant-service.js"></script>
 </head>
 <body class="font-inter">
 
@@ -244,6 +247,9 @@
   <!-- SafraLogic -->
   <script src="../js/notification-system.js"></script>
   <script src="../js/sidebar.js"></script>
+  <script src="../js/services/api-client.js"></script>
+  <script src="../js/services/modules/ai-assistant-service.js"></script>
+
 
   <!-- ════════════════════════════════════════
        AI ASSISTANT — Refatorado
@@ -254,73 +260,24 @@
   (() => {
     'use strict';
 
-    // ── Config ──────────────────────────────────────
-    const API_ENDPOINT = 'http://localhost:8082/v1/agent/chat';
-
-
     // ── Mapeamento de Ferramentas MCP ──────────────
+
     // Nomes internos → nomes amigáveis para o usuário
     const TOOL_MAP = {
-      callOcrAgent: {
-        name: 'Extração Visual (OCR)',
-        icon: 'fas fa-eye',
-        category: 'tools',
-        description: 'Interpretando imagem e extraindo dados'
-      },
-      callAgronomicExpert: {
-        name: 'Cérebro Agronômico',
-        icon: 'fas fa-calculator',
-        category: 'tools',
-        description: 'Executando cálculos agronômicos via MCP'
-      },
-      calcular_necessidade_calagem: {
-        name: 'Cálculo de Calagem',
-        icon: 'fas fa-flask',
-        category: 'liming',
-        description: 'Necessidade de calcário pelo método regional'
-      },
-      calcular_adubacao_npk: {
-        name: 'Adubação NPK',
-        icon: 'fas fa-seedling',
-        category: 'fertilization',
-        description: 'Doses de N, P₂O₅ e K₂O por produtividade'
-      },
-      calcular_gessagem: {
-        name: 'Gessagem',
-        icon: 'fas fa-cubes',
-        category: 'gypsum',
-        description: 'Fosfogesso para perfil subsuperficial'
-      },
-      interpretar_analise_solo: {
-        name: 'Interpretação de Solo',
-        icon: 'fas fa-chart-bar',
-        category: 'analysis',
-        description: 'Classificação de nutrientes e fertilidade'
-      },
-      calcular_micronutrientes: {
-        name: 'Micronutrientes',
-        icon: 'fas fa-microscope',
-        category: 'micro',
-        description: 'Boro, zinco, cobre, manganês e mais'
-      },
-      calcular_bases: {
-        name: 'Bases Trocáveis (CTC/V%)',
-        icon: 'fas fa-atom',
-        category: 'bases',
-        description: 'Soma de bases, CTC e saturação por bases'
-      },
-      callReviewerAgent: {
-        name: 'Revisão Técnica',
-        icon: 'fas fa-clipboard-check',
-        category: 'review',
-        description: 'Elaboração do laudo técnico final'
-      },
-      sequential_thinking: {
-        name: 'Planejamento de Análise',
-        icon: 'fas fa-brain',
-        category: 'thinking',
-        description: 'Decomposição e planejamento dos cálculos'
-      }
+      callOcrWorker:                { name: 'Extração Visual (OCR)', icon: 'fas fa-eye',            category: 'tools',         description: 'Extraindo dados da imagem…' },
+      callAgronomicExpert:         { name: 'Cérebro Agronômico',    icon: 'fas fa-calculator',     category: 'tools',         description: 'Processando cálculos…' },
+      callReviewerAgent:           { name: 'Revisão Técnica',       icon: 'fas fa-clipboard-check',category: 'review',        description: 'Elaborando laudo técnico…' },
+      calcular_necessidade_calagem: { name: 'Calagem (V%)',          icon: 'fas fa-flask',          category: 'liming',        description: 'Calculando calagem…' },
+      calcular_calagem_al_ca_mg:    { name: 'Calagem (Al)',          icon: 'fas fa-flask',          category: 'liming',        description: 'Calculando calagem…' },
+      recomendar_calcario:          { name: 'Recom. Calcário',      icon: 'fas fa-mountain',       category: 'liming',        description: 'Recomendando calcário…' },
+      calcular_gessagem:            { name: 'Gessagem',              icon: 'fas fa-layer-group',    category: 'gypsum',        description: 'Calculando gessagem…' },
+      calcular_saturacao_bases:     { name: 'Saturação Bases',      icon: 'fas fa-chart-pie',      category: 'bases',         description: 'Calculando saturação…' },
+      calcular_relacao_ca_mg:       { name: 'Relação Ca:Mg',         icon: 'fas fa-balance-scale',  category: 'bases',         description: 'Calculando relações…' },
+      recomendar_adubacao_npk:      { name: 'Adubação NPK',          icon: 'fas fa-seedling',       category: 'fertilization', description: 'Calculando NPK…' },
+      interpretar_analise_solo:     { name: 'Análise de Solo',      icon: 'fas fa-microscope',     category: 'analysis',      description: 'Interpretando análise…' },
+      interpretar_micronutrientes:  { name: 'Micronutrientes',      icon: 'fas fa-atom',           category: 'micro',         description: 'Analisando micros…' },
+      get_usage_guide:              { name: 'Guia de Uso',          icon: 'fas fa-book',           category: 'tools',         description: 'Carregando guia…' },
+      sequential_thinking:          { name: 'Raciocínio IA',        icon: 'fas fa-brain',          category: 'thinking',      description: 'Planejando análise…' }
     };
 
     // Fallback para ferramentas desconhecidas
@@ -335,6 +292,9 @@
 
     // ── Estado ──────────────────────────────────────
     let isStreaming = false;
+    let messages = [];
+
+    // Chat inicia limpo agora
 
     // ── DOM ──────────────────────────────────────────
     const messagesInner     = document.getElementById('messagesInner');
@@ -353,16 +313,132 @@
     let attachedPdf = null; // { name, size, text, isImage }
 
     // ── marked.js config ────────────────────────────
-    marked.use({ gfm: true, breaks: true });
+    if (typeof marked !== 'undefined') {
+      try { marked.use({ gfm: true, breaks: true, pedantic: false }); } catch (_) {}
+    }
+
+    // ── Inline Markdown Parser (fallback robusto — sem dependência de CDN) ──
+    function htmlEscInline(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function inlineMd(text) {
+      let t = htmlEscInline(text);
+      t = t.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      t = t.replace(/__(.+?)__/g, '<strong>$1</strong>');
+      t = t.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+      t = t.replace(/(?<![a-zA-Z0-9])_([^_\n]+)_(?![a-zA-Z0-9])/g, '<em>$1</em>');
+      t = t.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+      t = t.replace(/~~(.+?)~~/g, '<s>$1</s>');
+      return t;
+    }
+    function buildMdTable(lines) {
+      if (lines.length < 2) return '<p>' + lines.map(htmlEscInline).join('<br>') + '</p>';
+      const parseRow = l => l.replace(/^\||\|$/g,'').split('|').map(c=>c.trim());
+      const isSep = l => /^[\s|:\-]+$/.test(l);
+      if (!isSep(lines[1])) return '<p>' + lines.map(htmlEscInline).join('<br>') + '</p>';
+      const headers = parseRow(lines[0]);
+      const rows = lines.slice(2).filter(l=>l.includes('|')).map(parseRow);
+      let t = '<div class="ai-table-wrap"><table><thead><tr>';
+      headers.forEach(h => { t += `<th>${inlineMd(h)}</th>`; });
+      t += '</tr></thead><tbody>';
+      rows.forEach(row => {
+        if (!row.length || (row.length===1 && !row[0])) return;
+        t += '<tr>';
+        const max = Math.max(headers.length, row.length);
+        for (let c=0;c<max;c++) t += `<td>${inlineMd(row[c]||'')}</td>`;
+        t += '</tr>';
+      });
+      t += '</tbody></table></div>';
+      return t;
+    }
+    function parseMarkdown(text) {
+      if (!text) return '';
+      const lines = text.split('\n');
+      const out = [];
+      let i = 0;
+      while (i < lines.length) {
+        const line = lines[i];
+        const trimmed = line.trim();
+        if (/^```/.test(trimmed)) {
+          const lang = trimmed.slice(3).trim();
+          const code = [];
+          i++;
+          while (i < lines.length && !/^```\s*$/.test(lines[i].trim())) { code.push(lines[i]); i++; }
+          i++;
+          out.push(`<pre><code class="language-${htmlEscInline(lang)}">${code.map(htmlEscInline).join('\n')}</code></pre>`);
+          continue;
+        }
+        const hm = line.match(/^(#{1,6})\s+(.+)/);
+        if (hm) { out.push(`<h${hm[1].length}>${inlineMd(hm[2])}</h${hm[1].length}>`); i++; continue; }
+        if (/^[-*_]{3,}\s*$/.test(trimmed)) { out.push('<hr>'); i++; continue; }
+        if (/^>\s?/.test(line)) {
+          const bq = [];
+          while (i < lines.length && /^>\s?/.test(lines[i])) { bq.push(lines[i].replace(/^>\s?/,'')); i++; }
+          out.push(`<blockquote>${bq.map(inlineMd).join('<br>')}</blockquote>`);
+          continue;
+        }
+        if (line.includes('|')) {
+          const nl = lines[i+1]||'';
+          if (/^[\s|:\-]+$/.test(nl) && nl.includes('-')) {
+            const tbl = [];
+            while (i < lines.length && lines[i].includes('|')) { tbl.push(lines[i]); i++; }
+            out.push(buildMdTable(tbl));
+            continue;
+          }
+        }
+        if (/^\s*[-*+]\s+/.test(line)) {
+          const items = [];
+          while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
+            items.push(`<li>${inlineMd(lines[i].replace(/^\s*[-*+]\s+/,''))}</li>`); i++;
+          }
+          out.push(`<ul>${items.join('')}</ul>`); continue;
+        }
+        if (/^\s*\d+\.\s+/.test(line)) {
+          const items = [];
+          while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+            items.push(`<li>${inlineMd(lines[i].replace(/^\s*\d+\.\s+/,''))}</li>`); i++;
+          }
+          out.push(`<ol>${items.join('')}</ol>`); continue;
+        }
+        if (!trimmed) { i++; continue; }
+        const para = [];
+        while (i < lines.length) {
+          const l = lines[i]; const lt = l.trim();
+          if (!lt||/^#{1,6}\s/.test(l)||/^```/.test(lt)||/^\s*[-*+]\s/.test(l)||/^\s*\d+\.\s/.test(l)||/^[-*_]{3,}\s*$/.test(lt)||/^>\s?/.test(l)) break;
+          if (l.includes('|')) { const nl=lines[i+1]||''; if (/^[\s|:\-]+$/.test(nl)&&nl.includes('-')) break; }
+          para.push(l); i++;
+        }
+        if (para.length) out.push(`<p>${para.map(inlineMd).join('<br>')}</p>`);
+      }
+      return out.join('\n');
+    }
+    function renderMd(text) {
+      if (typeof marked !== 'undefined') {
+        try { return marked.parse(text); } catch(_) {}
+      }
+      return parseMarkdown(text);
+    }
 
     // ── Init ────────────────────────────────────────
-    showEmptyState();
+    if (messages.length > 0) {
+      messages.forEach(msg => {
+        if (msg.role === 'user') {
+          appendUserBubble(msg.content, msg.time || nowTime(), msg.fileName, false);
+        } else {
+          appendAiBubbleFromHistory(msg);
+        }
+      });
+    } else {
+      showEmptyState();
+    }
 
     // ── Limpar conversa ─────────────────────────────
     clearChatBtn.addEventListener('click', () => {
       if (isStreaming) return;
       if (messagesInner.querySelector('.ai-empty-state')) return; // já vazio
       messagesInner.innerHTML = '';
+      messages = [];
+      localStorage.removeItem('safralogic_ai_messages');
       showEmptyState();
     });
 
@@ -393,22 +469,32 @@
         let previewDataUrl = null;
         let extractedImages = [];
 
-        if (isImage) {
+        if (isImage || ext === 'pdf') {
           previewDataUrl = await new Promise((res, rej) => {
             const r = new FileReader();
             r.onload  = () => res(r.result);
-            r.onerror = () => rej(new Error('Falha ao ler imagem.'));
+            r.onerror = () => rej(new Error('Falha ao ler arquivo.'));
             r.readAsDataURL(file);
           });
-          fileText = `[Imagem: ${file.name} (${formatBytes(file.size)}) enviada para análise OCR]`;
-          extractedImages = [previewDataUrl];
+          
+          if (isImage) {
+              fileText = `[Imagem: ${file.name} (${formatBytes(file.size)}) enviada para análise OCR]`;
+          } else {
+              fileText = `[PDF: ${file.name} (${formatBytes(file.size)}) enviado diretamente]`;
+          }
         } else {
           const result = await extractFileText(file);
           fileText = result.text;
-          extractedImages = result.images;
         }
 
-        attachedPdf = { name: file.name, size: file.size, text: fileText, isImage, images: extractedImages };
+        attachedPdf = { 
+            name: file.name, 
+            size: file.size, 
+            text: fileText, 
+            isImage,
+            base64: previewDataUrl?.split(',')[1],
+            mimeType: previewDataUrl?.split(';')[0].split(':')[1]
+        };
 
         const badgeEl = pdfChip.querySelector('.ai-pdf-chip-badge');
         if (badgeEl) badgeEl.textContent = ext.toUpperCase();
@@ -477,14 +563,7 @@
       if ((!typed && !attachedPdf) || isStreaming) return;
 
       // Imagem sem texto → avisa
-      if (attachedPdf && attachedPdf.isImage && !typed) {
-        NotificationSystem.info(
-          'Descreva o que deseja saber sobre a imagem antes de enviar.',
-          'Adicione uma pergunta'
-        );
-        chatInput.focus();
-        return;
-      }
+
 
       // Monta texto final
       let apiText     = typed;
@@ -501,16 +580,18 @@
           : `Analisar o arquivo: ${attachedPdf.name}`;
       }
 
+      const timeNow = nowTime();
       // Adiciona mensagem do usuário
-      appendUserBubble(userDisplay, nowTime(), attachedPdf ? attachedPdf.name : null);
+      appendUserBubble(userDisplay, timeNow, attachedPdf ? attachedPdf.name : null, true);
 
-      // Limpa estado de anexo
+      // ... rest of logic for cleaning ...
       if (attachedPdf) {
         attachedPdf           = null;
         pdfChip.style.display = 'none';
+        updateSendBtn(); // Garante o estado do botão
       }
 
-      // Remove empty state
+      // ... remove empty state ...
       const empty = messagesInner.querySelector('.ai-empty-state');
       if (empty) empty.remove();
 
@@ -519,11 +600,14 @@
       setInputDisabled(true);
 
       scrollToBottom();
-      await streamResponse(apiText);
+      await streamResponse(apiText, timeNow);
     }
 
-    async function streamResponse(userText) {
+    async function streamResponse(userText, timeNow) {
       isStreaming = true;
+
+      const aiMsgObj = { role: 'ai', content: '', tools: [], time: nowTime() };
+      messages.push(aiMsgObj);
 
       // ── Cria o bloco da IA ──
       const aiBlock = document.createElement('div');
@@ -535,7 +619,7 @@
         <div class="ai-message-body" id="aiBubbleBody">
           <div class="ai-message-meta">
             <span class="ai-message-sender">SafraLogic AI</span>
-            <span class="ai-message-time" id="aiMsgTime">${nowTime()}</span>
+            <span class="ai-message-time" id="aiMsgTime">${aiMsgObj.time}</span>
           </div>
           <div class="ai-message-bubble" id="aiBubble">
             <div class="ai-typing-dots" id="typingDots">
@@ -581,8 +665,10 @@
 
       function renderContentDiv() {
         if (!contentDiv || !contentAccum) return;
-        contentDiv.innerHTML = marked.parse(contentAccum);
-        contentDiv.querySelectorAll('pre code').forEach(b => hljs.highlightElement(b));
+        contentDiv.innerHTML = renderMd(contentAccum);
+        if (typeof hljs !== 'undefined') {
+          contentDiv.querySelectorAll('pre code').forEach(b => hljs.highlightElement(b));
+        }
         if (window._katexReady && window.renderMathInElement) {
           renderMathInElement(contentDiv, {
             delimiters: [
@@ -600,10 +686,21 @@
         ensureToolPipeline();
 
         if (status === 'running') {
-          // Se já existe um card para esse tool (por algum retry ou evento duplicado), não criamos outro
-          if (toolCards[toolName]) return;
+          // Se já existe um card para esse tool, atualiza o status se houver content
+          if (toolCards[toolName]) {
+            if (content) {
+              const statusEl = toolCards[toolName].card.querySelector('.ai-tool-call-status');
+              if (statusEl) statusEl.textContent = content;
+            }
+            return;
+          }
 
           const card = createToolCard(toolName, info, 'running');
+          if (content) {
+            const statusEl = card.querySelector('.ai-tool-call-status');
+            if (statusEl) statusEl.textContent = content;
+          }
+          
           toolPipeline.appendChild(card);
           toolCards[toolName] = { card, startTime: Date.now(), hasContent: false };
           scrollToBottom();
@@ -613,13 +710,23 @@
             const elapsed = formatDuration(Date.now() - entry.startTime);
             let statusText = status === 'success' ? 'Concluído' : 'Erro ao executar';
             
-            if (status === 'success') {
+            if (content) {
+              statusText = content;
+            } else if (status === 'success') {
               if (toolName === 'callReviewerAgent') statusText = 'Laudo técnico elaborado';
-              else if (toolName === 'callOcrAgent') statusText = 'Dados extraídos';
+              else if (toolName === 'callOcrWorker') statusText = 'Dados extraídos';
               else if (toolName === 'callAgronomicExpert') statusText = 'Análise agronômica concluída';
             }
             
             setToolCardStatus(entry.card, status, statusText, elapsed);
+            
+            // Atualiza objeto persistente
+            const toolData = aiMsgObj.tools.find(t => t.name === toolName);
+            if (toolData) {
+                toolData.status = status;
+                toolData.statusText = statusText;
+                toolData.elapsed = elapsed;
+            }
           }
         } else if (status === 'processing' && content) {
           const entry = toolCards[toolName];
@@ -648,76 +755,45 @@
         contentAccum += token;
         if (!contentReady) {
           // Sem pipeline de tools → resposta direta (saudação, capacidades)
-          typingDots.remove();
+          const td = bubble.querySelector('#typingDots');
+          if (td) td.remove();
           contentReady = true;
         }
         ensureContentDiv();
         renderContentDiv();
       }
 
-      // ── Fetch SSE ──
+      // ── Envio via Service ──
+      const filePayload = attachedPdf ? {
+        base64: attachedPdf.base64,
+        mimeType: attachedPdf.mimeType
+      } : null;
+
       try {
-        const response = await fetch(API_ENDPOINT, {
-          method:  'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body:    JSON.stringify({ mensagem: userText, images: attachedPdf ? attachedPdf.images : undefined })
+        AiAssistantService.sendMessage(userText, filePayload, {
+          onToken: (token) => {
+            processToken(token);
+          },
+          onToolEvent: (toolName, status, content) => {
+             // Adiciona ao objeto persistente se for um início
+            if (status === 'running') {
+               aiMsgObj.tools.push({ name: toolName, status: 'running' });
+            }
+            handleToolEvent(toolName, status, content);
+          },
+          onComplete: () => {
+            finalize();
+          },
+          onError: (err) => {
+            handleError(err);
+          }
         });
 
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status} — ${response.statusText}`);
-        }
-
-        const reader  = response.body.getReader();
-        const decoder = new TextDecoder();
-
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
-
-          buffer += decoder.decode(value, { stream: true });
-
-          const events = buffer.split('\n\n');
-          buffer = events.pop();
-
-          for (const event of events) {
-            const lines = event.split('\n').filter(l => l.startsWith('data:'));
-            for (const line of lines) {
-              const jsonStr = line.slice(5).trim();
-              if (!jsonStr || jsonStr === '[DONE]') continue;
-              try {
-                const parsed = JSON.parse(jsonStr);
-                if (parsed.type === 'tool_event') {
-                  handleToolEvent(parsed.tool, parsed.status, parsed.content);
-                } else if (parsed.content !== undefined) {
-                  processToken(parsed.content);
-                }
-              } catch {
-                processToken(jsonStr);
-              }
-            }
-          }
-        }
-
-        // Processa resíduo final
-        if (buffer) {
-          const lines = buffer.split('\n').filter(l => l.startsWith('data:'));
-          for (const line of lines) {
-            const jsonStr = line.slice(5).trim();
-            if (!jsonStr || jsonStr === '[DONE]') continue;
-            try {
-              const parsed = JSON.parse(jsonStr);
-              if (parsed.type === 'tool_event') {
-                handleToolEvent(parsed.tool, parsed.status, parsed.content);
-              } else if (parsed.content !== undefined) {
-                processToken(parsed.content);
-              }
-            } catch {
-              processToken(jsonStr);
-            }
-          }
-        }
-
       } catch (err) {
+        handleError(err);
+      }
+
+      function handleError(err) {
         const td = bubble.querySelector('#typingDots');
         if (td) td.remove();
 
@@ -725,8 +801,10 @@
         ensureContentDiv();
         renderContentDiv();
         console.error('[SafraLogic AI]', err);
-      } finally {
+        finalize();
+      }
 
+      function finalize() {
         // Remove typing dots residual
         const td = bubble.querySelector('#typingDots');
         if (td) td.remove();
@@ -735,30 +813,36 @@
         if (contentAccum) {
           ensureContentDiv();
           renderContentDiv();
+          aiMsgObj.content = contentAccum;
         } else if (!contentDiv) {
           bubble.innerHTML = '<em class="text-muted">Sem resposta.</em>';
         }
 
+        saveHistory();
+
         // Ações pós-mensagem
-        const actions = document.createElement('div');
-        actions.className = 'ai-message-actions';
-        actions.innerHTML = `
-          <button class="ai-msg-action-btn" title="Copiar resposta" onclick="copyAiResponse(this)">
-            <i class="fas fa-copy"></i>
-          </button>
-          <button class="ai-msg-action-btn" title="Positivo">
-            <i class="fas fa-thumbs-up"></i>
-          </button>
-          <button class="ai-msg-action-btn" title="Negativo">
-            <i class="fas fa-thumbs-down"></i>
-          </button>`;
-        aiBlock.querySelector('.ai-message-body').appendChild(actions);
+        if (!aiBlock.querySelector('.ai-message-actions')) {
+            const actions = document.createElement('div');
+            actions.className = 'ai-message-actions';
+            actions.innerHTML = `
+              <button class="ai-msg-action-btn" title="Copiar resposta" onclick="copyAiResponse(this)">
+                <i class="fas fa-copy"></i>
+              </button>
+              <button class="ai-msg-action-btn" title="Positivo">
+                <i class="fas fa-thumbs-up"></i>
+              </button>
+              <button class="ai-msg-action-btn" title="Negativo">
+                <i class="fas fa-thumbs-down"></i>
+              </button>`;
+            aiBlock.querySelector('.ai-message-body').appendChild(actions);
+        }
 
         setInputDisabled(false);
         isStreaming = false;
         scrollToBottom();
       }
     }
+
 
     // ════════════════════════════════════════
     // TOOL CARDS — Visualização MCP Premium
@@ -835,9 +919,14 @@
     // ════════════════════════════════════════
     // RENDERIZAÇÃO DE MENSAGENS
     // ════════════════════════════════════════
-    function appendUserBubble(text, time, pdfName) {
+    function appendUserBubble(text, time, pdfName, save = true) {
       const div = document.createElement('div');
       div.className = 'ai-message user-message';
+
+      if (save) {
+        messages.push({ role: 'user', content: text, time: time, fileName: pdfName });
+        saveHistory();
+      }
 
       const pdfBadge = pdfName
         ? `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;background:rgba(255,255,255,0.15);border-radius:6px;font-size:.72rem;margin-bottom:6px;">
@@ -860,6 +949,54 @@
           </div>
         </div>`;
       messagesInner.appendChild(div);
+    }
+
+    function appendAiBubbleFromHistory(msg) {
+      const aiBlock = document.createElement('div');
+      aiBlock.className = 'ai-message assistant-message';
+      aiBlock.innerHTML = `
+        <div class="ai-message-avatar">
+          <i class="fas fa-leaf" style="font-size:.85rem;"></i>
+        </div>
+        <div class="ai-message-body">
+          <div class="ai-message-meta">
+            <span class="ai-message-sender">SafraLogic AI</span>
+            <span class="ai-message-time">${msg.time}</span>
+          </div>
+          <div class="ai-message-bubble"></div>
+        </div>`;
+      
+      const bubble = aiBlock.querySelector('.ai-message-bubble');
+      
+      // Ferramentas
+      if (msg.tools && msg.tools.length > 0) {
+        const pipeline = document.createElement('div');
+        pipeline.className = 'ai-tool-pipeline';
+        msg.tools.forEach(t => {
+          const info = getToolInfo(t.name);
+          const card = createToolCard(t.name, info, t.status);
+          setToolCardStatus(card, t.status, t.statusText || (t.status === 'success' ? 'Concluído' : 'Erro'), t.elapsed);
+          pipeline.appendChild(card);
+        });
+        bubble.appendChild(pipeline);
+      }
+
+      // Conteúdo
+      if (msg.content) {
+        const contentDiv = document.createElement('div');
+        contentDiv.className = 'ai-bubble-content';
+        contentDiv.innerHTML = renderMd(msg.content);
+        bubble.appendChild(contentDiv);
+        if (typeof hljs !== 'undefined') {
+          contentDiv.querySelectorAll('pre code').forEach(b => hljs.highlightElement(b));
+        }
+      }
+
+      messagesInner.appendChild(aiBlock);
+    }
+
+    function saveHistory() {
+      // Persistência desativada a pedido do usuário
     }
 
     // Copiar resposta da IA
@@ -967,48 +1104,15 @@
       return s + 's';
     }
 
-    // Extrai texto de PDF, TXT, CSV ou DOC e imagens base64 via Canvas se necessário
     async function extractFileText(file) {
       const ext = file.name.split('.').pop().toLowerCase();
-
-      if (ext === 'pdf') {
-        if (!window.pdfjsLib) throw new Error('PDF.js não carregado. Tente novamente em instantes.');
-        const arrayBuffer = await file.arrayBuffer();
-        const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-        let text = '';
-        for (let i = 1; i <= pdf.numPages; i++) {
-          const page = await pdf.getPage(i);
-          const content = await page.getTextContent();
-          text += content.items.map(item => item.str).join(' ') + '\\n';
-        }
-
-        let images = [];
-        // Inteligência: se o PDF não tem texto (< 50 chars), ele foi escaneado. Gerar imagem para OCR do GPT-4o.
-        if (text.trim().length < 50) {
-           text = `[PDF Escaneado: ${file.name} - processado via Vision OCR]`;
-           const pagesToCapture = Math.min(pdf.numPages, 3);
-           for (let i = 1; i <= pagesToCapture; i++) {
-              const page = await pdf.getPage(i);
-              const viewport = page.getViewport({ scale: 1.5 });
-              const canvas = document.createElement('canvas');
-              const ctx = canvas.getContext('2d');
-              canvas.width = viewport.width;
-              canvas.height = viewport.height;
-              await page.render({ canvasContext: ctx, viewport: viewport }).promise;
-              images.push(canvas.toDataURL('image/jpeg', 0.8));
-           }
-        }
-
-        if (!text.trim() && images.length === 0) throw new Error('Não foi possível processar este PDF.');
-        return { text: text.trim(), images: images };
-      }
 
       if (['txt', 'csv', 'md'].includes(ext)) {
         return { text: await file.text(), images: [] };
       }
 
       if (['doc', 'docx'].includes(ext)) {
-        return { text: `[Arquivo ${ext.toUpperCase()} anexado: ${file.name}]\\nNota: extração de texto .docx requer processamento no servidor. Envie como .txt ou .pdf para melhor resultado.`, images: [] };
+        return { text: `[Arquivo ${ext.toUpperCase()} anexado: ${file.name}]\nNota: extração de texto .docx requer processamento no servidor. Envie como .txt ou .pdf para melhor resultado.`, images: [] };
       }
 
       throw new Error(`Formato .${ext} não suportado para documentos puros. Para fotos, use jpeg/png.`);

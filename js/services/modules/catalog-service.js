@@ -1,4 +1,4 @@
-/**
+doc/**
  * SafraLogic — CatalogService
  * Serviço de domínio para gerenciamento da Biblioteca Agrícola (Diagnósticos).
  * Conectado ao endpoint real: /agricultural-libraries
