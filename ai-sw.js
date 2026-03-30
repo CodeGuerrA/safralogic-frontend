@@ -45,7 +45,7 @@ self.addEventListener('activate', e  => e.waitUntil(self.clients.claim()));
 
 self.addEventListener('message', e => {
   if (e.data && e.data.type === 'start_stream') {
-    handleStreamJob(e.data);
+    e.waitUntil(handleStreamJob(e.data));
   }
 });
 

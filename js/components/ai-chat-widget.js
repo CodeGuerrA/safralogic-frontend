@@ -31,7 +31,16 @@
     searchAgroKnowledge:          { name: 'Base Embrapa',         icon: 'fas fa-seedling',     category: 'tools', loadingText: 'Consultando base Embrapa…' },
     searchProdutosFormulados:     { name: 'AGROFIT/MAPA',         icon: 'fas fa-shield-alt',   category: 'tools', loadingText: 'Consultando defensivos registrados…' },
     createProducer:               { name: 'Cadastro de Produtor', icon: 'fas fa-user-plus',    category: 'tools', loadingText: 'Cadastrando produtor…' },
-    createFarm:                   { name: 'Cadastro de Fazenda',  icon: 'fas fa-tractor',      category: 'tools', loadingText: 'Cadastrando fazenda…' }
+    createFarm:                   { name: 'Cadastro de Fazenda',  icon: 'fas fa-tractor',      category: 'tools', loadingText: 'Cadastrando fazenda…' },
+    listProducers:                { name: 'Listar Produtores',    icon: 'fas fa-users',        category: 'tools', loadingText: 'Buscando produtores…' },
+    getFarms:                     { name: 'Listar Fazendas',      icon: 'fas fa-tractor',      category: 'tools', loadingText: 'Buscando fazendas…' },
+    listFields:                   { name: 'Listar Talhões',       icon: 'fas fa-map-location-dot', category: 'tools', loadingText: 'Buscando talhões…' },
+    createField:                  { name: 'Cadastro de Talhão',   icon: 'fas fa-plus-circle',    category: 'tools', loadingText: 'Cadastrando talhão…' },
+    listOperationsThisMonth:      { name: 'Operações do Mês',     icon: 'fas fa-calendar-check', category: 'tools', loadingText: 'Buscando operações…' },
+    listOperationsByFieldName:    { name: 'Listando Operação do Talhão', icon: 'fas fa-history',         category: 'tools', loadingText: 'Buscando operações do talhão…' },
+    listSoilAnalysesByField:      { name: 'Análises de Solo',     icon: 'fas fa-microscope',     category: 'tools', loadingText: 'Buscando análises…' },
+    extractSoilAnalysisData:      { name: 'Extração PDF Solo',    icon: 'fas fa-file-pdf',       category: 'tools', loadingText: 'Extraindo dados do PDF…' },
+    getUserGuide:                 { name: 'Guia do Usuário',      icon: 'fas fa-book',           category: 'tools', loadingText: 'Gerando guia de uso…' }
   };
 
   function getToolInfo(name) {
@@ -508,7 +517,7 @@
           r.onerror = () => rej(new Error('Erro'));
           r.readAsDataURL(file);
         });
-        
+
         if (isImage) {
             fileText = `[Imagem: ${file.name} enviada para análise OCR]`;
             extractedImages = [dataUrl];
@@ -522,12 +531,12 @@
         extractedImages = result.images;
       }
 
-      attachedPdf = { 
-          name: file.name, 
-          text: fileText, 
+      attachedPdf = {
+          name: file.name,
+          text: fileText,
           base64: extractedImages[0]?.split(',')[1],
           mimeType: extractedImages[0]?.split(';')[0].split(':')[1],
-          isImage 
+          isImage
       };
       fileName.textContent = file.name;
       fileChip.style.display = 'flex';
@@ -564,7 +573,7 @@
         applyOptions();
         return;
       }
-      
+
       const s = document.createElement('script');
       s.src = 'https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js';
       s.onload = applyOptions;
@@ -605,7 +614,7 @@
   if (!serviceLoaded) {
     servicePromise = new Promise((resolve, reject) => {
       const s = document.createElement('script');
-      
+
       // Resolve path robustly relative to the widget script position
       const scriptTags = document.getElementsByTagName('script');
       let basePath = '';
@@ -615,7 +624,7 @@
           break;
         }
       }
-      
+
       s.src = (basePath || '') + 'js/services/modules/ai-assistant-service.js';
       s.onload = () => {
         serviceLoaded = true;
@@ -692,7 +701,7 @@
   function setToolCardStatus(card, status, text, elapsed) {
     const statusEl = card.querySelector('.ai-widget-tool-card-status');
     const spinner = card.querySelector('.ai-widget-tool-card-spinner');
-    
+
     if (statusEl) {
         statusEl.textContent = elapsed ? `${text} · ${elapsed}` : text;
     }
@@ -717,7 +726,7 @@
 
     const msgEl = document.createElement('div');
     msgEl.className = `ai-widget-msg ${msg.role}`;
-    
+
     if (msg.role === 'user') {
       const userName = getUserName();
       msgEl.innerHTML = `
@@ -739,7 +748,7 @@
         </div>
       `;
       const bubble = msgEl.querySelector('.ai-widget-msg-bubble');
-      
+
       // Renderiza Tools se houver
       if (msg.tools && msg.tools.length > 0) {
         const pipeline = document.createElement('div');
@@ -761,7 +770,7 @@
         bubble.appendChild(contentDiv);
       }
     }
-    
+
     messagesContainer.appendChild(msgEl);
     scrollToBottom();
   }
@@ -828,10 +837,10 @@
       fileChip.style.display = 'none';
     }
 
-    const currentMsg = { 
-      role: 'user', 
-      content: userDisplay, 
-      fileName: attachedPdf ? attachedPdf.name : null 
+    const currentMsg = {
+      role: 'user',
+      content: userDisplay,
+      fileName: attachedPdf ? attachedPdf.name : null
     };
     messages.push(currentMsg);
     saveHistory();
@@ -941,20 +950,20 @@
             const statusEl = card.querySelector('.ai-widget-tool-card-status');
             if (statusEl) statusEl.textContent = content;
         }
-        
+
         toolPipeline.appendChild(card);
         toolCards[toolName] = { card, startTime: Date.now(), hasContent: false };
-        
+
         // Adiciona ao objeto persistente
         aiMsgObj.tools.push({ name: toolName, status: 'running' });
-        
+
         scrollToBottom();
       } else if (status === 'success' || status === 'error') {
         const entry = toolCards[toolName];
         if (entry) {
           const elapsed = formatDuration(Date.now() - entry.startTime);
           let statusText = status === 'success' ? 'Concluído' : 'Erro na ferramenta';
-          
+
           if (content) {
               statusText = content;
           } else if (status === 'success') {
@@ -1057,18 +1066,18 @@
       // Limpeza vigorosa de qualquer estado de carregamento
       const typingIndicators = bubble.querySelectorAll('.ai-widget-typing');
       typingIndicators.forEach(el => el.remove());
-      
+
       if (contentAccum) {
         ensureContentDiv();
         renderContentDiv();
         aiMsgObj.content = contentAccum;
       }
-      
+
       saveHistory();
 
       isSending = false;
       sendBtn.disabled = !textarea.value.trim();
-      
+
       // Auto-focus no campo de texto para facilitar a próxima interação
       if (isOpen) textarea.focus();
     }
