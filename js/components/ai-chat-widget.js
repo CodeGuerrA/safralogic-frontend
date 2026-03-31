@@ -38,6 +38,10 @@
     createField:                  { name: 'Cadastro de Talhão',   icon: 'fas fa-plus-circle',    category: 'tools', loadingText: 'Cadastrando talhão…' },
     listOperationsThisMonth:      { name: 'Operações do Mês',     icon: 'fas fa-calendar-check', category: 'tools', loadingText: 'Buscando operações…' },
     listOperationsByFieldName:    { name: 'Listando Operação do Talhão', icon: 'fas fa-history',         category: 'tools', loadingText: 'Buscando operações do talhão…' },
+    listScheduledOperationsByUserId: { name: 'Agenda Geral',      icon: 'fas fa-calendar-alt',   category: 'tools', loadingText: 'Consultando sua agenda…' },
+    createOperationByFieldName:   { name: 'Agendando Operação',  icon: 'fas fa-calendar-plus',  category: 'tools', loadingText: 'Registrando agendamento…' },
+    searchPendingOperationsByField: { name: 'Buscando Agendamentos', icon: 'fas fa-search',        category: 'tools', loadingText: 'Localizando operações…' },
+    rescheduleOperation:          { name: 'Reagendando Operação', icon: 'fas fa-calendar-alt',   category: 'tools', loadingText: 'Alterando data/hora…' },
     listSoilAnalysesByField:      { name: 'Análises de Solo',     icon: 'fas fa-microscope',     category: 'tools', loadingText: 'Buscando análises…' },
     extractSoilAnalysisData:      { name: 'Extração PDF Solo',    icon: 'fas fa-file-pdf',       category: 'tools', loadingText: 'Extraindo dados do PDF…' },
     getUserGuide:                 { name: 'Guia do Usuário',      icon: 'fas fa-book',           category: 'tools', loadingText: 'Gerando guia de uso…' }
