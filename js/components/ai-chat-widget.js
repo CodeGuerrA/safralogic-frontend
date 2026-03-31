@@ -924,7 +924,7 @@
       if (!toolPipeline) {
         toolPipeline = document.createElement('div');
         toolPipeline.className = 'ai-widget-tool-pipeline';
-        bubble.appendChild(toolPipeline);
+        bubble.prepend(toolPipeline);
       }
       return toolPipeline;
     }

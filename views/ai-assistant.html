@@ -665,7 +665,7 @@
           if (td) td.remove();
           toolPipeline = document.createElement('div');
           toolPipeline.className = 'ai-tool-pipeline';
-          bubble.appendChild(toolPipeline);
+          bubble.prepend(toolPipeline);
         }
         return toolPipeline;
       }
