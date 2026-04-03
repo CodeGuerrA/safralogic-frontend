@@ -26,24 +26,42 @@
     recomendar_adubacao_npk:      { name: 'Adubação NPK',   icon: 'fas fa-seedling',  category: 'tools', loadingText: 'Calculando NPK…' },
     interpretar_analise_solo:     { name: 'Análise de Solo', icon: 'fas fa-microscope',category: 'tools', loadingText: 'Interpretando análise de solo…' },
     interpretar_micronutrientes:  { name: 'Micronutrientes', icon: 'fas fa-atom',      category: 'tools' },
-    get_usage_guide:              { name: 'Guia de Uso',     icon: 'fas fa-book',      category: 'tools' },
     sequential_thinking:          { name: 'Raciocínio AI',       icon: 'fas fa-brain',        category: 'tools', loadingText: 'Planejando análise…' },
-    searchAgroKnowledge:          { name: 'Base Embrapa',         icon: 'fas fa-seedling',     category: 'tools', loadingText: 'Consultando base Embrapa…' },
-    searchProdutosFormulados:     { name: 'AGROFIT/MAPA',         icon: 'fas fa-shield-alt',   category: 'tools', loadingText: 'Consultando defensivos registrados…' },
+    
+    // Orquestrador Multi-Agentes (pipeline semântico)
+    consultarDicionarioAgrotermos:{ name: 'Normalizando Termos',   icon: 'fas fa-book',            category: 'tools', loadingText: 'Normalizando termos agronômicos…' },
+    consultarEspecialistaManejo:  { name: 'Especialista Manejo',   icon: 'fas fa-user-graduate',   category: 'tools', loadingText: 'Consultando diretrizes Embrapa…' },
+    consultarLegislacaoAgrofit:   { name: 'Auditoria MAPA',        icon: 'fas fa-gavel',           category: 'tools', loadingText: 'Consultando registro MAPA/Agrofit…' },
+
+    // RespondeAgro / Embrapa
+    searchAgroKnowledge:          { name: 'Base Embrapa',          icon: 'fas fa-seedling',        category: 'tools', loadingText: 'Consultando base Embrapa…' },
+
+    // AGROFIT / MAPA
+    searchProdutosFormulados:     { name: 'AGROFIT/MAPA',          icon: 'fas fa-shield-alt',      category: 'tools', loadingText: 'Consultando defensivos registrados…' },
+
+    // Agrotermos / Embrapa
+    searchTermoComRelacoes:       { name: 'Mapa de Relações',      icon: 'fas fa-project-diagram', category: 'tools', loadingText: 'Construindo mapa de relações…' },
+
+    // Gestão e Cadastro
     createProducer:               { name: 'Cadastro de Produtor', icon: 'fas fa-user-plus',    category: 'tools', loadingText: 'Cadastrando produtor…' },
     createFarm:                   { name: 'Cadastro de Fazenda',  icon: 'fas fa-tractor',      category: 'tools', loadingText: 'Cadastrando fazenda…' },
     listProducers:                { name: 'Listar Produtores',    icon: 'fas fa-users',        category: 'tools', loadingText: 'Buscando produtores…' },
     getFarms:                     { name: 'Listar Fazendas',      icon: 'fas fa-tractor',      category: 'tools', loadingText: 'Buscando fazendas…' },
     listFields:                   { name: 'Listar Talhões',       icon: 'fas fa-map-location-dot', category: 'tools', loadingText: 'Buscando talhões…' },
     createField:                  { name: 'Cadastro de Talhão',   icon: 'fas fa-plus-circle',    category: 'tools', loadingText: 'Cadastrando talhão…' },
-    listOperationsThisMonth:      { name: 'Operações do Mês',     icon: 'fas fa-calendar-check', category: 'tools', loadingText: 'Buscando operações…' },
+    
+    // Operações
     listOperationsByFieldName:    { name: 'Listando Operação do Talhão', icon: 'fas fa-history',         category: 'tools', loadingText: 'Buscando operações do talhão…' },
     listScheduledOperationsByUserId: { name: 'Agenda Geral',      icon: 'fas fa-calendar-alt',   category: 'tools', loadingText: 'Consultando sua agenda…' },
     createOperationByFieldName:   { name: 'Agendando Operação',  icon: 'fas fa-calendar-plus',  category: 'tools', loadingText: 'Registrando agendamento…' },
     searchPendingOperationsByField: { name: 'Buscando Agendamentos', icon: 'fas fa-search',        category: 'tools', loadingText: 'Localizando operações…' },
     rescheduleOperation:          { name: 'Reagendando Operação', icon: 'fas fa-calendar-alt',   category: 'tools', loadingText: 'Alterando data/hora…' },
+    
+    // Análises de Solo
     listSoilAnalysesByField:      { name: 'Análises de Solo',     icon: 'fas fa-microscope',     category: 'tools', loadingText: 'Buscando análises…' },
     extractSoilAnalysisData:      { name: 'Extração PDF Solo',    icon: 'fas fa-file-pdf',       category: 'tools', loadingText: 'Extraindo dados do PDF…' },
+    
+    // Ajuda
     getUserGuide:                 { name: 'Guia do Usuário',      icon: 'fas fa-book',           category: 'tools', loadingText: 'Gerando guia de uso…' }
   };
 
