@@ -457,10 +457,11 @@
   border-left: 3px solid #3b82f6;
   background: #eff6ff;
   margin: 0.5rem 0;
-  padding: 0.4rem 0.75rem;
+  padding: 0.45rem 0.85rem;
   border-radius: 0 8px 8px 0;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: #1e3a8a;
+  line-height: 1.55;
 }
 
 /* ── Tabelas ── */
@@ -761,48 +762,177 @@
   to { transform: rotate(360deg); }
 }
 
-/* ── Tool Pulse ── */
+/* ── Tool Pulse (running) ── */
 .ai-widget-tool-pulse {
-  width: 14px;
-  height: 14px;
-  background: var(--color-primary, #3b82f6);
+  width: 8px;
+  height: 8px;
+  background: #3b82f6;
   border-radius: 50%;
-  animation: toolPulseAnim 1.5s ease-out infinite;
-  opacity: 0.6;
+  position: relative;
 }
 
-@keyframes toolPulseAnim {
-  0% { transform: scale(0.5); opacity: 1; }
-  100% { transform: scale(3); opacity: 0; }
+.ai-widget-tool-pulse::before,
+.ai-widget-tool-pulse::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #3b82f6;
+  animation: toolPulseRing 1.6s ease-out infinite;
+}
+
+.ai-widget-tool-pulse::after {
+  animation-delay: 0.5s;
+}
+
+@keyframes toolPulseRing {
+  0%   { transform: scale(1); opacity: 0.8; }
+  100% { transform: scale(3.5); opacity: 0; }
+}
+
+/* ── Tool Card: Running State ── */
+.ai-widget-tool-card.tool-running {
+  border-left-color: #3b82f6;
+  background: linear-gradient(135deg, #f0f7ff 0%, #ffffff 100%);
+  box-shadow: 0 2px 12px rgba(59, 130, 246, 0.1);
+  animation: toolCardGlow 2.2s ease-in-out infinite;
+}
+
+@keyframes toolCardGlow {
+  0%, 100% { box-shadow: 0 2px 10px rgba(59, 130, 246, 0.1); }
+  50%       { box-shadow: 0 4px 18px rgba(59, 130, 246, 0.22); }
 }
 
 .ai-widget-tool-card.tool-success {
-    border-left-color: #10b981;
-    background: #f0fdf4;
+  border-left-color: #10b981;
+  background: linear-gradient(135deg, #f0fdf7 0%, #ffffff 100%);
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.08);
 }
 
 .ai-widget-tool-card.tool-error {
-    border-left-color: #ef4444;
-    background: #fef2f2;
+  border-left-color: #ef4444;
+  background: linear-gradient(135deg, #fff5f5 0%, #ffffff 100%);
 }
 
 .ai-widget-tool-card.tool-success .ai-widget-tool-card-icon {
-    background: #dcfce7;
-    color: #10b981;
+  background: #dcfce7;
+  color: #10b981;
 }
 
 .ai-widget-tool-card.tool-error .ai-widget-tool-card-icon {
-    background: #fee2e2;
-    color: #ef4444;
+  background: #fee2e2;
+  color: #ef4444;
 }
 
 .animate-pop-in {
-    animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
 @keyframes popIn {
-    0% { transform: scale(0.5); opacity: 0; }
-    100% { transform: scale(1); opacity: 1; }
+  0%   { transform: scale(0.4); opacity: 0; }
+  100% { transform: scale(1);   opacity: 1; }
+}
+
+/* ── Tool Pipeline Header ── */
+.ai-widget-pipeline-label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.58rem;
+  font-weight: 700;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  margin-bottom: 0.3rem;
+  padding: 0 0.15rem;
+}
+
+.ai-widget-pipeline-label i {
+  color: #3b82f6;
+  font-size: 0.55rem;
+  animation: labelSpinPause 3s linear infinite;
+}
+
+@keyframes labelSpinPause {
+  0%   { transform: rotate(0deg); }
+  25%  { transform: rotate(360deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* ── PDF Document Download Buttons ── */
+.ai-widget-pdf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #065f46 0%, #059669 100%);
+  color: #ffffff !important;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-decoration: none !important;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.28);
+  letter-spacing: 0.01em;
+  margin: 0.18rem 0.1rem 0.18rem 0;
+  vertical-align: middle;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ai-widget-pdf-btn:hover {
+  background: linear-gradient(135deg, #047857 0%, #10b981 100%);
+  box-shadow: 0 4px 14px rgba(5, 150, 105, 0.38);
+  transform: translateY(-1px);
+  color: #fff !important;
+  text-decoration: none !important;
+}
+
+.ai-widget-pdf-btn i { font-size: 0.65rem; }
+
+/* ── Source / Citation Link Buttons ── */
+.ai-widget-source-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.55rem;
+  border-radius: 6px;
+  background: #eff6ff;
+  color: #1d4ed8 !important;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-decoration: none !important;
+  transition: all 0.15s ease;
+  border: 1px solid #bfdbfe;
+  margin: 0.1rem 0.1rem 0.1rem 0;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.ai-widget-source-btn:hover {
+  background: #dbeafe;
+  border-color: #93c5fd;
+  transform: translateY(-1px);
+  color: #1d4ed8 !important;
+  text-decoration: none !important;
+}
+
+.ai-widget-source-btn i { font-size: 0.6rem; }
+
+/* ── General Links ── */
+.ai-widget-md-content a:not(.ai-widget-pdf-btn):not(.ai-widget-source-btn),
+.ai-widget-msg-bubble a:not(.ai-widget-pdf-btn):not(.ai-widget-source-btn) {
+  color: #2563eb;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: #93c5fd;
+  transition: color 0.15s, text-decoration-color 0.15s;
+}
+
+.ai-widget-md-content a:not(.ai-widget-pdf-btn):not(.ai-widget-source-btn):hover,
+.ai-widget-msg-bubble a:not(.ai-widget-pdf-btn):not(.ai-widget-source-btn):hover {
+  color: #1d4ed8;
+  text-decoration-color: #3b82f6;
 }
 
 
