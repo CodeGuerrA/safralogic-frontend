@@ -30,13 +30,23 @@ git clone https://github.com/CodeGuerrA/safralogic-frontend.git
 cd safralogic-frontend
 ```
 
-2. Abra pelo navegador:
-- opção simples: abrir `index.html`
-- opção recomendada: usar servidor local estático (ex.: `python3 -m http.server 8088`)
+2. Suba o backend real (obrigatório — veja "Observações importantes"):
+```bash
+cd ../safralogic-backend
+docker compose up -d
+```
 
-3. Login:
-- usuário e senha são validados no frontend mockado
-- o app utiliza `MockBackend` com persistência em `localStorage`
+3. Sirva o frontend em uma porta liberada no CORS do backend:
+- opção recomendada: Live Server do VS Code (já fixado na porta `5501` em `.vscode/settings.json`)
+- alternativa: `python3 -m http.server 5500`
+
+> ⚠️ **A porta importa.** O backend só aceita as origens `5173`, `3000`, `5500`, `5501`
+> (`SecurityConfig.corsConfigurationSource`). Em qualquer outra porta o navegador
+> bloqueia todas as requisições por CORS e a tela fica vazia.
+> Abrir o `index.html` direto (`file://`) também não funciona pelo mesmo motivo.
+
+4. Login:
+- as credenciais são validadas pelo backend via Keycloak
 
 ## Estrutura principal
 
@@ -81,9 +91,13 @@ Detalhes em:
 
 ## Observações importantes
 
-- Este frontend roda com backend mockado por padrão (`ApiClient.USE_MOCK = true`).
-- Para integrar backend real, ajustar `js/services/api-client.js`.
-- Alguns fluxos que dependem de backend real (ex.: envio real de e-mail) permanecem simulados.
+- Este frontend está **ligado ao backend real** (`ApiClient.USE_MOCK = false` em
+  `js/services/api-client.js`), apontando para `http://localhost:8082/api/v1`.
+  Sem o backend de pé, nenhuma tela carrega dados.
+- O `MockBackend` continua no repositório e pode ser reativado trocando
+  `USE_MOCK` para `true` em `js/services/api-client.js`.
+- Alguns fluxos que dependem de infraestrutura externa (ex.: envio real de e-mail)
+  exigem as credenciais SMTP configuradas no `.env` do backend.
 
 ## Documentação adicional
 
