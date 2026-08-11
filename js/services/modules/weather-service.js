@@ -1,132 +1,96 @@
 /**
- * SafraLogic — Weather Service (Mock)
- * Simula integração com OpenWeather API para validação climática.
+ * SafraLogic — Weather Service
+ *
+ * Consulta a avaliação de risco climático no backend, que aplica as regras
+ * agronômicas sobre a previsão real (Open-Meteo) para a localização da fazenda.
+ *
+ * As regras NÃO moram mais aqui: ficam em
+ * modules/weather/domain/service/OperationWeatherRiskAnalyzer.java, testadas e
+ * como fonte única. Este arquivo só transporta e formata.
  */
 var WeatherService = (function () {
     'use strict';
 
-    // Simula previsão baseada em hash da data para consistência
-    function getSimulatedWeather(dateStr) {
-        // Ex: 2023-10-25
-        var day = parseInt(dateStr.split('-')[2]);
-        var month = parseInt(dateStr.split('-')[1]);
-        
-        // Pseudo-random determinístico
-        var seed = (day * month) % 10;
-
-        // Padrões simulados
-        // seed 0-2: Chuva
-        // seed 3-5: Vento forte
-        // seed 6-9: Bom tempo
-        
-        if (seed < 3) {
-            return {
-                condition: 'Rain',
-                temp: 22,
-                humidity: 85,
-                windSpeed: 15,
-                description: 'Chuva moderada'
-            };
-        } else if (seed < 6) {
-            return {
-                condition: 'Cloudy',
-                temp: 26,
-                humidity: 60,
-                windSpeed: 25, // Vento forte
-                description: 'Nublado com ventos fortes'
-            };
-        } else {
-            return {
-                condition: 'Clear',
-                temp: 28,
-                humidity: 45,
-                windSpeed: 5,
-                description: 'Céu limpo'
-            };
-        }
-    }
-
-    // Regras de Risco
-    function analyzeRisk(operationType, weather) {
-        var risks = [];
-        var type = operationType.toLowerCase();
-
-        // 1. Pulverização: Vento > 10km/h ou Chuva ou Umidade < 50% (idealmente entre 50-80%)
-        if (type.includes('pulverização') || type.includes('aplicação')) {
-            if (weather.windSpeed > 10) {
-                risks.push({ level: 'high', message: 'Vento de ' + weather.windSpeed + 'km/h inadequado (Deriva).' });
-            }
-            if (weather.condition === 'Rain') {
-                risks.push({ level: 'high', message: 'Chuva prevista (Lavagem do produto).' });
-            }
-            if (weather.humidity < 50) {
-                risks.push({ level: 'medium', message: 'Umidade baixa (' + weather.humidity + '%). Risco de evaporação.' });
-            }
-        }
-
-        // 2. Plantio: Chuva excessiva (barro) ou Seca extrema
-        if (type.includes('plantio')) {
-             if (weather.condition === 'Rain' && seed < 1) { // Chuva forte
-                risks.push({ level: 'medium', message: 'Solo pode estar encharcado.' });
-            }
-        }
-
-        // 3. Colheita: Chuva é bloqueante
-        if (type.includes('colheita')) {
-             if (weather.condition === 'Rain') {
-                risks.push({ level: 'high', message: 'Chuva impede colheita (Umidade do grão).' });
-            }
-        }
-
-        return {
-            safe: risks.length === 0,
-            risks: risks,
-            weather: weather
-        };
+    // Espelha OperationType do backend. Mesmo mapeamento usado em
+    // operation-service.js — o formulário guarda o rótulo em português.
+    function toOperationType(tipo) {
+        var normalized = tipo ? tipo.toUpperCase() : '';
+        if (normalized.indexOf('PLANTIO') !== -1) return 'PLANTING';
+        if (normalized.indexOf('PULVERIZAÇÃO') !== -1 || normalized.indexOf('APLICAÇÃO FUNGICIDA') !== -1) return 'SPRAYING';
+        if (normalized.indexOf('ADUBAÇÃO') !== -1) return 'FERTILIZING';
+        if (normalized.indexOf('COLHEITA') !== -1) return 'HARVESTING';
+        if (normalized.indexOf('CALAGEM') !== -1) return 'LIMING';
+        return 'OTHER';
     }
 
     return {
-        getForecast: function (lat, lon, dateStr) {
-            return new Promise(function(resolve) {
-                setTimeout(function() {
-                    resolve(getSimulatedWeather(dateStr));
-                }, 300); // Latency simulation
-            });
+        /**
+         * Avalia o risco climático de uma operação.
+         *
+         * Nunca rejeita: qualquer falha vira availability UNAVAILABLE, porque o
+         * agendamento não pode ser bloqueado por uma informação acessória.
+         */
+        assessOperation: function (fieldId, tipo, dateStr) {
+            var query = '?fieldId=' + encodeURIComponent(fieldId)
+                + '&type=' + encodeURIComponent(toOperationType(tipo))
+                + '&date=' + encodeURIComponent(dateStr);
+
+            return ApiClient.get('/weather/operation-risk' + query)
+                .catch(function (error) {
+                    console.warn('Falha ao consultar previsão:', error);
+                    return {
+                        availability: 'UNAVAILABLE',
+                        safe: false,
+                        reason: 'Não foi possível consultar a previsão.',
+                        risks: [],
+                        forecast: null
+                    };
+                });
         },
 
-        checkOperation: function (operationType, dateStr) {
-            return this.getForecast(0, 0, dateStr).then(function(weather) {
-                return analyzeRisk(operationType, weather);
-            });
-        },
+        /**
+         * Linhas do veredito, em ordem de leitura.
+         *
+         * Devolve texto puro — quem renderiza usa textContent. Nada de HTML aqui:
+         * o motivo de indisponibilidade carrega cidade/estado digitados pelo usuário.
+         */
+        panelLines: function (assessment) {
+            if (!assessment) return [];
 
-        findBestWindow: function (operationType, startDateStr, daysToCheck) {
-            var suggestions = [];
-            var start = new Date(startDateStr);
-            
-            // Verifica os próximos 'daysToCheck' dias
-            var promises = [];
-            for (var i = 1; i <= daysToCheck; i++) {
-                var d = new Date(start);
-                d.setDate(d.getDate() + i);
-                var dStr = d.toISOString().split('T')[0];
-                
-                (function(date) {
-                    promises.push(
-                        getSimulatedWeather(date).then(function(w) {
-                            var analysis = analyzeRisk(operationType, w);
-                            if (analysis.safe) {
-                                return { date: date, weather: w };
-                            }
-                            return null;
-                        })
-                    );
-                })(dStr);
+            if (assessment.availability !== 'AVAILABLE') {
+                return [{
+                    icon: 'fas fa-cloud-question',
+                    text: assessment.reason || 'Sem previsão para esta data.'
+                }];
             }
 
-            return Promise.all(promises).then(function(results) {
-                return results.filter(function(r) { return r !== null; });
+            if (!assessment.risks || assessment.risks.length === 0) {
+                return [{ icon: 'fas fa-circle-check', text: 'Condições favoráveis para esta operação.' }];
+            }
+
+            return assessment.risks.map(function (risk) {
+                return {
+                    icon: risk.level === 'HIGH' ? 'fas fa-triangle-exclamation' : 'fas fa-circle-exclamation',
+                    text: risk.message
+                };
             });
+        },
+
+        /** Os números que sustentam o veredito. Vazio quando não há previsão. */
+        panelDataLine: function (assessment) {
+            if (!assessment || !assessment.forecast) return '';
+            var f = assessment.forecast;
+            return 'Vento ' + f.windSpeedKmh.toFixed(0) + ' km/h · chuva '
+                + f.precipitationMm.toFixed(1) + ' mm · umidade '
+                + f.humidityPercent.toFixed(0) + '% · '
+                + f.minTemperatureCelsius.toFixed(0) + '–' + f.maxTemperatureCelsius.toFixed(0) + ' °C';
+        },
+
+        /** Cor da borda: a gravidade mais alta manda. */
+        panelVariant: function (assessment) {
+            if (!assessment || assessment.availability !== 'AVAILABLE') return 'unknown';
+            if (!assessment.risks || assessment.risks.length === 0) return 'clear';
+            return assessment.risks.some(function (r) { return r.level === 'HIGH'; }) ? 'high' : 'medium';
         }
     };
 })();

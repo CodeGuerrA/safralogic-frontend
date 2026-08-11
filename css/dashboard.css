@@ -1269,3 +1269,132 @@ body {
         max-height: none;
     }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Previsão no agendamento
+
+   Motion: arquétipo Corporate — 260ms, cubic-bezier(.2,0,0,1), sem
+   overshoot. É ferramenta de trabalho: a previsão precisa transmitir
+   confiança, não entusiasmo.
+
+   O painel ABRE ESPAÇO em vez de aparecer por cima. A altura é animada
+   com grid 0fr→1fr porque `height: auto` não é interpolável — sem isso
+   o formulário dá um pulo quando a resposta chega.
+   ───────────────────────────────────────────────────────────── */
+.op-weather-wrap {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    margin-top: 0;
+    transition:
+        grid-template-rows 260ms cubic-bezier(.2, 0, 0, 1),
+        opacity            180ms cubic-bezier(.2, 0, 0, 1),
+        margin-top         260ms cubic-bezier(.2, 0, 0, 1);
+}
+
+.op-weather-wrap.is-open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    margin-top: .75rem;
+}
+
+/* min-height:0 é o que permite o filho encolher a zero dentro do grid. */
+.op-weather {
+    overflow: hidden;
+    min-height: 0;
+    /* Padding vertical ZERO quando fechado: o grid colapsa o conteúdo, mas não
+       o padding — com .625rem fixo sobrava uma faixa de 20px empurrando o
+       formulário mesmo com o painel oculto. Medido, não suposto. */
+    padding: 0 .75rem;
+    border-left: 4px solid var(--color-border);
+    background: var(--color-bg-light);
+    border-radius: 0 6px 6px 0;
+    font-size: .8125rem;
+    line-height: 1.45;
+    /* A cor da borda transiciona entre vereditos: trocar a data de um dia
+       com risco para um dia limpo desliza de vermelho a verde, o que
+       comunica a mudança sem precisar de outro elemento. */
+    transition: border-left-color 320ms cubic-bezier(.2, 0, 0, 1),
+                background-color  320ms cubic-bezier(.2, 0, 0, 1),
+                padding           260ms cubic-bezier(.2, 0, 0, 1);
+}
+
+.op-weather-wrap.is-open .op-weather { padding: .625rem .75rem; }
+
+.op-weather--high    { border-left-color: var(--v-danger); }
+.op-weather--medium  { border-left-color: var(--v-warning); }
+.op-weather--clear   { border-left-color: var(--v-success); }
+.op-weather--unknown { border-left-color: var(--color-text-light); }
+
+/* Veredito: primeiro a ser lido e, muitas vezes, o único. */
+.op-weather-verdict {
+    display: flex;
+    gap: .45rem;
+    align-items: baseline;
+    color: var(--color-text-main);
+    font-weight: 500;
+    /* Cascata: cada linha entra 45ms depois da anterior. Faz a resposta
+       parecer considerada em vez de despejada — e o total fica em ~180ms,
+       dentro do orçamento de stagger. */
+    animation: opWeatherLineIn 240ms cubic-bezier(.2, 0, 0, 1) backwards;
+}
+.op-weather-verdict + .op-weather-verdict { margin-top: .25rem; }
+.op-weather--clear   .op-weather-verdict { color: var(--v-success); }
+.op-weather--unknown .op-weather-verdict { color: var(--color-text-muted); font-weight: 400; }
+
+.op-weather-icon { flex: 0 0 auto; font-size: .875rem; }
+.op-weather--high   .op-weather-icon { color: var(--v-danger); }
+.op-weather--medium .op-weather-icon { color: var(--v-warning); }
+
+/* Evidência: sustenta o veredito, deliberadamente discreta e por último. */
+.op-weather-data {
+    margin-top: .375rem;
+    color: var(--color-text-muted);
+    font-size: .75rem;
+    font-variant-numeric: tabular-nums;
+    animation: opWeatherLineIn 240ms cubic-bezier(.2, 0, 0, 1) backwards;
+}
+
+@keyframes opWeatherLineIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: none; }
+}
+
+/* Carregando: a frase do que está acontecendo, no lugar e na altura exatos
+   onde o veredito vai pousar — assim a resposta SUBSTITUI o texto em vez de
+   empurrar o painel. Barra cinza genérica diz "carregando algo"; isto diz
+   "estou consultando a previsão do seu talhão". */
+.op-weather-loading {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    color: var(--color-text-muted);
+    font-weight: 400;
+    animation: opWeatherBreathe 1.6s cubic-bezier(.4, 0, .6, 1) infinite;
+}
+
+/* Respiração: opacidade só, sem escala nem giro. Movimento discreto comunica
+   trabalho em curso sem competir com o formulário que o agrônomo preenche. */
+@keyframes opWeatherBreathe {
+    0%, 100% { opacity: .45; }
+    50%      { opacity: .9; }
+}
+
+/* O ícone gira devagar e contínuo: é a única peça em movimento constante,
+   e ancora o olhar enquanto o texto respira. */
+.op-weather-loading .op-weather-icon {
+    animation: opWeatherSpin 2.4s linear infinite;
+    color: var(--color-primary);
+}
+@keyframes opWeatherSpin {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .op-weather-wrap,
+    .op-weather { transition-duration: 1ms; }
+    .op-weather-verdict,
+    .op-weather-data { animation: none; }
+    .op-weather-loading,
+    .op-weather-loading .op-weather-icon { animation: none; opacity: .7; }
+}

@@ -454,6 +454,136 @@ var DashboardController = (function () {
         }
 
         setHarvestMode(tipo && tipo.toLowerCase() === 'colheita');
+        updateWeatherPanel();
+    }
+
+    // ── Previsão inline no formulário ──────────────────────────────────
+    // Aparece assim que tipo + talhão + data estão preenchidos, para o agrônomo
+    // trocar a data ANTES de preencher o resto. Não bloqueia o salvamento: ele
+    // conhece a região melhor que a previsão, e travar o cadastro por uma
+    // informação acessória faz abandonar a ferramenta.
+
+    var weatherRequestToken = 0;
+
+    /**
+     * Monta o painel com nós do DOM e textContent.
+     *
+     * Nada de innerHTML aqui: o texto de indisponibilidade carrega a cidade e o
+     * estado da fazenda, que são digitados pelo usuário. Concatenar isso em HTML
+     * abriria XSS armazenado — bastaria cadastrar uma fazenda com tag no nome da
+     * cidade para o script rodar em todo agendamento daquele talhão.
+     */
+    var WEATHER_LINE_STAGGER_MS = 45;
+
+    function openWeatherWrap() {
+        var wrap = document.getElementById('opWeatherWrap');
+        if (wrap) wrap.classList.add('is-open');
+    }
+
+    /**
+     * Monta o painel com nós do DOM e textContent.
+     *
+     * Nada de innerHTML aqui: o texto de indisponibilidade carrega a cidade e o
+     * estado da fazenda, que são digitados pelo usuário. Concatenar isso em HTML
+     * abriria XSS armazenado — bastaria cadastrar uma fazenda com tag no nome da
+     * cidade para o script rodar em todo agendamento daquele talhão.
+     */
+    function renderWeatherPanel(lines, dataLine, variant) {
+        var panel = document.getElementById('opWeatherPanel');
+        if (!panel) return;
+
+        panel.className = 'op-weather op-weather--' + variant;
+        panel.replaceChildren();
+
+        lines.forEach(function (line, index) {
+            var row = document.createElement('div');
+            row.className = 'op-weather-verdict';
+            // Cascata: o veredito principal chega primeiro, os complementos atrás.
+            row.style.animationDelay = (index * WEATHER_LINE_STAGGER_MS) + 'ms';
+
+            if (line.icon) {
+                var icon = document.createElement('i');
+                icon.className = 'op-weather-icon ' + line.icon;
+                icon.setAttribute('aria-hidden', 'true');
+                row.appendChild(icon);
+            }
+
+            var text = document.createElement('span');
+            text.textContent = line.text;
+            row.appendChild(text);
+            panel.appendChild(row);
+        });
+
+        if (dataLine) {
+            var data = document.createElement('div');
+            data.className = 'op-weather-data';
+            data.style.animationDelay = (lines.length * WEATHER_LINE_STAGGER_MS) + 'ms';
+            data.textContent = dataLine;
+            panel.appendChild(data);
+        }
+
+        openWeatherWrap();
+    }
+
+    function renderWeatherLoading() {
+        var panel = document.getElementById('opWeatherPanel');
+        if (!panel) return;
+
+        panel.className = 'op-weather op-weather--unknown';
+        panel.replaceChildren();
+
+        var row = document.createElement('div');
+        row.className = 'op-weather-verdict op-weather-loading';
+
+        var icon = document.createElement('i');
+        icon.className = 'op-weather-icon fas fa-circle-notch';
+        icon.setAttribute('aria-hidden', 'true');
+        row.appendChild(icon);
+
+        var text = document.createElement('span');
+        text.textContent = 'Consultando a previsão para esta data…';
+        row.appendChild(text);
+
+        panel.appendChild(row);
+        openWeatherWrap();
+    }
+
+    /**
+     * Fecha animando: a altura volta a zero pela transição do grid, e só depois
+     * o conteúdo é limpo — apagar antes faria o painel sumir num frame.
+     */
+    function hideWeatherPanel() {
+        var wrap = document.getElementById('opWeatherWrap');
+        var panel = document.getElementById('opWeatherPanel');
+        if (!wrap || !panel) return;
+        if (!wrap.classList.contains('is-open')) { panel.replaceChildren(); return; }
+
+        wrap.classList.remove('is-open');
+        setTimeout(function () {
+            if (!wrap.classList.contains('is-open')) panel.replaceChildren();
+        }, 260);
+    }
+
+    async function updateWeatherPanel() {
+        var tipo = document.getElementById('opFormTipo').value;
+        var fieldId = document.getElementById('opFormField').value;
+        var date = document.getElementById('opFormDate').value;
+
+        if (!tipo || !fieldId || !date) { hideWeatherPanel(); return; }
+
+        // Descarta resposta de consulta antiga: trocar a data rápido dispara
+        // várias chamadas, e a última a chegar pode não ser a última pedida.
+        var token = ++weatherRequestToken;
+        renderWeatherLoading();
+
+        var assessment = await WeatherService.assessOperation(fieldId, tipo, date);
+        if (token !== weatherRequestToken) return;
+
+        renderWeatherPanel(
+            WeatherService.panelLines(assessment),
+            WeatherService.panelDataLine(assessment),
+            WeatherService.panelVariant(assessment)
+        );
     }
 
     async function saveOperation() {
@@ -553,6 +683,8 @@ var DashboardController = (function () {
         var preview = document.getElementById('fieldContextPreview');
         if (preview) { preview.style.display = 'none'; preview.innerHTML = ''; }
 
+        // Sem isto o modal reabriria mostrando a previsão do agendamento anterior.
+        hideWeatherPanel();
         setHarvestMode(false);
     }
 
@@ -632,9 +764,12 @@ var DashboardController = (function () {
         // Field select → preview de contexto
         document.getElementById('opFormField').addEventListener('change', function () {
             updateFieldPreview(this.value);
+            updateWeatherPanel();
         });
 
-        // Weather Checks REMOVED (Solicitado: sem alerta de agendamento)
+        // Previsão consultada assim que os três dados existem, para o agrônomo
+        // trocar a data antes de preencher o resto do formulário.
+        document.getElementById('opFormDate').addEventListener('change', updateWeatherPanel);
     }
 
 
@@ -658,8 +793,6 @@ var DashboardController = (function () {
         b = Math.max(0, Math.floor(b * (1 - percent / 100)));
         return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
     }
-
-    // REMOVIDO: showTestWeatherNotification (causava alertas falsos)
 
     // ═══════════════════════════════════════════════════════════
     //  PUBLIC

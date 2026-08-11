@@ -259,7 +259,13 @@
                                 <label for="opFormTime" class="form-label small fw-semibold text-muted">Hora</label>
                                 <input type="time" class="form-control" id="opFormTime" value="08:00">
                             </div>
-                            <!-- Weather Alert Container (REMOVIDO: Usuário solicitou apenas notificações pré-evento, sem alerta no agendamento) -->
+                            <!-- Previsão do dia escolhido. Preenchido por dashboard.js
+                                 assim que tipo + talhão + data estiverem definidos. -->
+                            <div class="col-12">
+                                <div id="opWeatherWrap" class="op-weather-wrap">
+                                    <div id="opWeatherPanel" class="op-weather" aria-live="polite"></div>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- Produto -->
