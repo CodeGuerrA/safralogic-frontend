@@ -4,8 +4,8 @@ var d={},sendModal=null;
 function init(){cacheDom();bind();sendModal=new bootstrap.Modal(d.sendReportModal);loadAll();}
 function cacheDom(){
 d.farm=document.getElementById('reportFarmSelect');d.field=document.getElementById('reportFieldSelect');d.cycle=document.getElementById('reportCycleSelect');
-d.type=document.getElementById('reportTypeSelect');d.start=document.getElementById('reportPeriodStart');d.end=document.getElementById('reportPeriodEnd');
-d.obs=document.getElementById('reportObservation');d.summary=document.getElementById('selectedContextSummary');
+d.type=document.getElementById('reportTypeSelect');
+d.useAi=document.getElementById('reportUseAi');d.summary=document.getElementById('selectedContextSummary');
 d.genBtn=document.getElementById('generateReportBtn');d.genTxt=document.getElementById('generateReportBtnText');d.spin=document.getElementById('generateReportSpinner');
 d.reportsBody=document.getElementById('reportsTableBody');d.reportsEmpty=document.getElementById('reportsEmptyState');d.reportsCount=document.getElementById('reportsCountLabel');
 d.hFarm=document.getElementById('historyFarmFilter');d.hField=document.getElementById('historyFieldFilter');d.hCycle=document.getElementById('historyCycleFilter');
@@ -15,9 +15,9 @@ d.sendRecipient=document.getElementById('sendRecipient');d.sendSubject=document.
 d.sendNow=document.getElementById('sendReportNowBtn');
 }
 function bind(){
-d.farm.addEventListener('change',function(){refreshFields();refreshCycles();updateSummary();});
-d.field.addEventListener('change',function(){syncFarmByField();refreshCycles();updateSummary();});
-[d.cycle,d.type,d.start,d.end].forEach(function(el){el.addEventListener('change',updateSummary);});
+d.farm.addEventListener('change',function(){refreshFields();onFieldContextChanged();});
+d.field.addEventListener('change',function(){syncFarmByField();onFieldContextChanged();});
+[d.cycle,d.type].forEach(function(el){el.addEventListener('change',updateSummary);});
 d.genBtn.addEventListener('click',generateReport);
 d.reportsBody.addEventListener('click',onReportAction);
 if(d.hFarm){d.hFarm.addEventListener('change',function(){refreshHistoryFields();refreshHistoryCycles();renderReports();});}
@@ -29,8 +29,14 @@ d.sendNow.addEventListener('click',sendReport);
 }
 async function loadAll(){
 try{
-var r=await Promise.all([ProducerService.getAll(),PropertyService.getAll(),FieldService.getAll(),CycleService.getAll(),VisitService.getAll(),OperationService.getAll(),ReportService.getAll()]);
-state.producers=arr(r[0]);state.properties=arr(r[1]);state.fields=arr(r[2]);state.cycles=arr(r[3]);state.visits=arr(r[4]);state.operations=arr(r[5]);state.reports=arr(r[6]);state.sends=[];
+// CycleService.getAll() e VisitService.getAll() NAO entram aqui: esses metodos
+// nao existem (o backend so tem /fields/{id}/cycles e /fields/{id}/visits) e
+// lancavam TypeError SINCRONO ao montar este array, antes de qualquer rede — o
+// catch abaixo virava "Falha no Carregamento" e a tela nao carregava nada.
+// Safras e visitas passam a vir por talhao, sob demanda.
+var r=await Promise.all([ProducerService.getAll(),PropertyService.getAll(),FieldService.getAll(),OperationService.getAll(),ReportService.getAll()]);
+state.producers=arr(r[0]);state.properties=arr(r[1]);state.fields=arr(r[2]);state.operations=arr(r[3]);state.reports=arr(r[4]);state.cycles=[];state.visits=[];state.sends=[];
+await loadCyclesForReports();
 fillFarmSelects();refreshFields();refreshCycles();refreshHistoryFilters();updateSummary();renderReports();
 }catch(e){console.error('Erro ao carregar relatórios',e);NotificationSystem.error('Não foi possível carregar a central de relatórios.','Falha no Carregamento');}
 }
@@ -42,14 +48,63 @@ if(d.hFarm)fillSelect(d.hFarm,props,'id',function(p){return p.name;},'Todas');
 }
 function refreshFields(){
 var pid=d.farm.value,cur=d.field.value;
-var f=state.fields.filter(function(x){return pid&&x.propertyId===pid;});
+var f=state.fields.filter(function(x){return pid&&sameId(x.propertyId,pid);});
 fillSelect(d.field,f,'id',function(x){return x.name;},'Selecione o talhão');
 d.field.disabled=!pid;
 if(cur&&hasId(f,cur))d.field.value=cur;
 }
+// Safras e visitas so existem por talhao no backend, entao sao carregadas quando
+// o talhao e escolhido — e uma vez so por talhao, para nao repetir a ida a rede a
+// cada troca de campo do formulario.
+var loadedFields={};
+async function onFieldContextChanged(){
+var fid=d.field.value;
+if(fid)await loadFieldContext(fid);
+refreshCycles();updateSummary();
+}
+async function loadFieldContext(fieldId){
+if(loadedFields[fieldId])return;
+try{
+var r=await Promise.all([CycleService.getByField(fieldId),VisitService.getByField(fieldId)]);
+state.cycles=mergeById(state.cycles,arr(r[0]));
+state.visits=mergeById(state.visits,arr(r[1]));
+loadedFields[fieldId]=true;
+}catch(e){
+// Falha aqui nao pode zerar a tela: o resto do formulario continua utilizavel
+// e o PDF e montado no backend, que busca os dados por conta propria.
+console.error('Erro ao carregar safras e visitas do talhão',e);
+NotificationSystem.warning('Não foi possível carregar safras e visitas deste talhão.','Dados Incompletos');
+}
+}
+// A coluna "Safra" do historico resolve o nome com getCycle(r.cycleId) contra
+// state.cycles — que passou a ser carregado sob demanda, por talhao. Sem isto a
+// coluna cai em "Nao aplicavel" mesmo com cycle_id gravado no banco, porque na
+// hora de renderizar a lista nenhuma safra esta em memoria ainda.
+// Busca pelos talhoes DISTINTOS que aparecem no historico: o custo escala com o
+// numero de talhoes, nao com o numero de relatorios.
+async function loadCyclesForReports(){
+var seen={},fieldIds=[];
+state.reports.forEach(function(r){
+if(r.fieldId===null||r.fieldId===undefined||seen[r.fieldId])return;
+seen[r.fieldId]=true;fieldIds.push(r.fieldId);
+});
+if(!fieldIds.length)return;
+// .catch por talhao: um talhao que falha nao pode zerar a coluna dos outros.
+var results=await Promise.all(fieldIds.map(function(id){
+return CycleService.getByField(id).catch(function(e){
+console.error('Erro ao carregar safras do talhão '+id,e);return [];
+});
+}));
+results.forEach(function(cs){state.cycles=mergeById(state.cycles,arr(cs));});
+}
+function mergeById(current,incoming){
+var seen={};
+current.forEach(function(x){seen[x.id]=true;});
+return current.concat(incoming.filter(function(x){return !seen[x.id];}));
+}
 function refreshCycles(){
 var fid=d.field.value,cur=d.cycle.value;
-var c=state.cycles.filter(function(x){return x.fieldId===fid;}).sort(function(a,b){return txt(a.name).localeCompare(txt(b.name));});
+var c=state.cycles.filter(function(x){return sameId(x.fieldId,fid);}).sort(function(a,b){return txt(a.name).localeCompare(txt(b.name));});
 fillSelect(d.cycle,c,'id',function(x){return x.name;},c.length?'Selecione a safra':'Não aplicável');
 d.cycle.disabled=!fid||!c.length;
 if(cur&&hasId(c,cur))d.cycle.value=cur;else if(c.length===1)d.cycle.value=c[0].id;
@@ -58,7 +113,7 @@ function refreshHistoryFilters(){refreshHistoryFields();refreshHistoryCycles();}
 function refreshHistoryFields(){
 if(!d.hField)return;
 var pid=d.hFarm.value,cur=d.hField.value;
-var f=state.fields.filter(function(x){return !pid||x.propertyId===pid;}).sort(function(a,b){return txt(a.name).localeCompare(txt(b.name));});
+var f=state.fields.filter(function(x){return !pid||sameId(x.propertyId,pid);}).sort(function(a,b){return txt(a.name).localeCompare(txt(b.name));});
 fillSelect(d.hField,f,'id',function(x){return x.name;},'Todos');
 if(cur&&hasId(f,cur))d.hField.value=cur;
 }
@@ -68,10 +123,10 @@ var selectedField=d.hField?d.hField.value:'';
 var selectedFarm=d.hFarm?d.hFarm.value:'';
 var current=d.hCycle.value;
 var cycles=state.cycles.filter(function(c){
-if(selectedField)return c.fieldId===selectedField;
+if(selectedField)return sameId(c.fieldId,selectedField);
 if(selectedFarm){
 var field=getField(c.fieldId);
-return field&&field.propertyId===selectedFarm;
+return field&&sameId(field.propertyId,selectedFarm);
 }
 return true;
 }).sort(function(a,b){return txt(a.name).localeCompare(txt(b.name));});
@@ -86,110 +141,120 @@ el.innerHTML=h;
 function updateSummary(){
 var p=getProperty(d.farm.value),f=getField(d.field.value),c=getCycle(d.cycle.value),pr=p?getProducer(p.producerId):null;
 if(!p||!f||!pr){d.summary.textContent='Selecione fazenda, talhão e tipo de relatório para carregar automaticamente os dados de produtor, visitas e manejos.';return;}
-var visits=filterVisits(f.id,c?c.id:'',d.start.value,d.end.value),ops=filterOps(f.id,c?c.id:'',d.start.value,d.end.value);
+var visits=filterVisits(f.id,c?c.id:''),ops=filterOps(f.id,c?c.id:'');
 d.summary.innerHTML='<div><strong>Produtor:</strong> '+esc(txt(pr.name))+'</div><div><strong>Fazenda:</strong> '+esc(txt(p.name))+'</div><div><strong>Talhão:</strong> '+esc(txt(f.name))+'</div><div><strong>Safra:</strong> '+esc(txt(c?c.name:'Não aplicável'))+'</div><div><strong>Tipo:</strong> '+esc(reportTypeLabel(d.type.value)||'Não selecionado')+'</div><div><strong>Base carregada:</strong> '+visits.length+' visitas e '+ops.length+' manejos.</div>';
 }
 function syncFarmByField(){var f=getField(d.field.value);if(!f)return;var p=getProperty(f.propertyId);if(p)d.farm.value=p.id;}
 function validate(){
-var fid=d.field.value,cid=d.cycle.value,s=d.start.value,e=d.end.value,cycles=state.cycles.filter(function(x){return x.fieldId===fid;});
+var fid=d.field.value,cid=d.cycle.value,cycles=state.cycles.filter(function(x){return sameId(x.fieldId,fid);});
 if(!d.farm.value)return{ok:false,t:'Campos Obrigatórios',m:'Selecione a fazenda antes de gerar o relatório.'};
 if(!fid)return{ok:false,t:'Talhão Obrigatório',m:'Selecione o talhão antes de gerar o relatório.'};
 if(!d.type.value)return{ok:false,t:'Tipo Obrigatório',m:'Selecione o tipo de relatório para continuar.'};
 if(cycles.length&&!cid)return{ok:false,t:'Safra Obrigatória',m:'Selecione a safra aplicável para este talhão.'};
-if((s&&!e)||(!s&&e))return{ok:false,t:'Período Incompleto',m:'Informe período inicial e final para aplicar o filtro.'};
-if(s&&e&&s>e)return{ok:false,t:'Período Inválido',m:'A data inicial não pode ser maior que a data final.'};
 return{ok:true};
 }
 function snapshot(){
 var p=getProperty(d.farm.value),f=getField(d.field.value),c=getCycle(d.cycle.value),pr=p?getProducer(p.producerId):null;
 if(!p||!f||!pr||!d.type.value)return null;
-return{type:d.type.value,typeLabel:reportTypeLabel(d.type.value),property:p,field:f,cycle:c,producer:pr,periodStart:d.start.value,periodEnd:d.end.value,visits:filterVisits(f.id,c?c.id:'',d.start.value,d.end.value),operations:filterOps(f.id,c?c.id:'',d.start.value,d.end.value),observation:d.obs.value.trim(),createdAt:new Date().toISOString(),generatedBy:'Ricardo Silva'};
+return{type:d.type.value,typeLabel:reportTypeLabel(d.type.value),property:p,field:f,cycle:c,producer:pr,visits:filterVisits(f.id,c?c.id:''),operations:filterOps(f.id,c?c.id:''),createdAt:new Date().toISOString()};
 }
+// O PDF passa a nascer no backend, com um layout so e os dados vindos direto do
+// banco. Antes ele era montado aqui com jsPDF, e existiam dois geradores
+// independentes — browser e servidor — divergindo em silencio.
 async function generateReport(){
 var v=validate();if(!v.ok){NotificationSystem.warning(v.m,v.t);return;}
-if(!window.jspdf||!window.jspdf.jsPDF){NotificationSystem.error('Biblioteca de PDF indisponível.','Falha na Geração');return;}
 var s=snapshot();if(!s){NotificationSystem.error('Não foi possível consolidar os dados do relatório.','Falha na Geração');return;}
 setGen(true);
 try{
-var doc=buildPdf(s),payload={type:s.type,fieldId:s.field.id,propertyId:s.property.id,producerId:s.producer.id,cycleId:s.cycle?s.cycle.id:null,periodStart:s.periodStart||null,periodEnd:s.periodEnd||null,generatedBy:s.generatedBy,createdAt:s.createdAt,fileName:fileName(s),fileData:doc.output('datauristring'),summary:{visits:s.visits.length,operations:s.operations.length,note:s.observation||''}};
-await ReportService.create(payload);state.reports=arr(await ReportService.getAll());renderReports();NotificationSystem.success('Relatório gerado e armazenado com sucesso.','PDF Gerado');
-}catch(e){console.error('Erro ao gerar PDF',e);NotificationSystem.error('Não foi possível gerar o PDF deste relatório.','Erro na Geração');}
+await ReportService.generate({
+farmId:Number(s.property.id),
+fieldIds:[Number(s.field.id)],
+cycleId:s.cycle?Number(s.cycle.id):null,
+type:s.type,
+useAi:!!(d.useAi&&d.useAi.checked)
+});
+// Sem download automatico: o PDF ja foi arquivado no servidor e a linha nova
+// aparece na lista abaixo, de onde da para visualizar ou baixar.
+state.reports=arr(await ReportService.getAll());await loadCyclesForReports();refreshHistoryFilters();renderReports();
+NotificationSystem.success('Relatório gerado e salvo. Use "Visualizar" na lista abaixo.','Relatório Pronto');
+}catch(e){console.error('Erro ao gerar relatório',e);NotificationSystem.error(e.message||'Não foi possível gerar o relatório.','Falha na Geração');}
 finally{setGen(false);}
 }
+function downloadBlob(blob,name){
+var url=URL.createObjectURL(blob),a=document.createElement('a');
+a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+URL.revokeObjectURL(url);
+}
 function setGen(on){d.genBtn.disabled=on;d.spin.classList.toggle('d-none',!on);d.genTxt.textContent=on?'Gerando...':'Gerar PDF';}
-function buildPdf(s){
-var jsPDF=window.jspdf.jsPDF,doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'}),y=header(doc,s,false);
-y=sectionIdentity(doc,s,y);y=sectionSummary(doc,s,y);
-if(s.type==='visit')y=sectionVisits(doc,s,y);else if(s.type==='management')y=sectionOps(doc,s,y);else y=sectionFull(doc,s,y);
-if(s.observation){y=newPage(doc,y,20,s);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Observação adicional',14,y);y+=6;doc.setFont('helvetica','normal');doc.setFontSize(9);y=wrapped(doc,'Observação: '+s.observation,16,y,178,4.6,s);}
-footerAll(doc,s);return doc;
-}
-function header(doc,s,cont){
-doc.setFillColor(25,135,84);doc.rect(0,0,210,30,'F');doc.setFillColor(255,255,255);doc.circle(18,15,6,'F');
-doc.setTextColor(25,135,84);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('SL',14.8,17);
-doc.setTextColor(255,255,255);doc.setFontSize(14);doc.text('SafraLogic - Relatório Técnico',30,13);
-doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Consultoria Agronomica | Documento Institucional',30,19);doc.text('Gerado em: '+fmtDT(s.createdAt),30,24);
-if(cont){doc.setFont('helvetica','italic');doc.text('Continuação do relatório',155,24);}
-return 38;
-}
-function sectionIdentity(doc,s,y){
-y=newPage(doc,y,36,s);doc.setDrawColor(222,226,230);doc.setFillColor(248,249,250);doc.roundedRect(12,y-5,186,30,2,2,'FD');
-doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(33,37,41);doc.text('Identificação',16,y+1);
-doc.setFont('helvetica','normal');doc.setFontSize(9);
-doc.text('Produtor: '+txt(s.producer.name),16,y+8);doc.text('Fazenda: '+txt(s.property.name),16,y+14);doc.text('Talhão: '+txt(s.field.name),16,y+20);
-doc.text('Tipo: '+s.typeLabel,108,y+8);doc.text('Safra: '+txt(s.cycle?s.cycle.name:'Não aplicável'),108,y+14);doc.text('Período: '+period(s.periodStart,s.periodEnd),108,y+20);
-return y+33;
-}
-function sectionSummary(doc,s,y){
-y=newPage(doc,y,26,s);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(33,37,41);doc.text('Resumo Executivo',14,y);y+=6;
-doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(73,80,87);
-var lines=['- Visitas técnicas consideradas: '+s.visits.length,'- Manejos considerados: '+s.operations.length,'- Responsável: '+txt(s.generatedBy),'- Documento apto para envio via WhatsApp e E-mail.'];
-for(var i=0;i<lines.length;i++){y=newPage(doc,y,8,s);doc.text(lines[i],16,y);y+=4.8;}
-return y+2;
-}
-function sectionVisits(doc,s,y){
-y=newPage(doc,y,12,s);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(33,37,41);doc.text('Relatório de Visitas Técnicas',14,y);y+=6;
-var visits=s.visits.slice().sort(function(a,b){return txt(b.date).localeCompare(txt(a.date));});
-if(!visits.length){doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(108,117,125);doc.text('Nenhuma visita encontrada para os filtros selecionados.',16,y);return y+6;}
-for(var i=0;i<visits.length;i++){var v=visits[i];y=newPage(doc,y,28,s);y=block(doc,'Visita: '+txt(v.title||('Registro '+(i+1))),y);
-doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(73,80,87);doc.text('Data: '+fmt(v.date),16,y);doc.text('Diagnóstico: '+txt(v.diagnostico||'Não informado'),108,y);y+=5;
-var ds=arr(v.diagnosticos).map(function(x){return txt(x.nome)+' ('+txt(x.nivel||'-')+')';}).join('; ');doc.text('Diagnósticos técnicos: '+(ds||'Sem diagnósticos registrados'),16,y);y+=5;
-y=wrapped(doc,'Observações: '+txt(v.atividades||'Sem observações.'),16,y,178,4.5,s);y=wrapped(doc,'Próximas etapas: '+txt(v.proximasEtapas||'Não informado.'),16,y,178,4.5,s);
-var photos=arr(v.photos||v.fotos);if(!photos.length){y=newPage(doc,y,8,s);doc.text('Fotos com legenda: sem fotos registradas.',16,y);y+=5;}else{y=newPage(doc,y,8,s);doc.text('Fotos com carimbo de data/hora:',16,y);y+=5;
-for(var p=0;p<photos.length;p++){var ph=photos[p],legend=(typeof ph==='string')?ph:txt(ph.legenda||ph.caption||'Foto sem legenda'),stamp=fmtDT((typeof ph==='object'?(ph.dataHora||ph.createdAt):'')||v.date||s.createdAt);y=newPage(doc,y,8,s);doc.text('- '+legend+' | Carimbo: '+stamp,18,y);y+=4.3;}}y+=2;}
-return y;
-}
-function sectionOps(doc,s,y){
-y=newPage(doc,y,12,s);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(33,37,41);doc.text('Relatório de Manejos',14,y);y+=6;
-var ops=s.operations.slice().sort(function(a,b){return txt(b.date).localeCompare(txt(a.date));});
-if(!ops.length){doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(108,117,125);doc.text('Nenhum manejo encontrado para os filtros selecionados.',16,y);return y+6;}
-for(var i=0;i<ops.length;i++){var o=ops[i];y=newPage(doc,y,22,s);y=block(doc,'Manejo: '+txt(o.tipo||('Registro '+(i+1))),y);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(73,80,87);
-doc.text('Data: '+fmt(o.date),16,y);doc.text('Produto: '+txt(o.produto||'-'),108,y);y+=5;doc.text('Dosagem: '+txt(o.dosagem||'-'),16,y);doc.text('Operador: '+txt(o.operador||'-'),108,y);y+=5;doc.text('Equipamento: '+txt(o.equipamento||'-'),16,y);y+=7;}
-return y;
-}
-function sectionFull(doc,s,y){
-y=newPage(doc,y,12,s);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(33,37,41);doc.text('Relatório de Safra Completa',14,y);y+=6;
-var tl=[];for(var i=0;i<s.visits.length;i++)tl.push({date:s.visits[i].date,label:'Visita Técnica',detail:txt(s.visits[i].title||'Visita sem título')});for(var j=0;j<s.operations.length;j++)tl.push({date:s.operations[j].date,label:'Manejo',detail:txt(s.operations[j].tipo||'Manejo sem tipo')});
-tl.sort(function(a,b){return txt(a.date).localeCompare(txt(b.date));});
-if(!tl.length){doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(108,117,125);doc.text('Nenhum evento de safra encontrado para os filtros selecionados.',16,y);y+=6;}
-else{for(var t=0;t<tl.length;t++){y=newPage(doc,y,8,s);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(73,80,87);doc.text(fmt(tl[t].date)+' - '+tl[t].label+': '+tl[t].detail,16,y);y+=4.7;}}
-y=newPage(doc,y,18,s);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(33,37,41);doc.text('Resultados finais',14,y);y+=5;
-var harvest=s.operations.filter(function(o){return txt(o.tipo).toLowerCase().indexOf('colheita')!==-1;});var yieldF=(s.cycle&&s.cycle.yield)?s.cycle.yield:((harvest[0]&&harvest[0].estimativa)?harvest[0].estimativa:'Não informado');
-doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(73,80,87);doc.text('- Visitas técnicas na safra: '+s.visits.length,16,y);y+=4.5;doc.text('- Manejos na safra: '+s.operations.length,16,y);y+=4.5;doc.text('- Resultado final estimado: '+txt(yieldF),16,y);y+=4.5;
-return y;
-}
-function block(doc,title,y){doc.setFillColor(248,249,250);doc.setDrawColor(222,226,230);doc.roundedRect(14,y-4,182,6,1,1,'FD');doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(33,37,41);doc.text(txt(title),16,y);return y+5;}
-function wrapped(doc,text,x,y,maxW,h,s){var lines=doc.splitTextToSize(txt(text),maxW);for(var i=0;i<lines.length;i++){y=newPage(doc,y,h+2,s);doc.text(lines[i],x,y);y+=h;}return y;}
-function newPage(doc,y,need,s){if(y+need<=270)return y;doc.addPage();return header(doc,s,true);}
-function footerAll(doc,s){var n=doc.getNumberOfPages();for(var i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(206,212,218);doc.line(12,281,198,281);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(108,117,125);doc.text('Assinado digitalmente por Eng. Agr. Ricardo Silva',14,286);doc.text('SafraLogic | '+fmtDT(s.createdAt),14,290);doc.text('Página '+i+' de '+n,170,290);}}
-function fileName(s){var stamp=s.createdAt.substring(0,10).replace(/-/g,''),slug=txt(s.field.name||'talhao').toLowerCase().replace(/[^\w\s-]/g,'').replace(/\s+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');return 'relatorio-'+s.type+'-'+slug+'-'+stamp+'.pdf';}
 function onReportAction(e){
 var b=e.target.closest('[data-action]');if(!b)return;var id=b.getAttribute('data-id'),a=b.getAttribute('data-action'),r=getReport(id);if(!r)return;
-if(a==='download')download(r);if(a==='resend')openSend(r);
+if(a==='preview')previewReport(r);if(a==='download')download(r);if(a==='resend')openSend(r);
 }
-function download(r){
-if(!r.fileData){NotificationSystem.error('Este relatório não possui arquivo PDF armazenado.','Download Indisponível');return;}
-var a=document.createElement('a');a.href=r.fileData;a.download=r.fileName||'relatorio.pdf';document.body.appendChild(a);a.click();document.body.removeChild(a);NotificationSystem.success('Download iniciado com sucesso.','Arquivo Pronto');
+// O PDF vem do endpoint autenticado, nao de um data URI no payload da listagem:
+// mandar o arquivo inteiro em base64 dentro do JSON faria a lista de 50
+// relatorios pesar dezenas de MB.
+async function download(r){
+try{
+var blob=await ReportService.getPdf(r.id);
+downloadBlob(blob,r.fileName||'relatorio.pdf');
+NotificationSystem.success('Download iniciado com sucesso.','Arquivo Pronto');
+}catch(e){console.error('Erro ao baixar relatório',e);NotificationSystem.error(e.message||'Não foi possível baixar o relatório.','Falha no Download');}
+}
+
+// ===== PREVIEW DO RELATORIO =====
+// Mesmo desenho do preview do laudo de solo: o PDF e buscado como Blob e exibido
+// por um blob: URL. Aqui isso e obrigatorio por dois motivos somados — o
+// endpoint exige Bearer (URL crua nao carrega o header) e o Spring responde
+// X-Frame-Options: DENY, que impediria o iframe de renderizar a resposta.
+var pdfPreviewModal=null;
+var pdfPreviewState={objectUrl:'',requestId:0,report:null};
+
+function previewReport(r){
+var modalEl=document.getElementById('reportPdfModal'),frame=document.getElementById('reportPdfFrame');
+if(!modalEl||!frame)return;
+pdfPreviewState.report=r;
+var title=document.getElementById('reportPdfTitle');
+if(title)title.textContent=r.fileName||'Relatório';
+if(!pdfPreviewModal){pdfPreviewModal=new bootstrap.Modal(modalEl);bindPdfPreviewControls(modalEl,frame);}
+pdfPreviewModal.show();
+loadPdfPreview(r,frame);
+}
+async function loadPdfPreview(r,frame){
+// Invalida requisicao em voo: abrir um relatorio e depois outro poderia fazer a
+// resposta antiga chegar por ultimo e exibir o PDF errado sob o titulo certo.
+var requestId=++pdfPreviewState.requestId;
+setPdfPreviewState('loading',frame);
+releasePdfObjectUrl(frame);
+try{
+var blob=await ReportService.getPdf(r.id);
+if(requestId!==pdfPreviewState.requestId)return;
+pdfPreviewState.objectUrl=URL.createObjectURL(blob);
+frame.src=pdfPreviewState.objectUrl;
+setPdfPreviewState('ready',frame);
+}catch(e){
+if(requestId!==pdfPreviewState.requestId)return;
+console.error('Erro ao abrir preview do relatório',e);
+setPdfPreviewState('error',frame);
+}
+}
+function setPdfPreviewState(st,frame){
+var loading=document.getElementById('reportPdfLoading'),error=document.getElementById('reportPdfError');
+if(loading)loading.classList.toggle('d-none',st!=='loading');
+if(error)error.classList.toggle('d-none',st!=='error');
+if(frame)frame.classList.toggle('d-none',st!=='ready');
+}
+function releasePdfObjectUrl(frame){
+if(!pdfPreviewState.objectUrl)return;
+if(frame)frame.src='about:blank';
+URL.revokeObjectURL(pdfPreviewState.objectUrl);
+pdfPreviewState.objectUrl='';
+}
+function bindPdfPreviewControls(modalEl,frame){
+modalEl.addEventListener('hidden.bs.modal',function(){
+pdfPreviewState.requestId++;releasePdfObjectUrl(frame);frame.src='about:blank';
+});
+var dl=document.getElementById('reportPdfDownloadBtn');
+if(dl)dl.addEventListener('click',function(){if(pdfPreviewState.report)download(pdfPreviewState.report);});
 }
 function openSend(r){
 var p=getProducer(r.producerId),f=getField(r.fieldId),prop=getProperty(r.propertyId);
@@ -218,15 +283,15 @@ var emptyText=d.reportsEmpty?d.reportsEmpty.querySelector('p'):null;
 if(emptyText)emptyText.textContent=hasFilters?'Nenhum relatório encontrado para os filtros atuais.':'Nenhum relatório gerado até o momento.';
 d.reportsCount.textContent=rs.length+' relatórios';d.reportsEmpty.classList.toggle('d-none',rs.length>0);if(!rs.length){d.reportsBody.innerHTML='';return;}
 var h=[];for(var i=0;i<rs.length;i++){var r=rs[i],f=getField(r.fieldId),c=getCycle(r.cycleId);
-h.push('<tr><td class="ps-4 small">'+esc(fmtDT(r.createdAt))+'</td><td class="small">'+esc(reportTypeLabel(r.type))+'</td><td class="small">'+esc(txt(f?f.name:'-'))+'</td><td class="small">'+esc(txt(c?c.name:'Não aplicável'))+'</td><td class="small">'+esc(txt(r.generatedBy||'-'))+'</td><td class="text-end pe-4"><button type="button" class="btn btn-sm btn-outline-primary me-2" data-action="download" data-id="'+esc(String(r.id))+'"><i class="fas fa-download me-1"></i>Download</button><button type="button" class="btn btn-sm btn-outline-success" data-action="resend" data-id="'+esc(String(r.id))+'"><i class="fas fa-paper-plane me-1"></i>Reenviar</button></td></tr>');
+h.push('<tr><td class="ps-4 small">'+esc(fmtDT(r.createdAt))+'</td><td class="small">'+esc(reportTypeLabel(r.type))+'</td><td class="small">'+esc(txt(f?f.name:'-'))+'</td><td class="small">'+esc(txt(c?c.name:'Não aplicável'))+'</td><td class="small">'+esc(txt(r.generatedBy||'-'))+'</td><td class="text-end pe-4"><button type="button" class="btn btn-sm btn-outline-secondary me-2" data-action="preview" data-id="'+esc(String(r.id))+'"><i class="fas fa-eye me-1"></i>Visualizar</button><button type="button" class="btn btn-sm btn-outline-primary me-2" data-action="download" data-id="'+esc(String(r.id))+'"><i class="fas fa-download me-1"></i>Download</button><button type="button" class="btn btn-sm btn-outline-success" data-action="resend" data-id="'+esc(String(r.id))+'"><i class="fas fa-paper-plane me-1"></i>Reenviar</button></td></tr>');
 }
 d.reportsBody.innerHTML=h.join('');
 }
 function filterReports(list){
 var farm=d.hFarm?d.hFarm.value:'';var field=d.hField?d.hField.value:'';var cycle=d.hCycle?d.hCycle.value:'';var type=d.hType?d.hType.value:'';var obs=txt(d.hObs?d.hObs.value:'').trim().toLowerCase();
 return list.filter(function(r){
-if(farm&&r.propertyId!==farm)return false;
-if(field&&r.fieldId!==field)return false;
+if(farm&&!sameId(r.propertyId,farm))return false;
+if(field&&!sameId(r.fieldId,field))return false;
 if(cycle&&txt(r.cycleId)!==cycle)return false;
 if(type&&r.type!==type)return false;
 if(obs){
@@ -236,16 +301,19 @@ if(note.indexOf(obs)===-1)return false;
 return true;
 });
 }
-function filterVisits(fid,cid,st,en){return state.visits.filter(function(v){if(v.fieldId!==fid)return false;if(cid&&v.cycleId!==cid)return false;return inPeriod(v.date,st,en);});}
-function filterOps(fid,cid,st,en){return state.operations.filter(function(o){if(o.fieldId!==fid)return false;if(cid&&o.cycleId!==cid)return false;return inPeriod(o.date,st,en);});}
-function inPeriod(dt,st,en){if(!dt)return true;var d0=txt(dt).substring(0,10);if(st&&d0<st)return false;if(en&&d0>en)return false;return true;}
+function filterVisits(fid,cid){return state.visits.filter(function(v){if(!sameId(v.fieldId,fid))return false;return !cid||sameId(v.cycleId,cid);});}
+function filterOps(fid,cid){return state.operations.filter(function(o){if(!sameId(o.fieldId,fid))return false;return !cid||sameId(o.cycleId,cid);});}
 function reportTypeLabel(t){if(t==='visit')return 'Relatório de Visita Técnica';if(t==='management')return 'Relatório de Manejo';if(t==='full-season')return 'Relatório de Safra Completa';return 'Tipo não informado';}
-function getProducer(id){for(var i=0;i<state.producers.length;i++)if(state.producers[i].id===id)return state.producers[i];return null;}
-function getProperty(id){for(var i=0;i<state.properties.length;i++)if(state.properties[i].id===id)return state.properties[i];return null;}
-function getField(id){for(var i=0;i<state.fields.length;i++)if(state.fields[i].id===id)return state.fields[i];return null;}
-function getCycle(id){if(!id)return null;for(var i=0;i<state.cycles.length;i++)if(state.cycles[i].id===id)return state.cycles[i];return null;}
-function getReport(id){for(var i=0;i<state.reports.length;i++)if(state.reports[i].id===id)return state.reports[i];return null;}
-function hasId(items,id){for(var i=0;i<items.length;i++)if(items[i].id===id)return true;return false;}
+// IDs chegam como NUMBER no JSON (Long do Java) e como STRING no .value de um
+// <select>. Comparar com === nunca casa, e o filtro devolve lista vazia sem erro
+// nenhum — o talhao existe, some do select, e nada no console avisa.
+function sameId(a,b){return a!==null&&a!==undefined&&b!==null&&b!==undefined&&String(a)===String(b);}
+function getProducer(id){for(var i=0;i<state.producers.length;i++)if(sameId(state.producers[i].id,id))return state.producers[i];return null;}
+function getProperty(id){for(var i=0;i<state.properties.length;i++)if(sameId(state.properties[i].id,id))return state.properties[i];return null;}
+function getField(id){for(var i=0;i<state.fields.length;i++)if(sameId(state.fields[i].id,id))return state.fields[i];return null;}
+function getCycle(id){if(!id)return null;for(var i=0;i<state.cycles.length;i++)if(sameId(state.cycles[i].id,id))return state.cycles[i];return null;}
+function getReport(id){for(var i=0;i<state.reports.length;i++)if(sameId(state.reports[i].id,id))return state.reports[i];return null;}
+function hasId(items,id){for(var i=0;i<items.length;i++)if(sameId(items[i].id,id))return true;return false;}
 function fmt(v){if(!v)return '-';var d0=new Date(v);if(isNaN(d0.getTime()))return txt(v).substring(0,10);return String(d0.getDate()).padStart(2,'0')+'/'+String(d0.getMonth()+1).padStart(2,'0')+'/'+d0.getFullYear();}
 function fmtDT(v){if(!v)return '-';var d0=new Date(v);if(isNaN(d0.getTime()))return txt(v);return String(d0.getDate()).padStart(2,'0')+'/'+String(d0.getMonth()+1).padStart(2,'0')+'/'+d0.getFullYear()+' '+String(d0.getHours()).padStart(2,'0')+':'+String(d0.getMinutes()).padStart(2,'0');}
 function period(s,e){if(!s||!e)return 'Não definido';return fmt(s)+' até '+fmt(e);}

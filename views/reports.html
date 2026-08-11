@@ -160,17 +160,15 @@
                             </select>
                         </div>
 
-                        <div class="col-md-6 col-lg-3">
-                            <label for="reportPeriodStart" class="form-label small fw-semibold text-muted">Período inicial (opcional)</label>
-                            <input type="date" id="reportPeriodStart" class="form-control">
-                        </div>
-                        <div class="col-md-6 col-lg-3">
-                            <label for="reportPeriodEnd" class="form-label small fw-semibold text-muted">Período final (opcional)</label>
-                            <input type="date" id="reportPeriodEnd" class="form-control">
-                        </div>
-                        <div class="col-lg-6">
-                            <label for="reportObservation" class="form-label small fw-semibold text-muted">Observação adicional (opcional)</label>
-                            <input type="text" id="reportObservation" class="form-control" placeholder="Ex: Relatório para reunião semanal com o produtor.">
+
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" role="switch" id="reportUseAi">
+                                <label class="form-check-label small" for="reportUseAi">
+                                    Incluir síntese da IA
+                                    <span class="text-muted">— acrescenta resumo da propriedade, análise do ciclo e recomendações. Se a IA falhar, o relatório sai sem a síntese.</span>
+                                </label>
+                            </div>
                         </div>
 
                         <div class="col-12">
@@ -301,10 +299,45 @@
         </div>
     </div>
 
+    <!-- Preview do relatório — mesmo desenho do preview do laudo de solo -->
+    <div class="modal fade" id="reportPdfModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-xl modal-fullscreen-lg-down">
+            <div class="modal-content border-0 rounded-4 overflow-hidden">
+                <div class="modal-header border-bottom pb-3">
+                    <h5 class="modal-title fw-bold ms-2 text-truncate">
+                        <i class="fas fa-file-pdf text-danger me-2"></i>
+                        <span id="reportPdfTitle">Relatório</span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-0 bg-dark-subtle report-pdf-body">
+                    <div class="report-pdf-frame">
+                        <div class="report-pdf-state" id="reportPdfLoading">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Carregando…</span>
+                            </div>
+                            <p class="text-muted small mb-0">Carregando o relatório…</p>
+                        </div>
+                        <div class="report-pdf-state d-none" id="reportPdfError">
+                            <i class="fas fa-file-circle-exclamation text-muted fs-2"></i>
+                            <p class="text-muted small mb-0">Não foi possível abrir o relatório.</p>
+                        </div>
+                        <iframe class="d-none" id="reportPdfFrame" title="Pré-visualização do relatório"></iframe>
+                    </div>
+                </div>
+                <div class="modal-footer border-top pt-3 d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-light rounded-pill px-3" id="reportPdfDownloadBtn">
+                        <i class="fas fa-download text-success me-1"></i>Baixar
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Fechar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <!-- Auth Guard: redireciona para login se não houver sessão ativa -->
     <script src="../js/services/modules/auth-guard.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <!-- SweetAlert2 -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="../js/notification-system.js"></script>
