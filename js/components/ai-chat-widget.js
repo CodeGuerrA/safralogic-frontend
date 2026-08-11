@@ -440,7 +440,6 @@
         <div class="ai-widget-header-logo"><i class="fas fa-leaf"></i></div>
         <div class="ai-widget-header-info">
           <h6 class="ai-widget-header-title">SafraLogic · Inteligência Agronômica</h6>
-          <p class="ai-widget-header-subtitle">Assistente de Cálculos Agronômicos</p>
         </div>
         <button class="ai-widget-close-btn" id="aiWidgetCloseBtn" title="Fechar"><i class="fas fa-xmark"></i></button>
       </div>
