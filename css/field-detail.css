@@ -441,6 +441,39 @@
     background: #fff;
 }
 
+/* Preview do PDF de análise de solo: altura generosa porque o laudo é A4 retrato
+   com tabela de nutrientes — em altura menor o usuário não lê e volta a baixar. */
+.soil-analysis-pdf-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.soil-analysis-pdf-frame {
+    width: 100%;
+    height: 80vh;
+    flex: 1 1 auto;
+    min-height: 0;
+    background: var(--color-bg-light);
+}
+
+.soil-analysis-pdf-frame iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+}
+
+.soil-analysis-pdf-state {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+}
+
 /* Seções do Modal */
 .modal-section-title {
     font-size: 0.8rem;
@@ -652,6 +685,14 @@
 
     .visit-photo-lightbox-frame img {
         max-height: 52vh;
+    }
+
+    /* Em telas pequenas o modal vira fullscreen (modal-fullscreen-lg-down):
+       o frame ocupa o que sobra entre header e footer, não uma altura fixa. */
+    .soil-analysis-pdf-frame {
+        height: auto;
+        flex: 1 1 auto;
+        min-height: 0;
     }
 
     .active-filters-row {

@@ -242,7 +242,7 @@
         var html = '';
         pageData.forEach(function(a) {
             var pdfUrl = SoilAnalysisService.getPdfUrl(a.objectKey);
-            html += '<tr style="cursor:pointer;" onclick="window.open(\'' + escapeHtml(pdfUrl) + '\', \'_blank\')">';
+            html += '<tr style="cursor:pointer;" onclick="previewAnalysisPdf(\'' + escapeHtml(pdfUrl) + '\', \'' + escapeHtml(a.fileName || 'analise.pdf') + '\')">';
             html += '<td class="ps-4"><div class="fw-bold">' + escapeHtml(formatDateTime(a.createdAt)) + '</div></td>';
             html += '<td><i class="fas fa-file-pdf text-danger me-2"></i>' + escapeHtml(a.fileName || '-') + '</td>';
             html += '<td class="text-end pe-4 text-nowrap">';
@@ -387,6 +387,104 @@
         analysisTab.addEventListener('shown.bs.tab', function() {
             renderSoilAnalyses();
         });
+    }
+
+    // ===== PREVIEW DE PDF =====
+
+    var pdfPreviewModal = null;
+    var pdfPreviewState = { url: '', fileName: '', objectUrl: '', requestId: 0 };
+
+    /**
+     * Abre o laudo em um modal, sem tirar o usuário da tabela.
+     *
+     * O PDF NÃO pode ser embutido pela URL do backend: o Spring Security responde
+     * `X-Frame-Options: DENY` em toda requisição, e o browser recusa renderizar
+     * isso em iframe (o modal fica em branco, embora a mesma URL abra em aba nova).
+     * Por isso o arquivo é baixado como Blob e exibido por um `blob:` URL, que é
+     * same-origin da página e escapa do X-Frame-Options — mesmo padrão do orqobras.
+     */
+    window.previewAnalysisPdf = function(url, fileName) {
+        var modalEl = document.getElementById('soilAnalysisPdfModal');
+        var frame = document.getElementById('soilAnalysisPdfFrame');
+        if (!modalEl || !frame) return;
+
+        pdfPreviewState.url = url;
+        pdfPreviewState.fileName = fileName || 'analise.pdf';
+
+        var title = document.getElementById('soilAnalysisPdfTitle');
+        if (title) title.textContent = pdfPreviewState.fileName;
+
+        if (!pdfPreviewModal) {
+            pdfPreviewModal = new bootstrap.Modal(modalEl);
+            bindPdfPreviewControls(modalEl, frame);
+        }
+        pdfPreviewModal.show();
+        loadPdfPreview(url, frame);
+    };
+
+    function loadPdfPreview(url, frame) {
+        // Invalida qualquer requisição em voo: sem isto, clicar numa linha e depois
+        // em outra pode fazer a resposta antiga chegar por último e exibir o laudo
+        // errado sob o título certo.
+        var requestId = ++pdfPreviewState.requestId;
+
+        setPdfPreviewState('loading', frame);
+        releasePdfObjectUrl(frame);
+
+        fetch(url)
+            .then(function(res) {
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.blob();
+            })
+            .then(function(blob) {
+                if (requestId !== pdfPreviewState.requestId) return;
+                pdfPreviewState.objectUrl = URL.createObjectURL(blob);
+                frame.src = pdfPreviewState.objectUrl;
+                setPdfPreviewState('ready', frame);
+            })
+            .catch(function() {
+                if (requestId !== pdfPreviewState.requestId) return;
+                setPdfPreviewState('error', frame);
+            });
+    }
+
+    /** Alterna carregando / pronto / erro dentro do corpo do modal. */
+    function setPdfPreviewState(state, frame) {
+        var loading = document.getElementById('soilAnalysisPdfLoading');
+        var error = document.getElementById('soilAnalysisPdfError');
+        if (loading) loading.classList.toggle('d-none', state !== 'loading');
+        if (error) error.classList.toggle('d-none', state !== 'error');
+        if (frame) frame.classList.toggle('d-none', state !== 'ready');
+    }
+
+    /** Libera o blob da memória; o iframe sai do blob ANTES da revogação. */
+    function releasePdfObjectUrl(frame) {
+        if (!pdfPreviewState.objectUrl) return;
+        if (frame) frame.src = 'about:blank';
+        URL.revokeObjectURL(pdfPreviewState.objectUrl);
+        pdfPreviewState.objectUrl = '';
+    }
+
+    function bindPdfPreviewControls(modalEl, frame) {
+        modalEl.addEventListener('hidden.bs.modal', function() {
+            pdfPreviewState.requestId++;
+            releasePdfObjectUrl(frame);
+            frame.src = 'about:blank';
+        });
+
+        var openTabBtn = document.getElementById('soilAnalysisPdfOpenTabBtn');
+        if (openTabBtn) {
+            openTabBtn.addEventListener('click', function() {
+                window.open(pdfPreviewState.url, '_blank');
+            });
+        }
+
+        var downloadBtn = document.getElementById('soilAnalysisPdfDownloadBtn');
+        if (downloadBtn) {
+            downloadBtn.addEventListener('click', function() {
+                window.downloadAnalysisPdf(pdfPreviewState.url, pdfPreviewState.fileName);
+            });
+        }
     }
 
     // ===== DOWNLOAD DE PDF =====

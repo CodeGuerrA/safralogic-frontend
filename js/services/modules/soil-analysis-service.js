@@ -7,7 +7,7 @@
 var SoilAnalysisService = (function() {
     'use strict';
 
-    var PDF_BASE_URL = 'http://localhost:8082/api/v1/soil-analyses/pdf/';
+    var PDF_PATH = '/soil-analyses/pdf/';
 
     function mapAnalysis(item) {
         return {
@@ -51,7 +51,11 @@ var SoilAnalysisService = (function() {
 
         /** Retorna a URL pública para abrir o PDF no navegador */
         getPdfUrl: function(objectKey) {
-            return PDF_BASE_URL + objectKey;
+            // Deriva do ApiClient em vez de repetir a URL do backend: a cópia
+            // hardcoded aqui ficou apontando para uma porta morta (8082 vs 8092).
+            // Resolvido na chamada, não na carga do módulo, porque a ordem dos
+            // <script> não garante que ApiClient já exista neste ponto.
+            return ApiClient.getBaseUrl() + PDF_PATH + objectKey;
         }
     };
 
