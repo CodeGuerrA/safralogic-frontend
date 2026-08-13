@@ -1,0 +1,148 @@
+import { useMemo } from 'react'
+import { useQueries } from '@tanstack/react-query'
+import type { ColumnDef } from '@tanstack/react-table'
+import { Plus, Sprout } from 'lucide-react'
+import { listarFazendas, listarProdutores, listarTalhoes } from '@/api/recursos'
+import type { Talhao } from '@/api/tipos'
+import { formatarArea } from '@/lib/formatadores'
+import { TabelaDados } from '@/components/TabelaDados'
+import { EstadoErro } from '@/components/EstadoErro'
+import { Button } from '@/components/ui/button'
+
+interface TalhaoNaTela extends Talhao {
+  fazenda: string
+  produtor: string
+}
+
+export function TalhoesPage() {
+  const [talhoes, fazendas, produtores] = useQueries({
+    queries: [
+      { queryKey: ['talhoes'], queryFn: listarTalhoes },
+      { queryKey: ['fazendas'], queryFn: listarFazendas },
+      { queryKey: ['produtores'], queryFn: listarProdutores },
+    ],
+  })
+
+  const erro = talhoes.error ?? fazendas.error ?? produtores.error
+
+  /*
+   * Join de dois níveis: talhão → fazenda → produtor. É o caso que mais
+   * justifica carregar os três recursos em paralelo e cruzar por mapa, em vez
+   * de uma requisição por linha.
+   */
+  const linhas = useMemo<TalhaoNaTela[]>(() => {
+    const porFazenda = new Map((fazendas.data ?? []).map((f) => [f.id, f]))
+    const nomePorProdutor = new Map((produtores.data ?? []).map((p) => [p.id, p.name]))
+
+    return (talhoes.data ?? []).map((t) => {
+      const fazenda = porFazenda.get(t.farmId)
+      return {
+        ...t,
+        fazenda: fazenda?.name ?? '—',
+        produtor: fazenda ? (nomePorProdutor.get(fazenda.producerId) ?? '—') : '—',
+      }
+    })
+  }, [talhoes.data, fazendas.data, produtores.data])
+
+  const colunas = useMemo<ColumnDef<TalhaoNaTela, unknown>[]>(
+    () => [
+      {
+        accessorKey: 'name',
+        header: 'Talhão',
+        cell: ({ row }) => <span className="font-medium">{row.original.name}</span>,
+      },
+      {
+        accessorKey: 'fazenda',
+        header: 'Fazenda',
+        cell: ({ row }) => (
+          <span className="text-muted-foreground">{row.original.fazenda}</span>
+        ),
+      },
+      {
+        accessorKey: 'produtor',
+        header: 'Produtor',
+        cell: ({ row }) => (
+          <span className="text-muted-foreground">{row.original.produtor}</span>
+        ),
+      },
+      {
+        accessorKey: 'area',
+        header: 'Área',
+        cell: ({ row }) => (
+          <span className="tabular-nums">{formatarArea(row.original.area)}</span>
+        ),
+      },
+      {
+        accessorKey: 'crop',
+        header: 'Cultura atual',
+        cell: ({ row }) =>
+          row.original.crop ? (
+            <span className="bg-success-subtle text-success-strong inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold">
+              <Sprout className="size-3.5" aria-hidden />
+              {row.original.crop}
+            </span>
+          ) : (
+            <span className="text-muted-foreground text-xs">Sem cultura</span>
+          ),
+      },
+      {
+        accessorKey: 'soilType',
+        header: 'Solo',
+        cell: ({ row }) => (
+          <span className="text-muted-foreground text-sm">{row.original.soilType}</span>
+        ),
+      },
+    ],
+    [],
+  )
+
+  if (erro) {
+    return (
+      <EstadoErro
+        titulo="Não deu para carregar os talhões"
+        mensagem={erro.message}
+        aoTentarDeNovo={() => {
+          void talhoes.refetch()
+          void fazendas.refetch()
+          void produtores.refetch()
+        }}
+      />
+    )
+  }
+
+  const areaTotal = (talhoes.data ?? []).reduce((soma, t) => soma + t.area, 0)
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-muted-foreground text-sm">
+          {talhoes.data
+            ? `${talhoes.data.length} ${talhoes.data.length === 1 ? 'talhão' : 'talhões'} · ${formatarArea(areaTotal)} no total`
+            : 'Carregando...'}
+        </p>
+        <Button>
+          <Plus aria-hidden />
+          Novo talhão
+        </Button>
+      </div>
+
+      <TabelaDados
+        dados={linhas}
+        colunas={colunas}
+        carregando={talhoes.isPending}
+        placeholderBusca="Buscar por talhão, fazenda, produtor ou cultura..."
+        vazio={{
+          titulo: 'Nenhum talhão cadastrado',
+          descricao:
+            'O talhão é onde tudo acontece: visitas, operações, análise de solo e ciclos.',
+          acao: (
+            <Button>
+              <Plus aria-hidden />
+              Cadastrar o primeiro
+            </Button>
+          ),
+        }}
+      />
+    </div>
+  )
+}
