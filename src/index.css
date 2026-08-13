@@ -1,0 +1,378 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+/*
+ * SafraLogic — tokens de design
+ *
+ * A identidade é herdada do sistema em Bootstrap (legacy/css/base.css) e mantida:
+ * o azul #3B82F6, a escala slate e a Inter continuam os mesmos. A paleta antiga
+ * já era Tailwind puro (#3b82f6 = blue-500, #1e293b = slate-800, #e2e8f0 = slate-200),
+ * então o mapeamento é fiel, não uma reinterpretação.
+ *
+ * O que muda na modernização:
+ *   - elevação sutil volta. O legado forçava flat com `--shadow-*: none`, e o próprio
+ *     base.css registra que o reset global foi revertido por acessibilidade. Sombra leve
+ *     devolve hierarquia sem trair o visual.
+ *   - raio base de 10px, que já era o mais usado no legado (12px/10px/8px).
+ */
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* Superfícies e texto — escala slate do legado */
+  --background: #f8fafc; /* legacy --color-bg-light */
+  --foreground: #1e293b; /* legacy --color-text-main */
+  --card: #ffffff; /* legacy --color-surface */
+  --card-foreground: #1e293b;
+  --popover: #ffffff;
+  --popover-foreground: #1e293b;
+
+  /*
+   * Marca — verde.
+   *
+   * O sistema nasceu azul (#3B82F6, herdado do Bootstrap) e passou a verde em
+   * 13/08/2026: é uma plataforma agronômica e o verde é a cor do domínio.
+   *
+   * emerald-700 e não 500/600: medido, o 600 (#059669) dá 3,77:1 com texto
+   * branco e REPROVA no WCAG AA (mínimo 4,5:1). O 700 dá 5,48:1 e ainda lê
+   * como verde — o 800 já escurece demais.
+   */
+  --primary: #047857; /* emerald-700 */
+  --primary-foreground: #ffffff;
+  --primary-hover: #065f46; /* emerald-800 */
+  --primary-light: #6ee7b7; /* emerald-300 — para fundo escuro (sidebar, login) */
+  --primary-subtle: #ecfdf5; /* emerald-50 — fundo de destaque */
+
+  --secondary: #f1f5f9;
+  --secondary-foreground: #1e293b;
+
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b; /* legacy --color-text-muted */
+
+  --accent: #ecfdf5;
+  --accent-foreground: #065f46;
+
+  --border: #e2e8f0; /* legacy --color-border */
+  --input: #e2e8f0;
+  --ring: #047857;
+
+  /* Estados semânticos — cores que o legado já usava nos diagnósticos */
+  --success: #10b981;
+  --success-foreground: #ffffff;
+  --success-subtle: #dcfce7;
+  --success-strong: #166534;
+
+  --warning: #f59e0b;
+  --warning-foreground: #ffffff;
+  --warning-subtle: #fde68a;
+  --warning-strong: #92400e;
+
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --destructive-subtle: #fee2e2;
+  --destructive-strong: #991b1b;
+
+  /*
+   * Operações agrícolas — paleta PRÓPRIA, deliberadamente independente da marca.
+   *
+   * Antes, pulverização e adubação usavam --primary e --primary-hover. Com a
+   * marca virando verde, elas colidiriam com plantio (que já é verde) e o
+   * agrônomo veria três tipos de operação da mesma cor no calendário.
+   * Aqui o critério é distinguir seis categorias entre si, não reforçar a
+   * marca: no calendário, cor é informação, não decoração.
+   */
+  --op-plantio: #059669; /* emerald-600 */
+  --op-colheita: #d97706; /* amber-600 */
+  --op-pulverizacao: #0284c7; /* sky-600 */
+  --op-adubacao: #7c3aed; /* violet-600 */
+  --op-calagem: #78716c; /* stone-500 */
+  --op-outro: #64748b; /* slate-500 */
+
+  /* Sidebar — escura desde o legado (--color-bg-dark, 280px) */
+  --sidebar: #0f172a;
+  --sidebar-foreground: #e2e8f0;
+  --sidebar-muted: #94a3b8; /* legacy --color-text-light */
+  --sidebar-active: #6ee7b7; /* emerald-300: sobre a sidebar escura, o 700 sumiria */
+  --sidebar-border: rgb(255 255 255 / 0.05);
+  --sidebar-width: 280px;
+
+  --radius: 0.625rem; /* 10px — o raio mais frequente no legado */
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-subtle: var(--primary-subtle);
+
+  --color-primary-light: var(--primary-light);
+
+  --color-op-plantio: var(--op-plantio);
+  --color-op-colheita: var(--op-colheita);
+  --color-op-pulverizacao: var(--op-pulverizacao);
+  --color-op-adubacao: var(--op-adubacao);
+  --color-op-calagem: var(--op-calagem);
+  --color-op-outro: var(--op-outro);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-subtle: var(--success-subtle);
+  --color-success-strong: var(--success-strong);
+
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-warning-strong: var(--warning-strong);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-subtle: var(--destructive-subtle);
+  --color-destructive-strong: var(--destructive-strong);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-border: var(--sidebar-border);
+
+  --font-sans: 'Inter Variable', system-ui, -apple-system, sans-serif;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  /*
+   * Nada de `* { @apply border-border }` aqui. Esse idiom vem do shadcn em
+   * Tailwind v3 e na v4 ele pinta a borda de TODO elemento, atropelando
+   * variantes de estado (aria-invalid, focus-visible) de forma difícil de
+   * enxergar: a regra da variante existe, o seletor casa, e a cor não muda.
+   * Borda é declarada onde é usada.
+   */
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  /*
+   * Foco visível é requisito de acessibilidade do playbook: nunca remover
+   * outline sem repor. Aqui o anel é reposto de forma consistente.
+   */
+  :focus-visible {
+    @apply outline-ring outline-2 outline-offset-2;
+  }
+
+  /*
+   * Movimento ambiente (halos de fundo que respiram) fica em CSS, não no
+   * Motion: anima no compositor, não custa JavaScript, não é interrompido por
+   * re-render do React e já cai no guard de reduced-motion abaixo.
+   * O Motion cuida do que reage ao usuário — entrada, hover, saída, layout.
+   */
+  @keyframes aurora-deriva-a {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0);
+      opacity: 0.5;
+    }
+    50% {
+      transform: translate3d(60px, 30px, 0);
+      opacity: 0.8;
+    }
+  }
+
+  @keyframes aurora-deriva-b {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0);
+      opacity: 0.4;
+    }
+    50% {
+      transform: translate3d(-50px, -25px, 0);
+      opacity: 0.7;
+    }
+  }
+
+  .aurora-a {
+    animation: aurora-deriva-a 18s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  .aurora-b {
+    animation: aurora-deriva-b 22s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  /*
+   * Entrada/saída de menu suspenso do Radix. Feito em CSS em vez de puxar o
+   * `tailwindcss-animate` (que é do Tailwind 3) só por isto.
+   */
+  @keyframes menu-entra {
+    from {
+      opacity: 0;
+      transform: scale(0.96) translateY(-4px);
+    }
+  }
+
+  @keyframes menu-sai {
+    to {
+      opacity: 0;
+      transform: scale(0.96) translateY(-4px);
+    }
+  }
+
+  .menu-suspenso[data-state='open'] {
+    animation: menu-entra 140ms ease-out;
+  }
+
+  .menu-suspenso[data-state='closed'] {
+    animation: menu-sai 110ms ease-in forwards;
+  }
+
+  /* Pulsação do esqueleto de carregamento. Ambiente → CSS (ADR-8). */
+  @keyframes pulsa {
+    50% {
+      opacity: 0.5;
+    }
+  }
+
+  .pulsa {
+    animation: pulsa 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  /*
+   * Feixes de luz percorrendo a borda do cartão de login.
+   * Ideia vinda do "Sign In Card" do 21st.dev, reimplementada em CSS: são
+   * quatro barras em movimento contínuo, exatamente o caso que o ADR-8 manda
+   * tirar do JavaScript. Verde, para conversar com a foto do milho.
+   */
+  @keyframes feixe-horizontal {
+    0% {
+      transform: translateX(-100%);
+      opacity: 0;
+    }
+    15%,
+    85% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateX(300%);
+      opacity: 0;
+    }
+  }
+
+  @keyframes feixe-vertical {
+    0% {
+      transform: translateY(-100%);
+      opacity: 0;
+    }
+    15%,
+    85% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(300%);
+      opacity: 0;
+    }
+  }
+
+  .feixe-topo,
+  .feixe-base {
+    position: absolute;
+    height: 2px;
+    width: 33%;
+    background: linear-gradient(
+      to right,
+      transparent,
+      var(--color-emerald-200, #a7f3d0),
+      transparent
+    );
+    filter: blur(0.5px);
+    animation: feixe-horizontal 6s ease-in-out infinite;
+  }
+
+  .feixe-direita,
+  .feixe-esquerda {
+    position: absolute;
+    width: 2px;
+    height: 33%;
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      var(--color-emerald-200, #a7f3d0),
+      transparent
+    );
+    filter: blur(0.5px);
+    animation: feixe-vertical 6s ease-in-out infinite;
+  }
+
+  .feixe-topo {
+    top: 0;
+    left: 0;
+  }
+  .feixe-direita {
+    top: 0;
+    right: 0;
+    animation-delay: 1.5s;
+  }
+  .feixe-base {
+    bottom: 0;
+    left: 0;
+    animation-delay: 3s;
+  }
+  .feixe-esquerda {
+    bottom: 0;
+    left: 0;
+    animation-delay: 4.5s;
+  }
+
+  /* Zoom lento da foto de fundo do login. Uma vez só, sem volta. */
+  /*
+   * Zoom menor que antes (era 1.12). Como o arquivo tem só 1024x1024 e já é
+   * ampliado para preencher o painel, cada ponto extra de zoom custa nitidez.
+   * 1.06 mantém o movimento perceptível sem borrar mais.
+   */
+  @keyframes ken-burns {
+    from {
+      transform: scale(1.06);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+
+  .ken-burns {
+    animation: ken-burns 16s ease-out forwards;
+    will-change: transform;
+  }
+
+  /* Respeita quem pediu menos movimento no sistema operacional. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
