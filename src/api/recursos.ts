@@ -1,0 +1,133 @@
+import { api } from './client'
+import type { Fazenda, Operacao, Produtor, Talhao } from './tipos'
+
+/*
+ * Funções por recurso. Os mapeamentos abaixo existem porque o backend e a UI
+ * usam nomes diferentes para o mesmo campo — o mesmo motivo dos mapper do
+ * sistema anterior, mas agora com tipo em cima.
+ *
+ * Simplificação herdada: o legado tinha property-service.js E farm-service.js
+ * batendo no MESMO /farms ("propriedade" e "fazenda" são a mesma entidade).
+ * Aqui é um módulo só.
+ */
+
+const TAMANHO_MAXIMO = 1000
+
+// ── Produtores ─────────────────────────────────────────────────────────────
+
+interface ProdutorApi {
+  id: number
+  name: string
+  document?: string
+  whatsapp?: string
+  email?: string
+}
+
+const paraProdutor = (p: ProdutorApi): Produtor => ({
+  id: p.id,
+  name: p.name,
+  document: p.document ?? '',
+  whatsapp: p.whatsapp ?? '',
+  email: p.email ?? '',
+})
+
+export async function listarProdutores(): Promise<Produtor[]> {
+  const dados = await api.get<ProdutorApi[]>(`/producers?size=${TAMANHO_MAXIMO}`)
+  return (dados ?? []).map(paraProdutor)
+}
+
+// ── Fazendas ───────────────────────────────────────────────────────────────
+
+interface FazendaApi {
+  id: number
+  producerId: number
+  name: string
+  city?: string | null
+  state?: string | null
+  fieldCount?: number | null
+}
+
+const paraFazenda = (f: FazendaApi): Fazenda => ({
+  id: f.id,
+  producerId: f.producerId,
+  name: f.name,
+  city: f.city ?? null,
+  state: f.state ?? null,
+  fieldCount: f.fieldCount ?? 0,
+})
+
+export async function listarFazendas(): Promise<Fazenda[]> {
+  const dados = await api.get<FazendaApi[]>(`/farms?size=${TAMANHO_MAXIMO}`)
+  return (dados ?? []).map(paraFazenda)
+}
+
+// ── Talhões ────────────────────────────────────────────────────────────────
+
+interface TalhaoApi {
+  id: number
+  farmId?: number
+  propertyId?: number
+  identification?: string
+  name?: string
+  area: number
+  currentCrop?: string | null
+  crop?: string | null
+  soilType?: string
+}
+
+/** `identification` no backend é o `name` na UI; `farmId` aparece como `propertyId`. */
+const paraTalhao = (t: TalhaoApi): Talhao => ({
+  id: t.id,
+  farmId: t.farmId ?? t.propertyId ?? 0,
+  name: t.identification ?? t.name ?? '',
+  area: t.area,
+  crop: t.currentCrop ?? t.crop ?? null,
+  soilType: t.soilType ?? 'Não informado',
+})
+
+export async function listarTalhoes(): Promise<Talhao[]> {
+  const dados = await api.get<TalhaoApi[]>(`/fields?size=${TAMANHO_MAXIMO}`)
+  return (dados ?? []).map(paraTalhao)
+}
+
+// ── Operações ──────────────────────────────────────────────────────────────
+
+interface OperacaoApi {
+  id: number
+  fieldId: number
+  cycleId?: number | null
+  type: Operacao['type']
+  status?: string
+  date: string
+  /** Vem como HH:MM:SS. */
+  time?: string | null
+  productDescription?: string | null
+  dosage?: string | null
+  area?: number | null
+  equipment?: string | null
+  operator?: string | null
+}
+
+const paraOperacao = (o: OperacaoApi): Operacao => ({
+  id: o.id,
+  fieldId: o.fieldId,
+  cycleId: o.cycleId ?? null,
+  type: o.type,
+  status: o.status === 'COMPLETED' ? 'COMPLETED' : 'PENDING',
+  date: o.date,
+  hora: o.time ? o.time.slice(0, 5) : '',
+  produto: o.productDescription ?? null,
+  dosagem: o.dosage ?? null,
+  area: o.area ?? null,
+  equipamento: o.equipment ?? null,
+  operador: o.operator ?? null,
+})
+
+export async function listarOperacoes(): Promise<Operacao[]> {
+  const dados = await api.get<OperacaoApi[]>(`/operations?size=${TAMANHO_MAXIMO}`)
+  return (dados ?? []).map(paraOperacao)
+}
+
+export async function reagendarOperacao(id: number, data: string) {
+  return api.put(`/operations/${id}`, { date: data })
+}

@@ -1,0 +1,68 @@
+/**
+ * Tipos do domínio, derivados dos Request/Response do backend Spring
+ * (lidos da fonte em safralogic-backend) e dos mapeamentos que o sistema
+ * anterior já fazia em js/services/modules/.
+ *
+ * Quando o backend estiver acessível, `npm run api:types` gera o schema a
+ * partir de /v3/api-docs e estes tipos passam a ser conferidos contra ele —
+ * qualquer divergência vira erro de compilação (ADR-2).
+ */
+
+export interface Produtor {
+  id: number
+  name: string
+  document: string
+  whatsapp: string
+  email: string
+}
+
+export interface Fazenda {
+  id: number
+  producerId: number
+  name: string
+  city: string | null
+  state: string | null
+  /** Vem pronto do backend (FarmResponse.fieldCount) — não conte no cliente. */
+  fieldCount: number
+}
+
+export interface Talhao {
+  id: number
+  farmId: number
+  name: string
+  area: number
+  crop: string | null
+  soilType: string
+}
+
+/** Enum do backend. A UI mostra o rótulo em português. */
+export type TipoOperacao =
+  'PLANTING' | 'SPRAYING' | 'FERTILIZING' | 'HARVESTING' | 'LIMING' | 'OTHER'
+
+export const ROTULO_OPERACAO: Record<TipoOperacao, string> = {
+  PLANTING: 'Plantio',
+  SPRAYING: 'Pulverização',
+  FERTILIZING: 'Adubação',
+  HARVESTING: 'Colheita',
+  LIMING: 'Calagem',
+  OTHER: 'Outro',
+}
+
+export type StatusOperacao = 'PENDING' | 'COMPLETED'
+
+export interface Operacao {
+  id: number
+  fieldId: number
+  cycleId: number | null
+  type: TipoOperacao
+  status: StatusOperacao
+  /** ISO date, ex: 2026-08-13 */
+  date: string
+  /** HH:MM, já sem os segundos que o backend manda */
+  hora: string
+  produto: string | null
+  dosagem: string | null
+  area: number | null
+  equipamento: string | null
+  operador: string | null
+}
