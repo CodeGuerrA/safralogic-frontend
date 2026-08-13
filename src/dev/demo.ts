@@ -1,0 +1,426 @@
+/**
+ * MODO DEMO — temporário, só para desenvolvimento.
+ *
+ * Enquanto o backend não está acessível, isto permite navegar o sistema
+ * inteiro com dados de exemplo: intercepta o fetch da API e cria uma sessão
+ * local. Serve para revisar tela por tela sem depender do Spring de pé.
+ *
+ * Como usar: abrir com `?demo=1` (ex.: http://localhost:5173/login?demo=1).
+ * Fica ligado até `?demo=0`.
+ *
+ * NÃO VAI PARA PRODUÇÃO: o módulo inteiro só é importado sob
+ * `import.meta.env.DEV`, então o bundle de produção nem o inclui.
+ * Some do repositório quando o backend estiver disponível.
+ */
+
+const CHAVE = 'safraLogic_modo_demo'
+
+function base64url(objeto: unknown) {
+  return btoa(unescape(encodeURIComponent(JSON.stringify(objeto))))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '')
+}
+
+/** JWT sem assinatura válida — só o payload importa, o backend não vê isto. */
+function sessaoFalsa() {
+  const payload = {
+    name: 'Guilherme Rubatto',
+    email: 'rubatto@safralogic.dev',
+    preferred_username: 'grubatto',
+    sub: 'demo-1',
+    exp: Math.floor(Date.now() / 1000) + 86_400,
+    realm_access: { roles: ['AGRONOMO', 'offline_access'] },
+  }
+  return `${base64url({ alg: 'none', typ: 'JWT' })}.${base64url(payload)}.demo`
+}
+
+const produtores = [
+  {
+    id: 1,
+    name: 'João Batista Moreira',
+    document: '12345678901',
+    whatsapp: '5562987654321',
+    email: 'joao.moreira@fazenda.com.br',
+  },
+  {
+    id: 2,
+    name: 'Agropecuária Santa Clara Ltda',
+    document: '12345678000199',
+    whatsapp: '5562991234567',
+    email: 'contato@santaclara.agr.br',
+  },
+  {
+    id: 3,
+    name: 'Maria Aparecida Nunes',
+    document: '98765432100',
+    whatsapp: '5564998877665',
+    email: '',
+  },
+  {
+    id: 4,
+    name: 'Carlos Eduardo Prado',
+    document: '45678912300',
+    whatsapp: '5562993456789',
+    email: 'ce.prado@gmail.com',
+  },
+  {
+    id: 5,
+    name: 'Fazendas Alvorada S/A',
+    document: '98765432000155',
+    whatsapp: '5562987001122',
+    email: 'adm@alvorada.com.br',
+  },
+  {
+    id: 6,
+    name: 'Sebastião Ferreira Lima',
+    document: '32165498700',
+    whatsapp: '5561995556644',
+    email: 'tiao.lima@hotmail.com',
+  },
+  {
+    id: 7,
+    name: 'Rural Boa Esperança ME',
+    document: '11222333000144',
+    whatsapp: '5562988112233',
+    email: 'boaesperanca@rural.br',
+  },
+  {
+    id: 8,
+    name: 'Ana Paula Rezende',
+    document: '78945612300',
+    whatsapp: '5562994443322',
+    email: 'anapaula.rez@outlook.com',
+  },
+  {
+    id: 9,
+    name: 'Irmãos Camargo Agrícola',
+    document: '55666777000188',
+    whatsapp: '5564991110000',
+    email: 'camargo@agricola.com',
+  },
+  {
+    id: 10,
+    name: 'Roberto Nogueira Filho',
+    document: '15975348600',
+    whatsapp: '5562996667788',
+    email: '',
+  },
+  {
+    id: 11,
+    name: 'Vale Verde Agronegócios',
+    document: '22333444000122',
+    whatsapp: '5562990001122',
+    email: 'valeverde@agro.br',
+  },
+  {
+    id: 12,
+    name: 'Luiz Henrique Barbosa',
+    document: '85274196300',
+    whatsapp: '5562997778899',
+    email: 'lh.barbosa@terra.com.br',
+  },
+]
+
+/* Campos conforme FarmResponse do backend: city, state e fieldCount inclusos. */
+const fazendas = [
+  {
+    id: 10,
+    producerId: 1,
+    name: 'Fazenda Boa Vista',
+    city: 'Rio Verde',
+    state: 'GO',
+    fieldCount: 2,
+  },
+  {
+    id: 11,
+    producerId: 1,
+    name: 'Sítio Recanto',
+    city: 'Rio Verde',
+    state: 'GO',
+    fieldCount: 0,
+  },
+  {
+    id: 12,
+    producerId: 2,
+    name: 'Santa Clara I',
+    city: 'Jataí',
+    state: 'GO',
+    fieldCount: 2,
+  },
+  {
+    id: 13,
+    producerId: 2,
+    name: 'Santa Clara II',
+    city: 'Jataí',
+    state: 'GO',
+    fieldCount: 0,
+  },
+  {
+    id: 14,
+    producerId: 2,
+    name: 'Santa Clara III',
+    city: 'Mineiros',
+    state: 'GO',
+    fieldCount: 0,
+  },
+  {
+    id: 15,
+    producerId: 3,
+    name: 'Fazenda Nunes',
+    city: 'Cristalina',
+    state: 'GO',
+    fieldCount: 0,
+  },
+  {
+    id: 16,
+    producerId: 4,
+    name: 'Chácara do Prado',
+    city: 'Silvânia',
+    state: 'GO',
+    fieldCount: 0,
+  },
+  {
+    id: 17,
+    producerId: 5,
+    name: 'Alvorada Norte',
+    city: 'Luís Eduardo Magalhães',
+    state: 'BA',
+    fieldCount: 2,
+  },
+  {
+    id: 18,
+    producerId: 5,
+    name: 'Alvorada Sul',
+    city: 'Barreiras',
+    state: 'BA',
+    fieldCount: 0,
+  },
+  {
+    id: 19,
+    producerId: 6,
+    name: 'Sítio São Sebastião',
+    city: 'Formosa',
+    state: 'GO',
+    fieldCount: 0,
+  },
+  {
+    id: 20,
+    producerId: 7,
+    name: 'Boa Esperança',
+    city: 'Sorriso',
+    state: 'MT',
+    fieldCount: 1,
+  },
+  {
+    id: 21,
+    producerId: 9,
+    name: 'Camargo Gleba A',
+    city: 'Sinop',
+    state: 'MT',
+    fieldCount: 0,
+  },
+]
+
+const talhoes = [
+  {
+    id: 100,
+    farmId: 10,
+    identification: 'Talhão 12 — Soja',
+    area: 148.5,
+    currentCrop: 'Soja',
+    soilType: 'Latossolo',
+  },
+  {
+    id: 101,
+    farmId: 10,
+    identification: 'Talhão 13 — Milho',
+    area: 92,
+    currentCrop: 'Milho',
+    soilType: 'Latossolo',
+  },
+  {
+    id: 102,
+    farmId: 12,
+    identification: 'Gleba Norte',
+    area: 310.75,
+    currentCrop: 'Soja',
+    soilType: 'Argiloso',
+  },
+  {
+    id: 103,
+    farmId: 12,
+    identification: 'Gleba Sul',
+    area: 275.2,
+    currentCrop: 'Algodão',
+    soilType: 'Argiloso',
+  },
+  {
+    id: 104,
+    farmId: 17,
+    identification: 'Pivô 1',
+    area: 98.4,
+    currentCrop: 'Feijão',
+    soilType: 'Arenoso',
+  },
+  {
+    id: 105,
+    farmId: 17,
+    identification: 'Pivô 2',
+    area: 98.4,
+    currentCrop: 'Milho',
+    soilType: 'Arenoso',
+  },
+  {
+    id: 106,
+    farmId: 20,
+    identification: 'Sequeiro Leste',
+    area: 64.9,
+    currentCrop: 'Sorgo',
+    soilType: 'Cambissolo',
+  },
+]
+
+function dataRelativa(dias: number) {
+  const d = new Date()
+  d.setDate(d.getDate() + dias)
+  return d.toISOString().slice(0, 10)
+}
+
+const operacoes = [
+  {
+    id: 900,
+    fieldId: 100,
+    type: 'PLANTING',
+    status: 'COMPLETED',
+    date: dataRelativa(-12),
+    time: '06:30:00',
+  },
+  {
+    id: 901,
+    fieldId: 102,
+    type: 'SPRAYING',
+    status: 'COMPLETED',
+    date: dataRelativa(-8),
+    time: '05:45:00',
+  },
+  {
+    id: 902,
+    fieldId: 101,
+    type: 'FERTILIZING',
+    status: 'PENDING',
+    date: dataRelativa(-2),
+    time: '07:00:00',
+  },
+  {
+    id: 903,
+    fieldId: 100,
+    type: 'SPRAYING',
+    status: 'PENDING',
+    date: dataRelativa(0),
+    time: '06:00:00',
+  },
+  {
+    id: 904,
+    fieldId: 103,
+    type: 'PLANTING',
+    status: 'PENDING',
+    date: dataRelativa(1),
+    time: '06:15:00',
+  },
+  {
+    id: 905,
+    fieldId: 104,
+    type: 'LIMING',
+    status: 'PENDING',
+    date: dataRelativa(3),
+    time: '08:00:00',
+  },
+  {
+    id: 906,
+    fieldId: 102,
+    type: 'HARVESTING',
+    status: 'PENDING',
+    date: dataRelativa(6),
+    time: '07:30:00',
+  },
+  {
+    id: 907,
+    fieldId: 105,
+    type: 'FERTILIZING',
+    status: 'PENDING',
+    date: dataRelativa(9),
+    time: '06:45:00',
+  },
+  {
+    id: 908,
+    fieldId: 106,
+    type: 'SPRAYING',
+    status: 'PENDING',
+    date: dataRelativa(11),
+    time: '05:30:00',
+  },
+  {
+    id: 909,
+    fieldId: 100,
+    type: 'HARVESTING',
+    status: 'PENDING',
+    date: dataRelativa(15),
+    time: '07:00:00',
+  },
+]
+
+function resposta(corpo: unknown) {
+  return new Response(JSON.stringify(corpo), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+function instalarInterceptador() {
+  const original = window.fetch.bind(window)
+
+  window.fetch = async (entrada: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(entrada instanceof Request ? entrada.url : entrada)
+
+    if (!url.includes('/api/v1/')) return original(entrada, init)
+
+    // Latência de mentira: sem ela o esqueleto de carregamento nunca aparece,
+    // e é justamente uma das coisas que vale revisar.
+    await new Promise((r) => setTimeout(r, 400))
+
+    if (url.includes('/auth/login')) {
+      return resposta({ accessToken: sessaoFalsa(), refreshToken: 'demo-refresh' })
+    }
+    if (url.includes('/producers')) return resposta(produtores)
+    if (url.includes('/farms')) return resposta(fazendas)
+    if (url.includes('/fields')) return resposta(talhoes)
+    if (url.includes('/operations')) return resposta(operacoes)
+    return resposta([])
+  }
+}
+
+/** Liga/desliga pelo parâmetro `?demo=1` e mantém a escolha na sessão. */
+export function ativarDemoSePedido() {
+  const parametro = new URLSearchParams(window.location.search).get('demo')
+
+  if (parametro === '1') sessionStorage.setItem(CHAVE, '1')
+  if (parametro === '0') {
+    sessionStorage.removeItem(CHAVE)
+    sessionStorage.removeItem('safraLogic_access_token')
+  }
+
+  if (sessionStorage.getItem(CHAVE) !== '1') return
+
+  instalarInterceptador()
+
+  /*
+   * Não cria sessão automática de propósito: se criasse, a tela de login nunca
+   * apareceria — e ela é justamente uma das que precisam de revisão. O fluxo
+   * fica real: entra pelo formulário, com qualquer usuário e senha.
+   */
+  console.info(
+    '%c[SafraLogic] MODO DEMO — dados de exemplo, sem backend. Entre com qualquer usuário e senha. Desligue com ?demo=0',
+    'background:#10B981;color:white;padding:2px 6px;border-radius:4px',
+  )
+}
