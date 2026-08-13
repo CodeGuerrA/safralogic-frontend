@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "safralogic-front",
+      "runtimeExecutable": "/home/rubatto-dev/.nvm/versions/node/v22.22.2/bin/npm",
+      "runtimeArgs": ["run", "dev"],
+      "port": 5173
+    }
+  ]
+}
