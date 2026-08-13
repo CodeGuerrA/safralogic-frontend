@@ -1,0 +1,64 @@
+import { useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
+import { ApiError } from '@/api/client'
+import { useAuth } from './useAuth'
+
+const schema = z.object({
+  username: z.string().min(1, 'Informe seu usuário.'),
+  password: z.string().min(1, 'A senha é obrigatória.'),
+})
+
+export type LoginFormData = z.infer<typeof schema>
+
+interface LocationState {
+  from?: string
+  expirada?: boolean
+}
+
+/**
+ * Comportamento do login, separado da aparência: as variações visuais em
+ * avaliação (atual, Campo, Cockpit) compartilham exatamente esta lógica,
+ * então a comparação é só de design — nada de uma versão validar diferente.
+ */
+export function useLoginForm() {
+  const { signIn } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const state = location.state as LocationState | null
+
+  const [mostrarSenha, setMostrarSenha] = useState(false)
+  const [erroApi, setErroApi] = useState<string | null>(
+    state?.expirada ? 'Sua sessão expirou. Entre novamente.' : null,
+  )
+
+  const form = useForm<LoginFormData>({ resolver: zodResolver(schema) })
+
+  const onSubmit = form.handleSubmit(async (data) => {
+    setErroApi(null)
+    try {
+      await signIn(data.username, data.password)
+      navigate(state?.from ?? '/dashboard', { replace: true })
+    } catch (error) {
+      setErroApi(
+        error instanceof ApiError
+          ? error.status === 401
+            ? 'Usuário ou senha incorretos.'
+            : error.message
+          : 'Não foi possível conectar ao servidor. Verifique se o backend está no ar.',
+      )
+    }
+  })
+
+  return {
+    register: form.register,
+    errors: form.formState.errors,
+    isSubmitting: form.formState.isSubmitting,
+    onSubmit,
+    mostrarSenha,
+    alternarSenha: () => setMostrarSenha((v) => !v),
+    erroApi,
+  }
+}
