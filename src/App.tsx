@@ -1,0 +1,84 @@
+import { lazy, Suspense } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { AuthProvider } from '@/features/auth/AuthProvider'
+import { ProtectedRoute } from '@/features/auth/ProtectedRoute'
+import { AppShell } from '@/components/layout/AppShell'
+import { Skeleton } from '@/components/ui/skeleton'
+
+/*
+ * Code splitting por rota. Sem isto tudo vira um bundle só: quem abre o login
+ * baixa o FullCalendar (só usado no dashboard) e o TanStack Table (só nas
+ * listagens). O login é a primeira tela e a que precisa abrir rápido.
+ */
+const LoginPage = lazy(() =>
+  import('@/pages/LoginPage').then((m) => ({ default: m.LoginPage })),
+)
+const DashboardPage = lazy(() =>
+  import('@/pages/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+)
+const ProdutoresPage = lazy(() =>
+  import('@/pages/ProdutoresPage').then((m) => ({ default: m.ProdutoresPage })),
+)
+const FazendasPage = lazy(() =>
+  import('@/pages/FazendasPage').then((m) => ({ default: m.FazendasPage })),
+)
+const TalhoesPage = lazy(() =>
+  import('@/pages/TalhoesPage').then((m) => ({ default: m.TalhoesPage })),
+)
+const EmMigracao = lazy(() =>
+  import('@/pages/EmMigracao').then((m) => ({ default: m.EmMigracao })),
+)
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // Dado agronômico não muda a cada segundo; 30s evita refetch em toda navegação.
+      staleTime: 30_000,
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+})
+
+/** Espera do carregamento da rota — esqueleto, nunca tela branca. */
+function CarregandoRota() {
+  return (
+    <div className="space-y-4 p-2">
+      <Skeleton className="h-8 w-48" />
+      <Skeleton className="h-64 w-full" />
+    </div>
+  )
+}
+
+export default function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <AuthProvider>
+          <Suspense fallback={<CarregandoRota />}>
+            <Routes>
+              <Route path="/login" element={<LoginPage />} />
+
+              <Route element={<ProtectedRoute />}>
+                <Route element={<AppShell />}>
+                  <Route path="/dashboard" element={<DashboardPage />} />
+                  <Route path="/produtores" element={<ProdutoresPage />} />
+                  <Route path="/fazendas" element={<FazendasPage />} />
+                  <Route path="/talhoes" element={<TalhoesPage />} />
+                  <Route path="/biblioteca" element={<EmMigracao />} />
+                  <Route path="/relatorios" element={<EmMigracao />} />
+                  <Route path="/configuracoes" element={<EmMigracao />} />
+                  <Route path="/perfil" element={<EmMigracao />} />
+                </Route>
+              </Route>
+
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+              <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            </Routes>
+          </Suspense>
+        </AuthProvider>
+      </BrowserRouter>
+    </QueryClientProvider>
+  )
+}
