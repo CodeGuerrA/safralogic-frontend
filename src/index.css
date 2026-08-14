@@ -247,6 +247,89 @@
     animation: menu-sai 110ms ease-in forwards;
   }
 
+  /*
+   * FullCalendar com os tokens do projeto. Sem isto ele traz o visual padrão
+   * da biblioteca — azul, bordas duras e botões que destoam do resto do
+   * sistema. Ele expõe as próprias variáveis --fc-*, então dá para tematizar
+   * sem lutar contra especificidade.
+   */
+  .calendario-safra {
+    --fc-border-color: var(--border);
+    --fc-page-bg-color: var(--card);
+    --fc-neutral-bg-color: var(--muted);
+    --fc-today-bg-color: var(--primary-subtle);
+    --fc-button-bg-color: var(--card);
+    --fc-button-border-color: var(--border);
+    --fc-button-text-color: var(--foreground);
+    --fc-button-hover-bg-color: var(--muted);
+    --fc-button-hover-border-color: var(--border);
+    --fc-button-active-bg-color: var(--primary);
+    --fc-button-active-border-color: var(--primary);
+    --fc-small-font-size: 0.8125rem;
+  }
+
+  .calendario-safra .fc-toolbar-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    text-transform: capitalize;
+  }
+
+  .calendario-safra .fc-button {
+    border-radius: var(--radius-md);
+    padding: 0.4rem 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    box-shadow: none;
+    text-transform: capitalize;
+  }
+
+  /* Botões agrupados: o FullCalendar força 4px por seletor mais específico. */
+  .calendario-safra .fc-button-group > .fc-button:first-child {
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
+  }
+
+  .calendario-safra .fc-button-group > .fc-button:last-child {
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  }
+
+  .calendario-safra .fc-button:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+
+  .calendario-safra .fc-button-active {
+    color: var(--primary-foreground);
+  }
+
+  .calendario-safra .fc-col-header-cell {
+    background: var(--muted);
+    padding: 0.5rem 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted-foreground);
+  }
+
+  .calendario-safra .fc-daygrid-day-number {
+    padding: 0.4rem 0.5rem;
+    font-size: 0.8125rem;
+  }
+
+  /* Dia de hoje: número em destaque, não só o fundo tingido. */
+  .calendario-safra .fc-day-today .fc-daygrid-day-number {
+    font-weight: 700;
+    color: var(--primary);
+  }
+
+  .calendario-safra .fc-event {
+    border-radius: var(--radius-sm);
+    padding: 1px 3px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
   /* Pulsação do esqueleto de carregamento. Ambiente → CSS (ADR-8). */
   @keyframes pulsa {
     50% {
