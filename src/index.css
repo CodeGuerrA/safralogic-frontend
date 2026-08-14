@@ -4,15 +4,15 @@
 /*
  * SafraLogic — tokens de design
  *
- * A identidade é herdada do sistema em Bootstrap (legacy/css/base.css) e mantida:
- * o azul #3B82F6, a escala slate e a Inter continuam os mesmos. A paleta antiga
- * já era Tailwind puro (#3b82f6 = blue-500, #1e293b = slate-800, #e2e8f0 = slate-200),
- * então o mapeamento é fiel, não uma reinterpretação.
+ * A estrutura da paleta vem do sistema em Bootstrap (legacy/css/base.css): a escala
+ * slate e a Inter são as mesmas, e a antiga já era Tailwind puro (#1e293b = slate-800,
+ * #e2e8f0 = slate-200), então o mapeamento foi fiel.
  *
- * O que muda na modernização:
+ * O que mudou:
+ *   - a marca deixou de ser o azul #3B82F6 e passou a verde (13/08/2026) — é uma
+ *     plataforma agronômica. Só foi barato porque nenhum componente usa cor literal.
  *   - elevação sutil volta. O legado forçava flat com `--shadow-*: none`, e o próprio
- *     base.css registra que o reset global foi revertido por acessibilidade. Sombra leve
- *     devolve hierarquia sem trair o visual.
+ *     base.css registra que o reset global foi revertido por acessibilidade.
  *   - raio base de 10px, que já era o mais usado no legado (12px/10px/8px).
  */
 
@@ -248,86 +248,123 @@
   }
 
   /*
-   * FullCalendar com os tokens do projeto. Sem isto ele traz o visual padrão
-   * da biblioteca — azul, bordas duras e botões que destoam do resto do
-   * sistema. Ele expõe as próprias variáveis --fc-*, então dá para tematizar
-   * sem lutar contra especificidade.
+   * FullCalendar com os tokens do projeto.
+   *
+   * A toolbar dele está desligada (CalendarioOperacoes monta a própria) e o
+   * evento é renderizado por eventContent, então aqui sobra o que é da grade:
+   * densidade, estados de célula e o destaque do dia de hoje. Sem isto, a
+   * grade continua com cara de biblioteca mesmo com as cores certas.
    */
   .calendario-safra {
     --fc-border-color: var(--border);
     --fc-page-bg-color: var(--card);
     --fc-neutral-bg-color: var(--muted);
-    --fc-today-bg-color: var(--primary-subtle);
-    --fc-button-bg-color: var(--card);
-    --fc-button-border-color: var(--border);
-    --fc-button-text-color: var(--foreground);
-    --fc-button-hover-bg-color: var(--muted);
-    --fc-button-hover-border-color: var(--border);
-    --fc-button-active-bg-color: var(--primary);
-    --fc-button-active-border-color: var(--primary);
+    --fc-today-bg-color: transparent; /* o destaque de hoje é a medalha, não o fundo */
     --fc-small-font-size: 0.8125rem;
   }
 
-  .calendario-safra .fc-toolbar-title {
-    font-size: 1.125rem;
-    font-weight: 600;
-    text-transform: capitalize;
+  .calendario-safra .fc-theme-standard td,
+  .calendario-safra .fc-theme-standard th {
+    border-color: var(--border);
   }
 
-  .calendario-safra .fc-button {
-    border-radius: var(--radius-md);
-    padding: 0.4rem 0.75rem;
-    font-size: 0.8125rem;
-    font-weight: 500;
-    box-shadow: none;
-    text-transform: capitalize;
-  }
-
-  /* Botões agrupados: o FullCalendar força 4px por seletor mais específico. */
-  .calendario-safra .fc-button-group > .fc-button:first-child {
-    border-radius: var(--radius-md) 0 0 var(--radius-md);
-  }
-
-  .calendario-safra .fc-button-group > .fc-button:last-child {
-    border-radius: 0 var(--radius-md) var(--radius-md) 0;
-  }
-
-  .calendario-safra .fc-button:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
-    box-shadow: none;
-  }
-
-  .calendario-safra .fc-button-active {
-    color: var(--primary-foreground);
-  }
-
+  /* Cabeçalho dos dias da semana */
   .calendario-safra .fc-col-header-cell {
     background: var(--muted);
-    padding: 0.5rem 0;
-    font-size: 0.75rem;
-    font-weight: 600;
+    padding: 0.55rem 0;
+    font-size: 0.6875rem;
+    font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.06em;
     color: var(--muted-foreground);
   }
 
+  /*
+   * Densidade da célula.
+   *
+   * `min-height` aqui não resolve: o FullCalendar define `min-height: 100%` no
+   * frame, e 100% de uma linha baixa continua baixo. Quem manda é a altura da
+   * LINHA, controlada por `contentHeight` no componente. Aqui fica só o
+   * respiro interno e o estado de hover.
+   */
+  .calendario-safra .fc-daygrid-day-frame {
+    padding: 0.25rem;
+    transition: background-color 0.15s ease;
+  }
+
+  .calendario-safra .fc-daygrid-day:hover .fc-daygrid-day-frame {
+    background: var(--muted);
+  }
+
+  /* Fim de semana em tom levemente distinto, e dias de outro mês esmaecidos. */
+  .calendario-safra .fc-day-sat .fc-daygrid-day-frame,
+  .calendario-safra .fc-day-sun .fc-daygrid-day-frame {
+    background: color-mix(in oklab, var(--muted) 45%, transparent);
+  }
+
+  .calendario-safra .fc-day-other .fc-daygrid-day-frame {
+    opacity: 0.4;
+  }
+
   .calendario-safra .fc-daygrid-day-number {
-    padding: 0.4rem 0.5rem;
+    padding: 0.25rem 0.4rem;
     font-size: 0.8125rem;
-  }
-
-  /* Dia de hoje: número em destaque, não só o fundo tingido. */
-  .calendario-safra .fc-day-today .fc-daygrid-day-number {
-    font-weight: 700;
-    color: var(--primary);
-  }
-
-  .calendario-safra .fc-event {
-    border-radius: var(--radius-sm);
-    padding: 1px 3px;
     font-weight: 500;
-    cursor: pointer;
+    color: var(--muted-foreground);
+  }
+
+  /*
+   * Hoje como medalha circular, não como célula tingida: o dia atual precisa
+   * ser localizável de relance, e fundo colorido compete com a cor dos eventos.
+   */
+  .calendario-safra .fc-day-today .fc-daygrid-day-number {
+    display: grid;
+    place-items: center;
+    width: 1.65rem;
+    height: 1.65rem;
+    margin: 0.2rem;
+    padding: 0;
+    border-radius: 9999px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 700;
+  }
+
+  /*
+   * O evento vem de eventContent como pílula própria — aqui o wrapper do
+   * FullCalendar é zerado para não desenhar borda e fundo por baixo dela.
+   */
+  .calendario-safra .fc-daygrid-event {
+    border: 0;
+    background: transparent;
+    margin-block: 1px;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+
+  .calendario-safra .fc-daygrid-event-harness > .fc-daygrid-event {
+    padding: 0;
+  }
+
+  .calendario-safra .fc-event:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  .calendario-safra .fc-daygrid-more-link {
+    margin-top: 2px;
+    padding: 1px 5px;
+    border-radius: var(--radius-sm);
+    background: var(--muted);
+    color: var(--muted-foreground);
+    font-size: 0.6875rem;
+    font-weight: 600;
+  }
+
+  .calendario-safra .fc-popover {
+    border-radius: var(--radius-lg);
+    border-color: var(--border);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.12);
   }
 
   /* Pulsação do esqueleto de carregamento. Ambiente → CSS (ADR-8). */

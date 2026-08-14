@@ -79,8 +79,12 @@ describe('DashboardPage', () => {
     const valores = await screen.findAllByText('1')
     expect(valores.length).toBeGreaterThanOrEqual(4)
 
-    // O join com o talhão acontece no cliente: o título traz o nome, não o id.
-    expect(await screen.findByText(/Plantio — Talhão 12/)).toBeInTheDocument()
+    /*
+     * O join com o talhão acontece no cliente. Desde o redesenho o evento é
+     * uma pílula que mostra o TALHÃO (o tipo vem do ícone e da cor), então o
+     * que se verifica é o nome resolvido — não mais o id.
+     */
+    expect((await screen.findAllByText(/Talhão 12/)).length).toBeGreaterThan(0)
   })
 
   it('avisa quando não há operação agendada', async () => {

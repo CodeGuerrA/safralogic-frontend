@@ -1,8 +1,5 @@
 import { useMemo } from 'react'
 import { useQueries } from '@tanstack/react-query'
-import FullCalendar from '@fullcalendar/react'
-import dayGridPlugin from '@fullcalendar/daygrid'
-import ptBr from '@fullcalendar/core/locales/pt-br'
 import { CalendarClock, LandPlot, TriangleAlert, Users, Warehouse } from 'lucide-react'
 import {
   listarFazendas,
@@ -11,7 +8,7 @@ import {
   listarTalhoes,
 } from '@/api/recursos'
 import type { Talhao } from '@/api/tipos'
-import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'
+import { CalendarioOperacoes } from '@/features/operacoes/CalendarioOperacoes'
 import { LegendaOperacoes } from '@/features/operacoes/LegendaOperacoes'
 import { ProximasOperacoes } from '@/features/operacoes/ProximasOperacoes'
 import { IndicadorCard } from '@/components/IndicadorCard'
@@ -45,27 +42,6 @@ export function DashboardPage() {
     for (const t of talhoes.data ?? []) mapa.set(t.id, t)
     return mapa
   }, [talhoes.data])
-
-  const eventos = useMemo(
-    () =>
-      (operacoes.data ?? []).map((op) => {
-        const { rotulo, cor } = APARENCIA_OPERACAO[op.type]
-        const talhao = talhaoPorId.get(op.fieldId)
-        return {
-          id: String(op.id),
-          title: `${rotulo}${talhao ? ` — ${talhao.name}` : ''}`,
-          start: op.hora ? `${op.date}T${op.hora}` : op.date,
-          backgroundColor: cor,
-          /*
-           * Mesma cor na borda, não 'transparent': no modo mês o FullCalendar
-           * desenha operação com horário como um ponto cuja cor vem da BORDA.
-           */
-          borderColor: cor,
-          classNames: op.status === 'COMPLETED' ? ['opacity-50'] : [],
-        }
-      }),
-    [operacoes.data, talhaoPorId],
-  )
 
   const pendentes = (operacoes.data ?? []).filter((o) => o.status === 'PENDING')
   const atrasadas = pendentes.filter((o) => o.date < hojeIso()).length
@@ -140,33 +116,20 @@ export function DashboardPage() {
             </div>
           ) : (
             <>
-              <div className="border-border mb-4 border-b pb-4">
-                <LegendaOperacoes />
-              </div>
-
-              {eventos.length === 0 && (
+              {(operacoes.data ?? []).length === 0 && (
                 <p className="text-muted-foreground border-border mb-4 rounded-lg border border-dashed px-4 py-3 text-sm">
                   Nenhuma operação agendada ainda. As que você criar aparecem no
                   calendário abaixo.
                 </p>
               )}
 
-              <div className="calendario-safra">
-                <FullCalendar
-                  plugins={[dayGridPlugin]}
-                  initialView="dayGridMonth"
-                  locale={ptBr}
-                  events={eventos}
-                  height="auto"
-                  headerToolbar={{
-                    left: 'prev,next today',
-                    center: 'title',
-                    right: 'dayGridMonth,dayGridWeek',
-                  }}
-                  dayMaxEvents={3}
-                  moreLinkText={(n) => `+${n} mais`}
-                  fixedWeekCount={false}
-                />
+              <CalendarioOperacoes
+                operacoes={operacoes.data ?? []}
+                talhaoPorId={talhaoPorId}
+              />
+
+              <div className="border-border mt-4 border-t pt-4">
+                <LegendaOperacoes />
               </div>
             </>
           )}
