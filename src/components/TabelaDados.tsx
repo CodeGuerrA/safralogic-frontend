@@ -43,6 +43,8 @@ interface TabelaDadosProps<T> {
   vazio?: { titulo: string; descricao: string; acao?: ReactNode }
   aoClicarLinha?: (item: T) => void
   porPagina?: number
+  /** Célula de ações fixada ao fim da linha (ver AcoesLinha). */
+  acoes?: (item: T) => ReactNode
 }
 
 /**
@@ -64,6 +66,7 @@ export function TabelaDados<T>({
   vazio,
   aoClicarLinha,
   porPagina = 10,
+  acoes,
 }: TabelaDadosProps<T>) {
   const [busca, setBusca] = useState('')
   const [ordenacao, setOrdenacao] = useState<SortingState>([])
@@ -103,18 +106,27 @@ export function TabelaDados<T>({
 
   return (
     <div className="space-y-4">
-      <div className="relative max-w-sm">
-        <Search
-          className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-          aria-hidden
-        />
-        <Input
-          value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-          placeholder={placeholderBusca}
-          className="pl-9"
-          aria-label={placeholderBusca}
-        />
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative w-full max-w-sm">
+          <Search
+            className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+            aria-hidden
+          />
+          <Input
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder={placeholderBusca}
+            className="pl-9"
+            aria-label={placeholderBusca}
+          />
+        </div>
+
+        {/* Retorno imediato do filtro: sem isto o usuário digita e não sabe se pegou algo. */}
+        {busca && (
+          <p className="text-muted-foreground text-sm" role="status">
+            {tabela.getFilteredRowModel().rows.length} de {dados?.length ?? 0}
+          </p>
+        )}
       </div>
 
       <div className="border-border bg-card overflow-hidden rounded-xl border shadow-sm">
@@ -152,6 +164,7 @@ export function TabelaDados<T>({
                     </TableHead>
                   )
                 })}
+                {acoes && <TableHead className="w-12" aria-label="Ações" />}
               </TableRow>
             ))}
           </TableHeader>
@@ -165,6 +178,11 @@ export function TabelaDados<T>({
                       <Skeleton className="h-4 w-full max-w-40" />
                     </TableCell>
                   ))}
+                  {acoes && (
+                    <TableCell>
+                      <Skeleton className="size-8 rounded-lg" />
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
 
@@ -188,13 +206,21 @@ export function TabelaDados<T>({
                       {flexRender(celula.column.columnDef.cell, celula.getContext())}
                     </TableCell>
                   ))}
+                  {acoes && (
+                    <TableCell className="w-12 text-right">
+                      {acoes(linha.original)}
+                    </TableCell>
+                  )}
                 </motion.tr>
               ))}
 
             {/* Busca sem resultado: outro problema, outra saída. */}
             {buscaSemResultado && (
               <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={colunas.length} className="py-12 text-center">
+                <TableCell
+                  colSpan={colunas.length + (acoes ? 1 : 0)}
+                  className="py-12 text-center"
+                >
                   <SearchX
                     className="text-muted-foreground mx-auto size-8 opacity-50"
                     aria-hidden

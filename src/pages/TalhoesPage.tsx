@@ -7,6 +7,7 @@ import type { Talhao } from '@/api/tipos'
 import { formatarArea } from '@/lib/formatadores'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
+import { AcoesLinha } from '@/components/AcoesLinha'
 import { Button } from '@/components/ui/button'
 
 interface TalhaoNaTela extends Talhao {
@@ -131,6 +132,7 @@ export function TalhoesPage() {
         colunas={colunas}
         carregando={talhoes.isPending}
         placeholderBusca="Buscar por talhão, fazenda, produtor ou cultura..."
+        acoes={(talhao) => <AcoesLinha descricao={talhao.name} />}
         vazio={{
           titulo: 'Nenhum talhão cadastrado',
           descricao:

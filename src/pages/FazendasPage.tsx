@@ -7,6 +7,8 @@ import type { Fazenda } from '@/api/tipos'
 import { formatarArea } from '@/lib/formatadores'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
+import { AcoesLinha } from '@/components/AcoesLinha'
+import { Avatar } from '@/components/Avatar'
 import { Button } from '@/components/ui/button'
 
 /** Fazenda com os dados que a tela mostra mas que vêm de outros recursos. */
@@ -53,7 +55,12 @@ export function FazendasPage() {
       {
         accessorKey: 'name',
         header: 'Fazenda',
-        cell: ({ row }) => <span className="font-medium">{row.original.name}</span>,
+        cell: ({ row }) => (
+          <div className="flex items-center gap-2.5">
+            <Avatar nome={row.original.name} />
+            <span className="font-medium">{row.original.name}</span>
+          </div>
+        ),
       },
       {
         accessorKey: 'produtor',
@@ -132,6 +139,7 @@ export function FazendasPage() {
         colunas={colunas}
         carregando={fazendas.isPending}
         placeholderBusca="Buscar por fazenda, produtor ou cidade..."
+        acoes={(fazenda) => <AcoesLinha descricao={fazenda.name} />}
         vazio={{
           titulo: 'Nenhuma fazenda cadastrada',
           descricao: 'Cada fazenda pertence a um produtor e agrupa os talhões dele.',

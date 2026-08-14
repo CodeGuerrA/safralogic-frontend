@@ -7,6 +7,8 @@ import type { Produtor } from '@/api/tipos'
 import { formatarDocumento, formatarTelefone } from '@/lib/formatadores'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
+import { AcoesLinha } from '@/components/AcoesLinha'
+import { Avatar } from '@/components/Avatar'
 import { Button } from '@/components/ui/button'
 
 export function ProdutoresPage() {
@@ -33,7 +35,12 @@ export function ProdutoresPage() {
       {
         accessorKey: 'name',
         header: 'Produtor',
-        cell: ({ row }) => <span className="font-medium">{row.original.name}</span>,
+        cell: ({ row }) => (
+          <div className="flex items-center gap-2.5">
+            <Avatar nome={row.original.name} />
+            <span className="font-medium">{row.original.name}</span>
+          </div>
+        ),
       },
       {
         accessorKey: 'document',
@@ -117,6 +124,7 @@ export function ProdutoresPage() {
         colunas={colunas}
         carregando={produtores.isPending}
         placeholderBusca="Buscar por nome, documento ou e-mail..."
+        acoes={(produtor) => <AcoesLinha descricao={produtor.name} />}
         vazio={{
           titulo: 'Nenhum produtor cadastrado',
           descricao:
