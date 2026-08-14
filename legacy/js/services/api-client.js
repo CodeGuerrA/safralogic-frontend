@@ -18,7 +18,7 @@ var ApiClient = (function() {
     // ========== CONFIGURAÇÃO ==========
 
     const config = {
-        USE_MOCK: false,                        // Conectado ao backend real
+        USE_MOCK: true,                         // MockBackend ligado: o legado roda sozinho, para comparação antes/depois
         BASE_URL: 'http://localhost:8092/api/v1', // URL base do backend (Java)
         LATENCY: 50                             // Apenas para o mock
     };

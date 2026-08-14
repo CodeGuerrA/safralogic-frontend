@@ -80,12 +80,28 @@
    * agrônomo veria três tipos de operação da mesma cor no calendário.
    * Aqui o critério é distinguir seis categorias entre si, não reforçar a
    * marca: no calendário, cor é informação, não decoração.
+   *
+   * As cinco categorias reais foram validadas com o script de paleta (checagem
+   * de faixa de luminosidade, piso de croma, separação para daltonismo e
+   * contraste com a superfície). A versão anterior REPROVOU: calagem
+   * (stone-500) e outro (slate-500) davam ΔE 5,2 para visão normal, contra um
+   * mínimo de 15 — eram a mesma cor na prática. Calagem ganhou matiz próprio.
+   *
+   * Resta um aviso: colheita ↔ plantio ficam em ΔE 7,9 sob protanopia, faixa
+   * aceitável só com codificação secundária. Temos: ícone distinto por tipo na
+   * pílula e na lista, e legenda com ponto E rótulo. Nunca cor sozinha.
    */
   --op-plantio: #059669; /* emerald-600 */
   --op-colheita: #d97706; /* amber-600 */
   --op-pulverizacao: #0284c7; /* sky-600 */
   --op-adubacao: #7c3aed; /* violet-600 */
-  --op-calagem: #78716c; /* stone-500 */
+  --op-calagem: #e11d48; /* rose-600 */
+
+  /*
+   * "Outro" é cinza de propósito e fica FORA da escala categórica: é o
+   * catch-all, não uma categoria com identidade. Dar-lhe um matiz próprio o
+   * faria competir com as categorias reais.
+   */
   --op-outro: #64748b; /* slate-500 */
 
   /* Sidebar — escura desde o legado (--color-bg-dark, 280px) */
