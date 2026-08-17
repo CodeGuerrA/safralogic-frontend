@@ -35,6 +35,7 @@ type FormData = z.infer<typeof schema>
 export function useFazendaForm(
   fazenda: Fazenda | null,
   produtorFixoId: number | null,
+  aberto: boolean,
   aoSucesso: (f: Fazenda) => void,
 ) {
   const queryClient = useQueryClient()
@@ -52,11 +53,15 @@ export function useFazendaForm(
     defaultValues: valoresIniciais,
   })
 
+  // Depende de `aberto` também: o diálogo nunca desmonta (só o conteúdo do
+  // Radix), então reabrir em "criar" manda `fazenda=null` de novo — mesma
+  // referência, o efeito não dispararia — e sobraria o texto de uma tentativa
+  // anterior cancelada.
   useEffect(() => {
     form.reset(valoresIniciais)
     setErroApi(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fazenda, produtorFixoId])
+  }, [fazenda, produtorFixoId, aberto])
 
   const onSubmit = form.handleSubmit(async (valores) => {
     setErroApi(null)

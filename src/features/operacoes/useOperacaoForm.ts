@@ -41,6 +41,7 @@ export function useOperacaoForm(
   operacao: Operacao | null,
   fieldId: number,
   cicloAtivoId: number | null,
+  aberto: boolean,
   aoSucesso: (o: Operacao) => void,
 ) {
   const queryClient = useQueryClient()
@@ -66,11 +67,15 @@ export function useOperacaoForm(
     defaultValues: valoresIniciais,
   })
 
+  // Depende de `aberto` também: o diálogo nunca desmonta (só o conteúdo do
+  // Radix), então reabrir em "criar" manda `operacao=null` de novo — mesma
+  // referência, o efeito não dispararia — e sobraria o texto de uma tentativa
+  // anterior cancelada.
   useEffect(() => {
     form.reset(valoresIniciais)
     setErroApi(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [operacao])
+  }, [operacao, aberto])
 
   const onSubmit = form.handleSubmit(async (valores) => {
     setErroApi(null)

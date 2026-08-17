@@ -37,6 +37,7 @@ type FormData = z.infer<typeof schema>
  */
 export function useProdutorForm(
   produtor: Produtor | null,
+  aberto: boolean,
   aoSucesso: (p: Produtor) => void,
 ) {
   const queryClient = useQueryClient()
@@ -52,7 +53,11 @@ export function useProdutorForm(
     },
   })
 
-  // Reabrir o modal para outro produtor (ou para "novo") precisa repovoar o form.
+  // Reabrir o modal para outro produtor (ou para "novo") precisa repovoar o
+  // form. Depende de `aberto` também: o diálogo nunca desmonta (só o conteúdo
+  // do Radix), então reabrir em "criar" manda `produtor=null` de novo — mesma
+  // referência, o efeito não dispararia — e sobraria o texto de uma tentativa
+  // anterior cancelada.
   useEffect(() => {
     form.reset({
       name: produtor?.name ?? '',
@@ -62,7 +67,7 @@ export function useProdutorForm(
     })
     setErroApi(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [produtor])
+  }, [produtor, aberto])
 
   const onSubmit = form.handleSubmit(async (valores) => {
     setErroApi(null)

@@ -31,6 +31,7 @@ type FormData = z.infer<typeof schema>
 export function useTalhaoForm(
   talhao: Talhao | null,
   fazendaFixaId: number | null,
+  aberto: boolean,
   aoSucesso: (t: Talhao) => void,
 ) {
   const queryClient = useQueryClient()
@@ -50,11 +51,15 @@ export function useTalhaoForm(
     defaultValues: valoresIniciais,
   })
 
+  // Depende de `aberto` também: o diálogo nunca desmonta (só o conteúdo do
+  // Radix), então reabrir em "criar" manda `talhao=null` de novo — mesma
+  // referência, o efeito não dispararia — e sobraria o texto de uma tentativa
+  // anterior cancelada.
   useEffect(() => {
     form.reset(valoresIniciais)
     setErroApi(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [talhao, fazendaFixaId])
+  }, [talhao, fazendaFixaId, aberto])
 
   const onSubmit = form.handleSubmit(async (valores) => {
     setErroApi(null)

@@ -41,7 +41,7 @@ export function OperacaoFormDialog({
   aoSalvar,
 }: OperacaoFormDialogProps) {
   const { register, control, watch, errors, isSubmitting, onSubmit, erroApi } =
-    useOperacaoForm(operacao, fieldId, cicloAtivoId, (resultado) => {
+    useOperacaoForm(operacao, fieldId, cicloAtivoId, aberto, (resultado) => {
       aoMudarAberto(false)
       aoSalvar(resultado)
     })

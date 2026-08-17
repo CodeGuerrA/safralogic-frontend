@@ -45,6 +45,7 @@ export function TalhaoFormDialog({
   const { register, control, errors, isSubmitting, onSubmit, erroApi } = useTalhaoForm(
     talhao,
     fazendaFixaId,
+    aberto,
     (resultado) => {
       aoMudarAberto(false)
       aoSalvar(resultado)

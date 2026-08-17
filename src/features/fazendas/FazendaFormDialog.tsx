@@ -45,6 +45,7 @@ export function FazendaFormDialog({
   const { register, control, errors, isSubmitting, onSubmit, erroApi } = useFazendaForm(
     fazenda,
     produtorFixoId,
+    aberto,
     (resultado) => {
       aoMudarAberto(false)
       aoSalvar(resultado)

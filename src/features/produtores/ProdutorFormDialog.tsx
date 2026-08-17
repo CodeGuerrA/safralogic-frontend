@@ -29,6 +29,7 @@ export function ProdutorFormDialog({
 }: ProdutorFormDialogProps) {
   const { register, errors, isSubmitting, onSubmit, erroApi } = useProdutorForm(
     produtor,
+    aberto,
     (resultado) => {
       aoMudarAberto(false)
       aoSalvar(resultado)
