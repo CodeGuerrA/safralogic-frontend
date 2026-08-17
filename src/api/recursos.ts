@@ -1,5 +1,5 @@
-import { api } from './client'
-import type { Ciclo, Fazenda, Operacao, Produtor, Talhao } from './tipos'
+import { api, getBlob } from './client'
+import type { AnaliseSolo, Ciclo, Fazenda, Operacao, Produtor, Talhao } from './tipos'
 
 /*
  * Funções por recurso. Os mapeamentos abaixo existem porque o backend e a UI
@@ -285,4 +285,29 @@ export async function finalizarOperacao(id: number): Promise<Operacao> {
 
 export async function excluirOperacao(id: number): Promise<void> {
   await api.del(`/operations/${id}`)
+}
+
+// ── Análises de solo ───────────────────────────────────────────────────────
+// Sem endpoint de listagem geral (cada análise pertence a um talhão), sem
+// edição — só enviar PDF, listar, baixar e excluir.
+
+export async function listarAnalisesSolo(fieldId: number): Promise<AnaliseSolo[]> {
+  const dados = await api.get<AnaliseSolo[]>(`/fields/${fieldId}/soil-analyses`)
+  return dados ?? []
+}
+
+export async function enviarAnaliseSolo(
+  fieldId: number,
+  arquivo: File,
+): Promise<AnaliseSolo> {
+  return api.postFile<AnaliseSolo>(`/fields/${fieldId}/soil-analyses`, 'file', arquivo)
+}
+
+export async function excluirAnaliseSolo(id: number): Promise<void> {
+  await api.del(`/soil-analyses/${id}`)
+}
+
+/** PDF vem do MinIO; X-Frame-Options: DENY impede embutir a URL direto — sempre via blob. */
+export async function baixarPdfAnaliseSolo(objectKey: string): Promise<Blob> {
+  return getBlob(`/soil-analyses/pdf/${objectKey}`)
 }

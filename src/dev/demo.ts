@@ -302,6 +302,17 @@ const ciclos = [
   },
 ]
 
+const analisesSolo: {
+  id: number
+  fieldId: number
+  fileName: string
+  objectKey: string
+  createdAt: string
+}[] = []
+
+/** Guarda o PDF de verdade que o usuário enviou, pra download/preview redondos no modo demo. */
+const arquivosAnaliseSolo = new Map<string, Blob>()
+
 function dataRelativa(dias: number) {
   const d = new Date()
   d.setDate(d.getDate() + dias)
@@ -431,9 +442,13 @@ function instalarInterceptador() {
       return resposta({ accessToken: sessaoFalsa(), refreshToken: 'demo-refresh' })
     }
 
-    const corpo = init?.body
-      ? (JSON.parse(String(init.body)) as Record<string, unknown>)
-      : {}
+    // Upload de análise de solo manda FormData, não JSON — só faz parse
+    // quando o corpo é mesmo uma string serializada.
+    const ehFormData = init?.body instanceof FormData
+    const corpo =
+      !ehFormData && init?.body
+        ? (JSON.parse(String(init.body)) as Record<string, unknown>)
+        : {}
 
     const idProdutor = url.match(/\/producers\/(\d+)/)?.[1]
     if (idProdutor) {
@@ -525,6 +540,57 @@ function instalarInterceptador() {
       return resposta(ciclos.filter((c) => c.fieldId === fieldId))
     }
 
+    // Análise de solo — igual ciclos, tem que vir antes do fallback genérico
+    // de /fields, senão "/fields/100/soil-analyses" cai lá e devolve talhões
+    // no lugar de análises (foi exatamente isso que aconteceu numa primeira
+    // versão desta função: bug real, pego só na verificação no navegador).
+    //
+    // Download do PDF não passa por resposta() (JSON): devolve o Blob de
+    // verdade que foi enviado, com o content-type certo.
+    const objectKeyPdf = url.match(/\/soil-analyses\/pdf\/(.+)$/)?.[1]
+    if (objectKeyPdf) {
+      const blob = arquivosAnaliseSolo.get(decodeURIComponent(objectKeyPdf))
+      if (!blob) return new Response(null, { status: 404 })
+      return new Response(blob, {
+        status: 200,
+        headers: { 'Content-Type': 'application/pdf' },
+      })
+    }
+
+    const idAnalise = url.match(/\/soil-analyses\/(\d+)$/)?.[1]
+    if (idAnalise && metodo === 'DELETE') {
+      const id = Number(idAnalise)
+      const indice = analisesSolo.findIndex((a) => a.id === id)
+      if (indice >= 0) {
+        arquivosAnaliseSolo.delete(analisesSolo[indice]!.objectKey)
+        analisesSolo.splice(indice, 1)
+      }
+      return resposta(undefined, 204)
+    }
+
+    const idTalhaoParaAnalises = url.match(/\/fields\/(\d+)\/soil-analyses$/)?.[1]
+    if (idTalhaoParaAnalises) {
+      const fieldId = Number(idTalhaoParaAnalises)
+      if (metodo === 'POST' && ehFormData) {
+        const arquivo = (init!.body as FormData).get('file')
+        if (!(arquivo instanceof File)) {
+          return resposta({ messages: ['Arquivo ausente.'] }, 400)
+        }
+        const objectKey = `demo/${fieldId}/${proximoId(analisesSolo)}-${arquivo.name}`
+        arquivosAnaliseSolo.set(objectKey, arquivo)
+        const novo = {
+          id: proximoId(analisesSolo),
+          fieldId,
+          fileName: arquivo.name,
+          objectKey,
+          createdAt: new Date().toISOString(),
+        }
+        analisesSolo.push(novo)
+        return resposta(novo, 201)
+      }
+      return resposta(analisesSolo.filter((a) => a.fieldId === fieldId))
+    }
+
     // Talhões
     const idTalhao = url.match(/\/fields\/(\d+)$/)?.[1]
     if (idTalhao) {
@@ -614,6 +680,7 @@ function instalarInterceptador() {
       return resposta(novo, 201)
     }
     if (url.includes('/operations')) return resposta(operacoes)
+
     return resposta([])
   }
 }

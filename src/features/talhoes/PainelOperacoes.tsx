@@ -174,7 +174,11 @@ export function PainelOperacoes({ talhaoId }: PainelOperacoesProps) {
             descricao={`${APARENCIA_OPERACAO[op.type].rotulo} de ${formatarData(op.date)}`}
             aoEditar={() => abrirEditar(op)}
             aoExcluir={() => abrirExclusao(op)}
-            aoFinalizar={op.status === 'PENDING' ? () => setFinalizarAlvo(op) : undefined}
+            acaoExtra={
+              op.status === 'PENDING'
+                ? { rotulo: 'Finalizar', aoSelecionar: () => setFinalizarAlvo(op) }
+                : undefined
+            }
           />
         )}
         vazio={{

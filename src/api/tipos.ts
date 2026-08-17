@@ -86,3 +86,13 @@ export interface Operacao {
   umidadeGraos: number | null
   destino: string | null
 }
+
+export interface AnaliseSolo {
+  id: number
+  fieldId: number
+  fileName: string
+  /** Chave do objeto no MinIO — usada para montar a URL de download/preview do PDF. */
+  objectKey: string
+  /** ISO datetime */
+  createdAt: string
+}

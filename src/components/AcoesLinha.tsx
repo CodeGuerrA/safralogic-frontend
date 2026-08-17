@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react'
 import { Check, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -7,12 +8,17 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
+interface AcaoExtra {
+  rotulo: string
+  aoSelecionar: () => void
+  icone?: LucideIcon
+}
+
 interface AcoesLinhaProps {
   aoEditar?: () => void
   aoExcluir?: () => void
-  /** Ação extra opcional (ex.: finalizar operação) — some pra quem não precisa. */
-  aoFinalizar?: () => void
-  rotuloFinalizar?: string
+  /** Ação extra opcional no topo do menu (ex.: finalizar operação, baixar PDF). */
+  acaoExtra?: AcaoExtra
   /** Nome do registro — entra no rótulo acessível do gatilho. */
   descricao: string
 }
@@ -24,14 +30,19 @@ interface AcoesLinhaProps {
  * linha, o que enche a tabela de ruído visual em telas com muitos registros.
  * Aqui vira um menu discreto, e as ações destrutivas ficam separadas por
  * divisor — clicar em excluir por engano é o erro clássico de tabela.
+ *
+ * Editar/Excluir só aparecem se a tela passar o handler — análise de solo,
+ * por exemplo, não tem edição (o backend não expõe isso), e mostrar um
+ * "Editar" que não faz nada é pior do que não mostrar.
  */
 export function AcoesLinha({
   aoEditar,
   aoExcluir,
-  aoFinalizar,
-  rotuloFinalizar = 'Finalizar',
+  acaoExtra,
   descricao,
 }: AcoesLinhaProps) {
+  const Icone = acaoExtra?.icone ?? Check
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -43,27 +54,33 @@ export function AcoesLinha({
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-        {aoFinalizar && (
+        {acaoExtra && (
           <>
-            <DropdownMenuItem onSelect={() => aoFinalizar()}>
-              <Check aria-hidden />
-              {rotuloFinalizar}
+            <DropdownMenuItem onSelect={acaoExtra.aoSelecionar}>
+              <Icone aria-hidden />
+              {acaoExtra.rotulo}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
           </>
         )}
-        <DropdownMenuItem onSelect={() => aoEditar?.()}>
-          <Pencil aria-hidden />
-          Editar
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onSelect={() => aoExcluir?.()}
-          className="text-destructive-strong focus:bg-destructive-subtle data-[highlighted]:bg-destructive-subtle"
-        >
-          <Trash2 className="text-destructive-strong!" aria-hidden />
-          Excluir
-        </DropdownMenuItem>
+        {aoEditar && (
+          <>
+            <DropdownMenuItem onSelect={aoEditar}>
+              <Pencil aria-hidden />
+              Editar
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        {aoExcluir && (
+          <DropdownMenuItem
+            onSelect={aoExcluir}
+            className="text-destructive-strong focus:bg-destructive-subtle data-[highlighted]:bg-destructive-subtle"
+          >
+            <Trash2 className="text-destructive-strong!" aria-hidden />
+            Excluir
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )

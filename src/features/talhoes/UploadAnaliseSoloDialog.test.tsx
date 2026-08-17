@@ -1,0 +1,106 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { renderComProviders } from '@/test/render'
+import { UploadAnaliseSoloDialog } from './UploadAnaliseSoloDialog'
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+function arquivoPdf(nome = 'laudo.pdf', tamanho = 1024) {
+  const arquivo = new File([new Uint8Array(tamanho)], nome, { type: 'application/pdf' })
+  return arquivo
+}
+
+describe('UploadAnaliseSoloDialog', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('recusa arquivo que não é PDF', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({}))
+
+    renderComProviders(
+      <UploadAnaliseSoloDialog
+        aberto
+        aoMudarAberto={() => {}}
+        fieldId={100}
+        aoSalvar={vi.fn()}
+      />,
+    )
+
+    const input = document.getElementById('analise-solo-arquivo') as HTMLInputElement
+    const arquivoInvalido = new File(['x'], 'foto.png', { type: 'image/png' })
+    // fireEvent, não userEvent.upload: o `accept="application/pdf"` do input já
+    // faz o próprio seletor de arquivo do navegador filtrar isso — userEvent
+    // simula esse filtro e nunca deixaria o evento disparar. A validação no
+    // código é defesa em profundidade (ex.: arrastar-e-soltar não filtra por
+    // accept), e é isso que este teste exercita.
+    fireEvent.change(input, { target: { files: [arquivoInvalido] } })
+
+    expect(
+      await screen.findByText('Formato inválido. Selecione um arquivo PDF.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled()
+  })
+
+  it('recusa PDF maior que 10 MB', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({}))
+    const usuario = userEvent.setup()
+
+    renderComProviders(
+      <UploadAnaliseSoloDialog
+        aberto
+        aoMudarAberto={() => {}}
+        fieldId={100}
+        aoSalvar={vi.fn()}
+      />,
+    )
+
+    const input = document.getElementById('analise-solo-arquivo') as HTMLInputElement
+    await usuario.upload(input, arquivoPdf('grande.pdf', 11 * 1024 * 1024))
+
+    expect(
+      await screen.findByText('O arquivo excede o limite de 10 MB.'),
+    ).toBeInTheDocument()
+  })
+
+  it('envia PDF válido como multipart', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      json({
+        id: 1,
+        fieldId: 100,
+        fileName: 'laudo.pdf',
+        objectKey: 'x',
+        createdAt: '2026-08-17',
+      }),
+    )
+    const aoSalvar = vi.fn()
+    const usuario = userEvent.setup()
+
+    renderComProviders(
+      <UploadAnaliseSoloDialog
+        aberto
+        aoMudarAberto={() => {}}
+        fieldId={100}
+        aoSalvar={aoSalvar}
+      />,
+    )
+
+    const input = document.getElementById('analise-solo-arquivo') as HTMLInputElement
+    await usuario.upload(input, arquivoPdf())
+    await usuario.click(screen.getByRole('button', { name: 'Enviar' }))
+
+    await waitFor(() => expect(aoSalvar).toHaveBeenCalled())
+
+    const chamada = fetchMock.mock.calls.find(([url]) =>
+      String(url).endsWith('/fields/100/soil-analyses'),
+    )!
+    expect(chamada[1]?.method).toBe('POST')
+    expect(chamada[1]?.body).toBeInstanceOf(FormData)
+  })
+})

@@ -137,10 +137,12 @@ async function request<T>(
   data?: unknown,
   isRetry = false,
 ): Promise<T> {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    Accept: 'application/json',
-  }
+  // FormData (upload de arquivo): o browser define o Content-Type com o
+  // boundary sozinho — setar na mão quebra o multipart.
+  const ehFormData = data instanceof FormData
+
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  if (!ehFormData) headers['Content-Type'] = 'application/json'
 
   if (!isPublicEndpoint(endpoint)) {
     const token = getAccessToken()
@@ -149,7 +151,7 @@ async function request<T>(
 
   const init: RequestInit = { method, headers }
   if (data !== undefined && method !== 'GET' && method !== 'DELETE') {
-    init.body = JSON.stringify(data)
+    init.body = ehFormData ? (data as FormData) : JSON.stringify(data)
   }
 
   const response = await fetch(`${API_BASE_URL}${endpoint}`, init)
@@ -190,4 +192,10 @@ export const api = {
   put: <T>(endpoint: string, data?: unknown) => request<T>('PUT', endpoint, data),
   patch: <T>(endpoint: string, data?: unknown) => request<T>('PATCH', endpoint, data),
   del: <T>(endpoint: string) => request<T>('DELETE', endpoint),
+  /** Upload multipart — mesma fila de refresh de 401 do resto do cliente. */
+  postFile: <T>(endpoint: string, campo: string, arquivo: File) => {
+    const formData = new FormData()
+    formData.append(campo, arquivo)
+    return request<T>('POST', endpoint, formData)
+  },
 }

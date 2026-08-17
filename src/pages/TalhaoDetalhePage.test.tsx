@@ -28,6 +28,9 @@ function mockApi(ciclos: unknown[] = []) {
     if (url.includes('/cycles')) {
       return json(ciclos)
     }
+    if (url.includes('/soil-analyses')) {
+      return json([])
+    }
     if (url.includes('/fields')) {
       return json([
         {
