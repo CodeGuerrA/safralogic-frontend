@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useQueries } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Mail, Plus } from 'lucide-react'
@@ -12,6 +13,8 @@ import { Avatar } from '@/components/Avatar'
 import { Button } from '@/components/ui/button'
 
 export function ProdutoresPage() {
+  const navigate = useNavigate()
+
   const [produtores, fazendas] = useQueries({
     queries: [
       { queryKey: ['produtores'], queryFn: listarProdutores },
@@ -124,6 +127,7 @@ export function ProdutoresPage() {
         colunas={colunas}
         carregando={produtores.isPending}
         placeholderBusca="Buscar por nome, documento ou e-mail..."
+        aoClicarLinha={(produtor) => navigate(`/produtores/${produtor.id}`)}
         acoes={(produtor) => <AcoesLinha descricao={produtor.name} />}
         vazio={{
           titulo: 'Nenhum produtor cadastrado',
