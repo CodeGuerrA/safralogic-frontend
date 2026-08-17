@@ -92,9 +92,14 @@ describe('FazendaDetalhePage', () => {
     mockApi()
     renderComId('10')
 
-    expect(await screen.findByText('Fazenda Boa Vista')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Fazenda Boa Vista' }),
+    ).toBeInTheDocument()
     expect(screen.getByText('Rio Verde / GO')).toBeInTheDocument()
-    expect(screen.getAllByText('João Batista Moreira').length).toBeGreaterThan(0)
+    expect(screen.getByRole('link', { name: 'João Batista Moreira' })).toHaveAttribute(
+      'href',
+      '/produtores/1',
+    )
   })
 
   it('lista só os talhões desta fazenda, não os de outra', async () => {
@@ -125,7 +130,7 @@ describe('FazendaDetalhePage', () => {
     const fetchMock = mockApi()
     renderComId('10')
 
-    await screen.findByText('Fazenda Boa Vista')
+    await screen.findByRole('heading', { name: 'Fazenda Boa Vista' })
     await userEvent.click(screen.getByRole('button', { name: 'Excluir' }))
 
     const dialog = screen.getByRole('dialog')

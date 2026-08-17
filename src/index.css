@@ -276,17 +276,23 @@
     }
   }
 
+  /*
+   * Desliza de leve por cima do ponto de repouso, não só cresce no lugar —
+   * dá mais sensação de "chegando" que um scale puro. Ideia adaptada do
+   * Dialog do originui (catálogo 21st.dev), refeita em CSS puro em vez do
+   * tailwindcss-animate que o componente original usa (Tailwind 3).
+   */
   @keyframes modal-entra {
     from {
       opacity: 0;
-      transform: translate(-50%, -50%) scale(0.96);
+      transform: translate(-50%, calc(-50% - 10px)) scale(0.96);
     }
   }
 
   @keyframes modal-sai {
     to {
       opacity: 0;
-      transform: translate(-50%, -50%) scale(0.96);
+      transform: translate(-50%, calc(-50% - 10px)) scale(0.96);
     }
   }
 

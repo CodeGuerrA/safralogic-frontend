@@ -21,7 +21,7 @@ export function DialogContent({
       <Primitiva.Overlay className="overlay-modal fixed inset-0 z-50 bg-slate-950/60" />
       <Primitiva.Content
         className={cn(
-          'conteudo-modal bg-card border-border fixed top-1/2 left-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border p-6 shadow-lg',
+          'conteudo-modal bg-card border-border fixed top-1/2 left-1/2 z-50 max-h-[calc(100%-4rem)] w-full max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border p-6 shadow-lg shadow-black/5',
           className,
         )}
         {...props}

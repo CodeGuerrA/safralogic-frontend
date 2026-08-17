@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { ArrowLeft, Mail, MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
@@ -11,8 +11,8 @@ import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Avatar } from '@/components/Avatar'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
+import { CabecalhoDetalhe } from '@/components/CabecalhoDetalhe'
 import { ProdutorFormDialog } from '@/features/produtores/ProdutorFormDialog'
 import { FazendaFormDialog } from '@/features/fazendas/FazendaFormDialog'
 
@@ -144,81 +144,62 @@ export function ProdutorDetalhePage() {
 
   return (
     <div className="space-y-5">
-      <Link
-        to="/produtores"
-        className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        Produtores
-      </Link>
-
-      <div className="border-border bg-card rounded-xl border p-5 shadow-sm sm:p-6">
-        {carregando ? (
-          <div className="flex items-center gap-4">
-            <Skeleton className="size-14 rounded-full" />
-            <div className="space-y-2">
-              <Skeleton className="h-5 w-48" />
-              <Skeleton className="h-4 w-32" />
-            </div>
-          </div>
-        ) : (
+      <CabecalhoDetalhe
+        itensBreadcrumb={[
+          { rotulo: 'Produtores', para: '/produtores' },
+          { rotulo: produtor?.name ?? '' },
+        ]}
+        nome={produtor?.name ?? ''}
+        subtitulo={
+          produtor && (
+            <span className="tabular-nums">{formatarDocumento(produtor.document)}</span>
+          )
+        }
+        carregando={carregando}
+        acoes={
           <>
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <Avatar nome={produtor!.name} className="size-14 text-base" />
-                <div>
-                  <h2 className="text-lg font-semibold">{produtor!.name}</h2>
-                  <p className="text-muted-foreground text-sm tabular-nums">
-                    {formatarDocumento(produtor!.document)}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setEditarAberto(true)}
-                >
-                  <Pencil aria-hidden />
-                  Editar
-                </Button>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => setExcluirAberto(true)}
-                >
-                  <Trash2 aria-hidden />
-                  Excluir
-                </Button>
-              </div>
-            </div>
-
-            <dl className="border-border mt-5 grid grid-cols-1 gap-4 border-t pt-5 sm:grid-cols-2">
-              <div>
-                <dt className="text-muted-foreground text-xs">WhatsApp</dt>
-                <dd className="tabular-nums">{formatarTelefone(produtor!.whatsapp)}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground text-xs">E-mail</dt>
-                <dd>
-                  {produtor!.email ? (
-                    <a
-                      href={`mailto:${produtor!.email}`}
-                      className="text-primary hover:text-primary-hover inline-flex items-center gap-1.5 transition-colors"
-                    >
-                      <Mail className="size-3.5" aria-hidden />
-                      {produtor!.email}
-                    </a>
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  )}
-                </dd>
-              </div>
-            </dl>
+            <Button variant="secondary" size="sm" onClick={() => setEditarAberto(true)}>
+              <Pencil aria-hidden />
+              Editar
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => setExcluirAberto(true)}
+            >
+              <Trash2 aria-hidden />
+              Excluir
+            </Button>
           </>
-        )}
-      </div>
+        }
+      />
+
+      {!carregando && (
+        <div className="border-border bg-card rounded-xl border p-5 shadow-sm sm:p-6">
+          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <dt className="text-muted-foreground text-xs">WhatsApp</dt>
+              <dd className="tabular-nums">{formatarTelefone(produtor!.whatsapp)}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground text-xs">E-mail</dt>
+              <dd>
+                {produtor!.email ? (
+                  <a
+                    href={`mailto:${produtor!.email}`}
+                    className="text-primary hover:text-primary-hover inline-flex items-center gap-1.5 transition-colors"
+                  >
+                    <Mail className="size-3.5" aria-hidden />
+                    {produtor!.email}
+                  </a>
+                ) : (
+                  <span className="text-muted-foreground">—</span>
+                )}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      )}
 
       <div>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">

@@ -82,7 +82,9 @@ describe('ProdutorDetalhePage', () => {
     mockApi()
     renderComId('1')
 
-    expect(await screen.findByText('João Batista Moreira')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'João Batista Moreira' }),
+    ).toBeInTheDocument()
     expect(screen.getByText('123.456.789-01')).toBeInTheDocument()
     expect(screen.getByText('(62) 98765-4321')).toBeInTheDocument()
     expect(screen.getByText('joao@fazenda.com.br')).toBeInTheDocument()
@@ -92,7 +94,9 @@ describe('ProdutorDetalhePage', () => {
     mockApi()
     renderComId('2')
 
-    expect(await screen.findByText('Maria Nunes')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Maria Nunes' }),
+    ).toBeInTheDocument()
     const secaoEmail = screen.getByText('E-mail').closest('div')!
     expect(within(secaoEmail).getByText('—')).toBeInTheDocument()
   })
@@ -117,7 +121,7 @@ describe('ProdutorDetalhePage', () => {
     const fetchMock = mockApi()
     renderComId('1')
 
-    await screen.findByText('João Batista Moreira')
+    await screen.findByRole('heading', { name: 'João Batista Moreira' })
     await userEvent.click(screen.getByRole('button', { name: 'Excluir' }))
 
     const dialog = screen.getByRole('dialog')
