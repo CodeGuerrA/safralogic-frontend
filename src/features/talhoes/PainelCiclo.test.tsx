@@ -1,0 +1,161 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { renderComProviders } from '@/test/render'
+import { PainelCiclo } from './PainelCiclo'
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+describe('PainelCiclo', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('sem ciclo ativo, mostra "Iniciar ciclo" habilitado quando há cultura', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json([]))
+
+    renderComProviders(<PainelCiclo talhaoId={100} culturaAtual="Soja" />)
+
+    const botao = await screen.findByRole('button', { name: 'Iniciar ciclo' })
+    expect(botao).not.toBeDisabled()
+  })
+
+  it('sem cultura definida, desabilita "Iniciar ciclo" e explica o porquê', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json([]))
+
+    renderComProviders(<PainelCiclo talhaoId={100} culturaAtual={null} />)
+
+    const botao = await screen.findByRole('button', { name: 'Iniciar ciclo' })
+    expect(botao).toBeDisabled()
+    expect(
+      screen.getByText('Defina uma cultura atual no talhão antes de iniciar um ciclo.'),
+    ).toBeInTheDocument()
+  })
+
+  it('com ciclo ativo, mostra os dados dele e o botão de encerrar', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      json([
+        {
+          id: 1,
+          fieldId: 100,
+          name: 'Safra Soja 2025/26',
+          culture: 'Soja',
+          startDate: '2025-10-01',
+          endDate: null,
+          status: 'ACTIVE',
+        },
+      ]),
+    )
+
+    renderComProviders(<PainelCiclo talhaoId={100} culturaAtual="Soja" />)
+
+    expect(await screen.findByText('Safra Soja 2025/26')).toBeInTheDocument()
+    expect(screen.getByText(/Iniciado em 01\/10\/2025/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Encerrar ciclo' })).toBeInTheDocument()
+  })
+
+  it('mostra o histórico de safras encerradas', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      json([
+        {
+          id: 2,
+          fieldId: 100,
+          name: 'Safra Milho 2024/25',
+          culture: 'Milho',
+          startDate: '2024-10-01',
+          endDate: '2025-03-15',
+          status: 'COMPLETED',
+        },
+      ]),
+    )
+
+    renderComProviders(<PainelCiclo talhaoId={100} culturaAtual="Soja" />)
+
+    expect(await screen.findByText('Histórico de safras')).toBeInTheDocument()
+    expect(screen.getByText('Safra Milho 2024/25')).toBeInTheDocument()
+    expect(screen.getByText('01/10/2024 – 15/03/2025')).toBeInTheDocument()
+  })
+
+  it('iniciar ciclo confirma e dispara POST', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (_input, init) => {
+        if (init?.method === 'POST') {
+          return json({
+            id: 1,
+            fieldId: 100,
+            name: 'Safra Soja 2026/27',
+            culture: 'Soja',
+            startDate: '2026-08-17',
+            endDate: null,
+            status: 'ACTIVE',
+          })
+        }
+        return json([])
+      })
+    const usuario = userEvent.setup()
+
+    renderComProviders(<PainelCiclo talhaoId={100} culturaAtual="Soja" />)
+
+    await usuario.click(await screen.findByRole('button', { name: 'Iniciar ciclo' }))
+    const dialog = screen.getByRole('dialog')
+    await usuario.click(within(dialog).getByRole('button', { name: 'Iniciar ciclo' }))
+
+    await waitFor(() => {
+      const chamada = fetchMock.mock.calls.find(
+        ([url, init]) =>
+          String(url).endsWith('/fields/100/cycles') && init?.method === 'POST',
+      )
+      expect(chamada).toBeDefined()
+    })
+  })
+
+  it('encerrar ciclo confirma e dispara PUT no cycleId certo', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (_input, init) => {
+        if (init?.method === 'PUT') {
+          return json({
+            id: 1,
+            fieldId: 100,
+            name: 'Safra Soja 2025/26',
+            culture: 'Soja',
+            startDate: '2025-10-01',
+            endDate: '2026-08-17',
+            status: 'COMPLETED',
+          })
+        }
+        return json([
+          {
+            id: 1,
+            fieldId: 100,
+            name: 'Safra Soja 2025/26',
+            culture: 'Soja',
+            startDate: '2025-10-01',
+            endDate: null,
+            status: 'ACTIVE',
+          },
+        ])
+      })
+    const usuario = userEvent.setup()
+
+    renderComProviders(<PainelCiclo talhaoId={100} culturaAtual="Soja" />)
+
+    await usuario.click(await screen.findByRole('button', { name: 'Encerrar ciclo' }))
+    const dialog = screen.getByRole('dialog')
+    await usuario.click(within(dialog).getByRole('button', { name: 'Encerrar ciclo' }))
+
+    await waitFor(() => {
+      const chamada = fetchMock.mock.calls.find(
+        ([url, init]) =>
+          String(url).endsWith('/cycles/1/finalize') && init?.method === 'PUT',
+      )
+      expect(chamada).toBeDefined()
+    })
+  })
+})

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { formatarArea, formatarDocumento, formatarTelefone } from './formatadores'
+import {
+  formatarArea,
+  formatarData,
+  formatarDocumento,
+  formatarTelefone,
+} from './formatadores'
 
 describe('formatarDocumento', () => {
   it('formata CPF', () => {
@@ -46,5 +51,16 @@ describe('formatarArea', () => {
   it('usa traço para nulo — zero não é o mesmo que sem informação', () => {
     expect(formatarArea(null)).toBe('—')
     expect(formatarArea(0)).toBe('0 ha')
+  })
+})
+
+describe('formatarData', () => {
+  it('converte ISO para o formato brasileiro', () => {
+    expect(formatarData('2025-10-01')).toBe('01/10/2025')
+  })
+
+  it('usa traço para vazio', () => {
+    expect(formatarData(null)).toBe('—')
+    expect(formatarData('')).toBe('—')
   })
 })

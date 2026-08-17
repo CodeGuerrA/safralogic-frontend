@@ -1,5 +1,5 @@
 import { api } from './client'
-import type { Fazenda, Operacao, Produtor, Talhao } from './tipos'
+import type { Ciclo, Fazenda, Operacao, Produtor, Talhao } from './tipos'
 
 /*
  * Funções por recurso. Os mapeamentos abaixo existem porque o backend e a UI
@@ -176,6 +176,25 @@ export async function atualizarTalhao(
 
 export async function excluirTalhao(id: number): Promise<void> {
   await api.del(`/fields/${id}`)
+}
+
+// ── Ciclos ─────────────────────────────────────────────────────────────────
+// Sem endpoint de listagem geral (cada ciclo pertence a um talhão) — por
+// isso não entra no padrão de join no cliente dos outros recursos.
+
+export async function listarCiclosDoTalhao(fieldId: number): Promise<Ciclo[]> {
+  const dados = await api.get<Ciclo[]>(`/fields/${fieldId}/cycles`)
+  return dados ?? []
+}
+
+/** Nome gerado pelo backend a partir da cultura e da data — sem corpo na requisição. */
+export async function iniciarCiclo(fieldId: number): Promise<Ciclo> {
+  return api.post<Ciclo>(`/fields/${fieldId}/cycles`)
+}
+
+/** Data de encerramento vira "hoje" automaticamente no backend. */
+export async function encerrarCiclo(id: number): Promise<Ciclo> {
+  return api.put<Ciclo>(`/cycles/${id}/finalize`)
 }
 
 // ── Operações ──────────────────────────────────────────────────────────────

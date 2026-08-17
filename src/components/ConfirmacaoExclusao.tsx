@@ -18,13 +18,17 @@ interface ConfirmacaoExclusaoProps {
   aoConfirmar: () => void
   excluindo?: boolean
   erro?: string | null
+  /** Rótulo do botão de confirmação — além de exclusão, serve pra iniciar/encerrar ciclo. */
+  rotuloConfirmar?: string
+  varianteConfirmar?: 'destructive' | 'primary'
 }
 
 /**
- * Confirmação de exclusão genérica — o legado tinha um `NotificationSystem.confirm`
- * por página; aqui é um componente só, reusado por produtor, fazenda e (depois)
- * talhão, já que a mecânica é sempre a mesma: título, aviso de irreversível,
- * cancelar ou confirmar.
+ * Confirmação de ação genérica — o legado tinha um `NotificationSystem.confirm`
+ * por página; aqui é um componente só, reusado por toda ação que merece um
+ * "tem certeza?" antes (exclusão de produtor/fazenda/talhão, e agora
+ * iniciar/encerrar ciclo). Mecânica sempre igual: título, aviso, cancelar
+ * ou confirmar.
  */
 export function ConfirmacaoExclusao({
   aberto,
@@ -34,6 +38,8 @@ export function ConfirmacaoExclusao({
   aoConfirmar,
   excluindo = false,
   erro,
+  rotuloConfirmar = 'Excluir',
+  varianteConfirmar = 'destructive',
 }: ConfirmacaoExclusaoProps) {
   return (
     <Dialog open={aberto} onOpenChange={aoMudarAberto}>
@@ -59,11 +65,11 @@ export function ConfirmacaoExclusao({
           </Button>
           <Button
             type="button"
-            variant="destructive"
+            variant={varianteConfirmar}
             loading={excluindo}
             onClick={aoConfirmar}
           >
-            Excluir
+            {rotuloConfirmar}
           </Button>
         </DialogFooter>
       </DialogContent>

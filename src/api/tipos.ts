@@ -35,6 +35,20 @@ export interface Talhao {
   soilType: string
 }
 
+export type StatusCiclo = 'ACTIVE' | 'COMPLETED'
+
+export interface Ciclo {
+  id: number
+  fieldId: number
+  name: string
+  culture: string
+  /** ISO date, ex: 2025-10-01 */
+  startDate: string
+  /** null enquanto ativo */
+  endDate: string | null
+  status: StatusCiclo
+}
+
 /** Enum do backend. A UI mostra o rótulo em português. */
 export type TipoOperacao =
   'PLANTING' | 'SPRAYING' | 'FERTILIZING' | 'HARVESTING' | 'LIMING' | 'OTHER'

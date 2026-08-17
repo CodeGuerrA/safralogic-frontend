@@ -40,3 +40,11 @@ export function formatarArea(hectares: number | null | undefined): string {
   if (hectares == null) return TRACO
   return `${hectares.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} ha`
 }
+
+/** Data ISO (YYYY-MM-DD) para o formato brasileiro. Split em vez de Date — sem fuso a tratar. */
+export function formatarData(data: string | null | undefined): string {
+  if (!data) return TRACO
+  const partes = data.split('-')
+  if (partes.length !== 3) return data
+  return `${partes[2]}/${partes[1]}/${partes[0]}`
+}

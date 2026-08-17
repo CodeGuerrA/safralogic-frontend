@@ -10,16 +10,16 @@ import { Button } from '@/components/ui/button'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { CabecalhoDetalhe } from '@/components/CabecalhoDetalhe'
 import { TalhaoFormDialog } from '@/features/talhoes/TalhaoFormDialog'
+import { PainelCiclo } from '@/features/talhoes/PainelCiclo'
 
 /**
  * Perfil do talhão. Mesmo padrão de join no cliente de ProdutorDetalhePage e
  * FazendaDetalhePage.
  *
- * Só a base do talhão (identificação, área, cultura, solo) por decisão do
- * Rubatto em 17/08/2026 — ciclos, operações, análise de solo e visitas são
- * sub-áreas grandes o bastante (mais de 2000 linhas somadas no legado, com
- * upload de foto e assistente de IA nas visitas) para entrar em fases
- * seguintes, não junto com esta.
+ * Base do talhão + ciclo de safra. Operações, análise de solo e visitas
+ * técnicas ficam para fases seguintes (decisão do Rubatto em 17/08/2026 —
+ * são sub-áreas grandes o bastante sozinhas, com upload de foto e
+ * assistente de IA nas visitas).
  */
 export function TalhaoDetalhePage() {
   const { id } = useParams<{ id: string }>()
@@ -148,12 +148,14 @@ export function TalhaoDetalhePage() {
         </div>
       )}
 
+      {talhao && <PainelCiclo talhaoId={talhao.id} culturaAtual={talhao.crop} />}
+
       <div className="border-border bg-card rounded-xl border border-dashed p-6 text-center">
         <span className="bg-muted text-muted-foreground mx-auto grid size-12 place-items-center rounded-xl">
           <Construction className="size-6" aria-hidden />
         </span>
         <h3 className="mt-4 text-sm font-semibold">
-          Ciclos, operações, análise de solo e visitas técnicas ainda não migrados
+          Operações, análise de solo e visitas técnicas ainda não migradas
         </h3>
         <p className="text-muted-foreground mt-1.5 text-sm">
           Continuam funcionando na versão em Bootstrap. Entram aqui em fases seguintes da

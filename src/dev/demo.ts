@@ -281,6 +281,27 @@ const talhoes = [
   },
 ]
 
+const ciclos = [
+  {
+    id: 900,
+    fieldId: 100,
+    name: 'Safra Soja 2025/26',
+    culture: 'Soja',
+    startDate: '2025-10-01',
+    endDate: null as string | null,
+    status: 'ACTIVE',
+  },
+  {
+    id: 901,
+    fieldId: 100,
+    name: 'Safra Milho 2024/25 safrinha',
+    culture: 'Milho',
+    startDate: '2024-10-01',
+    endDate: '2025-03-01' as string | null,
+    status: 'COMPLETED',
+  },
+]
+
 function dataRelativa(dias: number) {
   const d = new Date()
   d.setDate(d.getDate() + dias)
@@ -474,6 +495,68 @@ function instalarInterceptador() {
     }
     if (url.includes('/farms')) return resposta(fazendas)
 
+    // Ciclos — rotas mais específicas primeiro, senão colidem com /fields.
+    const idCicloFinalize = url.match(/\/cycles\/(\d+)\/finalize$/)?.[1]
+    if (idCicloFinalize && metodo === 'PUT') {
+      const alvo = ciclos.find((c) => c.id === Number(idCicloFinalize))
+      if (alvo) {
+        alvo.status = 'COMPLETED'
+        alvo.endDate = new Date().toISOString().slice(0, 10)
+      }
+      return resposta(alvo)
+    }
+    const idTalhaoParaCiclos = url.match(/\/fields\/(\d+)\/cycles$/)?.[1]
+    if (idTalhaoParaCiclos) {
+      const fieldId = Number(idTalhaoParaCiclos)
+      if (metodo === 'POST') {
+        const talhao = talhoes.find((t) => t.id === fieldId)
+        const novo = {
+          id: proximoId(ciclos),
+          fieldId,
+          name: `Safra ${talhao?.currentCrop ?? ''} ${new Date().getFullYear()}`.trim(),
+          culture: talhao?.currentCrop ?? '',
+          startDate: new Date().toISOString().slice(0, 10),
+          endDate: null as string | null,
+          status: 'ACTIVE',
+        }
+        ciclos.push(novo)
+        return resposta(novo, 201)
+      }
+      return resposta(ciclos.filter((c) => c.fieldId === fieldId))
+    }
+
+    // Talhões
+    const idTalhao = url.match(/\/fields\/(\d+)$/)?.[1]
+    if (idTalhao) {
+      const id = Number(idTalhao)
+      const alvo = talhoes.find((t) => t.id === id)
+      if (metodo === 'PUT' && alvo) {
+        Object.assign(alvo, {
+          identification: corpo.identification,
+          area: corpo.area,
+          currentCrop: corpo.currentCrop ?? null,
+          soilType: corpo.soilType,
+        })
+        return resposta(alvo)
+      }
+      if (metodo === 'DELETE') {
+        const indice = talhoes.findIndex((t) => t.id === id)
+        if (indice >= 0) talhoes.splice(indice, 1)
+        return resposta(undefined, 204)
+      }
+    }
+    if (url.includes('/fields') && metodo === 'POST') {
+      const novo = {
+        id: proximoId(talhoes),
+        farmId: Number(corpo.farmId),
+        identification: String(corpo.identification ?? ''),
+        area: Number(corpo.area ?? 0),
+        currentCrop: (corpo.currentCrop as string | undefined) ?? '',
+        soilType: String(corpo.soilType ?? ''),
+      }
+      talhoes.push(novo)
+      return resposta(novo, 201)
+    }
     if (url.includes('/fields')) return resposta(talhoes)
     if (url.includes('/operations')) return resposta(operacoes)
     return resposta([])

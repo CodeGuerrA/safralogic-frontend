@@ -19,11 +19,14 @@ function json(body: unknown) {
   })
 }
 
-function mockApi() {
+function mockApi(ciclos: unknown[] = []) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = String(input)
     if (init?.method === 'DELETE') {
       return new Response(null, { status: 204 })
+    }
+    if (url.includes('/cycles')) {
+      return json(ciclos)
     }
     if (url.includes('/fields')) {
       return json([
@@ -70,11 +73,11 @@ describe('TalhaoDetalhePage', () => {
     )
   })
 
-  it('avisa que ciclos, operações, solo e visitas ainda não migraram', async () => {
+  it('avisa que operações, solo e visitas ainda não migraram', async () => {
     mockApi()
     renderComId('100')
 
-    expect(await screen.findByText(/ainda não migrados/)).toBeInTheDocument()
+    expect(await screen.findByText(/ainda não migradas/)).toBeInTheDocument()
   })
 
   it('mostra "talhão não encontrado" para um id inexistente', async () => {
