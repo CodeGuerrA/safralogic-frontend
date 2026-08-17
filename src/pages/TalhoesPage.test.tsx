@@ -1,7 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { renderComProviders } from '@/test/render'
 import { TalhoesPage } from './TalhoesPage'
+
+const navegarMock = vi.fn()
+
+vi.mock('react-router-dom', async () => {
+  const real =
+    await vi.importActual<typeof import('react-router-dom')>('react-router-dom')
+  return { ...real, useNavigate: () => navegarMock }
+})
 
 function json(body: unknown) {
   return new Response(JSON.stringify(body), {
@@ -44,6 +53,27 @@ function mockApi() {
 describe('TalhoesPage', () => {
   afterEach(() => {
     vi.restoreAllMocks()
+    navegarMock.mockClear()
+  })
+
+  it('clicar na linha leva ao detalhe do talhão', async () => {
+    mockApi()
+    renderComProviders(<TalhoesPage />)
+
+    const linha = (await screen.findByText('Talhão 12')).closest('tr')!
+    await userEvent.click(linha)
+
+    expect(navegarMock).toHaveBeenCalledWith('/talhoes/100')
+  })
+
+  it('"Novo talhão" abre o modal de criação', async () => {
+    mockApi()
+    renderComProviders(<TalhoesPage />)
+
+    await screen.findByText('Talhão 12')
+    await userEvent.click(screen.getByRole('button', { name: 'Novo talhão' }))
+
+    expect(screen.getByRole('heading', { name: 'Novo talhão' })).toBeInTheDocument()
   })
 
   it('faz o join de dois níveis: talhão → fazenda → produtor', async () => {

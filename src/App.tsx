@@ -32,6 +32,9 @@ const FazendaDetalhePage = lazy(() =>
 const TalhoesPage = lazy(() =>
   import('@/pages/TalhoesPage').then((m) => ({ default: m.TalhoesPage })),
 )
+const TalhaoDetalhePage = lazy(() =>
+  import('@/pages/TalhaoDetalhePage').then((m) => ({ default: m.TalhaoDetalhePage })),
+)
 const EmMigracao = lazy(() =>
   import('@/pages/EmMigracao').then((m) => ({ default: m.EmMigracao })),
 )
@@ -74,6 +77,7 @@ export default function App() {
                   <Route path="/fazendas" element={<FazendasPage />} />
                   <Route path="/fazendas/:id" element={<FazendaDetalhePage />} />
                   <Route path="/talhoes" element={<TalhoesPage />} />
+                  <Route path="/talhoes/:id" element={<TalhaoDetalhePage />} />
                   <Route path="/biblioteca" element={<EmMigracao />} />
                   <Route path="/relatorios" element={<EmMigracao />} />
                   <Route path="/configuracoes" element={<EmMigracao />} />

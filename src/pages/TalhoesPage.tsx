@@ -1,15 +1,25 @@
-import { useMemo } from 'react'
-import { useQueries } from '@tanstack/react-query'
+import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useQueries, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Plus, Sprout } from 'lucide-react'
-import { listarFazendas, listarProdutores, listarTalhoes } from '@/api/recursos'
+import {
+  listarFazendas,
+  listarProdutores,
+  listarTalhoes,
+  excluirTalhao,
+} from '@/api/recursos'
 import type { Talhao } from '@/api/tipos'
+import { ApiError } from '@/api/client'
 import { formatarArea } from '@/lib/formatadores'
+import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
 import { AcoesLinha } from '@/components/AcoesLinha'
 import { AreaPorCultura } from '@/features/talhoes/AreaPorCultura'
+import { TalhaoFormDialog } from '@/features/talhoes/TalhaoFormDialog'
 import { Button } from '@/components/ui/button'
+import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 
 interface TalhaoNaTela extends Talhao {
   fazenda: string
@@ -17,6 +27,9 @@ interface TalhaoNaTela extends Talhao {
 }
 
 export function TalhoesPage() {
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+
   const [talhoes, fazendas, produtores] = useQueries({
     queries: [
       { queryKey: ['talhoes'], queryFn: listarTalhoes },
@@ -26,6 +39,36 @@ export function TalhoesPage() {
   })
 
   const erro = talhoes.error ?? fazendas.error ?? produtores.error
+
+  const {
+    formAberto,
+    itemForm,
+    aoMudarFormAberto,
+    abrirCriar,
+    abrirEditar,
+    itemExclusao,
+    abrirExclusao,
+    aoMudarExclusaoAberta,
+  } = useCrudDialogs<Talhao>()
+  const [excluindo, setExcluindo] = useState(false)
+  const [erroExclusao, setErroExclusao] = useState<string | null>(null)
+
+  async function confirmarExclusao() {
+    if (!itemExclusao) return
+    setExcluindo(true)
+    setErroExclusao(null)
+    try {
+      await excluirTalhao(itemExclusao.id)
+      await queryClient.invalidateQueries({ queryKey: ['talhoes'] })
+      aoMudarExclusaoAberta(false)
+    } catch (error) {
+      setErroExclusao(
+        error instanceof ApiError ? error.message : 'Não foi possível excluir o talhão.',
+      )
+    } finally {
+      setExcluindo(false)
+    }
+  }
 
   /*
    * Join de dois níveis: talhão → fazenda → produtor. É o caso que mais
@@ -122,7 +165,7 @@ export function TalhoesPage() {
             ? `${talhoes.data.length} ${talhoes.data.length === 1 ? 'talhão' : 'talhões'} · ${formatarArea(areaTotal)} no total`
             : 'Carregando...'}
         </p>
-        <Button>
+        <Button onClick={abrirCriar}>
           <Plus aria-hidden />
           Novo talhão
         </Button>
@@ -143,18 +186,47 @@ export function TalhoesPage() {
         colunas={colunas}
         carregando={talhoes.isPending}
         placeholderBusca="Buscar por talhão, fazenda, produtor ou cultura..."
-        acoes={(talhao) => <AcoesLinha descricao={talhao.name} />}
+        aoClicarLinha={(talhao) => navigate(`/talhoes/${talhao.id}`)}
+        acoes={(talhao) => (
+          <AcoesLinha
+            descricao={talhao.name}
+            aoEditar={() => abrirEditar(talhao)}
+            aoExcluir={() => abrirExclusao(talhao)}
+          />
+        )}
         vazio={{
           titulo: 'Nenhum talhão cadastrado',
           descricao:
             'O talhão é onde tudo acontece: visitas, operações, análise de solo e ciclos.',
           acao: (
-            <Button>
+            <Button onClick={abrirCriar}>
               <Plus aria-hidden />
               Cadastrar o primeiro
             </Button>
           ),
         }}
+      />
+
+      <TalhaoFormDialog
+        aberto={formAberto}
+        aoMudarAberto={aoMudarFormAberto}
+        talhao={itemForm}
+        aoSalvar={() => {}}
+      />
+
+      <ConfirmacaoExclusao
+        aberto={!!itemExclusao}
+        aoMudarAberto={aoMudarExclusaoAberta}
+        titulo="Excluir talhão"
+        descricao={
+          <>
+            Deseja realmente excluir <strong>{itemExclusao?.name}</strong>? Esta ação não
+            pode ser desfeita.
+          </>
+        }
+        aoConfirmar={confirmarExclusao}
+        excluindo={excluindo}
+        erro={erroExclusao}
       />
     </div>
   )

@@ -146,6 +146,38 @@ export async function listarTalhoes(): Promise<Talhao[]> {
   return (dados ?? []).map(paraTalhao)
 }
 
+export interface CriarTalhaoPayload {
+  farmId: number
+  identification: string
+  area: number
+  currentCrop?: string
+  soilType: string
+}
+
+export interface AtualizarTalhaoPayload {
+  identification: string
+  area: number
+  currentCrop?: string
+  soilType: string
+}
+
+export async function criarTalhao(dados: CriarTalhaoPayload): Promise<Talhao> {
+  const criado = await api.post<TalhaoApi>('/fields', dados)
+  return paraTalhao(criado)
+}
+
+export async function atualizarTalhao(
+  id: number,
+  dados: AtualizarTalhaoPayload,
+): Promise<Talhao> {
+  const atualizado = await api.put<TalhaoApi>(`/fields/${id}`, dados)
+  return paraTalhao(atualizado)
+}
+
+export async function excluirTalhao(id: number): Promise<void> {
+  await api.del(`/fields/${id}`)
+}
+
 // ── Operações ──────────────────────────────────────────────────────────────
 
 interface OperacaoApi {

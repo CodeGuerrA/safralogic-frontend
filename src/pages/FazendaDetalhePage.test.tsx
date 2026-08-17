@@ -102,6 +102,27 @@ describe('FazendaDetalhePage', () => {
     )
   })
 
+  it('clicar num talhão leva ao detalhe dele', async () => {
+    mockApi()
+    renderComId('10')
+
+    const linha = (await screen.findByText('Talhão 12')).closest('tr')!
+    await userEvent.click(linha)
+
+    expect(navegarMock).toHaveBeenCalledWith('/talhoes/100')
+  })
+
+  it('"Novo talhão" abre o modal de criação sem seletor de fazenda', async () => {
+    mockApi()
+    renderComId('10')
+
+    await screen.findByText('Talhão 12')
+    await userEvent.click(screen.getByRole('button', { name: 'Novo talhão' }))
+
+    expect(screen.getByRole('heading', { name: 'Novo talhão' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Fazenda')).not.toBeInTheDocument()
+  })
+
   it('lista só os talhões desta fazenda, não os de outra', async () => {
     mockApi()
     renderComId('10')

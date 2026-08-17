@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
-import { ArrowLeft, MapPin, Pencil, Sprout, Trash2 } from 'lucide-react'
+import { ArrowLeft, MapPin, Pencil, Plus, Sprout, Trash2 } from 'lucide-react'
 import {
   listarFazendas,
   listarProdutores,
@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { CabecalhoDetalhe } from '@/components/CabecalhoDetalhe'
 import { FazendaFormDialog } from '@/features/fazendas/FazendaFormDialog'
+import { TalhaoFormDialog } from '@/features/talhoes/TalhaoFormDialog'
 
 /**
  * Perfil da fazenda + talhões dela.
@@ -47,6 +48,7 @@ export function FazendaDetalhePage() {
   const produtor = produtores.data?.find((p) => p.id === fazenda?.producerId)
 
   const [editarAberto, setEditarAberto] = useState(false)
+  const [novoTalhaoAberto, setNovoTalhaoAberto] = useState(false)
   const [excluirAberto, setExcluirAberto] = useState(false)
   const [excluindo, setExcluindo] = useState(false)
   const [erroExclusao, setErroExclusao] = useState<string | null>(null)
@@ -190,19 +192,26 @@ export function FazendaDetalhePage() {
       )}
 
       <div>
-        <h3 className="mb-3 text-sm font-semibold">
-          Talhões
-          {!carregando && (
-            <span className="text-muted-foreground ml-1.5 font-normal">
-              ({talhoesDaFazenda.length})
-            </span>
-          )}
-        </h3>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-sm font-semibold">
+            Talhões
+            {!carregando && (
+              <span className="text-muted-foreground ml-1.5 font-normal">
+                ({talhoesDaFazenda.length})
+              </span>
+            )}
+          </h3>
+          <Button size="sm" onClick={() => setNovoTalhaoAberto(true)}>
+            <Plus aria-hidden />
+            Novo talhão
+          </Button>
+        </div>
         <TabelaDados
           dados={talhoesDaFazenda}
           colunas={colunas}
           carregando={talhoes.isPending}
           placeholderBusca="Buscar por talhão ou cultura..."
+          aoClicarLinha={(talhao) => navigate(`/talhoes/${talhao.id}`)}
           vazio={{
             titulo: 'Nenhum talhão cadastrado',
             descricao: 'Cadastre o primeiro talhão desta fazenda.',
@@ -216,6 +225,13 @@ export function FazendaDetalhePage() {
             aberto={editarAberto}
             aoMudarAberto={setEditarAberto}
             fazenda={fazenda}
+            aoSalvar={() => {}}
+          />
+
+          <TalhaoFormDialog
+            aberto={novoTalhaoAberto}
+            aoMudarAberto={setNovoTalhaoAberto}
+            fazendaFixaId={fazenda.id}
             aoSalvar={() => {}}
           />
 
