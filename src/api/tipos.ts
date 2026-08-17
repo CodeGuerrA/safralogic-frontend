@@ -96,3 +96,53 @@ export interface AnaliseSolo {
   /** ISO datetime */
   createdAt: string
 }
+
+export type TipoItemBiblioteca = 'PEST' | 'DISEASE' | 'DEFICIENCY'
+
+export const ROTULO_TIPO_BIBLIOTECA: Record<TipoItemBiblioteca, string> = {
+  PEST: 'Praga',
+  DISEASE: 'Doença',
+  DEFICIENCY: 'Deficiência',
+}
+
+/** Item da Biblioteca Agrícola (catálogo de pragas/doenças/deficiências). */
+export interface ItemBiblioteca {
+  id: number
+  name: string
+  type: TipoItemBiblioteca
+}
+
+export type SeverityLevel = 'LEVE' | 'MODERADO' | 'SEVERO'
+
+export interface DiagnosticoItem {
+  id: number
+  name: string
+  type: TipoItemBiblioteca
+  nivel: SeverityLevel
+}
+
+export type StatusVisita = 'OPEN' | 'FINALIZED'
+
+export interface Visita {
+  id: number
+  fieldId: number
+  cycleId: number | null
+  title: string
+  /** ISO date */
+  date: string
+  /** HH:MM, já sem os segundos que o backend manda. Definido automaticamente na criação. */
+  horaInicio: string
+  /** ISO date, null enquanto OPEN. Definido automaticamente ao finalizar. */
+  dataFim: string | null
+  /** HH:MM, null enquanto OPEN. Definido automaticamente ao finalizar. */
+  horaFim: string | null
+  diagnostico: string
+  atividades: string
+  proximasEtapas: string
+  /** ObjectKeys das fotos no MinIO — usar `urlFotoVisita` para montar a URL. */
+  fotos: string[]
+  status: StatusVisita
+  diagnosticItems: DiagnosticoItem[]
+  createdAt: string
+  updatedAt: string
+}

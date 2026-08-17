@@ -402,6 +402,80 @@ const operacoes = [
   },
 ]
 
+const bibliotecaAgricola = [
+  { id: 1, name: 'Ferrugem Asiática', type: 'DISEASE' },
+  { id: 2, name: 'Lagarta-do-cartucho', type: 'PEST' },
+  { id: 3, name: 'Percevejo-marrom', type: 'PEST' },
+  { id: 4, name: 'Mancha-alvo', type: 'DISEASE' },
+  { id: 5, name: 'Deficiência de Potássio', type: 'DEFICIENCY' },
+  { id: 6, name: 'Deficiência de Nitrogênio', type: 'DEFICIENCY' },
+  { id: 7, name: 'Nematoide de cisto', type: 'PEST' },
+  { id: 8, name: 'Mofo-branco', type: 'DISEASE' },
+  { id: 9, name: 'Lagarta-falsa-medideira', type: 'PEST' },
+  { id: 10, name: 'Deficiência de Boro', type: 'DEFICIENCY' },
+] as const
+
+function dataHoraRelativa(dias: number) {
+  return new Date(Date.now() + dias * 86_400_000).toISOString()
+}
+
+/** Casa {name, nivel} do payload com o catálogo pelo nome — mesma resolução do backend real. */
+function resolverDiagnosticItems(entrada: unknown) {
+  if (!Array.isArray(entrada)) return []
+  return entrada
+    .map((item) => {
+      const dados = item as { name?: string; nivel?: string }
+      const encontrado = bibliotecaAgricola.find(
+        (b) => b.name.toLowerCase() === (dados.name ?? '').toLowerCase(),
+      )
+      if (!encontrado) return null
+      return { id: encontrado.id, name: encontrado.name, type: encontrado.type, nivel: dados.nivel ?? 'LEVE' }
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null)
+}
+
+const visitas = [
+  {
+    id: 800,
+    fieldId: 100,
+    cycleId: 900 as number | null,
+    title: 'Monitoramento de pragas — V4',
+    date: dataRelativa(-5),
+    horaInicio: '07:15:00',
+    dataFim: dataRelativa(-5),
+    horaFim: '08:40:00',
+    diagnostico: 'Presença moderada de lagarta-do-cartucho nas bordas do talhão.',
+    atividades: 'Amostragem em 5 pontos, contagem de lagartas por planta.',
+    proximasEtapas: 'Reavaliar em 7 dias; considerar pulverização se atingir o limiar.',
+    fotos: [] as string[],
+    status: 'FINALIZED',
+    diagnosticItems: [{ id: 2, name: 'Lagarta-do-cartucho', type: 'PEST', nivel: 'MODERADO' }],
+    createdAt: dataHoraRelativa(-5),
+    updatedAt: dataHoraRelativa(-5),
+  },
+  {
+    id: 801,
+    fieldId: 100,
+    cycleId: 900 as number | null,
+    title: 'Visita de rotina',
+    date: dataRelativa(0),
+    horaInicio: '06:50:00',
+    dataFim: null as string | null,
+    horaFim: null as string | null,
+    diagnostico: '',
+    atividades: 'Inspeção geral do estande e das bordas do talhão.',
+    proximasEtapas: '',
+    fotos: [] as string[],
+    status: 'OPEN',
+    diagnosticItems: [] as { id: number; name: string; type: string; nivel: string }[],
+    createdAt: dataHoraRelativa(0),
+    updatedAt: dataHoraRelativa(0),
+  },
+]
+
+/** Guarda os arquivos de foto enviados, pra preview/download redondos no modo demo. */
+const arquivosFotoVisita = new Map<string, Blob>()
+
 function resposta(corpo: unknown, status = 200) {
   return new Response(corpo === undefined ? null : JSON.stringify(corpo), {
     status,
@@ -589,6 +663,109 @@ function instalarInterceptador() {
         return resposta(novo, 201)
       }
       return resposta(analisesSolo.filter((a) => a.fieldId === fieldId))
+    }
+
+    // Biblioteca agrícola (catálogo de pragas/doenças/deficiências) — só busca.
+    if (url.includes('/agricultural-libraries')) {
+      const parametros = new URL(url).searchParams
+      const nomeFiltro = (parametros.get('name') ?? '').toLowerCase()
+      const resultado = bibliotecaAgricola.filter((item) =>
+        nomeFiltro ? item.name.toLowerCase().includes(nomeFiltro) : true,
+      )
+      return resposta(resultado)
+    }
+
+    // Visitas técnicas — mesma disciplina de rota mais específica primeiro.
+    const objectKeyFotoVisita = url.match(/\/visits\/photos\/(.+)$/)?.[1]
+    if (objectKeyFotoVisita) {
+      const blob = arquivosFotoVisita.get(decodeURIComponent(objectKeyFotoVisita))
+      if (!blob) return new Response(null, { status: 404 })
+      return new Response(blob, { status: 200, headers: { 'Content-Type': blob.type } })
+    }
+
+    const idVisitaFinalize = url.match(/\/visits\/(\d+)\/finalize$/)?.[1]
+    if (idVisitaFinalize && metodo === 'PUT') {
+      const alvo = visitas.find((v) => v.id === Number(idVisitaFinalize))
+      if (alvo) {
+        alvo.status = 'FINALIZED'
+        alvo.dataFim = new Date().toISOString().slice(0, 10)
+        alvo.horaFim = new Date().toTimeString().slice(0, 8)
+        alvo.updatedAt = new Date().toISOString()
+      }
+      return resposta(alvo)
+    }
+
+    const idVisitaFoto = url.match(/\/visits\/(\d+)\/photos$/)?.[1]
+    if (idVisitaFoto && metodo === 'POST' && ehFormData) {
+      const id = Number(idVisitaFoto)
+      const alvo = visitas.find((v) => v.id === id)
+      const arquivo = (init!.body as FormData).get('file')
+      if (!alvo || !(arquivo instanceof File)) {
+        return resposta({ messages: ['Visita ou arquivo ausente.'] }, 400)
+      }
+      const objectKey = `demo/visits/${id}/${proximoId(analisesSolo) + Date.now()}-${arquivo.name}`
+      arquivosFotoVisita.set(objectKey, arquivo)
+      alvo.fotos.push(objectKey)
+      alvo.updatedAt = new Date().toISOString()
+      return resposta(alvo)
+    }
+
+    const idVisita = url.match(/\/visits\/(\d+)$/)?.[1]
+    if (idVisita) {
+      const id = Number(idVisita)
+      const alvo = visitas.find((v) => v.id === id)
+      if (metodo === 'PUT' && alvo) {
+        const fotosRemanescentes = Array.isArray(corpo.fotos) ? (corpo.fotos as string[]) : []
+        alvo.fotos
+          .filter((chave) => !fotosRemanescentes.includes(chave))
+          .forEach((chave) => arquivosFotoVisita.delete(chave))
+        Object.assign(alvo, {
+          title: corpo.title,
+          diagnostico: corpo.diagnostico ?? '',
+          atividades: corpo.atividades ?? '',
+          proximasEtapas: corpo.proximasEtapas ?? '',
+          diagnosticItems: resolverDiagnosticItems(corpo.diagnosticItems),
+          fotos: fotosRemanescentes,
+          updatedAt: new Date().toISOString(),
+        })
+        return resposta(alvo)
+      }
+      if (metodo === 'GET' && alvo) return resposta(alvo)
+      if (metodo === 'DELETE') {
+        const indice = visitas.findIndex((v) => v.id === id)
+        if (indice >= 0) visitas.splice(indice, 1)
+        return resposta(undefined, 204)
+      }
+    }
+
+    const idTalhaoParaVisitas = url.match(/\/fields\/(\d+)\/visits(\?|$)/)?.[1]
+    if (idTalhaoParaVisitas) {
+      const fieldId = Number(idTalhaoParaVisitas)
+      if (metodo === 'POST') {
+        const cicloAtivo = ciclos.find((c) => c.fieldId === fieldId && c.status === 'ACTIVE')
+        const agora = new Date()
+        const novo = {
+          id: proximoId(visitas),
+          fieldId,
+          cycleId: cicloAtivo?.id ?? null,
+          title: String(corpo.title ?? ''),
+          date: String(corpo.date ?? ''),
+          horaInicio: agora.toTimeString().slice(0, 8),
+          dataFim: null as string | null,
+          horaFim: null as string | null,
+          diagnostico: String(corpo.diagnostico ?? ''),
+          atividades: String(corpo.atividades ?? ''),
+          proximasEtapas: String(corpo.proximasEtapas ?? ''),
+          fotos: [] as string[],
+          status: 'OPEN',
+          diagnosticItems: resolverDiagnosticItems(corpo.diagnosticItems),
+          createdAt: agora.toISOString(),
+          updatedAt: agora.toISOString(),
+        }
+        visitas.push(novo)
+        return resposta(novo, 201)
+      }
+      return resposta(visitas.filter((v) => v.fieldId === fieldId))
     }
 
     // Talhões

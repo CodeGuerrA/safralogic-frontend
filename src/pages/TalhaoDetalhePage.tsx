@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Construction, Pencil, Sprout, Trash2 } from 'lucide-react'
+import { ArrowLeft, Pencil, Sprout, Trash2 } from 'lucide-react'
 import { listarFazendas, listarTalhoes, excluirTalhao } from '@/api/recursos'
 import { ApiError } from '@/api/client'
 import { formatarArea } from '@/lib/formatadores'
@@ -9,13 +9,14 @@ import { EstadoErro } from '@/components/EstadoErro'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Empty, EmptyContent, EmptyMedia, EmptyTitle, EmptyDescription } from '@/components/ui/empty'
+import { Empty, EmptyContent, EmptyTitle, EmptyDescription } from '@/components/ui/empty'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { CabecalhoDetalhe } from '@/components/CabecalhoDetalhe'
 import { TalhaoFormDialog } from '@/features/talhoes/TalhaoFormDialog'
 import { PainelCiclo } from '@/features/talhoes/PainelCiclo'
 import { PainelOperacoes } from '@/features/talhoes/PainelOperacoes'
 import { PainelAnaliseSolo } from '@/features/talhoes/PainelAnaliseSolo'
+import { PainelVisitas } from '@/features/visitas/PainelVisitas'
 
 /**
  * Perfil do talhão. Mesmo padrão de join no cliente de ProdutorDetalhePage e
@@ -155,21 +156,9 @@ export function TalhaoDetalhePage() {
           <PainelCiclo talhaoId={talhao.id} culturaAtual={talhao.crop} />
           <PainelOperacoes talhaoId={talhao.id} />
           <PainelAnaliseSolo talhaoId={talhao.id} />
+          <PainelVisitas talhaoId={talhao.id} />
         </>
       )}
-
-      <Empty>
-        <EmptyContent>
-          <EmptyMedia>
-            <Construction className="size-6" aria-hidden />
-          </EmptyMedia>
-          <EmptyTitle className="text-sm">Visitas técnicas ainda não migradas</EmptyTitle>
-          <EmptyDescription>
-            Continuam funcionando na versão em Bootstrap. Entram aqui em fases seguintes da
-            migração.
-          </EmptyDescription>
-        </EmptyContent>
-      </Empty>
 
       {talhao && (
         <>

@@ -175,9 +175,9 @@ async function request<T>(
   return (isSpringPage(raw) ? raw.content : raw) as T
 }
 
-/** Baixa um recurso como Blob (PDF de relatório e de laudo). */
+/** Baixa um recurso como Blob (PDF de laudo, foto de visita). */
 export async function getBlob(endpoint: string): Promise<Blob> {
-  const headers: Record<string, string> = { Accept: 'application/pdf' }
+  const headers: Record<string, string> = { Accept: '*/*' }
   const token = getAccessToken()
   if (token) headers.Authorization = `Bearer ${token}`
 

@@ -31,6 +31,9 @@ function mockApi(ciclos: unknown[] = []) {
     if (url.includes('/soil-analyses')) {
       return json([])
     }
+    if (url.includes('/visits')) {
+      return json([])
+    }
     if (url.includes('/fields')) {
       return json([
         {
@@ -76,11 +79,15 @@ describe('TalhaoDetalhePage', () => {
     )
   })
 
-  it('avisa que solo e visitas ainda não migraram', async () => {
+  it('mostra o painel de visitas com o gate de ciclo ativo', async () => {
     mockApi()
     renderComId('100')
 
-    expect(await screen.findByText(/ainda não migradas/)).toBeInTheDocument()
+    expect(await screen.findByText('Nenhuma visita registrada')).toBeInTheDocument()
+    expect(
+      screen.getByText('Inicie um ciclo de safra antes de registrar uma visita.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Nova visita/ })).toBeDisabled()
   })
 
   it('mostra "talhão não encontrado" para um id inexistente', async () => {

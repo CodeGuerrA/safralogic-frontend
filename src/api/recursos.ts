@@ -1,5 +1,16 @@
 import { api, getBlob } from './client'
-import type { AnaliseSolo, Ciclo, Fazenda, Operacao, Produtor, Talhao } from './tipos'
+import type {
+  AnaliseSolo,
+  Ciclo,
+  Fazenda,
+  ItemBiblioteca,
+  Operacao,
+  Produtor,
+  SeverityLevel,
+  Talhao,
+  TipoItemBiblioteca,
+  Visita,
+} from './tipos'
 
 /*
  * Funções por recurso. Os mapeamentos abaixo existem porque o backend e a UI
@@ -310,4 +321,147 @@ export async function excluirAnaliseSolo(id: number): Promise<void> {
 /** PDF vem do MinIO; X-Frame-Options: DENY impede embutir a URL direto — sempre via blob. */
 export async function baixarPdfAnaliseSolo(objectKey: string): Promise<Blob> {
   return getBlob(`/soil-analyses/pdf/${objectKey}`)
+}
+
+// ── Biblioteca Agrícola (catálogo de pragas/doenças/deficiências) ──────────
+// Só busca — cadastro do catálogo é fora do escopo do frontend (item vem
+// pré-populado; se faltar, o texto livre do diagnóstico geral cobre o caso).
+
+interface ItemBibliotecaApi {
+  id: number
+  name: string
+  type: TipoItemBiblioteca
+}
+
+export async function buscarBibliotecaAgricola(nome: string): Promise<ItemBiblioteca[]> {
+  const query = nome.trim() ? `&name=${encodeURIComponent(nome.trim())}` : ''
+  const dados = await api.get<ItemBibliotecaApi[]>(
+    `/agricultural-libraries?size=50${query}`,
+  )
+  return dados ?? []
+}
+
+// ── Visitas técnicas ─────────────────────────────────────────────────────
+// Sem endpoint de listagem geral (cada visita pertence a um talhão), sem
+// PATCH — update é sempre o objeto inteiro. Fotos são upload separado
+// (multipart, um arquivo por vez) depois de criar/atualizar a visita.
+
+interface DiagnosticoItemApi {
+  id: number
+  name: string
+  type: TipoItemBiblioteca
+  nivel: SeverityLevel
+}
+
+interface VisitaApi {
+  id: number
+  fieldId: number
+  cycleId?: number | null
+  title: string
+  date: string
+  /** Vem como HH:MM:SS. */
+  horaInicio?: string | null
+  dataFim?: string | null
+  /** Vem como HH:MM:SS. */
+  horaFim?: string | null
+  diagnostico?: string | null
+  atividades?: string | null
+  proximasEtapas?: string | null
+  /** ObjectKeys no MinIO, apesar do nome sugerir URL completa. */
+  fotos?: string[] | null
+  status?: string
+  diagnosticItems?: DiagnosticoItemApi[] | null
+  createdAt: string
+  updatedAt: string
+}
+
+const paraVisita = (v: VisitaApi): Visita => ({
+  id: v.id,
+  fieldId: v.fieldId,
+  cycleId: v.cycleId ?? null,
+  title: v.title,
+  date: v.date,
+  horaInicio: v.horaInicio ? v.horaInicio.slice(0, 5) : '',
+  dataFim: v.dataFim ?? null,
+  horaFim: v.horaFim ? v.horaFim.slice(0, 5) : null,
+  diagnostico: v.diagnostico ?? '',
+  atividades: v.atividades ?? '',
+  proximasEtapas: v.proximasEtapas ?? '',
+  fotos: v.fotos ?? [],
+  status: v.status === 'FINALIZED' ? 'FINALIZED' : 'OPEN',
+  diagnosticItems: (v.diagnosticItems ?? []).map((d) => ({
+    id: d.id,
+    name: d.name,
+    type: d.type,
+    nivel: d.nivel,
+  })),
+  createdAt: v.createdAt,
+  updatedAt: v.updatedAt,
+})
+
+export async function listarVisitasDoTalhao(fieldId: number): Promise<Visita[]> {
+  const dados = await api.get<VisitaApi[]>(`/fields/${fieldId}/visits?size=${TAMANHO_MAXIMO}`)
+  return (dados ?? []).map(paraVisita)
+}
+
+export interface DiagnosticoItemPayload {
+  name: string
+  nivel: SeverityLevel
+}
+
+export interface CriarVisitaPayload {
+  title: string
+  date: string
+  diagnostico?: string
+  atividades?: string
+  proximasEtapas?: string
+  diagnosticItems: DiagnosticoItemPayload[]
+}
+
+export async function criarVisita(fieldId: number, dados: CriarVisitaPayload): Promise<Visita> {
+  const criada = await api.post<VisitaApi>(`/fields/${fieldId}/visits`, dados)
+  return paraVisita(criada)
+}
+
+export interface AtualizarVisitaPayload {
+  title: string
+  diagnostico: string
+  atividades: string
+  proximasEtapas: string
+  diagnosticItems: DiagnosticoItemPayload[]
+  /** ObjectKeys das fotos que permanecem — as ausentes são removidas do MinIO. */
+  fotos: string[]
+}
+
+export async function atualizarVisita(
+  id: number,
+  dados: AtualizarVisitaPayload,
+): Promise<Visita> {
+  const atualizada = await api.put<VisitaApi>(`/visits/${id}`, dados)
+  return paraVisita(atualizada)
+}
+
+export async function finalizarVisita(id: number): Promise<Visita> {
+  const finalizada = await api.put<VisitaApi>(`/visits/${id}/finalize`)
+  return paraVisita(finalizada)
+}
+
+export async function excluirVisita(id: number): Promise<void> {
+  await api.del(`/visits/${id}`)
+}
+
+export async function enviarFotoVisita(visitaId: number, arquivo: File): Promise<Visita> {
+  const atualizada = await api.postFile<VisitaApi>(`/visits/${visitaId}/photos`, 'file', arquivo)
+  return paraVisita(atualizada)
+}
+
+/**
+ * Endpoint de foto é público, mas passamos pelo cliente autenticado mesmo
+ * assim (token extra não atrapalha rota permitAll) — assim o interceptor do
+ * modo demo consegue simular o arquivo, o que uma tag <img src> direta não
+ * permitiria (não passa pelo fetch interceptado).
+ */
+export async function buscarFotoVisita(objectKey: string): Promise<string> {
+  const blob = await getBlob(`/visits/photos/${encodeURIComponent(objectKey)}`)
+  return URL.createObjectURL(blob)
 }
