@@ -1,16 +1,20 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useQueries } from '@tanstack/react-query'
+import { useQueries, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
-import { ArrowLeft, Mail, MapPin, Pencil, Trash2 } from 'lucide-react'
-import { listarFazendas, listarProdutores } from '@/api/recursos'
+import { ArrowLeft, Mail, MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
+import { listarFazendas, listarProdutores, excluirProdutor } from '@/api/recursos'
 import type { Fazenda } from '@/api/tipos'
+import { ApiError } from '@/api/client'
 import { formatarDocumento, formatarTelefone } from '@/lib/formatadores'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Avatar } from '@/components/Avatar'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
+import { ProdutorFormDialog } from '@/features/produtores/ProdutorFormDialog'
+import { FazendaFormDialog } from '@/features/fazendas/FazendaFormDialog'
 
 /**
  * Perfil do produtor + fazendas dele.
@@ -24,6 +28,7 @@ export function ProdutorDetalhePage() {
   const { id } = useParams<{ id: string }>()
   const produtorId = Number(id)
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
 
   const [produtores, fazendas] = useQueries({
     queries: [
@@ -36,6 +41,31 @@ export function ProdutorDetalhePage() {
   const carregando = produtores.isPending
 
   const produtor = produtores.data?.find((p) => p.id === produtorId)
+
+  const [editarAberto, setEditarAberto] = useState(false)
+  const [novaFazendaAberta, setNovaFazendaAberta] = useState(false)
+  const [excluirAberto, setExcluirAberto] = useState(false)
+  const [excluindo, setExcluindo] = useState(false)
+  const [erroExclusao, setErroExclusao] = useState<string | null>(null)
+
+  async function confirmarExclusao() {
+    if (!produtor) return
+    setExcluindo(true)
+    setErroExclusao(null)
+    try {
+      await excluirProdutor(produtor.id)
+      await queryClient.invalidateQueries({ queryKey: ['produtores'] })
+      navigate('/produtores')
+    } catch (error) {
+      setErroExclusao(
+        error instanceof ApiError
+          ? error.message
+          : 'Não foi possível excluir o produtor.',
+      )
+    } finally {
+      setExcluindo(false)
+    }
+  }
 
   const fazendasDoProdutor = useMemo<Fazenda[]>(
     () => (fazendas.data ?? []).filter((f) => f.producerId === produtorId),
@@ -145,11 +175,19 @@ export function ProdutorDetalhePage() {
               </div>
 
               <div className="flex gap-2">
-                <Button variant="secondary" size="sm">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setEditarAberto(true)}
+                >
                   <Pencil aria-hidden />
                   Editar
                 </Button>
-                <Button variant="destructive" size="sm">
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => setExcluirAberto(true)}
+                >
                   <Trash2 aria-hidden />
                   Excluir
                 </Button>
@@ -183,14 +221,20 @@ export function ProdutorDetalhePage() {
       </div>
 
       <div>
-        <h3 className="mb-3 text-sm font-semibold">
-          Fazendas
-          {!carregando && (
-            <span className="text-muted-foreground ml-1.5 font-normal">
-              ({fazendasDoProdutor.length})
-            </span>
-          )}
-        </h3>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-sm font-semibold">
+            Fazendas
+            {!carregando && (
+              <span className="text-muted-foreground ml-1.5 font-normal">
+                ({fazendasDoProdutor.length})
+              </span>
+            )}
+          </h3>
+          <Button size="sm" onClick={() => setNovaFazendaAberta(true)}>
+            <Plus aria-hidden />
+            Nova fazenda
+          </Button>
+        </div>
         <TabelaDados
           dados={fazendasDoProdutor}
           colunas={colunas}
@@ -203,6 +247,40 @@ export function ProdutorDetalhePage() {
           }}
         />
       </div>
+
+      {produtor && (
+        <>
+          <ProdutorFormDialog
+            aberto={editarAberto}
+            aoMudarAberto={setEditarAberto}
+            produtor={produtor}
+            aoSalvar={() => {}}
+          />
+
+          <FazendaFormDialog
+            aberto={novaFazendaAberta}
+            aoMudarAberto={setNovaFazendaAberta}
+            produtorFixoId={produtor.id}
+            aoSalvar={() => {}}
+          />
+
+          <ConfirmacaoExclusao
+            aberto={excluirAberto}
+            aoMudarAberto={setExcluirAberto}
+            titulo="Excluir produtor"
+            descricao={
+              <>
+                Deseja realmente excluir <strong>{produtor.name}</strong>? Esta ação
+                excluirá todas as fazendas e dados associados a ele e não pode ser
+                desfeita.
+              </>
+            }
+            aoConfirmar={confirmarExclusao}
+            excluindo={excluindo}
+            erro={erroExclusao}
+          />
+        </>
+      )}
     </div>
   )
 }

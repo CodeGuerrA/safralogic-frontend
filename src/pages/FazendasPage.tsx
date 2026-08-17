@@ -1,16 +1,25 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useQueries } from '@tanstack/react-query'
+import { useQueries, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { MapPin, Plus } from 'lucide-react'
-import { listarFazendas, listarProdutores, listarTalhoes } from '@/api/recursos'
+import {
+  listarFazendas,
+  listarProdutores,
+  listarTalhoes,
+  excluirFazenda,
+} from '@/api/recursos'
 import type { Fazenda } from '@/api/tipos'
+import { ApiError } from '@/api/client'
 import { formatarArea } from '@/lib/formatadores'
+import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
 import { AcoesLinha } from '@/components/AcoesLinha'
 import { Avatar } from '@/components/Avatar'
 import { Button } from '@/components/ui/button'
+import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
+import { FazendaFormDialog } from '@/features/fazendas/FazendaFormDialog'
 
 /** Fazenda com os dados que a tela mostra mas que vêm de outros recursos. */
 interface FazendaNaTela extends Fazenda {
@@ -20,6 +29,7 @@ interface FazendaNaTela extends Fazenda {
 
 export function FazendasPage() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
 
   const [fazendas, produtores, talhoes] = useQueries({
     queries: [
@@ -30,6 +40,36 @@ export function FazendasPage() {
   })
 
   const erro = fazendas.error ?? produtores.error ?? talhoes.error
+
+  const {
+    formAberto,
+    itemForm,
+    aoMudarFormAberto,
+    abrirCriar,
+    abrirEditar,
+    itemExclusao,
+    abrirExclusao,
+    aoMudarExclusaoAberta,
+  } = useCrudDialogs<Fazenda>()
+  const [excluindo, setExcluindo] = useState(false)
+  const [erroExclusao, setErroExclusao] = useState<string | null>(null)
+
+  async function confirmarExclusao() {
+    if (!itemExclusao) return
+    setExcluindo(true)
+    setErroExclusao(null)
+    try {
+      await excluirFazenda(itemExclusao.id)
+      await queryClient.invalidateQueries({ queryKey: ['fazendas'] })
+      aoMudarExclusaoAberta(false)
+    } catch (error) {
+      setErroExclusao(
+        error instanceof ApiError ? error.message : 'Não foi possível excluir a fazenda.',
+      )
+    } finally {
+      setExcluindo(false)
+    }
+  }
 
   /*
    * Join no cliente: a fazenda traz producerId, não o produtor. A área total
@@ -131,7 +171,7 @@ export function FazendasPage() {
             ? `${fazendas.data.length} fazenda${fazendas.data.length === 1 ? '' : 's'} cadastrada${fazendas.data.length === 1 ? '' : 's'}`
             : 'Carregando...'}
         </p>
-        <Button>
+        <Button onClick={abrirCriar}>
           <Plus aria-hidden />
           Nova fazenda
         </Button>
@@ -143,17 +183,45 @@ export function FazendasPage() {
         carregando={fazendas.isPending}
         placeholderBusca="Buscar por fazenda, produtor ou cidade..."
         aoClicarLinha={(fazenda) => navigate(`/fazendas/${fazenda.id}`)}
-        acoes={(fazenda) => <AcoesLinha descricao={fazenda.name} />}
+        acoes={(fazenda) => (
+          <AcoesLinha
+            descricao={fazenda.name}
+            aoEditar={() => abrirEditar(fazenda)}
+            aoExcluir={() => abrirExclusao(fazenda)}
+          />
+        )}
         vazio={{
           titulo: 'Nenhuma fazenda cadastrada',
           descricao: 'Cada fazenda pertence a um produtor e agrupa os talhões dele.',
           acao: (
-            <Button>
+            <Button onClick={abrirCriar}>
               <Plus aria-hidden />
               Cadastrar a primeira
             </Button>
           ),
         }}
+      />
+
+      <FazendaFormDialog
+        aberto={formAberto}
+        aoMudarAberto={aoMudarFormAberto}
+        fazenda={itemForm}
+        aoSalvar={() => {}}
+      />
+
+      <ConfirmacaoExclusao
+        aberto={!!itemExclusao}
+        aoMudarAberto={aoMudarExclusaoAberta}
+        titulo="Excluir fazenda"
+        descricao={
+          <>
+            Deseja realmente excluir <strong>{itemExclusao?.name}</strong>? Esta ação
+            excluirá todos os talhões e dados associados a ela e não pode ser desfeita.
+          </>
+        }
+        aoConfirmar={confirmarExclusao}
+        excluindo={excluindo}
+        erro={erroExclusao}
       />
     </div>
   )

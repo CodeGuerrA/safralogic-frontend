@@ -1,7 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { renderComProviders } from '@/test/render'
 import { FazendaDetalhePage } from './FazendaDetalhePage'
+
+const navegarMock = vi.fn()
+
+vi.mock('react-router-dom', async () => {
+  const real =
+    await vi.importActual<typeof import('react-router-dom')>('react-router-dom')
+  return { ...real, useNavigate: () => navegarMock }
+})
 
 function json(body: unknown) {
   return new Response(JSON.stringify(body), {
@@ -11,8 +20,11 @@ function json(body: unknown) {
 }
 
 function mockApi() {
-  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = String(input)
+    if (init?.method === 'DELETE') {
+      return new Response(null, { status: 204 })
+    }
     if (url.includes('/farms')) {
       return json([
         {
@@ -73,6 +85,7 @@ function renderComId(id: string) {
 describe('FazendaDetalhePage', () => {
   afterEach(() => {
     vi.restoreAllMocks()
+    navegarMock.mockClear()
   })
 
   it('mostra os dados da fazenda e o link para o produtor', async () => {
@@ -106,6 +119,25 @@ describe('FazendaDetalhePage', () => {
     renderComId('999')
 
     expect(await screen.findByText('Fazenda não encontrada')).toBeInTheDocument()
+  })
+
+  it('excluir fazenda confirma e navega para o produtor dono', async () => {
+    const fetchMock = mockApi()
+    renderComId('10')
+
+    await screen.findByText('Fazenda Boa Vista')
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir' }))
+
+    const dialog = screen.getByRole('dialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Excluir' }))
+
+    await waitFor(() => expect(navegarMock).toHaveBeenCalledWith('/produtores/1'))
+    expect(
+      fetchMock.mock.calls.some(
+        ([url, chamadaInit]) =>
+          String(url).includes('/farms/10') && chamadaInit?.method === 'DELETE',
+      ),
+    ).toBe(true)
   })
 
   it('mostra erro com ação de recarregar quando a API falha', async () => {

@@ -1,0 +1,151 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { renderComProviders } from '@/test/render'
+import { ProdutorFormDialog } from './ProdutorFormDialog'
+import type { Produtor } from '@/api/tipos'
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+const produtorExistente: Produtor = {
+  id: 1,
+  name: 'João Batista Moreira',
+  document: '123.456.789-01',
+  whatsapp: '5562987654321',
+  email: 'joao@fazenda.com.br',
+}
+
+describe('ProdutorFormDialog', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('cria produtor com CPF quando o documento tem 11 dígitos', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(json({ id: 9, name: 'Novo Produtor' }))
+    const aoSalvar = vi.fn()
+    const usuario = userEvent.setup()
+
+    renderComProviders(
+      <ProdutorFormDialog aberto aoMudarAberto={() => {}} aoSalvar={aoSalvar} />,
+    )
+
+    await usuario.type(screen.getByLabelText('Nome'), 'Novo Produtor')
+    await usuario.type(screen.getByLabelText('CPF ou CNPJ'), '12345678901')
+    await usuario.type(screen.getByLabelText('E-mail'), 'novo@produtor.com')
+    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    await waitFor(() => expect(aoSalvar).toHaveBeenCalled())
+
+    const chamada = fetchMock.mock.calls.find(([url]) =>
+      String(url).includes('/producers'),
+    )!
+    const corpo = JSON.parse(String(chamada[1]?.body))
+    expect(corpo.cpf).toBe('123.456.789-01')
+    expect(corpo.cnpj).toBeUndefined()
+    expect(corpo.name).toBe('Novo Produtor')
+  })
+
+  it('cria produtor com CNPJ quando o documento tem 14 dígitos', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(json({ id: 9, name: 'Empresa X' }))
+    const usuario = userEvent.setup()
+
+    renderComProviders(
+      <ProdutorFormDialog aberto aoMudarAberto={() => {}} aoSalvar={vi.fn()} />,
+    )
+
+    await usuario.type(screen.getByLabelText('Nome'), 'Empresa X')
+    await usuario.type(screen.getByLabelText('CPF ou CNPJ'), '12345678000199')
+    await usuario.type(screen.getByLabelText('E-mail'), 'contato@empresax.com')
+    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    await waitFor(() => {
+      const chamada = fetchMock.mock.calls.find(([url]) =>
+        String(url).includes('/producers'),
+      )
+      expect(chamada).toBeDefined()
+    })
+
+    const chamada = fetchMock.mock.calls.find(([url]) =>
+      String(url).includes('/producers'),
+    )!
+    const corpo = JSON.parse(String(chamada[1]?.body))
+    expect(corpo.cnpj).toBe('12.345.678/0001-99')
+    expect(corpo.cpf).toBeUndefined()
+  })
+
+  it('recusa documento com contagem de dígitos inválida', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+    const usuario = userEvent.setup()
+
+    renderComProviders(
+      <ProdutorFormDialog aberto aoMudarAberto={() => {}} aoSalvar={vi.fn()} />,
+    )
+
+    await usuario.type(screen.getByLabelText('Nome'), 'Alguém')
+    await usuario.type(screen.getByLabelText('CPF ou CNPJ'), '123')
+    await usuario.type(screen.getByLabelText('E-mail'), 'a@a.com')
+    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    expect(
+      await screen.findByText('Informe um CPF (11 dígitos) ou CNPJ (14 dígitos)'),
+    ).toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('preenche o form com os dados do produtor em modo edição e envia PUT', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(json(produtorExistente))
+    const usuario = userEvent.setup()
+
+    renderComProviders(
+      <ProdutorFormDialog
+        aberto
+        aoMudarAberto={() => {}}
+        produtor={produtorExistente}
+        aoSalvar={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByDisplayValue('João Batista Moreira')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Editar produtor' })).toBeInTheDocument()
+
+    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    await waitFor(() => {
+      const chamada = fetchMock.mock.calls.find(([url]) =>
+        String(url).includes('/producers/1'),
+      )
+      expect(chamada?.[1]?.method).toBe('PUT')
+    })
+  })
+
+  it('mostra o erro da API sem fechar o modal', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      json({ messages: ['E-mail já cadastrado.'] }, 409),
+    )
+    const aoSalvar = vi.fn()
+    const usuario = userEvent.setup()
+
+    renderComProviders(
+      <ProdutorFormDialog aberto aoMudarAberto={() => {}} aoSalvar={aoSalvar} />,
+    )
+
+    await usuario.type(screen.getByLabelText('Nome'), 'Alguém')
+    await usuario.type(screen.getByLabelText('CPF ou CNPJ'), '12345678901')
+    await usuario.type(screen.getByLabelText('E-mail'), 'a@a.com')
+    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    expect(await screen.findByText('E-mail já cadastrado.')).toBeInTheDocument()
+    expect(aoSalvar).not.toHaveBeenCalled()
+  })
+})

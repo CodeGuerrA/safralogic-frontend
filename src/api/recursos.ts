@@ -36,6 +36,32 @@ export async function listarProdutores(): Promise<Produtor[]> {
   return (dados ?? []).map(paraProdutor)
 }
 
+/** name/email/whatsapp + documento já separado em cpf XOR cnpj (ver DocumentUtils no backend). */
+export interface ProdutorPayload {
+  name: string
+  email: string
+  whatsapp?: string
+  cpf?: string
+  cnpj?: string
+}
+
+export async function criarProdutor(dados: ProdutorPayload): Promise<Produtor> {
+  const criado = await api.post<ProdutorApi>('/producers', dados)
+  return paraProdutor(criado)
+}
+
+export async function atualizarProdutor(
+  id: number,
+  dados: ProdutorPayload,
+): Promise<Produtor> {
+  const atualizado = await api.put<ProdutorApi>(`/producers/${id}`, dados)
+  return paraProdutor(atualizado)
+}
+
+export async function excluirProdutor(id: number): Promise<void> {
+  await api.del(`/producers/${id}`)
+}
+
 // ── Fazendas ───────────────────────────────────────────────────────────────
 
 interface FazendaApi {
@@ -59,6 +85,36 @@ const paraFazenda = (f: FazendaApi): Fazenda => ({
 export async function listarFazendas(): Promise<Fazenda[]> {
   const dados = await api.get<FazendaApi[]>(`/farms?size=${TAMANHO_MAXIMO}`)
   return (dados ?? []).map(paraFazenda)
+}
+
+export interface CriarFazendaPayload {
+  name: string
+  city: string
+  state: string
+  producerId: number
+}
+
+export interface AtualizarFazendaPayload {
+  name: string
+  city: string
+  state: string
+}
+
+export async function criarFazenda(dados: CriarFazendaPayload): Promise<Fazenda> {
+  const criada = await api.post<FazendaApi>('/farms', dados)
+  return paraFazenda(criada)
+}
+
+export async function atualizarFazenda(
+  id: number,
+  dados: AtualizarFazendaPayload,
+): Promise<Fazenda> {
+  const atualizada = await api.put<FazendaApi>(`/farms/${id}`, dados)
+  return paraFazenda(atualizada)
+}
+
+export async function excluirFazenda(id: number): Promise<void> {
+  await api.del(`/farms/${id}`)
 }
 
 // ── Talhões ────────────────────────────────────────────────────────────────

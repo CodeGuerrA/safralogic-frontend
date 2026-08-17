@@ -370,18 +370,35 @@ const operacoes = [
   },
 ]
 
-function resposta(corpo: unknown) {
-  return new Response(JSON.stringify(corpo), {
-    status: 200,
+function resposta(corpo: unknown, status = 200) {
+  return new Response(corpo === undefined ? null : JSON.stringify(corpo), {
+    status,
     headers: { 'Content-Type': 'application/json' },
   })
 }
 
+function proximoId(lista: { id: number }[]) {
+  return lista.reduce((max, item) => Math.max(max, item.id), 0) + 1
+}
+
+/** CreateProducerRequest/UpdateProducerRequest mandam cpf XOR cnpj; ProducerResponse devolve `document` só. */
+function documentoDoPayload(corpo: { cpf?: string; cnpj?: string }) {
+  return corpo.cpf || corpo.cnpj || ''
+}
+
+/**
+ * CRUD em memória para produtores e fazendas — sem isto, criar/editar/excluir
+ * no modo demo "funcionava" na tela mas não persistia nada, porque o
+ * interceptor só sabia responder GET. Como as telas de detalhe agora têm
+ * formulário de verdade (não só leitura), o modo demo precisa refletir isso
+ * para continuar servindo pra revisar tela por tela sem o Spring de pé.
+ */
 function instalarInterceptador() {
   const original = window.fetch.bind(window)
 
   window.fetch = async (entrada: RequestInfo | URL, init?: RequestInit) => {
     const url = String(entrada instanceof Request ? entrada.url : entrada)
+    const metodo = (init?.method ?? 'GET').toUpperCase()
 
     if (!url.includes('/api/v1/')) return original(entrada, init)
 
@@ -392,8 +409,71 @@ function instalarInterceptador() {
     if (url.includes('/auth/login')) {
       return resposta({ accessToken: sessaoFalsa(), refreshToken: 'demo-refresh' })
     }
+
+    const corpo = init?.body
+      ? (JSON.parse(String(init.body)) as Record<string, unknown>)
+      : {}
+
+    const idProdutor = url.match(/\/producers\/(\d+)/)?.[1]
+    if (idProdutor) {
+      const id = Number(idProdutor)
+      const alvo = produtores.find((p) => p.id === id)
+      if (metodo === 'PUT' && alvo) {
+        Object.assign(alvo, {
+          name: corpo.name,
+          email: corpo.email,
+          whatsapp: corpo.whatsapp ?? '',
+          document: documentoDoPayload(corpo),
+        })
+        return resposta(alvo)
+      }
+      if (metodo === 'DELETE') {
+        const indice = produtores.findIndex((p) => p.id === id)
+        if (indice >= 0) produtores.splice(indice, 1)
+        return resposta(undefined, 204)
+      }
+    }
+    if (url.includes('/producers') && metodo === 'POST') {
+      const novo = {
+        id: proximoId(produtores),
+        name: String(corpo.name ?? ''),
+        email: String(corpo.email ?? ''),
+        whatsapp: String(corpo.whatsapp ?? ''),
+        document: documentoDoPayload(corpo),
+      }
+      produtores.push(novo)
+      return resposta(novo, 201)
+    }
     if (url.includes('/producers')) return resposta(produtores)
+
+    const idFazenda = url.match(/\/farms\/(\d+)/)?.[1]
+    if (idFazenda) {
+      const id = Number(idFazenda)
+      const alvo = fazendas.find((f) => f.id === id)
+      if (metodo === 'PUT' && alvo) {
+        Object.assign(alvo, { name: corpo.name, city: corpo.city, state: corpo.state })
+        return resposta(alvo)
+      }
+      if (metodo === 'DELETE') {
+        const indice = fazendas.findIndex((f) => f.id === id)
+        if (indice >= 0) fazendas.splice(indice, 1)
+        return resposta(undefined, 204)
+      }
+    }
+    if (url.includes('/farms') && metodo === 'POST') {
+      const novo = {
+        id: proximoId(fazendas),
+        producerId: Number(corpo.producerId),
+        name: String(corpo.name ?? ''),
+        city: String(corpo.city ?? ''),
+        state: String(corpo.state ?? ''),
+        fieldCount: 0,
+      }
+      fazendas.push(novo)
+      return resposta(novo, 201)
+    }
     if (url.includes('/farms')) return resposta(fazendas)
+
     if (url.includes('/fields')) return resposta(talhoes)
     if (url.includes('/operations')) return resposta(operacoes)
     return resposta([])

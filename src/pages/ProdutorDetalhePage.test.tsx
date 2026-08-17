@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderComProviders } from '@/test/render'
 import { ProdutorDetalhePage } from './ProdutorDetalhePage'
@@ -20,8 +20,11 @@ function json(body: unknown) {
 }
 
 function mockApi() {
-  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = String(input)
+    if (init?.method === 'DELETE') {
+      return new Response(null, { status: 204 })
+    }
     if (url.includes('/producers')) {
       return json([
         {
@@ -108,6 +111,25 @@ describe('ProdutorDetalhePage', () => {
     renderComId('999')
 
     expect(await screen.findByText('Produtor não encontrado')).toBeInTheDocument()
+  })
+
+  it('excluir produtor confirma e navega para a lista', async () => {
+    const fetchMock = mockApi()
+    renderComId('1')
+
+    await screen.findByText('João Batista Moreira')
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir' }))
+
+    const dialog = screen.getByRole('dialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Excluir' }))
+
+    await waitFor(() => expect(navegarMock).toHaveBeenCalledWith('/produtores'))
+    expect(
+      fetchMock.mock.calls.some(
+        ([url, chamadaInit]) =>
+          String(url).includes('/producers/1') && chamadaInit?.method === 'DELETE',
+      ),
+    ).toBe(true)
   })
 
   it('mostra erro com ação de recarregar quando a API falha', async () => {

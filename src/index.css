@@ -263,6 +263,49 @@
     animation: menu-sai 110ms ease-in forwards;
   }
 
+  /* Mesma lógica do menu suspenso, para o Dialog (modal de formulário/confirmação). */
+  @keyframes overlay-entra {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes overlay-sai {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes modal-entra {
+    from {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.96);
+    }
+  }
+
+  @keyframes modal-sai {
+    to {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.96);
+    }
+  }
+
+  .overlay-modal[data-state='open'] {
+    animation: overlay-entra 160ms ease-out;
+  }
+
+  .overlay-modal[data-state='closed'] {
+    animation: overlay-sai 120ms ease-in forwards;
+  }
+
+  .conteudo-modal[data-state='open'] {
+    animation: modal-entra 160ms ease-out;
+  }
+
+  .conteudo-modal[data-state='closed'] {
+    animation: modal-sai 120ms ease-in forwards;
+  }
+
   /*
    * FullCalendar com os tokens do projeto.
    *

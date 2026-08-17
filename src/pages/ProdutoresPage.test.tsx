@@ -12,9 +12,9 @@ vi.mock('react-router-dom', async () => {
   return { ...real, useNavigate: () => navegarMock }
 })
 
-function json(body: unknown) {
+function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
-    status: 200,
+    status,
     headers: { 'Content-Type': 'application/json' },
   })
 }
@@ -28,6 +28,31 @@ function mockApi() {
       ])
     }
     if (url.includes('/farms')) return json([])
+    return json([])
+  })
+}
+
+/** Mantém a lista em memória para o fluxo criar → fecha o modal → lista atualizada. */
+function mockApiComCriacao() {
+  const produtores = [
+    { id: 1, name: 'João Batista Moreira', document: '', whatsapp: '', email: '' },
+  ]
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const url = String(input)
+    if (url.includes('/farms')) return json([])
+    if (url.includes('/producers') && init?.method === 'POST') {
+      const corpo = JSON.parse(String(init.body)) as { name: string; email: string }
+      const novo = {
+        id: 2,
+        name: corpo.name,
+        email: corpo.email,
+        whatsapp: '',
+        document: '',
+      }
+      produtores.push(novo)
+      return json(novo, 201)
+    }
+    if (url.includes('/producers')) return json(produtores)
     return json([])
   })
 }
@@ -57,5 +82,32 @@ describe('ProdutoresPage', () => {
     await userEvent.click(linha)
 
     expect(navegarMock).toHaveBeenCalledWith('/produtores/1')
+  })
+
+  it('"Novo produtor" abre o modal de criação', async () => {
+    mockApi()
+    renderComProviders(<ProdutoresPage />)
+
+    await screen.findByText('João Batista Moreira')
+    await userEvent.click(screen.getByRole('button', { name: 'Novo produtor' }))
+
+    expect(screen.getByRole('heading', { name: 'Novo produtor' })).toBeInTheDocument()
+  })
+
+  it('criar produtor fecha o modal e atualiza a lista', async () => {
+    mockApiComCriacao()
+    const usuario = userEvent.setup()
+    renderComProviders(<ProdutoresPage />)
+
+    await screen.findByText('João Batista Moreira')
+    await usuario.click(screen.getByRole('button', { name: 'Novo produtor' }))
+
+    await usuario.type(screen.getByLabelText('Nome'), 'Maria Nova')
+    await usuario.type(screen.getByLabelText('CPF ou CNPJ'), '12345678901')
+    await usuario.type(screen.getByLabelText('E-mail'), 'maria@nova.com')
+    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    await screen.findByText('Maria Nova')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })

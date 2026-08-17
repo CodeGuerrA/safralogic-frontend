@@ -1,16 +1,24 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useQueries } from '@tanstack/react-query'
+import { useQueries, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { ArrowLeft, MapPin, Pencil, Sprout, Trash2, UserRound } from 'lucide-react'
-import { listarFazendas, listarProdutores, listarTalhoes } from '@/api/recursos'
+import {
+  listarFazendas,
+  listarProdutores,
+  listarTalhoes,
+  excluirFazenda,
+} from '@/api/recursos'
 import type { Talhao } from '@/api/tipos'
+import { ApiError } from '@/api/client'
 import { formatarArea } from '@/lib/formatadores'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Avatar } from '@/components/Avatar'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
+import { FazendaFormDialog } from '@/features/fazendas/FazendaFormDialog'
 
 /**
  * Perfil da fazenda + talhões dela.
@@ -23,6 +31,7 @@ export function FazendaDetalhePage() {
   const { id } = useParams<{ id: string }>()
   const fazendaId = Number(id)
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
 
   const [fazendas, produtores, talhoes] = useQueries({
     queries: [
@@ -37,6 +46,28 @@ export function FazendaDetalhePage() {
 
   const fazenda = fazendas.data?.find((f) => f.id === fazendaId)
   const produtor = produtores.data?.find((p) => p.id === fazenda?.producerId)
+
+  const [editarAberto, setEditarAberto] = useState(false)
+  const [excluirAberto, setExcluirAberto] = useState(false)
+  const [excluindo, setExcluindo] = useState(false)
+  const [erroExclusao, setErroExclusao] = useState<string | null>(null)
+
+  async function confirmarExclusao() {
+    if (!fazenda) return
+    setExcluindo(true)
+    setErroExclusao(null)
+    try {
+      await excluirFazenda(fazenda.id)
+      await queryClient.invalidateQueries({ queryKey: ['fazendas'] })
+      navigate(fazenda.producerId ? `/produtores/${fazenda.producerId}` : '/fazendas')
+    } catch (error) {
+      setErroExclusao(
+        error instanceof ApiError ? error.message : 'Não foi possível excluir a fazenda.',
+      )
+    } finally {
+      setExcluindo(false)
+    }
+  }
 
   const talhoesDaFazenda = useMemo<Talhao[]>(
     () => (talhoes.data ?? []).filter((t) => t.farmId === fazendaId),
@@ -144,11 +175,19 @@ export function FazendaDetalhePage() {
               </div>
 
               <div className="flex gap-2">
-                <Button variant="secondary" size="sm">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setEditarAberto(true)}
+                >
                   <Pencil aria-hidden />
                   Editar
                 </Button>
-                <Button variant="destructive" size="sm">
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => setExcluirAberto(true)}
+                >
                   <Trash2 aria-hidden />
                   Excluir
                 </Button>
@@ -198,6 +237,33 @@ export function FazendaDetalhePage() {
           }}
         />
       </div>
+
+      {fazenda && (
+        <>
+          <FazendaFormDialog
+            aberto={editarAberto}
+            aoMudarAberto={setEditarAberto}
+            fazenda={fazenda}
+            aoSalvar={() => {}}
+          />
+
+          <ConfirmacaoExclusao
+            aberto={excluirAberto}
+            aoMudarAberto={setExcluirAberto}
+            titulo="Excluir fazenda"
+            descricao={
+              <>
+                Deseja realmente excluir <strong>{fazenda.name}</strong>? Esta ação
+                excluirá todos os talhões e dados associados a ela e não pode ser
+                desfeita.
+              </>
+            }
+            aoConfirmar={confirmarExclusao}
+            excluindo={excluindo}
+            erro={erroExclusao}
+          />
+        </>
+      )}
     </div>
   )
 }
