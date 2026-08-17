@@ -1,0 +1,121 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { screen } from '@testing-library/react'
+import { renderComProviders } from '@/test/render'
+import { FazendaDetalhePage } from './FazendaDetalhePage'
+
+function json(body: unknown) {
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+function mockApi() {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const url = String(input)
+    if (url.includes('/farms')) {
+      return json([
+        {
+          id: 10,
+          producerId: 1,
+          name: 'Fazenda Boa Vista',
+          city: 'Rio Verde',
+          state: 'GO',
+          fieldCount: 2,
+        },
+        { id: 12, producerId: 2, name: 'Fazenda Nunes', fieldCount: 0 },
+      ])
+    }
+    if (url.includes('/producers')) {
+      return json([
+        { id: 1, name: 'João Batista Moreira' },
+        { id: 2, name: 'Maria Nunes' },
+      ])
+    }
+    if (url.includes('/fields')) {
+      return json([
+        {
+          id: 100,
+          farmId: 10,
+          identification: 'Talhão 12',
+          area: 148.5,
+          currentCrop: 'Soja',
+          soilType: 'Latossolo',
+        },
+        {
+          id: 101,
+          farmId: 10,
+          identification: 'Talhão 13',
+          area: 92,
+          currentCrop: null,
+          soilType: 'Latossolo',
+        },
+        {
+          id: 200,
+          farmId: 12,
+          identification: 'De outra fazenda',
+          area: 10,
+          soilType: 'Arenoso',
+        },
+      ])
+    }
+    return json([])
+  })
+}
+
+function renderComId(id: string) {
+  return renderComProviders(<FazendaDetalhePage />, {
+    initialEntries: [`/fazendas/${id}`],
+    caminhoRota: '/fazendas/:id',
+  })
+}
+
+describe('FazendaDetalhePage', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('mostra os dados da fazenda e o link para o produtor', async () => {
+    mockApi()
+    renderComId('10')
+
+    expect(await screen.findByText('Fazenda Boa Vista')).toBeInTheDocument()
+    expect(screen.getByText('Rio Verde / GO')).toBeInTheDocument()
+    expect(screen.getAllByText('João Batista Moreira').length).toBeGreaterThan(0)
+  })
+
+  it('lista só os talhões desta fazenda, não os de outra', async () => {
+    mockApi()
+    renderComId('10')
+
+    expect(await screen.findByText('Talhão 12')).toBeInTheDocument()
+    expect(screen.getByText('Talhão 13')).toBeInTheDocument()
+    expect(screen.queryByText('De outra fazenda')).not.toBeInTheDocument()
+  })
+
+  it('distingue talhão sem cultura de talhão com cultura', async () => {
+    mockApi()
+    renderComId('10')
+
+    expect(await screen.findByText('Soja')).toBeInTheDocument()
+    expect(screen.getByText('Sem cultura')).toBeInTheDocument()
+  })
+
+  it('mostra "fazenda não encontrada" para um id inexistente', async () => {
+    mockApi()
+    renderComId('999')
+
+    expect(await screen.findByText('Fazenda não encontrada')).toBeInTheDocument()
+  })
+
+  it('mostra erro com ação de recarregar quando a API falha', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'))
+    renderComId('10')
+
+    expect(
+      await screen.findByText('Não deu para carregar a fazenda', undefined, {
+        timeout: 5000,
+      }),
+    ).toBeInTheDocument()
+  })
+})

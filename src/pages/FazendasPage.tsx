@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useQueries } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { MapPin, Plus } from 'lucide-react'
@@ -18,6 +19,8 @@ interface FazendaNaTela extends Fazenda {
 }
 
 export function FazendasPage() {
+  const navigate = useNavigate()
+
   const [fazendas, produtores, talhoes] = useQueries({
     queries: [
       { queryKey: ['fazendas'], queryFn: listarFazendas },
@@ -139,6 +142,7 @@ export function FazendasPage() {
         colunas={colunas}
         carregando={fazendas.isPending}
         placeholderBusca="Buscar por fazenda, produtor ou cidade..."
+        aoClicarLinha={(fazenda) => navigate(`/fazendas/${fazenda.id}`)}
         acoes={(fazenda) => <AcoesLinha descricao={fazenda.name} />}
         vazio={{
           titulo: 'Nenhuma fazenda cadastrada',

@@ -1,7 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { renderComProviders } from '@/test/render'
 import { FazendasPage } from './FazendasPage'
+
+const navegarMock = vi.fn()
+
+vi.mock('react-router-dom', async () => {
+  const real =
+    await vi.importActual<typeof import('react-router-dom')>('react-router-dom')
+  return { ...real, useNavigate: () => navegarMock }
+})
 
 function json(body: unknown) {
   return new Response(JSON.stringify(body), {
@@ -45,6 +54,17 @@ function mockApi() {
 describe('FazendasPage', () => {
   afterEach(() => {
     vi.restoreAllMocks()
+    navegarMock.mockClear()
+  })
+
+  it('clicar na linha leva ao detalhe da fazenda', async () => {
+    mockApi()
+    renderComProviders(<FazendasPage />)
+
+    const linha = (await screen.findByText('Boa Vista')).closest('tr')!
+    await userEvent.click(linha)
+
+    expect(navegarMock).toHaveBeenCalledWith('/fazendas/10')
   })
 
   it('cruza a fazenda com o nome do produtor', async () => {

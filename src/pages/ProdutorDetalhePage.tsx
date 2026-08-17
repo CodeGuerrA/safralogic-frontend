@@ -196,6 +196,7 @@ export function ProdutorDetalhePage() {
           colunas={colunas}
           carregando={fazendas.isPending}
           placeholderBusca="Buscar por fazenda ou cidade..."
+          aoClicarLinha={(fazenda) => navigate(`/fazendas/${fazenda.id}`)}
           vazio={{
             titulo: 'Nenhuma fazenda cadastrada',
             descricao: 'Cadastre a primeira fazenda deste produtor.',

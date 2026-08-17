@@ -1,7 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { renderComProviders } from '@/test/render'
 import { ProdutorDetalhePage } from './ProdutorDetalhePage'
+
+const navegarMock = vi.fn()
+
+vi.mock('react-router-dom', async () => {
+  const real =
+    await vi.importActual<typeof import('react-router-dom')>('react-router-dom')
+  return { ...real, useNavigate: () => navegarMock }
+})
 
 function json(body: unknown) {
   return new Response(JSON.stringify(body), {
@@ -53,6 +62,17 @@ function renderComId(id: string) {
 describe('ProdutorDetalhePage', () => {
   afterEach(() => {
     vi.restoreAllMocks()
+    navegarMock.mockClear()
+  })
+
+  it('clicar numa fazenda leva ao detalhe dela', async () => {
+    mockApi()
+    renderComId('1')
+
+    const linha = (await screen.findByText('Fazenda Boa Vista')).closest('tr')!
+    await userEvent.click(linha)
+
+    expect(navegarMock).toHaveBeenCalledWith('/fazendas/10')
   })
 
   it('mostra os dados do produtor formatados', async () => {

@@ -26,6 +26,9 @@ const ProdutorDetalhePage = lazy(() =>
 const FazendasPage = lazy(() =>
   import('@/pages/FazendasPage').then((m) => ({ default: m.FazendasPage })),
 )
+const FazendaDetalhePage = lazy(() =>
+  import('@/pages/FazendaDetalhePage').then((m) => ({ default: m.FazendaDetalhePage })),
+)
 const TalhoesPage = lazy(() =>
   import('@/pages/TalhoesPage').then((m) => ({ default: m.TalhoesPage })),
 )
@@ -69,6 +72,7 @@ export default function App() {
                   <Route path="/produtores" element={<ProdutoresPage />} />
                   <Route path="/produtores/:id" element={<ProdutorDetalhePage />} />
                   <Route path="/fazendas" element={<FazendasPage />} />
+                  <Route path="/fazendas/:id" element={<FazendaDetalhePage />} />
                   <Route path="/talhoes" element={<TalhoesPage />} />
                   <Route path="/biblioteca" element={<EmMigracao />} />
                   <Route path="/relatorios" element={<EmMigracao />} />
