@@ -5,7 +5,9 @@ import { listarCiclosDoTalhao, iniciarCiclo, encerrarCiclo } from '@/api/recurso
 import { ApiError } from '@/api/client'
 import { formatarData } from '@/lib/formatadores'
 import { Button } from '@/components/ui/button'
+import { Card, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Timeline, TimelineItem, TimelineDot, TimelineTitle, TimelineMeta } from '@/components/ui/timeline'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 
 interface PainelCicloProps {
@@ -72,8 +74,8 @@ export function PainelCiclo({ talhaoId, culturaAtual }: PainelCicloProps) {
   }
 
   return (
-    <div className="border-border bg-card rounded-xl border p-5 shadow-sm sm:p-6">
-      <h3 className="mb-3 text-sm font-semibold">Ciclo</h3>
+    <Card>
+      <CardTitle className="mb-3">Ciclo</CardTitle>
 
       {ciclos.isPending ? (
         <div className="space-y-2">
@@ -126,16 +128,19 @@ export function PainelCiclo({ talhaoId, culturaAtual }: PainelCicloProps) {
             <History className="size-3.5" aria-hidden />
             Histórico de safras
           </p>
-          <ul className="space-y-1.5">
+          <Timeline>
             {historico.map((c) => (
-              <li key={c.id} className="flex items-center justify-between text-sm">
-                <span>{c.name}</span>
-                <span className="text-muted-foreground tabular-nums">
-                  {formatarData(c.startDate)} – {formatarData(c.endDate)}
-                </span>
-              </li>
+              <TimelineItem key={c.id}>
+                <TimelineDot />
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+                  <TimelineTitle>{c.name}</TimelineTitle>
+                  <TimelineMeta>
+                    {formatarData(c.startDate)} – {formatarData(c.endDate)}
+                  </TimelineMeta>
+                </div>
+              </TimelineItem>
             ))}
-          </ul>
+          </Timeline>
         </div>
       )}
 
@@ -172,6 +177,6 @@ export function PainelCiclo({ talhaoId, culturaAtual }: PainelCicloProps) {
         rotuloConfirmar="Encerrar ciclo"
         varianteConfirmar="primary"
       />
-    </div>
+    </Card>
   )
 }

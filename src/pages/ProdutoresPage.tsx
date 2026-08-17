@@ -12,6 +12,7 @@ import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
 import { AcoesLinha } from '@/components/AcoesLinha'
 import { Avatar } from '@/components/Avatar'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { ProdutorFormDialog } from '@/features/produtores/ProdutorFormDialog'
@@ -121,11 +122,7 @@ export function ProdutoresPage() {
         enableSorting: false,
         cell: ({ row }) => {
           const total = fazendasPorProdutor.get(row.original.id) ?? 0
-          return (
-            <span className="bg-primary-subtle text-accent-foreground rounded-full px-2.5 py-1 text-xs font-semibold">
-              {total}
-            </span>
-          )
+          return <Badge>{total}</Badge>
         },
       },
     ],

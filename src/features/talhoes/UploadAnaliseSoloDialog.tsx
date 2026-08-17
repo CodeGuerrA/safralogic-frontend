@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { Dropzone, DropzoneFile } from '@/components/ui/dropzone'
 
 const TAMANHO_MAXIMO_BYTES = 10 * 1024 * 1024
 
@@ -48,26 +49,31 @@ export function UploadAnaliseSoloDialog({
     }
   }, [aberto])
 
-  function aoEscolherArquivo(evento: ChangeEvent<HTMLInputElement>) {
-    const selecionado = evento.target.files?.[0]
+  function processarArquivo(selecionado: File) {
     setErro(null)
-    if (!selecionado) {
-      setArquivo(null)
-      return
-    }
     if (selecionado.type !== 'application/pdf') {
       setErro('Formato inválido. Selecione um arquivo PDF.')
       setArquivo(null)
-      evento.target.value = ''
+      if (inputRef.current) inputRef.current.value = ''
       return
     }
     if (selecionado.size > TAMANHO_MAXIMO_BYTES) {
       setErro('O arquivo excede o limite de 10 MB.')
       setArquivo(null)
-      evento.target.value = ''
+      if (inputRef.current) inputRef.current.value = ''
       return
     }
     setArquivo(selecionado)
+  }
+
+  function aoEscolherArquivo(evento: ChangeEvent<HTMLInputElement>) {
+    const selecionado = evento.target.files?.[0]
+    if (!selecionado) {
+      setErro(null)
+      setArquivo(null)
+      return
+    }
+    processarArquivo(selecionado)
   }
 
   async function enviar() {
@@ -119,22 +125,24 @@ export function UploadAnaliseSoloDialog({
           />
 
           {arquivo ? (
-            <label
-              htmlFor="analise-solo-arquivo"
-              className="border-border bg-muted/40 flex cursor-pointer items-center gap-3 rounded-lg border p-4 text-sm"
-            >
+            <DropzoneFile htmlFor="analise-solo-arquivo">
               <FileText className="text-destructive-strong size-6 shrink-0" aria-hidden />
               <span className="truncate">{arquivo.name}</span>
-            </label>
+            </DropzoneFile>
           ) : (
-            <label
+            <Dropzone
               htmlFor="analise-solo-arquivo"
-              className="border-border hover:bg-muted/40 flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed p-8 text-center transition-colors"
+              aoSoltarArquivos={(arquivos) => {
+                const selecionado = arquivos[0]
+                if (selecionado) processarArquivo(selecionado)
+              }}
             >
               <Upload className="text-muted-foreground size-6" aria-hidden />
-              <span className="text-sm font-medium">Clique para selecionar o PDF</span>
+              <span className="text-sm font-medium">
+                Arraste o PDF aqui ou clique para selecionar
+              </span>
               <span className="text-muted-foreground text-xs">até 10 MB</span>
-            </label>
+            </Dropzone>
           )}
         </div>
 

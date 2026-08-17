@@ -17,6 +17,7 @@ import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
 import { AcoesLinha } from '@/components/AcoesLinha'
 import { Avatar } from '@/components/Avatar'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { FazendaFormDialog } from '@/features/fazendas/FazendaFormDialog'
@@ -130,11 +131,7 @@ export function FazendasPage() {
       {
         accessorKey: 'fieldCount',
         header: 'Talhões',
-        cell: ({ row }) => (
-          <span className="bg-primary-subtle text-accent-foreground rounded-full px-2.5 py-1 text-xs font-semibold">
-            {row.original.fieldCount}
-          </span>
-        ),
+        cell: ({ row }) => <Badge>{row.original.fieldCount}</Badge>,
       },
       {
         accessorKey: 'areaTotal',

@@ -18,7 +18,9 @@ import { EstadoErro } from '@/components/EstadoErro'
 import { AcoesLinha } from '@/components/AcoesLinha'
 import { AreaPorCultura } from '@/features/talhoes/AreaPorCultura'
 import { TalhaoFormDialog } from '@/features/talhoes/TalhaoFormDialog'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 
 interface TalhaoNaTela extends Talhao {
@@ -122,10 +124,10 @@ export function TalhoesPage() {
         header: 'Cultura atual',
         cell: ({ row }) =>
           row.original.crop ? (
-            <span className="bg-success-subtle text-success-strong inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold">
+            <Badge variant="success">
               <Sprout className="size-3.5" aria-hidden />
               {row.original.crop}
-            </span>
+            </Badge>
           ) : (
             <span className="text-muted-foreground text-xs">Sem cultura</span>
           ),
@@ -176,10 +178,10 @@ export function TalhoesPage() {
         eu tenho", o gráfico responde "onde está minha área" — que é a pergunta
         de planejamento, e nenhuma tabela de 7 linhas entrega de relance.
       */}
-      <section className="border-border bg-card rounded-xl border p-5 shadow-sm">
+      <Card>
         <h2 className="mb-1 font-semibold">Área por cultura</h2>
         <AreaPorCultura talhoes={talhoes.data} carregando={talhoes.isPending} />
-      </section>
+      </Card>
 
       <TabelaDados
         dados={linhas}

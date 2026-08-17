@@ -14,6 +14,7 @@ import { TabelaDados } from '@/components/TabelaDados'
 import { AcoesLinha } from '@/components/AcoesLinha'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { Button } from '@/components/ui/button'
+import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { UploadAnaliseSoloDialog } from './UploadAnaliseSoloDialog'
 import { PreviewPdfDialog } from './PreviewPdfDialog'
 
@@ -92,21 +93,21 @@ export function PainelAnaliseSolo({ talhaoId }: PainelAnaliseSoloProps) {
   )
 
   return (
-    <div className="border-border bg-card rounded-xl border p-5 shadow-sm sm:p-6">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold">
+    <Card>
+      <CardHeader className="mb-3 flex-wrap">
+        <CardTitle>
           Análise de solo
           {!analises.isPending && (
             <span className="text-muted-foreground ml-1.5 font-normal">
               ({(analises.data ?? []).length})
             </span>
           )}
-        </h3>
+        </CardTitle>
         <Button size="sm" onClick={() => setUploadAberto(true)}>
           <Upload aria-hidden />
           Enviar PDF
         </Button>
-      </div>
+      </CardHeader>
 
       <TabelaDados
         dados={analises.data}
@@ -165,6 +166,6 @@ export function PainelAnaliseSolo({ talhaoId }: PainelAnaliseSoloProps) {
         excluindo={excluindo}
         erro={erroExclusao}
       />
-    </div>
+    </Card>
   )
 }

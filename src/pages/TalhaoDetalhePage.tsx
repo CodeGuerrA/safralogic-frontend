@@ -6,7 +6,10 @@ import { listarFazendas, listarTalhoes, excluirTalhao } from '@/api/recursos'
 import { ApiError } from '@/api/client'
 import { formatarArea } from '@/lib/formatadores'
 import { EstadoErro } from '@/components/EstadoErro'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Empty, EmptyContent, EmptyMedia, EmptyTitle, EmptyDescription } from '@/components/ui/empty'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { CabecalhoDetalhe } from '@/components/CabecalhoDetalhe'
 import { TalhaoFormDialog } from '@/features/talhoes/TalhaoFormDialog'
@@ -78,18 +81,16 @@ export function TalhaoDetalhePage() {
 
   if (!carregando && !talhao) {
     return (
-      <div className="border-border bg-card grid min-h-[45vh] place-items-center rounded-xl border border-dashed">
-        <div className="max-w-sm px-6 text-center">
-          <h2 className="text-lg font-semibold">Talhão não encontrado</h2>
-          <p className="text-muted-foreground mt-1.5 text-sm">
-            Ele pode ter sido removido ou o link está incorreto.
-          </p>
+      <Empty className="min-h-[45vh]">
+        <EmptyContent>
+          <EmptyTitle className="mt-0 text-lg">Talhão não encontrado</EmptyTitle>
+          <EmptyDescription>Ele pode ter sido removido ou o link está incorreto.</EmptyDescription>
           <Button onClick={() => navigate('/talhoes')} className="mt-5">
             <ArrowLeft aria-hidden />
             Voltar para talhões
           </Button>
-        </div>
-      </div>
+        </EmptyContent>
+      </Empty>
     )
   }
 
@@ -107,10 +108,10 @@ export function TalhaoDetalhePage() {
         subtitulo={
           talhao &&
           (talhao.crop ? (
-            <span className="bg-success-subtle text-success-strong inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold">
+            <Badge variant="success">
               <Sprout className="size-3.5" aria-hidden />
               {talhao.crop}
-            </span>
+            </Badge>
           ) : (
             <span className="text-xs">Sem cultura</span>
           ))
@@ -135,7 +136,7 @@ export function TalhaoDetalhePage() {
       />
 
       {!carregando && (
-        <div className="border-border bg-card rounded-xl border p-5 shadow-sm sm:p-6">
+        <Card>
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <dt className="text-muted-foreground text-xs">Área</dt>
@@ -146,7 +147,7 @@ export function TalhaoDetalhePage() {
               <dd>{talhao!.soilType}</dd>
             </div>
           </dl>
-        </div>
+        </Card>
       )}
 
       {talhao && (
@@ -157,18 +158,18 @@ export function TalhaoDetalhePage() {
         </>
       )}
 
-      <div className="border-border bg-card rounded-xl border border-dashed p-6 text-center">
-        <span className="bg-muted text-muted-foreground mx-auto grid size-12 place-items-center rounded-xl">
-          <Construction className="size-6" aria-hidden />
-        </span>
-        <h3 className="mt-4 text-sm font-semibold">
-          Visitas técnicas ainda não migradas
-        </h3>
-        <p className="text-muted-foreground mt-1.5 text-sm">
-          Continuam funcionando na versão em Bootstrap. Entram aqui em fases seguintes da
-          migração.
-        </p>
-      </div>
+      <Empty>
+        <EmptyContent>
+          <EmptyMedia>
+            <Construction className="size-6" aria-hidden />
+          </EmptyMedia>
+          <EmptyTitle className="text-sm">Visitas técnicas ainda não migradas</EmptyTitle>
+          <EmptyDescription>
+            Continuam funcionando na versão em Bootstrap. Entram aqui em fases seguintes da
+            migração.
+          </EmptyDescription>
+        </EmptyContent>
+      </Empty>
 
       {talhao && (
         <>

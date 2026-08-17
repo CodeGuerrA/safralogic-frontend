@@ -1,6 +1,7 @@
 import { motion } from 'motion/react'
 import { CalendarCheck2 } from 'lucide-react'
 import type { Operacao, Talhao } from '@/api/tipos'
+import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { APARENCIA_OPERACAO } from './aparencia'
 
@@ -109,15 +110,13 @@ export function ProximasOperacoes({
               </p>
             </div>
 
-            <span
-              className={
-                data.urgente
-                  ? 'bg-warning-subtle text-warning-strong shrink-0 rounded-full px-2 py-1 text-xs font-semibold'
-                  : 'text-muted-foreground shrink-0 text-xs'
-              }
-            >
-              {data.texto}
-            </span>
+            {data.urgente ? (
+              <Badge variant="warning" className="shrink-0">
+                {data.texto}
+              </Badge>
+            ) : (
+              <span className="text-muted-foreground shrink-0 text-xs">{data.texto}</span>
+            )}
           </motion.li>
         )
       })}

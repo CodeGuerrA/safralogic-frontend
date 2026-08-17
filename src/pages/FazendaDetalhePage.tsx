@@ -14,7 +14,10 @@ import { ApiError } from '@/api/client'
 import { formatarArea } from '@/lib/formatadores'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Empty, EmptyContent, EmptyTitle, EmptyDescription } from '@/components/ui/empty'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { CabecalhoDetalhe } from '@/components/CabecalhoDetalhe'
 import { FazendaFormDialog } from '@/features/fazendas/FazendaFormDialog'
@@ -94,10 +97,10 @@ export function FazendaDetalhePage() {
         header: 'Cultura atual',
         cell: ({ row }) =>
           row.original.crop ? (
-            <span className="bg-success-subtle text-success-strong inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold">
+            <Badge variant="success">
               <Sprout className="size-3.5" aria-hidden />
               {row.original.crop}
-            </span>
+            </Badge>
           ) : (
             <span className="text-muted-foreground text-xs">Sem cultura</span>
           ),
@@ -122,18 +125,16 @@ export function FazendaDetalhePage() {
 
   if (!carregando && !fazenda) {
     return (
-      <div className="border-border bg-card grid min-h-[45vh] place-items-center rounded-xl border border-dashed">
-        <div className="max-w-sm px-6 text-center">
-          <h2 className="text-lg font-semibold">Fazenda não encontrada</h2>
-          <p className="text-muted-foreground mt-1.5 text-sm">
-            Ela pode ter sido removida ou o link está incorreto.
-          </p>
+      <Empty className="min-h-[45vh]">
+        <EmptyContent>
+          <EmptyTitle className="mt-0 text-lg">Fazenda não encontrada</EmptyTitle>
+          <EmptyDescription>Ela pode ter sido removida ou o link está incorreto.</EmptyDescription>
           <Button onClick={() => navigate('/fazendas')} className="mt-5">
             <ArrowLeft aria-hidden />
             Voltar para fazendas
           </Button>
-        </div>
-      </div>
+        </EmptyContent>
+      </Empty>
     )
   }
 
@@ -168,7 +169,7 @@ export function FazendaDetalhePage() {
       />
 
       {!carregando && (
-        <div className="border-border bg-card rounded-xl border p-5 shadow-sm sm:p-6">
+        <Card>
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <dt className="text-muted-foreground text-xs">Cidade / UF</dt>
@@ -188,7 +189,7 @@ export function FazendaDetalhePage() {
               <dd className="tabular-nums">{fazenda!.fieldCount}</dd>
             </div>
           </dl>
-        </div>
+        </Card>
       )}
 
       <div>

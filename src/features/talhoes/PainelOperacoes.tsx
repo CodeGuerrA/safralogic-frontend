@@ -15,7 +15,9 @@ import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
 import { AcoesLinha } from '@/components/AcoesLinha'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'
 import { OperacaoFormDialog } from '@/features/operacoes/OperacaoFormDialog'
 
@@ -104,12 +106,10 @@ export function PainelOperacoes({ talhaoId }: PainelOperacoesProps) {
           const aparencia = APARENCIA_OPERACAO[row.original.type]
           const Icone = aparencia.icone
           return (
-            <span
-              className={`${aparencia.classeFundo} inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-white`}
-            >
+            <Badge variant="solid" className={aparencia.classeFundo}>
               <Icone className="size-3.5" aria-hidden />
               {aparencia.rotulo}
-            </span>
+            </Badge>
           )
         },
       },
@@ -134,13 +134,9 @@ export function PainelOperacoes({ talhaoId }: PainelOperacoesProps) {
         header: 'Status',
         cell: ({ row }) =>
           row.original.status === 'COMPLETED' ? (
-            <span className="bg-success-subtle text-success-strong rounded-full px-2.5 py-1 text-xs font-semibold">
-              Finalizada
-            </span>
+            <Badge variant="success">Finalizada</Badge>
           ) : (
-            <span className="bg-warning-subtle text-warning-strong rounded-full px-2.5 py-1 text-xs font-semibold">
-              Pendente
-            </span>
+            <Badge variant="warning">Pendente</Badge>
           ),
       },
     ],
@@ -148,21 +144,21 @@ export function PainelOperacoes({ talhaoId }: PainelOperacoesProps) {
   )
 
   return (
-    <div className="border-border bg-card rounded-xl border p-5 shadow-sm sm:p-6">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold">
+    <Card>
+      <CardHeader className="mb-3 flex-wrap">
+        <CardTitle>
           Operações
           {!operacoes.isPending && (
             <span className="text-muted-foreground ml-1.5 font-normal">
               ({operacoesDoTalhao.length})
             </span>
           )}
-        </h3>
+        </CardTitle>
         <Button size="sm" onClick={abrirCriar}>
           <Plus aria-hidden />
           Nova operação
         </Button>
-      </div>
+      </CardHeader>
 
       <TabelaDados
         dados={operacoesDoTalhao}
@@ -239,6 +235,6 @@ export function PainelOperacoes({ talhaoId }: PainelOperacoesProps) {
         rotuloConfirmar="Finalizar"
         varianteConfirmar="primary"
       />
-    </div>
+    </Card>
   )
 }

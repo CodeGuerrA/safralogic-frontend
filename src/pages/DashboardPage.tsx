@@ -13,6 +13,8 @@ import { LegendaOperacoes } from '@/features/operacoes/LegendaOperacoes'
 import { ProximasOperacoes } from '@/features/operacoes/ProximasOperacoes'
 import { IndicadorCard } from '@/components/IndicadorCard'
 import { EstadoErro } from '@/components/EstadoErro'
+import { Badge } from '@/components/ui/badge'
+import { Card, CardHeader } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatarArea } from '@/lib/formatadores'
 
@@ -108,7 +110,7 @@ export function DashboardPage() {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         {/* Calendário */}
-        <section className="border-border bg-card rounded-xl border p-4 shadow-sm sm:p-5">
+        <Card className="p-4 sm:p-5">
           {carregando ? (
             <div className="space-y-3">
               <Skeleton className="h-9 w-56" />
@@ -133,25 +135,23 @@ export function DashboardPage() {
               </div>
             </>
           )}
-        </section>
+        </Card>
 
         {/* Próximas operações */}
-        <section className="border-border bg-card h-fit rounded-xl border p-5 shadow-sm">
-          <div className="mb-4 flex items-center justify-between gap-2">
+        <Card className="h-fit">
+          <CardHeader>
             <h2 className="font-semibold">Próximas operações</h2>
             {!carregando && pendentes.length > 0 && (
-              <span className="bg-primary-subtle text-accent-foreground rounded-full px-2.5 py-1 text-xs font-semibold">
-                {pendentes.length}
-              </span>
+              <Badge>{pendentes.length}</Badge>
             )}
-          </div>
+          </CardHeader>
 
           <ProximasOperacoes
             operacoes={operacoes.data}
             talhaoPorId={talhaoPorId}
             carregando={carregando}
           />
-        </section>
+        </Card>
       </div>
     </div>
   )

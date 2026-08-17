@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { Empty, EmptyContent, EmptyMedia, EmptyTitle, EmptyDescription } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -91,16 +92,16 @@ export function TabelaDados<T>({
   // Estado vazio de verdade: nunca houve registro.
   if (semRegistroNenhum && vazio) {
     return (
-      <div className="border-border bg-card grid min-h-[45vh] place-items-center rounded-xl border border-dashed">
-        <div className="max-w-sm px-6 text-center">
-          <span className="bg-muted text-muted-foreground mx-auto grid size-12 place-items-center rounded-xl">
+      <Empty className="min-h-[45vh]">
+        <EmptyContent>
+          <EmptyMedia>
             <Inbox className="size-6" aria-hidden />
-          </span>
-          <h3 className="mt-4 font-semibold">{vazio.titulo}</h3>
-          <p className="text-muted-foreground mt-1.5 text-sm">{vazio.descricao}</p>
+          </EmptyMedia>
+          <EmptyTitle>{vazio.titulo}</EmptyTitle>
+          <EmptyDescription>{vazio.descricao}</EmptyDescription>
           {vazio.acao && <div className="mt-5">{vazio.acao}</div>}
-        </div>
-      </div>
+        </EmptyContent>
+      </Empty>
     )
   }
 
