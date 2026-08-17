@@ -8,6 +8,7 @@ import { formatarArea } from '@/lib/formatadores'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
 import { AcoesLinha } from '@/components/AcoesLinha'
+import { AreaPorCultura } from '@/features/talhoes/AreaPorCultura'
 import { Button } from '@/components/ui/button'
 
 interface TalhaoNaTela extends Talhao {
@@ -126,6 +127,16 @@ export function TalhoesPage() {
           Novo talhão
         </Button>
       </div>
+
+      {/*
+        Distribuição de área antes da tabela: a tabela responde "quais talhões
+        eu tenho", o gráfico responde "onde está minha área" — que é a pergunta
+        de planejamento, e nenhuma tabela de 7 linhas entrega de relance.
+      */}
+      <section className="border-border bg-card rounded-xl border p-5 shadow-sm">
+        <h2 className="mb-1 font-semibold">Área por cultura</h2>
+        <AreaPorCultura talhoes={talhoes.data} carregando={talhoes.isPending} />
+      </section>
 
       <TabelaDados
         dados={linhas}
