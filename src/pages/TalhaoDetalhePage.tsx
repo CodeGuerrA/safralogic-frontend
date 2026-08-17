@@ -11,12 +11,13 @@ import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { CabecalhoDetalhe } from '@/components/CabecalhoDetalhe'
 import { TalhaoFormDialog } from '@/features/talhoes/TalhaoFormDialog'
 import { PainelCiclo } from '@/features/talhoes/PainelCiclo'
+import { PainelOperacoes } from '@/features/talhoes/PainelOperacoes'
 
 /**
  * Perfil do talhão. Mesmo padrão de join no cliente de ProdutorDetalhePage e
  * FazendaDetalhePage.
  *
- * Base do talhão + ciclo de safra. Operações, análise de solo e visitas
+ * Base do talhão + ciclo de safra + operações. Análise de solo e visitas
  * técnicas ficam para fases seguintes (decisão do Rubatto em 17/08/2026 —
  * são sub-áreas grandes o bastante sozinhas, com upload de foto e
  * assistente de IA nas visitas).
@@ -148,14 +149,19 @@ export function TalhaoDetalhePage() {
         </div>
       )}
 
-      {talhao && <PainelCiclo talhaoId={talhao.id} culturaAtual={talhao.crop} />}
+      {talhao && (
+        <>
+          <PainelCiclo talhaoId={talhao.id} culturaAtual={talhao.crop} />
+          <PainelOperacoes talhaoId={talhao.id} />
+        </>
+      )}
 
       <div className="border-border bg-card rounded-xl border border-dashed p-6 text-center">
         <span className="bg-muted text-muted-foreground mx-auto grid size-12 place-items-center rounded-xl">
           <Construction className="size-6" aria-hidden />
         </span>
         <h3 className="mt-4 text-sm font-semibold">
-          Operações, análise de solo e visitas técnicas ainda não migradas
+          Análise de solo e visitas técnicas ainda não migradas
         </h3>
         <p className="text-muted-foreground mt-1.5 text-sm">
           Continuam funcionando na versão em Bootstrap. Entram aqui em fases seguintes da

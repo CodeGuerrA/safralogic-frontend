@@ -1,0 +1,160 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { renderComProviders } from '@/test/render'
+import { OperacaoFormDialog } from './OperacaoFormDialog'
+import type { Operacao } from '@/api/tipos'
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+const operacaoExistente: Operacao = {
+  id: 500,
+  fieldId: 100,
+  cycleId: '900',
+  type: 'SPRAYING',
+  status: 'PENDING',
+  date: '2026-08-20',
+  hora: '06:00',
+  produto: 'Herbicida X',
+  dosagem: '2 L/ha',
+  area: 50,
+  equipamento: 'Uniport 3030',
+  operador: 'João Silva',
+  variedadeCultura: null,
+  estimativaProdutividade: null,
+  umidadeGraos: null,
+  destino: null,
+}
+
+describe('OperacaoFormDialog', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('cria operação de pulverização com produto/dosagem, sem campos de colheita', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(
+        json({ id: 1, fieldId: 100, type: 'SPRAYING', date: '2026-08-20' }),
+      )
+    const usuario = userEvent.setup()
+
+    renderComProviders(
+      <OperacaoFormDialog
+        aberto
+        aoMudarAberto={() => {}}
+        fieldId={100}
+        cicloAtivoId={900}
+        aoSalvar={vi.fn()}
+      />,
+    )
+
+    expect(screen.queryByLabelText('Variedade da cultura')).not.toBeInTheDocument()
+
+    await usuario.type(screen.getByLabelText('Data'), '2026-08-20')
+    await usuario.type(screen.getByLabelText('Horário'), '06:00')
+    await usuario.type(screen.getByLabelText('Área (ha)'), '50')
+    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    await waitFor(() => {
+      const chamada = fetchMock.mock.calls.find(
+        ([url, init]) => String(url).endsWith('/operations') && init?.method === 'POST',
+      )
+      expect(chamada).toBeDefined()
+    })
+
+    const chamada = fetchMock.mock.calls.find(
+      ([url, init]) => String(url).endsWith('/operations') && init?.method === 'POST',
+    )!
+    const corpo = JSON.parse(String(chamada[1]?.body))
+    expect(corpo).toMatchObject({
+      fieldId: 100,
+      cycleId: 900,
+      type: 'PLANTING',
+      date: '2026-08-20',
+      time: '06:00:00',
+      area: 50,
+    })
+  })
+
+  it('no tipo Colheita, mostra os campos de colheita e não os de produto/dosagem', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({}))
+
+    renderComProviders(
+      <OperacaoFormDialog
+        aberto
+        aoMudarAberto={() => {}}
+        operacao={{ ...operacaoExistente, type: 'HARVESTING' }}
+        fieldId={100}
+        cicloAtivoId={null}
+        aoSalvar={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByLabelText('Variedade da cultura')).toBeInTheDocument()
+    expect(screen.getByLabelText('Estimativa (sc/ha)')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Produto')).not.toBeInTheDocument()
+  })
+
+  it('em edição, preenche o form e envia PUT com o payload completo', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(json(operacaoExistente))
+    const usuario = userEvent.setup()
+
+    renderComProviders(
+      <OperacaoFormDialog
+        aberto
+        aoMudarAberto={() => {}}
+        operacao={operacaoExistente}
+        fieldId={100}
+        cicloAtivoId={900}
+        aoSalvar={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByDisplayValue('Herbicida X')).toBeInTheDocument()
+    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    await waitFor(() => {
+      const chamada = fetchMock.mock.calls.find(([url]) =>
+        String(url).includes('/operations/500'),
+      )
+      expect(chamada?.[1]?.method).toBe('PUT')
+    })
+
+    const chamada = fetchMock.mock.calls.find(([url]) =>
+      String(url).includes('/operations/500'),
+    )!
+    const corpo = JSON.parse(String(chamada[1]?.body))
+    expect(corpo.productDescription).toBe('Herbicida X')
+    expect(corpo.dosage).toBe('2 L/ha')
+  })
+
+  it('recusa área zero ou negativa', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({}))
+    const usuario = userEvent.setup()
+
+    renderComProviders(
+      <OperacaoFormDialog
+        aberto
+        aoMudarAberto={() => {}}
+        fieldId={100}
+        cicloAtivoId={null}
+        aoSalvar={vi.fn()}
+      />,
+    )
+
+    await usuario.type(screen.getByLabelText('Data'), '2026-08-20')
+    await usuario.type(screen.getByLabelText('Horário'), '06:00')
+    await usuario.type(screen.getByLabelText('Área (ha)'), '0')
+    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    expect(await screen.findByText('A área deve ser maior que zero')).toBeInTheDocument()
+  })
+})

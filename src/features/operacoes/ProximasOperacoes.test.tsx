@@ -33,6 +33,10 @@ function operacao(over: Partial<Operacao> & { id: number }): Operacao {
     area: null,
     equipamento: null,
     operador: null,
+    variedadeCultura: null,
+    estimativaProdutividade: null,
+    umidadeGraos: null,
+    destino: null,
     ...over,
   }
 }

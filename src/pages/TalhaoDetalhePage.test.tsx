@@ -73,7 +73,7 @@ describe('TalhaoDetalhePage', () => {
     )
   })
 
-  it('avisa que operações, solo e visitas ainda não migraram', async () => {
+  it('avisa que solo e visitas ainda não migraram', async () => {
     mockApi()
     renderComId('100')
 

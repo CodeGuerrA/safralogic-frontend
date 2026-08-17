@@ -202,7 +202,7 @@ export async function encerrarCiclo(id: number): Promise<Ciclo> {
 interface OperacaoApi {
   id: number
   fieldId: number
-  cycleId?: number | null
+  cycleId?: string | null
   type: Operacao['type']
   status?: string
   date: string
@@ -213,6 +213,10 @@ interface OperacaoApi {
   area?: number | null
   equipment?: string | null
   operator?: string | null
+  cropVariety?: string | null
+  estimatedYield?: number | null
+  grainMoisture?: number | null
+  destination?: string | null
 }
 
 const paraOperacao = (o: OperacaoApi): Operacao => ({
@@ -228,6 +232,10 @@ const paraOperacao = (o: OperacaoApi): Operacao => ({
   area: o.area ?? null,
   equipamento: o.equipment ?? null,
   operador: o.operator ?? null,
+  variedadeCultura: o.cropVariety ?? null,
+  estimativaProdutividade: o.estimatedYield ?? null,
+  umidadeGraos: o.grainMoisture ?? null,
+  destino: o.destination ?? null,
 })
 
 export async function listarOperacoes(): Promise<Operacao[]> {
@@ -235,6 +243,46 @@ export async function listarOperacoes(): Promise<Operacao[]> {
   return (dados ?? []).map(paraOperacao)
 }
 
-export async function reagendarOperacao(id: number, data: string) {
-  return api.put(`/operations/${id}`, { date: data })
+/**
+ * Corpo do create/update — `UpdateOperationRequest` exige o objeto inteiro
+ * (não é PATCH), então tanto criar quanto editar mandam todos os campos.
+ */
+export interface OperacaoPayload {
+  fieldId: number
+  cycleId?: number | null
+  type: Operacao['type']
+  date: string
+  /** HH:MM:SS */
+  time: string
+  area: number
+  equipment?: string
+  operator?: string
+  productDescription?: string
+  dosage?: string
+  cropVariety?: string
+  estimatedYield?: number
+  grainMoisture?: number
+  destination?: string
+}
+
+export async function criarOperacao(dados: OperacaoPayload): Promise<Operacao> {
+  const criada = await api.post<OperacaoApi>('/operations', dados)
+  return paraOperacao(criada)
+}
+
+export async function atualizarOperacao(
+  id: number,
+  dados: OperacaoPayload,
+): Promise<Operacao> {
+  const atualizada = await api.put<OperacaoApi>(`/operations/${id}`, dados)
+  return paraOperacao(atualizada)
+}
+
+export async function finalizarOperacao(id: number): Promise<Operacao> {
+  const finalizada = await api.put<OperacaoApi>(`/operations/${id}/finalize`)
+  return paraOperacao(finalizada)
+}
+
+export async function excluirOperacao(id: number): Promise<void> {
+  await api.del(`/operations/${id}`)
 }

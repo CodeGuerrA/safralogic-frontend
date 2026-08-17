@@ -1,4 +1,4 @@
-import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
+import { Check, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,6 +10,9 @@ import {
 interface AcoesLinhaProps {
   aoEditar?: () => void
   aoExcluir?: () => void
+  /** Ação extra opcional (ex.: finalizar operação) — some pra quem não precisa. */
+  aoFinalizar?: () => void
+  rotuloFinalizar?: string
   /** Nome do registro — entra no rótulo acessível do gatilho. */
   descricao: string
 }
@@ -22,7 +25,13 @@ interface AcoesLinhaProps {
  * Aqui vira um menu discreto, e as ações destrutivas ficam separadas por
  * divisor — clicar em excluir por engano é o erro clássico de tabela.
  */
-export function AcoesLinha({ aoEditar, aoExcluir, descricao }: AcoesLinhaProps) {
+export function AcoesLinha({
+  aoEditar,
+  aoExcluir,
+  aoFinalizar,
+  rotuloFinalizar = 'Finalizar',
+  descricao,
+}: AcoesLinhaProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -34,6 +43,15 @@ export function AcoesLinha({ aoEditar, aoExcluir, descricao }: AcoesLinhaProps) 
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+        {aoFinalizar && (
+          <>
+            <DropdownMenuItem onSelect={() => aoFinalizar()}>
+              <Check aria-hidden />
+              {rotuloFinalizar}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
         <DropdownMenuItem onSelect={() => aoEditar?.()}>
           <Pencil aria-hidden />
           Editar

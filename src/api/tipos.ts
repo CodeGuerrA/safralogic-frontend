@@ -67,7 +67,8 @@ export type StatusOperacao = 'PENDING' | 'COMPLETED'
 export interface Operacao {
   id: number
   fieldId: number
-  cycleId: number | null
+  /** String no backend (OperationResponse.cycleId), não número. */
+  cycleId: string | null
   type: TipoOperacao
   status: StatusOperacao
   /** ISO date, ex: 2026-08-13 */
@@ -79,4 +80,9 @@ export interface Operacao {
   area: number | null
   equipamento: string | null
   operador: string | null
+  /** Só para Colheita. */
+  variedadeCultura: string | null
+  estimativaProdutividade: number | null
+  umidadeGraos: number | null
+  destino: string | null
 }

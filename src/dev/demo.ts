@@ -558,6 +558,61 @@ function instalarInterceptador() {
       return resposta(novo, 201)
     }
     if (url.includes('/fields')) return resposta(talhoes)
+    const idOperacaoFinalize = url.match(/\/operations\/(\d+)\/finalize$/)?.[1]
+    if (idOperacaoFinalize && metodo === 'PUT') {
+      const alvo = operacoes.find((o) => o.id === Number(idOperacaoFinalize))
+      if (alvo) alvo.status = 'COMPLETED'
+      return resposta(alvo)
+    }
+    const idOperacao = url.match(/\/operations\/(\d+)$/)?.[1]
+    if (idOperacao) {
+      const id = Number(idOperacao)
+      const alvo = operacoes.find((o) => o.id === id)
+      if (metodo === 'PUT' && alvo) {
+        Object.assign(alvo, {
+          type: corpo.type,
+          date: corpo.date,
+          time: corpo.time,
+          area: corpo.area,
+          equipment: corpo.equipment ?? null,
+          operator: corpo.operator ?? null,
+          productDescription: corpo.productDescription ?? null,
+          dosage: corpo.dosage ?? null,
+          cropVariety: corpo.cropVariety ?? null,
+          estimatedYield: corpo.estimatedYield ?? null,
+          grainMoisture: corpo.grainMoisture ?? null,
+          destination: corpo.destination ?? null,
+        })
+        return resposta(alvo)
+      }
+      if (metodo === 'DELETE') {
+        const indice = operacoes.findIndex((o) => o.id === id)
+        if (indice >= 0) operacoes.splice(indice, 1)
+        return resposta(undefined, 204)
+      }
+    }
+    if (url.includes('/operations') && metodo === 'POST') {
+      const novo = {
+        id: proximoId(operacoes),
+        fieldId: Number(corpo.fieldId),
+        cycleId: corpo.cycleId != null ? String(corpo.cycleId) : null,
+        type: corpo.type as string,
+        status: 'PENDING',
+        date: String(corpo.date ?? ''),
+        time: String(corpo.time ?? ''),
+        area: (corpo.area as number | undefined) ?? null,
+        equipment: (corpo.equipment as string | undefined) ?? null,
+        operator: (corpo.operator as string | undefined) ?? null,
+        productDescription: (corpo.productDescription as string | undefined) ?? null,
+        dosage: (corpo.dosage as string | undefined) ?? null,
+        cropVariety: (corpo.cropVariety as string | undefined) ?? null,
+        estimatedYield: (corpo.estimatedYield as number | undefined) ?? null,
+        grainMoisture: (corpo.grainMoisture as number | undefined) ?? null,
+        destination: (corpo.destination as string | undefined) ?? null,
+      }
+      operacoes.push(novo)
+      return resposta(novo, 201)
+    }
     if (url.includes('/operations')) return resposta(operacoes)
     return resposta([])
   }
