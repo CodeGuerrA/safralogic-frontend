@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Talhões - SafraLogic</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Leaflet: mapa para marcar a localizacao da fazenda -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link href="../css/base.css" rel="stylesheet">
@@ -167,6 +170,20 @@
                                 <span class="small fw-medium d-none d-sm-inline">Excluir</span>
                             </button>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Location Section -->
+                <div class="location-section-card mb-4" id="locationSectionCard">
+                    <div class="location-header">
+                        <h2><i class="fas fa-location-dot text-muted me-2" style="font-size: 0.9rem;"></i>Localização</h2>
+                        <button type="button" class="btn btn-light rounded-3 px-3 py-2 d-flex align-items-center gap-2" id="openLocationModalBtn" data-bs-toggle="modal" data-bs-target="#locationModal">
+                            <i class="fas fa-pen text-muted" style="font-size: 0.8rem;" aria-hidden="true"></i>
+                            <span class="small text-muted fw-medium" id="openLocationModalBtnLabel">Marcar localização</span>
+                        </button>
+                    </div>
+                    <div id="locationSectionBody">
+                        <!-- Preenchido por property-detail-location.js: preview do pino ou estado vazio -->
                     </div>
                 </div>
 
@@ -347,6 +364,45 @@
         </div>
     </div>
 
+    <!-- Location Modal -->
+    <div class="modal fade" id="locationModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 rounded-4 shadow-lg">
+                <div class="modal-header border-bottom pb-3">
+                    <h5 class="modal-title fw-bold ms-2">Localização da Fazenda</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body py-4">
+                    <div id="locationPickerMap" role="application" aria-label="Mapa para marcar a localização da fazenda. Arraste o pino ou clique no mapa para posicioná-lo."></div>
+                    <p class="location-picker-hint">
+                        Tentamos centralizar no seu local atual automaticamente. Se não for exato,
+                        arraste o pino, clique no mapa, ou digite a coordenada diretamente nos campos abaixo.
+                    </p>
+                    <form id="locationForm">
+                        <div class="row g-3 mt-1">
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="number" step="any" min="-90" max="90" class="form-control" id="locationLatitude" placeholder="Latitude">
+                                    <label for="locationLatitude">Latitude</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="number" step="any" min="-180" max="180" class="form-control" id="locationLongitude" placeholder="Longitude">
+                                    <label for="locationLongitude">Longitude</label>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer border-top pt-3">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary rounded-pill px-4" id="saveLocationBtn">Salvar Localização</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Edit Field Modal -->
     <div class="modal fade" id="editFieldModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
@@ -401,6 +457,9 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Leaflet: mapa para marcar a localizacao da fazenda -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <!-- Auth Guard: redireciona para login se não houver sessão ativa -->
     <script src="../js/services/modules/auth-guard.js"></script>
     <!-- SweetAlert2 -->
@@ -418,6 +477,7 @@
     <script src="../js/services/modules/field-service.js"></script>
     <!-- Page Script (handlers inclusos) -->
     <script src="../js/pages/property-detail.js"></script>
+    <script src="../js/pages/property-detail-location.js"></script>
     <script src="../js/sidebar.js"></script>
     <script src="../js/page-transition.js"></script>
     <!-- AI Chat Widget -->

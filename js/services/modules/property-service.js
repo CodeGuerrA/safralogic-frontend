@@ -16,6 +16,8 @@ var PropertyService = (function() {
             region: backendFarm.state, // state do backend mapeia para region no front
             state: backendFarm.state,
             fieldCount: backendFarm.fieldCount || 0,
+            latitude: backendFarm.latitude,
+            longitude: backendFarm.longitude,
             createdAt: backendFarm.createdAt,
             updatedAt: backendFarm.updatedAt
         };
@@ -61,6 +63,19 @@ var PropertyService = (function() {
                 state: data.state || data.region
             };
             return ApiClient.put('/farms/' + id, payload).then(mapFarm);
+        },
+
+        /**
+         * Grava a coordenada geográfica da propriedade.
+         * Endpoint dedicado (PATCH /location), separado de update(): marcar a
+         * fazenda no mapa é ação distinta de editar os dados cadastrais.
+         */
+        updateLocation: function(id, latitude, longitude) {
+            var payload = {
+                latitude: latitude,
+                longitude: longitude
+            };
+            return ApiClient.patch('/farms/' + id + '/location', payload).then(mapFarm);
         },
 
         /** Remove propriedade (cascade: talhões, visitas, etc.) */

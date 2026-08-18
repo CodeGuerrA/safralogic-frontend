@@ -14,6 +14,17 @@
     var currentProperty = null;
     var currentProducer = null;
 
+    // ===== NAMESPACE GLOBAL =====
+    // Mesmo padrao de FieldDetail (field-detail.js): expoe o estado carregado
+    // para arquivos companheiros da pagina, com um slot nulo que o
+    // companheiro preenche com sua propria funcao de render.
+    window.PropertyDetail = {
+        getProperty: function() { return currentProperty; },
+        propertyId: propertyId,
+        // Callback registrado por property-detail-location.js
+        renderLocation: null
+    };
+
     // ===== CARREGAMENTO DE DADOS =====
 
     function loadPage() {
@@ -53,6 +64,7 @@
                     renderFieldsTable(currentProperty, fields);
                     setupEditModal(currentProperty);
                     setupSaveHandlers(currentProperty);
+                    if (window.PropertyDetail.renderLocation) window.PropertyDetail.renderLocation(currentProperty);
                 });
             }
 
@@ -60,6 +72,7 @@
             renderFieldsTable(currentProperty, fields);
             setupEditModal(currentProperty);
             setupSaveHandlers(currentProperty);
+            if (window.PropertyDetail.renderLocation) window.PropertyDetail.renderLocation(currentProperty);
         })
         .catch(function(err) {
             console.error('Erro ao carregar dados:', err);
