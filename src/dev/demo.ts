@@ -15,11 +15,11 @@
 
 const CHAVE = 'safraLogic_modo_demo'
 
+/** TextEncoder em vez de escape/unescape (depreciados) pra virar base64 UTF-8-safe. */
 function base64url(objeto: unknown) {
-  return btoa(unescape(encodeURIComponent(JSON.stringify(objeto))))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '')
+  const bytes = new TextEncoder().encode(JSON.stringify(objeto))
+  const binario = Array.from(bytes, (b) => String.fromCharCode(b)).join('')
+  return btoa(binario).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
 }
 
 /** JWT sem assinatura válida — só o payload importa, o backend não vê isto. */
@@ -319,6 +319,10 @@ function dataRelativa(dias: number) {
   return d.toISOString().slice(0, 10)
 }
 
+function dataHoraRelativa(dias: number) {
+  return new Date(Date.now() + dias * 86_400_000).toISOString()
+}
+
 const operacoes = [
   {
     id: 900,
@@ -447,10 +451,6 @@ const PDF_FALSO = new TextEncoder().encode(
   '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 150]/Resources<</Font<</F1 4 0 R>>>>/Contents 5 0 R>>endobj\n4 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\n5 0 obj<</Length 62>>stream\nBT /F1 16 Tf 20 100 Td (Relatorio SafraLogic - modo demo) Tj ET\nendstream endobj\ntrailer<</Size 6/Root 1 0 R>>\n%%EOF',
 )
 
-function dataHoraRelativa(dias: number) {
-  return new Date(Date.now() + dias * 86_400_000).toISOString()
-}
-
 /** Casa {name, nivel} do payload com o catálogo pelo nome — mesma resolução do backend real. */
 function resolverDiagnosticItems(entrada: unknown) {
   if (!Array.isArray(entrada)) return []
@@ -524,6 +524,548 @@ function documentoDoPayload(corpo: { cpf?: string; cnpj?: string }) {
   return corpo.cpf || corpo.cnpj || ''
 }
 
+/** Contexto repassado pra cada handler de recurso — tudo que se precisa saber sobre a requisição interceptada. */
+interface ContextoRequisicao {
+  url: string
+  metodo: string
+  corpo: Record<string, unknown>
+  /** Já vem tipado e checado — nenhum handler precisa (nem deve) fazer `as FormData` de novo. */
+  formData: FormData | null
+  signal: AbortSignal | null | undefined
+}
+
+type HandlerRecurso = (ctx: ContextoRequisicao) => Response | undefined
+
+function tratarAuth({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  if (url.includes('/auth/login')) {
+    // Usuário "temporario" simula senha temporária (428), pra dar pra testar
+    // o fluxo de definir-senha sem mexer no login normal (qualquer usuário/senha).
+    if (corpo.username === 'temporario') {
+      return resposta(
+        { isSuccess: false, isPasswordChangeRequired: true, userId: 'demo-troca-senha' },
+        428,
+      )
+    }
+    return resposta({ accessToken: sessaoFalsa(), refreshToken: 'demo-refresh' })
+  }
+
+  if (url.includes('/auth/forgot-password') || url.includes('/auth/reset-password')) {
+    return resposta(undefined, 200)
+  }
+
+  if (/\/users\/[^/]+\/set-password$/.exec(url)) {
+    return resposta(undefined, 204)
+  }
+
+  if (/\/users\/[^/]+\/email$/.exec(url) && metodo === 'PUT') {
+    return resposta({ email: String(corpo.email ?? '') })
+  }
+
+  /* Senha "errada" (literal) simula a validação de currentPassword do backend — pra testar o erro sem precisar de backend de verdade. */
+  if (/\/users\/[^/]+\/password$/.exec(url) && metodo === 'PATCH') {
+    if (corpo.currentPassword === 'errada') {
+      return resposta({ messages: ['Senha atual incorreta.'] }, 400)
+    }
+    return resposta(undefined, 204)
+  }
+
+  return undefined
+}
+
+function tratarProdutores({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  const idProdutor = /\/producers\/(\d+)/.exec(url)?.[1]
+  if (idProdutor) {
+    const id = Number(idProdutor)
+    const alvo = produtores.find((p) => p.id === id)
+    if (metodo === 'PUT' && alvo) {
+      Object.assign(alvo, {
+        name: corpo.name,
+        email: corpo.email,
+        whatsapp: corpo.whatsapp ?? '',
+        document: documentoDoPayload(corpo),
+      })
+      return resposta(alvo)
+    }
+    if (metodo === 'DELETE') {
+      const indice = produtores.findIndex((p) => p.id === id)
+      if (indice >= 0) produtores.splice(indice, 1)
+      return resposta(undefined, 204)
+    }
+  }
+  if (url.includes('/producers') && metodo === 'POST') {
+    const novo = {
+      id: proximoId(produtores),
+      name: String(corpo.name ?? ''),
+      email: String(corpo.email ?? ''),
+      whatsapp: String(corpo.whatsapp ?? ''),
+      document: documentoDoPayload(corpo),
+    }
+    produtores.push(novo)
+    return resposta(novo, 201)
+  }
+  if (url.includes('/producers')) return resposta(produtores)
+  return undefined
+}
+
+function tratarFazendas({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  const idFazenda = /\/farms\/(\d+)/.exec(url)?.[1]
+  if (idFazenda) {
+    const id = Number(idFazenda)
+    const alvo = fazendas.find((f) => f.id === id)
+    if (metodo === 'PUT' && alvo) {
+      Object.assign(alvo, { name: corpo.name, city: corpo.city, state: corpo.state })
+      return resposta(alvo)
+    }
+    if (metodo === 'DELETE') {
+      const indice = fazendas.findIndex((f) => f.id === id)
+      if (indice >= 0) fazendas.splice(indice, 1)
+      return resposta(undefined, 204)
+    }
+  }
+  if (url.includes('/farms') && metodo === 'POST') {
+    const novo = {
+      id: proximoId(fazendas),
+      producerId: Number(corpo.producerId),
+      name: String(corpo.name ?? ''),
+      city: String(corpo.city ?? ''),
+      state: String(corpo.state ?? ''),
+      fieldCount: 0,
+    }
+    fazendas.push(novo)
+    return resposta(novo, 201)
+  }
+  if (url.includes('/farms')) return resposta(fazendas)
+  return undefined
+}
+
+// Ciclos — rotas mais específicas primeiro, senão colidem com /fields.
+function tratarCiclos({ url, metodo }: ContextoRequisicao): Response | undefined {
+  const idCicloFinalize = /\/cycles\/(\d+)\/finalize$/.exec(url)?.[1]
+  if (idCicloFinalize && metodo === 'PUT') {
+    const alvo = ciclos.find((c) => c.id === Number(idCicloFinalize))
+    if (alvo) {
+      alvo.status = 'COMPLETED'
+      alvo.endDate = new Date().toISOString().slice(0, 10)
+    }
+    return resposta(alvo)
+  }
+  const idTalhaoParaCiclos = /\/fields\/(\d+)\/cycles$/.exec(url)?.[1]
+  if (idTalhaoParaCiclos) {
+    const fieldId = Number(idTalhaoParaCiclos)
+    if (metodo === 'POST') {
+      const talhao = talhoes.find((t) => t.id === fieldId)
+      const novo = {
+        id: proximoId(ciclos),
+        fieldId,
+        name: `Safra ${talhao?.currentCrop ?? ''} ${new Date().getFullYear()}`.trim(),
+        culture: talhao?.currentCrop ?? '',
+        startDate: new Date().toISOString().slice(0, 10),
+        endDate: null as string | null,
+        status: 'ACTIVE',
+      }
+      ciclos.push(novo)
+      return resposta(novo, 201)
+    }
+    return resposta(ciclos.filter((c) => c.fieldId === fieldId))
+  }
+  return undefined
+}
+
+// Análise de solo — igual ciclos, tem que vir antes do fallback genérico de
+// /fields, senão "/fields/100/soil-analyses" cai lá e devolve talhões no
+// lugar de análises (foi exatamente isso que aconteceu numa primeira versão
+// desta função: bug real, pego só na verificação no navegador).
+//
+// Download do PDF não passa por resposta() (JSON): devolve o Blob de
+// verdade que foi enviado, com o content-type certo.
+function tratarAnaliseSolo({ url, metodo, formData }: ContextoRequisicao): Response | undefined {
+  const objectKeyPdf = /\/soil-analyses\/pdf\/(.+)$/.exec(url)?.[1]
+  if (objectKeyPdf) {
+    const blob = arquivosAnaliseSolo.get(decodeURIComponent(objectKeyPdf))
+    if (!blob) return new Response(null, { status: 404 })
+    return new Response(blob, { status: 200, headers: { 'Content-Type': 'application/pdf' } })
+  }
+
+  const idAnalise = /\/soil-analyses\/(\d+)$/.exec(url)?.[1]
+  if (idAnalise && metodo === 'DELETE') {
+    const id = Number(idAnalise)
+    const indice = analisesSolo.findIndex((a) => a.id === id)
+    if (indice >= 0) {
+      arquivosAnaliseSolo.delete(analisesSolo[indice]!.objectKey)
+      analisesSolo.splice(indice, 1)
+    }
+    return resposta(undefined, 204)
+  }
+
+  const idTalhaoParaAnalises = /\/fields\/(\d+)\/soil-analyses$/.exec(url)?.[1]
+  if (idTalhaoParaAnalises) {
+    const fieldId = Number(idTalhaoParaAnalises)
+    if (metodo === 'POST' && formData) {
+      const arquivo = formData.get('file')
+      if (!(arquivo instanceof File)) {
+        return resposta({ messages: ['Arquivo ausente.'] }, 400)
+      }
+      const objectKey = `demo/${fieldId}/${proximoId(analisesSolo)}-${arquivo.name}`
+      arquivosAnaliseSolo.set(objectKey, arquivo)
+      const novo = {
+        id: proximoId(analisesSolo),
+        fieldId,
+        fileName: arquivo.name,
+        objectKey,
+        createdAt: new Date().toISOString(),
+      }
+      analisesSolo.push(novo)
+      return resposta(novo, 201)
+    }
+    return resposta(analisesSolo.filter((a) => a.fieldId === fieldId))
+  }
+  return undefined
+}
+
+// Biblioteca agrícola (catálogo de pragas/doenças/deficiências) — rota mais específica primeiro.
+function tratarBibliotecaAgricola({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  const idItemBiblioteca = /\/agricultural-libraries\/(\d+)/.exec(url)?.[1]
+  if (idItemBiblioteca) {
+    const id = Number(idItemBiblioteca)
+    const alvo = bibliotecaAgricola.find((item) => item.id === id)
+    if (metodo === 'PUT' && alvo) {
+      Object.assign(alvo, {
+        name: String(corpo.name ?? alvo.name),
+        type: String(corpo.type ?? alvo.type),
+      })
+      return resposta(alvo)
+    }
+    if (metodo === 'DELETE') {
+      const indice = bibliotecaAgricola.findIndex((item) => item.id === id)
+      if (indice >= 0) bibliotecaAgricola.splice(indice, 1)
+      return resposta(undefined, 204)
+    }
+    if (alvo) return resposta(alvo)
+  }
+  if (url.includes('/agricultural-libraries') && metodo === 'POST') {
+    const novo = {
+      id: proximoId(bibliotecaAgricola),
+      name: String(corpo.name ?? ''),
+      type: String(corpo.type ?? 'PEST'),
+    }
+    bibliotecaAgricola.push(novo)
+    return resposta(novo, 201)
+  }
+  if (url.includes('/agricultural-libraries')) {
+    const parametros = new URL(url).searchParams
+    const nomeFiltro = (parametros.get('name') ?? '').toLowerCase()
+    const resultado = bibliotecaAgricola.filter((item) =>
+      nomeFiltro ? item.name.toLowerCase().includes(nomeFiltro) : true,
+    )
+    return resposta(resultado)
+  }
+  return undefined
+}
+
+// Visitas técnicas — mesma disciplina de rota mais específica primeiro.
+function tratarVisitas({ url, metodo, corpo, formData }: ContextoRequisicao): Response | undefined {
+  const objectKeyFotoVisita = /\/visits\/photos\/(.+)$/.exec(url)?.[1]
+  if (objectKeyFotoVisita) {
+    const blob = arquivosFotoVisita.get(decodeURIComponent(objectKeyFotoVisita))
+    if (!blob) return new Response(null, { status: 404 })
+    return new Response(blob, { status: 200, headers: { 'Content-Type': blob.type } })
+  }
+
+  const idVisitaFinalize = /\/visits\/(\d+)\/finalize$/.exec(url)?.[1]
+  if (idVisitaFinalize && metodo === 'PUT') {
+    const alvo = visitas.find((v) => v.id === Number(idVisitaFinalize))
+    if (alvo) {
+      alvo.status = 'FINALIZED'
+      alvo.dataFim = new Date().toISOString().slice(0, 10)
+      alvo.horaFim = new Date().toTimeString().slice(0, 8)
+      alvo.updatedAt = new Date().toISOString()
+    }
+    return resposta(alvo)
+  }
+
+  const idVisitaFoto = /\/visits\/(\d+)\/photos$/.exec(url)?.[1]
+  if (idVisitaFoto && metodo === 'POST' && formData) {
+    const id = Number(idVisitaFoto)
+    const alvo = visitas.find((v) => v.id === id)
+    const arquivo = formData.get('file')
+    if (!alvo || !(arquivo instanceof File)) {
+      return resposta({ messages: ['Visita ou arquivo ausente.'] }, 400)
+    }
+    const objectKey = `demo/visits/${id}/${proximoId(analisesSolo) + Date.now()}-${arquivo.name}`
+    arquivosFotoVisita.set(objectKey, arquivo)
+    alvo.fotos.push(objectKey)
+    alvo.updatedAt = new Date().toISOString()
+    return resposta(alvo)
+  }
+
+  const idVisita = /\/visits\/(\d+)$/.exec(url)?.[1]
+  if (idVisita) {
+    const id = Number(idVisita)
+    const alvo = visitas.find((v) => v.id === id)
+    if (metodo === 'PUT' && alvo) {
+      const fotosRemanescentes = Array.isArray(corpo.fotos) ? (corpo.fotos as string[]) : []
+      alvo.fotos
+        .filter((chave) => !fotosRemanescentes.includes(chave))
+        .forEach((chave) => arquivosFotoVisita.delete(chave))
+      Object.assign(alvo, {
+        title: corpo.title,
+        diagnostico: corpo.diagnostico ?? '',
+        atividades: corpo.atividades ?? '',
+        proximasEtapas: corpo.proximasEtapas ?? '',
+        diagnosticItems: resolverDiagnosticItems(corpo.diagnosticItems),
+        fotos: fotosRemanescentes,
+        updatedAt: new Date().toISOString(),
+      })
+      return resposta(alvo)
+    }
+    if (metodo === 'GET' && alvo) return resposta(alvo)
+    if (metodo === 'DELETE') {
+      const indice = visitas.findIndex((v) => v.id === id)
+      if (indice >= 0) visitas.splice(indice, 1)
+      return resposta(undefined, 204)
+    }
+  }
+
+  const idTalhaoParaVisitas = /\/fields\/(\d+)\/visits(\?|$)/.exec(url)?.[1]
+  if (idTalhaoParaVisitas) {
+    const fieldId = Number(idTalhaoParaVisitas)
+    if (metodo === 'POST') {
+      const cicloAtivo = ciclos.find((c) => c.fieldId === fieldId && c.status === 'ACTIVE')
+      const agora = new Date()
+      const novo = {
+        id: proximoId(visitas),
+        fieldId,
+        cycleId: cicloAtivo?.id ?? null,
+        title: String(corpo.title ?? ''),
+        date: String(corpo.date ?? ''),
+        horaInicio: agora.toTimeString().slice(0, 8),
+        dataFim: null as string | null,
+        horaFim: null as string | null,
+        diagnostico: String(corpo.diagnostico ?? ''),
+        atividades: String(corpo.atividades ?? ''),
+        proximasEtapas: String(corpo.proximasEtapas ?? ''),
+        fotos: [] as string[],
+        status: 'OPEN',
+        diagnosticItems: resolverDiagnosticItems(corpo.diagnosticItems),
+        createdAt: agora.toISOString(),
+        updatedAt: agora.toISOString(),
+      }
+      visitas.push(novo)
+      return resposta(novo, 201)
+    }
+    return resposta(visitas.filter((v) => v.fieldId === fieldId))
+  }
+  return undefined
+}
+
+function tratarTalhoes({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  const idTalhao = /\/fields\/(\d+)$/.exec(url)?.[1]
+  if (idTalhao) {
+    const id = Number(idTalhao)
+    const alvo = talhoes.find((t) => t.id === id)
+    if (metodo === 'PUT' && alvo) {
+      Object.assign(alvo, {
+        identification: corpo.identification,
+        area: corpo.area,
+        currentCrop: corpo.currentCrop ?? null,
+        soilType: corpo.soilType,
+      })
+      return resposta(alvo)
+    }
+    if (metodo === 'DELETE') {
+      const indice = talhoes.findIndex((t) => t.id === id)
+      if (indice >= 0) talhoes.splice(indice, 1)
+      return resposta(undefined, 204)
+    }
+  }
+  if (url.includes('/fields') && metodo === 'POST') {
+    const novo = {
+      id: proximoId(talhoes),
+      farmId: Number(corpo.farmId),
+      identification: String(corpo.identification ?? ''),
+      area: Number(corpo.area ?? 0),
+      currentCrop: (corpo.currentCrop as string | undefined) ?? '',
+      soilType: String(corpo.soilType ?? ''),
+    }
+    talhoes.push(novo)
+    return resposta(novo, 201)
+  }
+  if (url.includes('/fields')) return resposta(talhoes)
+  return undefined
+}
+
+function tratarOperacoes({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  const idOperacaoFinalize = /\/operations\/(\d+)\/finalize$/.exec(url)?.[1]
+  if (idOperacaoFinalize && metodo === 'PUT') {
+    const alvo = operacoes.find((o) => o.id === Number(idOperacaoFinalize))
+    if (alvo) alvo.status = 'COMPLETED'
+    return resposta(alvo)
+  }
+  const idOperacao = /\/operations\/(\d+)$/.exec(url)?.[1]
+  if (idOperacao) {
+    const id = Number(idOperacao)
+    const alvo = operacoes.find((o) => o.id === id)
+    if (metodo === 'PUT' && alvo) {
+      Object.assign(alvo, {
+        type: corpo.type,
+        date: corpo.date,
+        time: corpo.time,
+        area: corpo.area,
+        equipment: corpo.equipment ?? null,
+        operator: corpo.operator ?? null,
+        productDescription: corpo.productDescription ?? null,
+        dosage: corpo.dosage ?? null,
+        cropVariety: corpo.cropVariety ?? null,
+        estimatedYield: corpo.estimatedYield ?? null,
+        grainMoisture: corpo.grainMoisture ?? null,
+        destination: corpo.destination ?? null,
+      })
+      return resposta(alvo)
+    }
+    if (metodo === 'DELETE') {
+      const indice = operacoes.findIndex((o) => o.id === id)
+      if (indice >= 0) operacoes.splice(indice, 1)
+      return resposta(undefined, 204)
+    }
+  }
+  if (url.includes('/operations') && metodo === 'POST') {
+    const novo = {
+      id: proximoId(operacoes),
+      fieldId: Number(corpo.fieldId),
+      cycleId: corpo.cycleId != null ? String(corpo.cycleId) : null,
+      type: corpo.type as string,
+      status: 'PENDING',
+      date: String(corpo.date ?? ''),
+      time: String(corpo.time ?? ''),
+      area: (corpo.area as number | undefined) ?? null,
+      equipment: (corpo.equipment as string | undefined) ?? null,
+      operator: (corpo.operator as string | undefined) ?? null,
+      productDescription: (corpo.productDescription as string | undefined) ?? null,
+      dosage: (corpo.dosage as string | undefined) ?? null,
+      cropVariety: (corpo.cropVariety as string | undefined) ?? null,
+      estimatedYield: (corpo.estimatedYield as number | undefined) ?? null,
+      grainMoisture: (corpo.grainMoisture as number | undefined) ?? null,
+      destination: (corpo.destination as string | undefined) ?? null,
+    }
+    operacoes.push(novo)
+    return resposta(novo, 201)
+  }
+  if (url.includes('/operations')) return resposta(operacoes)
+  return undefined
+}
+
+// Relatórios — rota mais específica primeiro (PDF antes de generate antes do fallback de lista).
+function tratarRelatorios({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  const idPdfRelatorio = /\/reports\/(\d+)\/pdf$/.exec(url)?.[1]
+  if (idPdfRelatorio) {
+    const existe = relatorios.some((r) => r.id === Number(idPdfRelatorio))
+    if (!existe) return new Response(null, { status: 404 })
+    return new Response(PDF_FALSO, { status: 200, headers: { 'Content-Type': 'application/pdf' } })
+  }
+  if (url.includes('/reports/generate') && metodo === 'POST') {
+    const fieldIds = (corpo.fieldIds as number[] | undefined) ?? []
+    const tipo = String(corpo.type ?? 'visit')
+    const novo = {
+      id: proximoId(relatorios),
+      farmId: Number(corpo.farmId),
+      fieldId: Number(fieldIds[0] ?? 0),
+      cycleId: corpo.cycleId != null ? Number(corpo.cycleId) : null,
+      type: tipo,
+      observation: (corpo.observation as string | undefined) ?? null,
+      useAi: Boolean(corpo.useAi),
+      fileName: `relatorio-${tipo}-${Date.now()}.pdf`,
+      generatedByName: 'Guilherme Rubatto',
+      createdAt: new Date().toISOString(),
+    }
+    relatorios.push(novo)
+    return resposta(novo, 201)
+  }
+  if (url.includes('/reports')) return resposta(relatorios)
+  return undefined
+}
+
+interface RiscoClimaticoItem {
+  level: string
+  message: string
+}
+
+const RISCOS_POR_TIPO: Record<string, RiscoClimaticoItem[]> = {
+  SPRAYING: [
+    { level: 'HIGH', message: 'Vento acima de 10 km/h prejudica a deriva da pulverização.' },
+  ],
+  HARVESTING: [{ level: 'HIGH', message: 'Previsão de chuva pode comprometer a colheita.' }],
+  PLANTING: [{ level: 'MEDIUM', message: 'Chuva prevista pode atrasar a operação de plantio.' }],
+}
+
+function tratarClima({ url }: ContextoRequisicao): Response | undefined {
+  if (!url.includes('/weather/operation-risk')) return undefined
+
+  const parametros = new URL(url).searchParams
+  const tipo = parametros.get('type') ?? ''
+  const dataConsulta = parametros.get('date') ?? ''
+
+  // Data mais de 10 dias no futuro simula fora da janela do provedor — igual à regra real.
+  const dias = (new Date(dataConsulta).getTime() - Date.now()) / 86_400_000
+  const dentroDaJanela = dataConsulta && !Number.isNaN(dias) && dias <= 10
+  if (!dentroDaJanela) {
+    return resposta({
+      availability: 'NO_FORECAST',
+      safe: false,
+      reason: 'Sem previsão para esta data.',
+      risks: [],
+      forecast: null,
+    })
+  }
+
+  const forecast = {
+    windSpeedKmh: 14,
+    precipitationMm: 6,
+    precipitationProbabilityPercent: 60,
+    humidityPercent: 78,
+    maxTemperatureCelsius: 29,
+    minTemperatureCelsius: 18,
+  }
+  const risks = RISCOS_POR_TIPO[tipo] ?? []
+  return resposta({
+    availability: 'AVAILABLE',
+    safe: risks.length === 0,
+    reason: null,
+    risks,
+    forecast,
+  })
+}
+
+function tratarAssistente({ url, metodo, corpo, signal }: ContextoRequisicao): Response | undefined {
+  if (!url.includes('/ai/stream') || metodo !== 'POST') return undefined
+  return respostaStreamFalsaAssistente(
+    String(corpo.mensagem ?? ''),
+    (corpo.arquivoBase64 as string | null | undefined) ?? null,
+    (corpo.mimeType as string | null | undefined) ?? null,
+    signal,
+  )
+}
+
+/**
+ * Um handler por recurso, na ordem em que as rotas precisam ser resolvidas
+ * (mais específica primeiro dentro de cada um, ver comentários dos próprios
+ * handlers). Handler devolve `undefined` quando a rota não é dele — quem
+ * despacha só segue pro próximo.
+ */
+const HANDLERS: HandlerRecurso[] = [
+  tratarAuth,
+  tratarProdutores,
+  tratarFazendas,
+  tratarCiclos,
+  tratarAnaliseSolo,
+  tratarBibliotecaAgricola,
+  tratarVisitas,
+  tratarTalhoes,
+  tratarOperacoes,
+  tratarRelatorios,
+  tratarClima,
+  tratarAssistente,
+]
+
 /**
  * CRUD em memória para produtores e fazendas — sem isto, criar/editar/excluir
  * no modo demo "funcionava" na tela mas não persistia nada, porque o
@@ -532,9 +1074,9 @@ function documentoDoPayload(corpo: { cpf?: string; cnpj?: string }) {
  * para continuar servindo pra revisar tela por tela sem o Spring de pé.
  */
 function instalarInterceptador() {
-  const original = window.fetch.bind(window)
+  const original = globalThis.fetch.bind(globalThis)
 
-  window.fetch = async (entrada: RequestInfo | URL, init?: RequestInit) => {
+  globalThis.fetch = async (entrada: RequestInfo | URL, init?: RequestInit) => {
     const url = String(entrada instanceof Request ? entrada.url : entrada)
     const metodo = (init?.method ?? 'GET').toUpperCase()
 
@@ -546,481 +1088,16 @@ function instalarInterceptador() {
 
     // Upload de análise de solo/foto manda FormData, não JSON — só faz parse
     // quando o corpo é mesmo uma string serializada.
-    const ehFormData = init?.body instanceof FormData
+    const formData = init?.body instanceof FormData ? init.body : null
     const corpo =
-      !ehFormData && init?.body
+      !formData && init?.body
         ? (JSON.parse(String(init.body)) as Record<string, unknown>)
         : {}
 
-    if (url.includes('/auth/login')) {
-      // Usuário "temporario" simula senha temporária (428), pra dar pra testar
-      // o fluxo de definir-senha sem mexer no login normal (qualquer usuário/senha).
-      if (corpo.username === 'temporario') {
-        return resposta(
-          { isSuccess: false, isPasswordChangeRequired: true, userId: 'demo-troca-senha' },
-          428,
-        )
-      }
-      return resposta({ accessToken: sessaoFalsa(), refreshToken: 'demo-refresh' })
-    }
-
-    if (url.includes('/auth/forgot-password') || url.includes('/auth/reset-password')) {
-      return resposta(undefined, 200)
-    }
-
-    if (url.match(/\/users\/[^/]+\/set-password$/)) {
-      return resposta(undefined, 204)
-    }
-
-    if (url.match(/\/users\/[^/]+\/email$/) && metodo === 'PUT') {
-      return resposta({ email: String(corpo.email ?? '') })
-    }
-
-    /* Senha "errada" (literal) simula a validação de currentPassword do backend — pra testar o erro sem precisar de backend de verdade. */
-    if (url.match(/\/users\/[^/]+\/password$/) && metodo === 'PATCH') {
-      if (corpo.currentPassword === 'errada') {
-        return resposta({ messages: ['Senha atual incorreta.'] }, 400)
-      }
-      return resposta(undefined, 204)
-    }
-
-    const idProdutor = url.match(/\/producers\/(\d+)/)?.[1]
-    if (idProdutor) {
-      const id = Number(idProdutor)
-      const alvo = produtores.find((p) => p.id === id)
-      if (metodo === 'PUT' && alvo) {
-        Object.assign(alvo, {
-          name: corpo.name,
-          email: corpo.email,
-          whatsapp: corpo.whatsapp ?? '',
-          document: documentoDoPayload(corpo),
-        })
-        return resposta(alvo)
-      }
-      if (metodo === 'DELETE') {
-        const indice = produtores.findIndex((p) => p.id === id)
-        if (indice >= 0) produtores.splice(indice, 1)
-        return resposta(undefined, 204)
-      }
-    }
-    if (url.includes('/producers') && metodo === 'POST') {
-      const novo = {
-        id: proximoId(produtores),
-        name: String(corpo.name ?? ''),
-        email: String(corpo.email ?? ''),
-        whatsapp: String(corpo.whatsapp ?? ''),
-        document: documentoDoPayload(corpo),
-      }
-      produtores.push(novo)
-      return resposta(novo, 201)
-    }
-    if (url.includes('/producers')) return resposta(produtores)
-
-    const idFazenda = url.match(/\/farms\/(\d+)/)?.[1]
-    if (idFazenda) {
-      const id = Number(idFazenda)
-      const alvo = fazendas.find((f) => f.id === id)
-      if (metodo === 'PUT' && alvo) {
-        Object.assign(alvo, { name: corpo.name, city: corpo.city, state: corpo.state })
-        return resposta(alvo)
-      }
-      if (metodo === 'DELETE') {
-        const indice = fazendas.findIndex((f) => f.id === id)
-        if (indice >= 0) fazendas.splice(indice, 1)
-        return resposta(undefined, 204)
-      }
-    }
-    if (url.includes('/farms') && metodo === 'POST') {
-      const novo = {
-        id: proximoId(fazendas),
-        producerId: Number(corpo.producerId),
-        name: String(corpo.name ?? ''),
-        city: String(corpo.city ?? ''),
-        state: String(corpo.state ?? ''),
-        fieldCount: 0,
-      }
-      fazendas.push(novo)
-      return resposta(novo, 201)
-    }
-    if (url.includes('/farms')) return resposta(fazendas)
-
-    // Ciclos — rotas mais específicas primeiro, senão colidem com /fields.
-    const idCicloFinalize = url.match(/\/cycles\/(\d+)\/finalize$/)?.[1]
-    if (idCicloFinalize && metodo === 'PUT') {
-      const alvo = ciclos.find((c) => c.id === Number(idCicloFinalize))
-      if (alvo) {
-        alvo.status = 'COMPLETED'
-        alvo.endDate = new Date().toISOString().slice(0, 10)
-      }
-      return resposta(alvo)
-    }
-    const idTalhaoParaCiclos = url.match(/\/fields\/(\d+)\/cycles$/)?.[1]
-    if (idTalhaoParaCiclos) {
-      const fieldId = Number(idTalhaoParaCiclos)
-      if (metodo === 'POST') {
-        const talhao = talhoes.find((t) => t.id === fieldId)
-        const novo = {
-          id: proximoId(ciclos),
-          fieldId,
-          name: `Safra ${talhao?.currentCrop ?? ''} ${new Date().getFullYear()}`.trim(),
-          culture: talhao?.currentCrop ?? '',
-          startDate: new Date().toISOString().slice(0, 10),
-          endDate: null as string | null,
-          status: 'ACTIVE',
-        }
-        ciclos.push(novo)
-        return resposta(novo, 201)
-      }
-      return resposta(ciclos.filter((c) => c.fieldId === fieldId))
-    }
-
-    // Análise de solo — igual ciclos, tem que vir antes do fallback genérico
-    // de /fields, senão "/fields/100/soil-analyses" cai lá e devolve talhões
-    // no lugar de análises (foi exatamente isso que aconteceu numa primeira
-    // versão desta função: bug real, pego só na verificação no navegador).
-    //
-    // Download do PDF não passa por resposta() (JSON): devolve o Blob de
-    // verdade que foi enviado, com o content-type certo.
-    const objectKeyPdf = url.match(/\/soil-analyses\/pdf\/(.+)$/)?.[1]
-    if (objectKeyPdf) {
-      const blob = arquivosAnaliseSolo.get(decodeURIComponent(objectKeyPdf))
-      if (!blob) return new Response(null, { status: 404 })
-      return new Response(blob, {
-        status: 200,
-        headers: { 'Content-Type': 'application/pdf' },
-      })
-    }
-
-    const idAnalise = url.match(/\/soil-analyses\/(\d+)$/)?.[1]
-    if (idAnalise && metodo === 'DELETE') {
-      const id = Number(idAnalise)
-      const indice = analisesSolo.findIndex((a) => a.id === id)
-      if (indice >= 0) {
-        arquivosAnaliseSolo.delete(analisesSolo[indice]!.objectKey)
-        analisesSolo.splice(indice, 1)
-      }
-      return resposta(undefined, 204)
-    }
-
-    const idTalhaoParaAnalises = url.match(/\/fields\/(\d+)\/soil-analyses$/)?.[1]
-    if (idTalhaoParaAnalises) {
-      const fieldId = Number(idTalhaoParaAnalises)
-      if (metodo === 'POST' && ehFormData) {
-        const arquivo = (init!.body as FormData).get('file')
-        if (!(arquivo instanceof File)) {
-          return resposta({ messages: ['Arquivo ausente.'] }, 400)
-        }
-        const objectKey = `demo/${fieldId}/${proximoId(analisesSolo)}-${arquivo.name}`
-        arquivosAnaliseSolo.set(objectKey, arquivo)
-        const novo = {
-          id: proximoId(analisesSolo),
-          fieldId,
-          fileName: arquivo.name,
-          objectKey,
-          createdAt: new Date().toISOString(),
-        }
-        analisesSolo.push(novo)
-        return resposta(novo, 201)
-      }
-      return resposta(analisesSolo.filter((a) => a.fieldId === fieldId))
-    }
-
-    // Biblioteca agrícola (catálogo de pragas/doenças/deficiências) — rota mais específica primeiro.
-    const idItemBiblioteca = url.match(/\/agricultural-libraries\/(\d+)/)?.[1]
-    if (idItemBiblioteca) {
-      const id = Number(idItemBiblioteca)
-      const alvo = bibliotecaAgricola.find((item) => item.id === id)
-      if (metodo === 'PUT' && alvo) {
-        Object.assign(alvo, { name: String(corpo.name ?? alvo.name), type: String(corpo.type ?? alvo.type) })
-        return resposta(alvo)
-      }
-      if (metodo === 'DELETE') {
-        const indice = bibliotecaAgricola.findIndex((item) => item.id === id)
-        if (indice >= 0) bibliotecaAgricola.splice(indice, 1)
-        return resposta(undefined, 204)
-      }
-      if (alvo) return resposta(alvo)
-    }
-    if (url.includes('/agricultural-libraries') && metodo === 'POST') {
-      const novo = {
-        id: proximoId(bibliotecaAgricola),
-        name: String(corpo.name ?? ''),
-        type: String(corpo.type ?? 'PEST'),
-      }
-      bibliotecaAgricola.push(novo)
-      return resposta(novo, 201)
-    }
-    if (url.includes('/agricultural-libraries')) {
-      const parametros = new URL(url).searchParams
-      const nomeFiltro = (parametros.get('name') ?? '').toLowerCase()
-      const resultado = bibliotecaAgricola.filter((item) =>
-        nomeFiltro ? item.name.toLowerCase().includes(nomeFiltro) : true,
-      )
-      return resposta(resultado)
-    }
-
-    // Visitas técnicas — mesma disciplina de rota mais específica primeiro.
-    const objectKeyFotoVisita = url.match(/\/visits\/photos\/(.+)$/)?.[1]
-    if (objectKeyFotoVisita) {
-      const blob = arquivosFotoVisita.get(decodeURIComponent(objectKeyFotoVisita))
-      if (!blob) return new Response(null, { status: 404 })
-      return new Response(blob, { status: 200, headers: { 'Content-Type': blob.type } })
-    }
-
-    const idVisitaFinalize = url.match(/\/visits\/(\d+)\/finalize$/)?.[1]
-    if (idVisitaFinalize && metodo === 'PUT') {
-      const alvo = visitas.find((v) => v.id === Number(idVisitaFinalize))
-      if (alvo) {
-        alvo.status = 'FINALIZED'
-        alvo.dataFim = new Date().toISOString().slice(0, 10)
-        alvo.horaFim = new Date().toTimeString().slice(0, 8)
-        alvo.updatedAt = new Date().toISOString()
-      }
-      return resposta(alvo)
-    }
-
-    const idVisitaFoto = url.match(/\/visits\/(\d+)\/photos$/)?.[1]
-    if (idVisitaFoto && metodo === 'POST' && ehFormData) {
-      const id = Number(idVisitaFoto)
-      const alvo = visitas.find((v) => v.id === id)
-      const arquivo = (init!.body as FormData).get('file')
-      if (!alvo || !(arquivo instanceof File)) {
-        return resposta({ messages: ['Visita ou arquivo ausente.'] }, 400)
-      }
-      const objectKey = `demo/visits/${id}/${proximoId(analisesSolo) + Date.now()}-${arquivo.name}`
-      arquivosFotoVisita.set(objectKey, arquivo)
-      alvo.fotos.push(objectKey)
-      alvo.updatedAt = new Date().toISOString()
-      return resposta(alvo)
-    }
-
-    const idVisita = url.match(/\/visits\/(\d+)$/)?.[1]
-    if (idVisita) {
-      const id = Number(idVisita)
-      const alvo = visitas.find((v) => v.id === id)
-      if (metodo === 'PUT' && alvo) {
-        const fotosRemanescentes = Array.isArray(corpo.fotos) ? (corpo.fotos as string[]) : []
-        alvo.fotos
-          .filter((chave) => !fotosRemanescentes.includes(chave))
-          .forEach((chave) => arquivosFotoVisita.delete(chave))
-        Object.assign(alvo, {
-          title: corpo.title,
-          diagnostico: corpo.diagnostico ?? '',
-          atividades: corpo.atividades ?? '',
-          proximasEtapas: corpo.proximasEtapas ?? '',
-          diagnosticItems: resolverDiagnosticItems(corpo.diagnosticItems),
-          fotos: fotosRemanescentes,
-          updatedAt: new Date().toISOString(),
-        })
-        return resposta(alvo)
-      }
-      if (metodo === 'GET' && alvo) return resposta(alvo)
-      if (metodo === 'DELETE') {
-        const indice = visitas.findIndex((v) => v.id === id)
-        if (indice >= 0) visitas.splice(indice, 1)
-        return resposta(undefined, 204)
-      }
-    }
-
-    const idTalhaoParaVisitas = url.match(/\/fields\/(\d+)\/visits(\?|$)/)?.[1]
-    if (idTalhaoParaVisitas) {
-      const fieldId = Number(idTalhaoParaVisitas)
-      if (metodo === 'POST') {
-        const cicloAtivo = ciclos.find((c) => c.fieldId === fieldId && c.status === 'ACTIVE')
-        const agora = new Date()
-        const novo = {
-          id: proximoId(visitas),
-          fieldId,
-          cycleId: cicloAtivo?.id ?? null,
-          title: String(corpo.title ?? ''),
-          date: String(corpo.date ?? ''),
-          horaInicio: agora.toTimeString().slice(0, 8),
-          dataFim: null as string | null,
-          horaFim: null as string | null,
-          diagnostico: String(corpo.diagnostico ?? ''),
-          atividades: String(corpo.atividades ?? ''),
-          proximasEtapas: String(corpo.proximasEtapas ?? ''),
-          fotos: [] as string[],
-          status: 'OPEN',
-          diagnosticItems: resolverDiagnosticItems(corpo.diagnosticItems),
-          createdAt: agora.toISOString(),
-          updatedAt: agora.toISOString(),
-        }
-        visitas.push(novo)
-        return resposta(novo, 201)
-      }
-      return resposta(visitas.filter((v) => v.fieldId === fieldId))
-    }
-
-    // Talhões
-    const idTalhao = url.match(/\/fields\/(\d+)$/)?.[1]
-    if (idTalhao) {
-      const id = Number(idTalhao)
-      const alvo = talhoes.find((t) => t.id === id)
-      if (metodo === 'PUT' && alvo) {
-        Object.assign(alvo, {
-          identification: corpo.identification,
-          area: corpo.area,
-          currentCrop: corpo.currentCrop ?? null,
-          soilType: corpo.soilType,
-        })
-        return resposta(alvo)
-      }
-      if (metodo === 'DELETE') {
-        const indice = talhoes.findIndex((t) => t.id === id)
-        if (indice >= 0) talhoes.splice(indice, 1)
-        return resposta(undefined, 204)
-      }
-    }
-    if (url.includes('/fields') && metodo === 'POST') {
-      const novo = {
-        id: proximoId(talhoes),
-        farmId: Number(corpo.farmId),
-        identification: String(corpo.identification ?? ''),
-        area: Number(corpo.area ?? 0),
-        currentCrop: (corpo.currentCrop as string | undefined) ?? '',
-        soilType: String(corpo.soilType ?? ''),
-      }
-      talhoes.push(novo)
-      return resposta(novo, 201)
-    }
-    if (url.includes('/fields')) return resposta(talhoes)
-    const idOperacaoFinalize = url.match(/\/operations\/(\d+)\/finalize$/)?.[1]
-    if (idOperacaoFinalize && metodo === 'PUT') {
-      const alvo = operacoes.find((o) => o.id === Number(idOperacaoFinalize))
-      if (alvo) alvo.status = 'COMPLETED'
-      return resposta(alvo)
-    }
-    const idOperacao = url.match(/\/operations\/(\d+)$/)?.[1]
-    if (idOperacao) {
-      const id = Number(idOperacao)
-      const alvo = operacoes.find((o) => o.id === id)
-      if (metodo === 'PUT' && alvo) {
-        Object.assign(alvo, {
-          type: corpo.type,
-          date: corpo.date,
-          time: corpo.time,
-          area: corpo.area,
-          equipment: corpo.equipment ?? null,
-          operator: corpo.operator ?? null,
-          productDescription: corpo.productDescription ?? null,
-          dosage: corpo.dosage ?? null,
-          cropVariety: corpo.cropVariety ?? null,
-          estimatedYield: corpo.estimatedYield ?? null,
-          grainMoisture: corpo.grainMoisture ?? null,
-          destination: corpo.destination ?? null,
-        })
-        return resposta(alvo)
-      }
-      if (metodo === 'DELETE') {
-        const indice = operacoes.findIndex((o) => o.id === id)
-        if (indice >= 0) operacoes.splice(indice, 1)
-        return resposta(undefined, 204)
-      }
-    }
-    if (url.includes('/operations') && metodo === 'POST') {
-      const novo = {
-        id: proximoId(operacoes),
-        fieldId: Number(corpo.fieldId),
-        cycleId: corpo.cycleId != null ? String(corpo.cycleId) : null,
-        type: corpo.type as string,
-        status: 'PENDING',
-        date: String(corpo.date ?? ''),
-        time: String(corpo.time ?? ''),
-        area: (corpo.area as number | undefined) ?? null,
-        equipment: (corpo.equipment as string | undefined) ?? null,
-        operator: (corpo.operator as string | undefined) ?? null,
-        productDescription: (corpo.productDescription as string | undefined) ?? null,
-        dosage: (corpo.dosage as string | undefined) ?? null,
-        cropVariety: (corpo.cropVariety as string | undefined) ?? null,
-        estimatedYield: (corpo.estimatedYield as number | undefined) ?? null,
-        grainMoisture: (corpo.grainMoisture as number | undefined) ?? null,
-        destination: (corpo.destination as string | undefined) ?? null,
-      }
-      operacoes.push(novo)
-      return resposta(novo, 201)
-    }
-    if (url.includes('/operations')) return resposta(operacoes)
-
-    // Relatórios — rota mais específica primeiro (PDF antes de generate antes do fallback de lista).
-    const idPdfRelatorio = url.match(/\/reports\/(\d+)\/pdf$/)?.[1]
-    if (idPdfRelatorio) {
-      const existe = relatorios.some((r) => r.id === Number(idPdfRelatorio))
-      if (!existe) return new Response(null, { status: 404 })
-      return new Response(PDF_FALSO, { status: 200, headers: { 'Content-Type': 'application/pdf' } })
-    }
-    if (url.includes('/reports/generate') && metodo === 'POST') {
-      const fieldIds = (corpo.fieldIds as number[] | undefined) ?? []
-      const novo = {
-        id: proximoId(relatorios),
-        farmId: Number(corpo.farmId),
-        fieldId: Number(fieldIds[0] ?? 0),
-        cycleId: corpo.cycleId != null ? Number(corpo.cycleId) : null,
-        type: String(corpo.type ?? 'visit'),
-        observation: (corpo.observation as string | undefined) ?? null,
-        useAi: Boolean(corpo.useAi),
-        fileName: `relatorio-${String(corpo.type ?? 'visit')}-${Date.now()}.pdf`,
-        generatedByName: 'Guilherme Rubatto',
-        createdAt: new Date().toISOString(),
-      }
-      relatorios.push(novo)
-      return resposta(novo, 201)
-    }
-    if (url.includes('/reports')) return resposta(relatorios)
-
-    if (url.includes('/weather/operation-risk')) {
-      const parametros = new URL(url).searchParams
-      const tipo = parametros.get('type') ?? ''
-      const dataConsulta = parametros.get('date') ?? ''
-
-      // Data mais de 10 dias no futuro simula fora da janela do provedor — igual à regra real.
-      const dias = (new Date(dataConsulta).getTime() - Date.now()) / 86_400_000
-      if (!dataConsulta || Number.isNaN(dias) || dias > 10) {
-        return resposta({
-          availability: 'NO_FORECAST',
-          safe: false,
-          reason: 'Sem previsão para esta data.',
-          risks: [],
-          forecast: null,
-        })
-      }
-
-      const forecast = {
-        windSpeedKmh: 14,
-        precipitationMm: 6,
-        precipitationProbabilityPercent: 60,
-        humidityPercent: 78,
-        maxTemperatureCelsius: 29,
-        minTemperatureCelsius: 18,
-      }
-      const risksPorTipo: Record<string, { level: string; message: string }[]> = {
-        SPRAYING: [
-          { level: 'HIGH', message: 'Vento acima de 10 km/h prejudica a deriva da pulverização.' },
-        ],
-        HARVESTING: [
-          { level: 'HIGH', message: 'Previsão de chuva pode comprometer a colheita.' },
-        ],
-        PLANTING: [
-          { level: 'MEDIUM', message: 'Chuva prevista pode atrasar a operação de plantio.' },
-        ],
-      }
-      const risks = risksPorTipo[tipo] ?? []
-      return resposta({
-        availability: 'AVAILABLE',
-        safe: risks.length === 0,
-        reason: null,
-        risks,
-        forecast,
-      })
-    }
-
-    if (url.includes('/ai/stream') && metodo === 'POST') {
-      return respostaStreamFalsaAssistente(
-        String(corpo.mensagem ?? ''),
-        (corpo.arquivoBase64 as string | null | undefined) ?? null,
-        (corpo.mimeType as string | null | undefined) ?? null,
-        init?.signal,
-      )
+    const ctx: ContextoRequisicao = { url, metodo, corpo, formData, signal: init?.signal }
+    for (const handler of HANDLERS) {
+      const resultado = handler(ctx)
+      if (resultado) return resultado
     }
 
     return resposta([])
@@ -1104,7 +1181,7 @@ function respostaStreamFalsaAssistente(
 
 /** Liga/desliga pelo parâmetro `?demo=1` e mantém a escolha na sessão. */
 export function ativarDemoSePedido() {
-  const parametro = new URLSearchParams(window.location.search).get('demo')
+  const parametro = new URLSearchParams(globalThis.location.search).get('demo')
 
   if (parametro === '1') sessionStorage.setItem(CHAVE, '1')
   if (parametro === '0') {
