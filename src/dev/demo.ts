@@ -413,7 +413,7 @@ const bibliotecaAgricola = [
   { id: 8, name: 'Mofo-branco', type: 'DISEASE' },
   { id: 9, name: 'Lagarta-falsa-medideira', type: 'PEST' },
   { id: 10, name: 'Deficiência de Boro', type: 'DEFICIENCY' },
-] as const
+]
 
 function dataHoraRelativa(dias: number) {
   return new Date(Date.now() + dias * 86_400_000).toISOString()
@@ -681,7 +681,31 @@ function instalarInterceptador() {
       return resposta(analisesSolo.filter((a) => a.fieldId === fieldId))
     }
 
-    // Biblioteca agrícola (catálogo de pragas/doenças/deficiências) — só busca.
+    // Biblioteca agrícola (catálogo de pragas/doenças/deficiências) — rota mais específica primeiro.
+    const idItemBiblioteca = url.match(/\/agricultural-libraries\/(\d+)/)?.[1]
+    if (idItemBiblioteca) {
+      const id = Number(idItemBiblioteca)
+      const alvo = bibliotecaAgricola.find((item) => item.id === id)
+      if (metodo === 'PUT' && alvo) {
+        Object.assign(alvo, { name: String(corpo.name ?? alvo.name), type: String(corpo.type ?? alvo.type) })
+        return resposta(alvo)
+      }
+      if (metodo === 'DELETE') {
+        const indice = bibliotecaAgricola.findIndex((item) => item.id === id)
+        if (indice >= 0) bibliotecaAgricola.splice(indice, 1)
+        return resposta(undefined, 204)
+      }
+      if (alvo) return resposta(alvo)
+    }
+    if (url.includes('/agricultural-libraries') && metodo === 'POST') {
+      const novo = {
+        id: proximoId(bibliotecaAgricola),
+        name: String(corpo.name ?? ''),
+        type: String(corpo.type ?? 'PEST'),
+      }
+      bibliotecaAgricola.push(novo)
+      return resposta(novo, 201)
+    }
     if (url.includes('/agricultural-libraries')) {
       const parametros = new URL(url).searchParams
       const nomeFiltro = (parametros.get('name') ?? '').toLowerCase()

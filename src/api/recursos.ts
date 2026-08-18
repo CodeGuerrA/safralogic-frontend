@@ -324,8 +324,6 @@ export async function baixarPdfAnaliseSolo(objectKey: string): Promise<Blob> {
 }
 
 // ── Biblioteca Agrícola (catálogo de pragas/doenças/deficiências) ──────────
-// Só busca — cadastro do catálogo é fora do escopo do frontend (item vem
-// pré-populado; se faltar, o texto livre do diagnóstico geral cobre o caso).
 
 interface ItemBibliotecaApi {
   id: number
@@ -333,12 +331,38 @@ interface ItemBibliotecaApi {
   type: TipoItemBiblioteca
 }
 
+/** Usado pelo seletor de diagnóstico em Visitas — busca por nome, sem paginação de UI. */
 export async function buscarBibliotecaAgricola(nome: string): Promise<ItemBiblioteca[]> {
   const query = nome.trim() ? `&name=${encodeURIComponent(nome.trim())}` : ''
   const dados = await api.get<ItemBibliotecaApi[]>(
     `/agricultural-libraries?size=50${query}`,
   )
   return dados ?? []
+}
+
+export async function listarBibliotecaAgricola(): Promise<ItemBiblioteca[]> {
+  const dados = await api.get<ItemBibliotecaApi[]>(`/agricultural-libraries?size=${TAMANHO_MAXIMO}`)
+  return dados ?? []
+}
+
+export interface ItemBibliotecaPayload {
+  name: string
+  type: TipoItemBiblioteca
+}
+
+export async function criarItemBiblioteca(dados: ItemBibliotecaPayload): Promise<ItemBiblioteca> {
+  return api.post<ItemBibliotecaApi>('/agricultural-libraries', dados)
+}
+
+export async function atualizarItemBiblioteca(
+  id: number,
+  dados: ItemBibliotecaPayload,
+): Promise<ItemBiblioteca> {
+  return api.put<ItemBibliotecaApi>(`/agricultural-libraries/${id}`, dados)
+}
+
+export async function excluirItemBiblioteca(id: number): Promise<void> {
+  await api.del(`/agricultural-libraries/${id}`)
 }
 
 // ── Visitas técnicas ─────────────────────────────────────────────────────
