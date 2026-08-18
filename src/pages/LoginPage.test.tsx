@@ -111,6 +111,21 @@ describe('LoginPage', () => {
     expect(container.querySelector('[aria-hidden].fixed')).toBeNull()
   })
 
+  it('428 (senha temporária) guarda o userId em vez de mostrar erro de credencial', async () => {
+    const user = userEvent.setup()
+    mockFetch(428, { isSuccess: false, isPasswordChangeRequired: true, userId: 'user-999' })
+    renderComProviders(<LoginPage />)
+
+    await user.type(screen.getByLabelText('Usuário'), 'agronomo')
+    await user.type(screen.getByLabelText('Senha'), 'senha-temporaria')
+    await user.click(screen.getByRole('button', { name: /entrar na plataforma/i }))
+
+    await waitFor(() => {
+      expect(sessionStorage.getItem('safraLogic_set_password_userId')).toBe('user-999')
+    })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('guarda os tokens e não deixa o refresh de fora', async () => {
     const user = userEvent.setup()
     mockFetch(200, { accessToken: 'acesso-123', refreshToken: 'refresh-123' })

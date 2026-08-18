@@ -39,6 +39,12 @@ export function forgotPassword(email: string) {
   return api.post('/auth/forgot-password', { email })
 }
 
-export function setPassword(userId: string, password: string) {
-  return api.put(`/users/${userId}/set-password`, { password })
+/** Backend gera um código de 6 dígitos por e-mail com TTL de 10 min. */
+export function resetPassword(email: string, code: string, newPassword: string) {
+  return api.post('/auth/reset-password', { email, code, newPassword })
+}
+
+/** Troca a senha temporária pela definitiva — fluxo de primeiro acesso (login responde 428). */
+export function definirSenhaPermanente(userId: string, newPassword: string) {
+  return api.put(`/users/${userId}/set-password`, { newPassword })
 }

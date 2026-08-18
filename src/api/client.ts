@@ -168,8 +168,15 @@ async function request<T>(
 
   if (!response.ok) throw await buildError(response)
 
+  /*
+   * ResponseEntity<Void> do Spring (ex.: forgot-password, reset-password) manda
+   * 200 sem corpo nenhum — não é exclusividade do 204. response.json() numa
+   * resposta vazia lança SyntaxError, então lê como texto primeiro.
+   */
   if (response.status === 204) return null as T
-  const raw: unknown = await response.json()
+  const texto = await response.text()
+  if (!texto) return null as T
+  const raw: unknown = JSON.parse(texto)
 
   // Listagens do Spring vêm como Page<T>; a UI só quer o array.
   return (isSpringPage(raw) ? raw.content : raw) as T

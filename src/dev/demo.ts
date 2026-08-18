@@ -512,17 +512,33 @@ function instalarInterceptador() {
     // e é justamente uma das coisas que vale revisar.
     await new Promise((r) => setTimeout(r, 400))
 
-    if (url.includes('/auth/login')) {
-      return resposta({ accessToken: sessaoFalsa(), refreshToken: 'demo-refresh' })
-    }
-
-    // Upload de análise de solo manda FormData, não JSON — só faz parse
+    // Upload de análise de solo/foto manda FormData, não JSON — só faz parse
     // quando o corpo é mesmo uma string serializada.
     const ehFormData = init?.body instanceof FormData
     const corpo =
       !ehFormData && init?.body
         ? (JSON.parse(String(init.body)) as Record<string, unknown>)
         : {}
+
+    if (url.includes('/auth/login')) {
+      // Usuário "temporario" simula senha temporária (428), pra dar pra testar
+      // o fluxo de definir-senha sem mexer no login normal (qualquer usuário/senha).
+      if (corpo.username === 'temporario') {
+        return resposta(
+          { isSuccess: false, isPasswordChangeRequired: true, userId: 'demo-troca-senha' },
+          428,
+        )
+      }
+      return resposta({ accessToken: sessaoFalsa(), refreshToken: 'demo-refresh' })
+    }
+
+    if (url.includes('/auth/forgot-password') || url.includes('/auth/reset-password')) {
+      return resposta(undefined, 200)
+    }
+
+    if (url.match(/\/users\/[^/]+\/set-password$/)) {
+      return resposta(undefined, 204)
+    }
 
     const idProdutor = url.match(/\/producers\/(\d+)/)?.[1]
     if (idProdutor) {

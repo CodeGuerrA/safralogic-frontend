@@ -14,6 +14,15 @@ import { Skeleton } from '@/components/ui/skeleton'
 const LoginPage = lazy(() =>
   import('@/pages/LoginPage').then((m) => ({ default: m.LoginPage })),
 )
+const RecuperarSenhaPage = lazy(() =>
+  import('@/pages/RecuperarSenhaPage').then((m) => ({ default: m.RecuperarSenhaPage })),
+)
+const RedefinirSenhaPage = lazy(() =>
+  import('@/pages/RedefinirSenhaPage').then((m) => ({ default: m.RedefinirSenhaPage })),
+)
+const DefinirSenhaPage = lazy(() =>
+  import('@/pages/DefinirSenhaPage').then((m) => ({ default: m.DefinirSenhaPage })),
+)
 const DashboardPage = lazy(() =>
   import('@/pages/DashboardPage').then((m) => ({ default: m.DashboardPage })),
 )
@@ -68,6 +77,9 @@ export default function App() {
           <Suspense fallback={<CarregandoRota />}>
             <Routes>
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/recuperar-senha" element={<RecuperarSenhaPage />} />
+              <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
+              <Route path="/definir-senha" element={<DefinirSenhaPage />} />
 
               <Route element={<ProtectedRoute />}>
                 <Route element={<AppShell />}>

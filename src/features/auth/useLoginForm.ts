@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { ApiError } from '@/api/client'
 import { useAuth } from './useAuth'
+import { guardarUserIdTrocaSenha } from './trocaSenha'
 
 const schema = z.object({
   username: z.string().min(1, 'Informe seu usuário.'),
@@ -42,6 +43,15 @@ export function useLoginForm() {
       await signIn(data.username, data.password)
       navigate(state?.from ?? '/dashboard', { replace: true })
     } catch (error) {
+      // 428: senha temporária — não é erro de credencial, é redirecionamento para trocar a senha.
+      if (error instanceof ApiError && error.status === 428) {
+        const corpo = error.details as { userId?: string } | undefined
+        if (corpo?.userId) {
+          guardarUserIdTrocaSenha(corpo.userId)
+          navigate('/definir-senha', { replace: true })
+          return
+        }
+      }
       setErroApi(
         error instanceof ApiError
           ? error.status === 401

@@ -1,0 +1,44 @@
+import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { Leaf } from 'lucide-react'
+
+interface PaginaPublicaProps {
+  titulo: string
+  subtitulo?: string
+  children: ReactNode
+}
+
+/**
+ * Cartão centralizado para as telas públicas de senha (recuperar, redefinir,
+ * definir). Reusa a mesma linguagem visual do cartão do login — badge,
+ * cartão sólido com os tokens do tema — mas sem a foto e a cortina de
+ * abertura: aquela intro é para a primeira impressão de uma tela de uso
+ * diário, e essas aqui são telas de uso raro, de passagem.
+ */
+export function PaginaPublica({ titulo, subtitulo, children }: PaginaPublicaProps) {
+  return (
+    <div className="bg-slate-950 relative min-h-screen overflow-hidden">
+      <div
+        aria-hidden
+        className="absolute inset-0 bg-gradient-to-br from-slate-950 via-slate-950 to-emerald-950/40"
+      />
+
+      <div className="relative mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-6 py-10">
+        <Link to="/login" className="mb-8 flex items-center gap-3 text-white">
+          <span className="grid size-10 place-items-center rounded-xl bg-white/10 ring-1 ring-white/20">
+            <Leaf className="size-5" aria-hidden />
+          </span>
+          <span className="text-xl font-semibold tracking-tight">SafraLogic</span>
+        </Link>
+
+        <div className="bg-background border-border w-full rounded-2xl border p-8 shadow-2xl">
+          <h1 className="text-foreground text-2xl font-bold">{titulo}</h1>
+          {subtitulo && <p className="text-muted-foreground mt-1.5 text-sm">{subtitulo}</p>}
+          <div className="mt-6">{children}</div>
+        </div>
+
+        <p className="mt-8 text-sm text-white/40">© 2026 SafraLogic</p>
+      </div>
+    </div>
+  )
+}
