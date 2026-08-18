@@ -4,10 +4,10 @@ Interface web da plataforma de gestão agronômica SafraLogic: produtores → fa
 talhões, e no talhão o ciclo de safra com visitas técnicas, operações agrícolas e análise
 de solo, além do assistente de IA e da geração de relatórios.
 
-> **Migração em andamento.** Este repositório está sendo portado de HTML/Bootstrap/JS
-> vanilla para React. O sistema anterior continua íntegro em [`legacy/`](legacy/) e serve
-> de referência de contrato durante a migração — ele sai do repositório quando a última
-> tela for portada.
+> **Migração concluída.** Este repositório foi portado de HTML/Bootstrap/JS vanilla para
+> React — as 14 telas do escopo estão em produção. O `legacy/` que serviu de referência
+> de contrato durante a migração já saiu do repositório; o porquê de cada decisão que se
+> afastou do comportamento antigo está documentado em [`docs/adr/`](docs/adr/README.md).
 
 ## Stack
 
@@ -87,29 +87,37 @@ bundle de produção**.
 src/
   api/           camada HTTP: cliente, tokens, tipos e funções por recurso
   components/    ui/ (primitivas) + componentes compartilhados
-  features/      por domínio (auth, ...)
+  features/      por domínio (auth, produtores, fazendas, talhoes, visitas,
+                  operacoes, assistente, biblioteca, perfil, relatorios, ...)
   pages/         telas
   lib/           utilidades e formatadores
-  dev/           modo demo — temporário, fora do build de produção
+  dev/           modo demo — não entra no build de produção
 docs/adr/        registros de decisão de arquitetura
-legacy/          sistema anterior em Bootstrap (referência; sai na entrega)
 ```
 
 Regras de estilo e convenções em [`docs/PADROES.md`](docs/PADROES.md).
 
 ## Estado da migração
 
+Migração concluída — as 14 telas do escopo combinado estão portadas, testadas e verificadas
+manualmente em modo demo:
+
 | Tela | Situação |
 |---|---|
-| Login | ✅ migrada |
-| Agendamento (dashboard) | ✅ migrada |
-| Produtores | ✅ migrada |
-| Fazendas | ✅ migrada |
-| Talhões | ✅ migrada |
-| Detalhe de produtor / fazenda / talhão | ⏳ pendente |
-| Biblioteca agrícola | ⏳ pendente |
-| Documentação e relatórios | ⏳ pendente |
-| Perfil e configurações | ⏳ pendente |
-| Recuperar / definir senha | ⏳ pendente |
+| Login | ✅ |
+| Recuperar / redefinir / definir senha | ✅ |
+| Agendamento (dashboard) | ✅ |
+| Produtores (lista + detalhe + CRUD) | ✅ |
+| Fazendas (lista + detalhe + CRUD) | ✅ |
+| Talhões (lista + detalhe + CRUD) | ✅ |
+| Ciclo de safra (dentro do talhão) | ✅ |
+| Operações agrícolas (dentro do talhão) | ✅ |
+| Análise de solo (dentro do talhão) | ✅ |
+| Visitas técnicas (dentro do talhão) | ✅ |
+| Assistente de IA (widget global) | ✅ |
+| Biblioteca agrícola | ✅ |
+| Perfil e configurações | ✅ |
+| Documentação e relatórios | ✅ |
+| Veredito climático (no formulário de operação) | ✅ |
 
-Rotas ainda não migradas exibem um aviso em vez de quebrar.
+Nenhuma rota cai mais no aviso de "tela não migrada" — todo o roteamento é React.

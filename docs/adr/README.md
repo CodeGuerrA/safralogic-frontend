@@ -18,6 +18,10 @@ daqui a seis meses ninguém sabe se aquilo foi pensado ou foi acidente.
 | [7](ADR-7-Token-em-sessionStorage.md) | Token em `sessionStorage` | Decisão herdada e reafirmada; reduz a janela de exposição a XSS |
 | [8](ADR-8-Motion-para-animacao.md) | Motion para interação, CSS para ambiente | Movimento que reage ao usuário em JS; movimento contínuo em CSS |
 | [9](ADR-9-TanStack-Table-v8.md) | TanStack Table, fixado na v8 | Cinco telas de listagem com um componente; v9 é reescrita sem ecossistema |
+| [10](ADR-10-Streaming-SSE-sem-biblioteca.md) | Streaming SSE sem biblioteca externa | `postStream` mora em `client.ts` pra reusar a fila de refresh de 401, privada do módulo |
+| [11](ADR-11-Markdown-sem-innerHTML.md) | Markdown do assistente sem `innerHTML` | Corrige XSS armazenado do legado (histórico relido do localStorage e re-renderizado) |
+| [12](ADR-12-Relatorios-metadado-antes-do-PDF.md) | Relatórios: metadado antes do PDF, envio sem log real | `POST /reports/generate` nunca devolve bytes; o "log de envio" do legado sempre dava 404 |
+| [13](ADR-13-Clima-veredito-nao-painel.md) | Clima é veredito no formulário de operação, não painel | Corrige entendimento de escopo — não existe painel de clima no domínio real |
 
 ## Decisões recorrentes que aparecem em vários ADRs
 

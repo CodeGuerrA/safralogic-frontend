@@ -2,7 +2,6 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["react", "typescript", "oxc"],
   "ignorePatterns": [
-    "legacy/**",
     "dist/**",
     "src/api/generated/**",
     "src/test/render.tsx"
