@@ -16,7 +16,7 @@ if (import.meta.env.DEV) {
   ativarDemoSePedido()
 }
 
-createRoot(rootElement!).render(
+createRoot(rootElement).render(
   <StrictMode>
     <App />
   </StrictMode>,

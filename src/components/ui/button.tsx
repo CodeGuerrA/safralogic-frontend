@@ -25,10 +25,9 @@ const buttonVariants = cva(
   },
 )
 
-interface ButtonProps
-  extends Readonly<ComponentProps<'button'>>, Readonly<VariantProps<typeof buttonVariants>> {
-  readonly loading?: boolean
-}
+type ButtonProps = Readonly<
+  ComponentProps<'button'> & VariantProps<typeof buttonVariants> & { loading?: boolean }
+>
 
 export function Button({
   className,

@@ -1,9 +1,7 @@
 import type { ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
 
-interface InputProps extends Readonly<ComponentProps<'input'>> {
-  readonly invalid?: boolean
-}
+type InputProps = Readonly<ComponentProps<'input'> & { invalid?: boolean }>
 
 /*
  * O estado inválido é uma classe condicional em vez da variante `aria-invalid:`
