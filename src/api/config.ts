@@ -10,16 +10,16 @@ export const API_BASE_URL =
  * Endpoints que nunca devem receber o header Authorization: o Spring Security
  * responde 401 ao receber um Bearer inválido mesmo em rota .permitAll().
  */
-const PUBLIC_ENDPOINTS = [
+const PUBLIC_ENDPOINTS = new Set([
   '/auth/login',
   '/auth/refresh-token',
   '/auth/forgot-password',
   '/auth/reset-password',
-]
+])
 
 const PUBLIC_PATTERNS = [/^\/users\/[^/]+\/set-password$/]
 
 export function isPublicEndpoint(endpoint: string) {
   const path = endpoint.split('?')[0] ?? endpoint
-  return PUBLIC_ENDPOINTS.includes(path) || PUBLIC_PATTERNS.some((re) => re.test(path))
+  return PUBLIC_ENDPOINTS.has(path) || PUBLIC_PATTERNS.some((re) => re.test(path))
 }

@@ -11,17 +11,13 @@ if (!rootElement) throw new Error('Elemento #root não encontrado no index.html'
  * if garante que o módulo não entre no bundle de produção — o Vite descarta o
  * ramo inteiro quando import.meta.env.DEV é falso.
  */
-async function iniciar() {
-  if (import.meta.env.DEV) {
-    const { ativarDemoSePedido } = await import('./dev/demo.ts')
-    ativarDemoSePedido()
-  }
-
-  createRoot(rootElement!).render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
-  )
+if (import.meta.env.DEV) {
+  const { ativarDemoSePedido } = await import('./dev/demo.ts')
+  ativarDemoSePedido()
 }
 
-void iniciar()
+createRoot(rootElement!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+)

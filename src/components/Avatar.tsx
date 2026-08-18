@@ -28,7 +28,7 @@ function iniciais(nome: string) {
   const partes = nome.trim().split(/\s+/).filter(Boolean)
   if (partes.length === 0) return '?'
   const primeira = partes[0]?.[0] ?? ''
-  const ultima = partes.length > 1 ? (partes[partes.length - 1]?.[0] ?? '') : ''
+  const ultima = partes.length > 1 ? (partes.at(-1)?.[0] ?? '') : ''
   return (primeira + ultima).toUpperCase()
 }
 
@@ -42,7 +42,7 @@ function iniciais(nome: string) {
  */
 function corDoNome(nome: string) {
   let hash = 5381
-  for (const c of nome) hash = (hash * 33) ^ c.charCodeAt(0)
+  for (const c of nome) hash = (hash * 33) ^ (c.codePointAt(0) ?? 0)
   return PALETA[Math.abs(hash) % PALETA.length]
 }
 

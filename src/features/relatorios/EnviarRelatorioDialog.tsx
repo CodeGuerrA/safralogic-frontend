@@ -64,10 +64,10 @@ export function EnviarRelatorioDialog({
   function enviar() {
     if (!destinatario.trim()) return
     if (canal === 'whatsapp') {
-      const numero = destinatario.replace(/\D/g, '')
-      window.open(`https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`, '_blank')
+      const numero = destinatario.replaceAll(/\D/g, '')
+      globalThis.open(`https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`, '_blank')
     } else {
-      window.location.href = `mailto:${destinatario}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(mensagem)}`
+      globalThis.location.href = `mailto:${destinatario}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(mensagem)}`
     }
     aoMudarAberto(false)
   }

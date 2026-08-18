@@ -50,13 +50,10 @@ export function RecuperarSenhaPage() {
   if (enviado) {
     return (
       <PaginaPublica titulo="Verifique seu e-mail">
-        <div
-          role="status"
-          className="bg-success-subtle text-success-strong ring-success/20 flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm ring-1"
-        >
+        <output className="bg-success-subtle text-success-strong ring-success/20 flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm ring-1">
           <MailCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>Se o e-mail estiver cadastrado, você receberá um código de recuperação.</span>
-        </div>
+        </output>
 
         <div className="mt-6 space-y-3">
           <Button

@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { RotateCcw, Upload, X } from 'lucide-react'
-import { Label } from '@/components/ui/label'
 import { Dropzone } from '@/components/ui/dropzone'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
@@ -9,7 +8,7 @@ import type { FotoDraft } from './tipos'
 
 const MAX_FOTOS = 8
 const TAMANHO_MAXIMO_BYTES = 4 * 1024 * 1024
-const TIPOS_PERMITIDOS = ['image/jpeg', 'image/png', 'image/webp']
+const TIPOS_PERMITIDOS = new Set(['image/jpeg', 'image/png', 'image/webp'])
 
 interface GaleriaFotosVisitaProps {
   readonly fotos: FotoDraft[]
@@ -42,7 +41,7 @@ export function GaleriaFotosVisita({
     Array.from(arquivos)
       .slice(0, slots)
       .forEach((arquivo) => {
-        if (!TIPOS_PERMITIDOS.includes(arquivo.type)) {
+        if (!TIPOS_PERMITIDOS.has(arquivo.type)) {
           setErro('Formato inválido. Use JPG, PNG ou WEBP.')
           return
         }
@@ -73,9 +72,9 @@ export function GaleriaFotosVisita({
 
   return (
     <div className="space-y-2">
-      <Label>
+      <p className="text-foreground text-sm font-medium">
         Fotos ({ativas.length}/{MAX_FOTOS})
-      </Label>
+      </p>
 
       {erro && <p className="text-destructive text-xs">{erro}</p>}
 

@@ -18,7 +18,7 @@ const CHAVE = 'safraLogic_modo_demo'
 /** TextEncoder em vez de escape/unescape (depreciados) pra virar base64 UTF-8-safe. */
 function base64url(objeto: unknown) {
   const bytes = new TextEncoder().encode(JSON.stringify(objeto))
-  const binario = Array.from(bytes, (b) => String.fromCharCode(b)).join('')
+  const binario = Array.from(bytes, (b) => String.fromCodePoint(b)).join('')
   return btoa(binario).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
 }
 
@@ -772,97 +772,116 @@ function tratarBibliotecaAgricola({ url, metodo, corpo }: ContextoRequisicao): R
 }
 
 // Visitas técnicas — mesma disciplina de rota mais específica primeiro.
-function tratarVisitas({ url, metodo, corpo, formData }: ContextoRequisicao): Response | undefined {
+function tratarFotoVisita({ url }: ContextoRequisicao): Response | undefined {
   const objectKeyFotoVisita = /\/visits\/photos\/(.+)$/.exec(url)?.[1]
-  if (objectKeyFotoVisita) {
-    const blob = arquivosFotoVisita.get(decodeURIComponent(objectKeyFotoVisita))
-    if (!blob) return new Response(null, { status: 404 })
-    return new Response(blob, { status: 200, headers: { 'Content-Type': blob.type } })
-  }
+  if (!objectKeyFotoVisita) return undefined
+  const blob = arquivosFotoVisita.get(decodeURIComponent(objectKeyFotoVisita))
+  if (!blob) return new Response(null, { status: 404 })
+  return new Response(blob, { status: 200, headers: { 'Content-Type': blob.type } })
+}
 
+function tratarFinalizarVisita({ url, metodo }: ContextoRequisicao): Response | undefined {
   const idVisitaFinalize = /\/visits\/(\d+)\/finalize$/.exec(url)?.[1]
-  if (idVisitaFinalize && metodo === 'PUT') {
-    const alvo = visitas.find((v) => v.id === Number(idVisitaFinalize))
-    if (alvo) {
-      alvo.status = 'FINALIZED'
-      alvo.dataFim = new Date().toISOString().slice(0, 10)
-      alvo.horaFim = new Date().toTimeString().slice(0, 8)
-      alvo.updatedAt = new Date().toISOString()
-    }
-    return resposta(alvo)
-  }
-
-  const idVisitaFoto = /\/visits\/(\d+)\/photos$/.exec(url)?.[1]
-  if (idVisitaFoto && metodo === 'POST' && formData) {
-    const id = Number(idVisitaFoto)
-    const alvo = visitas.find((v) => v.id === id)
-    const arquivo = formData.get('file')
-    if (!alvo || !(arquivo instanceof File)) {
-      return resposta({ messages: ['Visita ou arquivo ausente.'] }, 400)
-    }
-    const objectKey = `demo/visits/${id}/${proximoId(analisesSolo) + Date.now()}-${arquivo.name}`
-    arquivosFotoVisita.set(objectKey, arquivo)
-    alvo.fotos.push(objectKey)
+  if (!idVisitaFinalize || metodo !== 'PUT') return undefined
+  const alvo = visitas.find((v) => v.id === Number(idVisitaFinalize))
+  if (alvo) {
+    alvo.status = 'FINALIZED'
+    alvo.dataFim = new Date().toISOString().slice(0, 10)
+    alvo.horaFim = new Date().toTimeString().slice(0, 8)
     alvo.updatedAt = new Date().toISOString()
+  }
+  return resposta(alvo)
+}
+
+function tratarUploadFotoVisita({ url, metodo, formData }: ContextoRequisicao): Response | undefined {
+  const idVisitaFoto = /\/visits\/(\d+)\/photos$/.exec(url)?.[1]
+  if (!idVisitaFoto || metodo !== 'POST' || !formData) return undefined
+  const id = Number(idVisitaFoto)
+  const alvo = visitas.find((v) => v.id === id)
+  const arquivo = formData.get('file')
+  if (!alvo || !(arquivo instanceof File)) {
+    return resposta({ messages: ['Visita ou arquivo ausente.'] }, 400)
+  }
+  const objectKey = `demo/visits/${id}/${proximoId(analisesSolo) + Date.now()}-${arquivo.name}`
+  arquivosFotoVisita.set(objectKey, arquivo)
+  alvo.fotos.push(objectKey)
+  alvo.updatedAt = new Date().toISOString()
+  return resposta(alvo)
+}
+
+function tratarVisitaPorId({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  const idVisita = /\/visits\/(\d+)$/.exec(url)?.[1]
+  if (!idVisita) return undefined
+  const id = Number(idVisita)
+  const alvo = visitas.find((v) => v.id === id)
+  if (metodo === 'PUT' && alvo) {
+    const fotosRemanescentes = Array.isArray(corpo.fotos) ? (corpo.fotos as string[]) : []
+    alvo.fotos
+      .filter((chave) => !fotosRemanescentes.includes(chave))
+      .forEach((chave) => arquivosFotoVisita.delete(chave))
+    Object.assign(alvo, {
+      title: strOu(corpo.title, alvo.title),
+      diagnostico: strOu(corpo.diagnostico, ''),
+      atividades: strOu(corpo.atividades, ''),
+      proximasEtapas: strOu(corpo.proximasEtapas, ''),
+      diagnosticItems: resolverDiagnosticItems(corpo.diagnosticItems),
+      fotos: fotosRemanescentes,
+      updatedAt: new Date().toISOString(),
+    })
     return resposta(alvo)
   }
-
-  const idVisita = /\/visits\/(\d+)$/.exec(url)?.[1]
-  if (idVisita) {
-    const id = Number(idVisita)
-    const alvo = visitas.find((v) => v.id === id)
-    if (metodo === 'PUT' && alvo) {
-      const fotosRemanescentes = Array.isArray(corpo.fotos) ? (corpo.fotos as string[]) : []
-      alvo.fotos
-        .filter((chave) => !fotosRemanescentes.includes(chave))
-        .forEach((chave) => arquivosFotoVisita.delete(chave))
-      Object.assign(alvo, {
-        title: strOu(corpo.title, alvo.title),
-        diagnostico: strOu(corpo.diagnostico, ''),
-        atividades: strOu(corpo.atividades, ''),
-        proximasEtapas: strOu(corpo.proximasEtapas, ''),
-        diagnosticItems: resolverDiagnosticItems(corpo.diagnosticItems),
-        fotos: fotosRemanescentes,
-        updatedAt: new Date().toISOString(),
-      })
-      return resposta(alvo)
-    }
-    if (metodo === 'GET' && alvo) return resposta(alvo)
-    if (metodo === 'DELETE') {
-      const indice = visitas.findIndex((v) => v.id === id)
-      if (indice >= 0) visitas.splice(indice, 1)
-      return resposta(undefined, 204)
-    }
+  if (metodo === 'GET' && alvo) return resposta(alvo)
+  if (metodo === 'DELETE') {
+    const indice = visitas.findIndex((v) => v.id === id)
+    if (indice >= 0) visitas.splice(indice, 1)
+    return resposta(undefined, 204)
   }
+  return undefined
+}
 
+function tratarVisitasDoTalhao({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
   const idTalhaoParaVisitas = /\/fields\/(\d+)\/visits(\?|$)/.exec(url)?.[1]
-  if (idTalhaoParaVisitas) {
-    const fieldId = Number(idTalhaoParaVisitas)
-    if (metodo === 'POST') {
-      const cicloAtivo = ciclos.find((c) => c.fieldId === fieldId && c.status === 'ACTIVE')
-      const agora = new Date()
-      const novo = {
-        id: proximoId(visitas),
-        fieldId,
-        cycleId: cicloAtivo?.id ?? null,
-        title: strOu(corpo.title, ''),
-        date: strOu(corpo.date, ''),
-        horaInicio: agora.toTimeString().slice(0, 8),
-        dataFim: null as string | null,
-        horaFim: null as string | null,
-        diagnostico: strOu(corpo.diagnostico, ''),
-        atividades: strOu(corpo.atividades, ''),
-        proximasEtapas: strOu(corpo.proximasEtapas, ''),
-        fotos: [] as string[],
-        status: 'OPEN',
-        diagnosticItems: resolverDiagnosticItems(corpo.diagnosticItems),
-        createdAt: agora.toISOString(),
-        updatedAt: agora.toISOString(),
-      }
-      visitas.push(novo)
-      return resposta(novo, 201)
+  if (!idTalhaoParaVisitas) return undefined
+  const fieldId = Number(idTalhaoParaVisitas)
+  if (metodo === 'POST') {
+    const cicloAtivo = ciclos.find((c) => c.fieldId === fieldId && c.status === 'ACTIVE')
+    const agora = new Date()
+    const novo = {
+      id: proximoId(visitas),
+      fieldId,
+      cycleId: cicloAtivo?.id ?? null,
+      title: strOu(corpo.title, ''),
+      date: strOu(corpo.date, ''),
+      horaInicio: agora.toTimeString().slice(0, 8),
+      dataFim: null as string | null,
+      horaFim: null as string | null,
+      diagnostico: strOu(corpo.diagnostico, ''),
+      atividades: strOu(corpo.atividades, ''),
+      proximasEtapas: strOu(corpo.proximasEtapas, ''),
+      fotos: [] as string[],
+      status: 'OPEN',
+      diagnosticItems: resolverDiagnosticItems(corpo.diagnosticItems),
+      createdAt: agora.toISOString(),
+      updatedAt: agora.toISOString(),
     }
-    return resposta(visitas.filter((v) => v.fieldId === fieldId))
+    visitas.push(novo)
+    return resposta(novo, 201)
+  }
+  return resposta(visitas.filter((v) => v.fieldId === fieldId))
+}
+
+const SUB_HANDLERS_VISITAS: HandlerRecurso[] = [
+  tratarFotoVisita,
+  tratarFinalizarVisita,
+  tratarUploadFotoVisita,
+  tratarVisitaPorId,
+  tratarVisitasDoTalhao,
+]
+
+function tratarVisitas(ctx: ContextoRequisicao): Response | undefined {
+  for (const handler of SUB_HANDLERS_VISITAS) {
+    const resultado = handler(ctx)
+    if (resultado) return resultado
   }
   return undefined
 }
@@ -903,41 +922,47 @@ function tratarTalhoes({ url, metodo, corpo }: ContextoRequisicao): Response | u
   return undefined
 }
 
-function tratarOperacoes({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+function tratarFinalizarOperacao({ url, metodo }: ContextoRequisicao): Response | undefined {
   const idOperacaoFinalize = /\/operations\/(\d+)\/finalize$/.exec(url)?.[1]
-  if (idOperacaoFinalize && metodo === 'PUT') {
-    const alvo = operacoes.find((o) => o.id === Number(idOperacaoFinalize))
-    if (alvo) alvo.status = 'COMPLETED'
+  if (!idOperacaoFinalize || metodo !== 'PUT') return undefined
+  const alvo = operacoes.find((o) => o.id === Number(idOperacaoFinalize))
+  if (alvo) alvo.status = 'COMPLETED'
+  return resposta(alvo)
+}
+
+function tratarOperacaoPorId({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  const idOperacao = /\/operations\/(\d+)$/.exec(url)?.[1]
+  if (!idOperacao) return undefined
+  const id = Number(idOperacao)
+  const alvo = operacoes.find((o) => o.id === id)
+  if (metodo === 'PUT' && alvo) {
+    Object.assign(alvo, {
+      type: strOu(corpo.type, alvo.type),
+      date: strOu(corpo.date, alvo.date),
+      time: strOu(corpo.time, alvo.time),
+      area: corpo.area,
+      equipment: corpo.equipment ?? null,
+      operator: corpo.operator ?? null,
+      productDescription: corpo.productDescription ?? null,
+      dosage: corpo.dosage ?? null,
+      cropVariety: corpo.cropVariety ?? null,
+      estimatedYield: corpo.estimatedYield ?? null,
+      grainMoisture: corpo.grainMoisture ?? null,
+      destination: corpo.destination ?? null,
+    })
     return resposta(alvo)
   }
-  const idOperacao = /\/operations\/(\d+)$/.exec(url)?.[1]
-  if (idOperacao) {
-    const id = Number(idOperacao)
-    const alvo = operacoes.find((o) => o.id === id)
-    if (metodo === 'PUT' && alvo) {
-      Object.assign(alvo, {
-        type: strOu(corpo.type, alvo.type),
-        date: strOu(corpo.date, alvo.date),
-        time: strOu(corpo.time, alvo.time),
-        area: corpo.area,
-        equipment: corpo.equipment ?? null,
-        operator: corpo.operator ?? null,
-        productDescription: corpo.productDescription ?? null,
-        dosage: corpo.dosage ?? null,
-        cropVariety: corpo.cropVariety ?? null,
-        estimatedYield: corpo.estimatedYield ?? null,
-        grainMoisture: corpo.grainMoisture ?? null,
-        destination: corpo.destination ?? null,
-      })
-      return resposta(alvo)
-    }
-    if (metodo === 'DELETE') {
-      const indice = operacoes.findIndex((o) => o.id === id)
-      if (indice >= 0) operacoes.splice(indice, 1)
-      return resposta(undefined, 204)
-    }
+  if (metodo === 'DELETE') {
+    const indice = operacoes.findIndex((o) => o.id === id)
+    if (indice >= 0) operacoes.splice(indice, 1)
+    return resposta(undefined, 204)
   }
-  if (url.includes('/operations') && metodo === 'POST') {
+  return undefined
+}
+
+function tratarListaOperacoes({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  if (!url.includes('/operations')) return undefined
+  if (metodo === 'POST') {
     const novo = {
       id: proximoId(operacoes),
       fieldId: Number(corpo.fieldId),
@@ -959,7 +984,20 @@ function tratarOperacoes({ url, metodo, corpo }: ContextoRequisicao): Response |
     operacoes.push(novo)
     return resposta(novo, 201)
   }
-  if (url.includes('/operations')) return resposta(operacoes)
+  return resposta(operacoes)
+}
+
+const SUB_HANDLERS_OPERACOES: HandlerRecurso[] = [
+  tratarFinalizarOperacao,
+  tratarOperacaoPorId,
+  tratarListaOperacoes,
+]
+
+function tratarOperacoes(ctx: ContextoRequisicao): Response | undefined {
+  for (const handler of SUB_HANDLERS_OPERACOES) {
+    const resultado = handler(ctx)
+    if (resultado) return resultado
+  }
   return undefined
 }
 
@@ -978,7 +1016,7 @@ function tratarRelatorios({ url, metodo, corpo }: ContextoRequisicao): Response 
       id: proximoId(relatorios),
       farmId: Number(corpo.farmId),
       fieldId: Number(fieldIds[0] ?? 0),
-      cycleId: corpo.cycleId != null ? Number(corpo.cycleId) : null,
+      cycleId: corpo.cycleId == null ? null : Number(corpo.cycleId),
       type: tipo,
       observation: (corpo.observation as string | undefined) ?? null,
       useAi: Boolean(corpo.useAi),

@@ -130,9 +130,9 @@ export function TabelaDados<T>({
 
         {/* Retorno imediato do filtro: sem isto o usuário digita e não sabe se pegou algo. */}
         {busca && (
-          <p className="text-muted-foreground text-sm" role="status">
+          <output className="text-muted-foreground text-sm">
             {tabela.getFilteredRowModel().rows.length} de {dados?.length ?? 0}
-          </p>
+          </output>
         )}
       </div>
 

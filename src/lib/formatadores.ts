@@ -13,7 +13,7 @@ export function plural(quantidade: number, singular: string, plural: string): st
 /** CPF (11 dígitos) ou CNPJ (14). Devolve o original se não for nenhum dos dois. */
 export function formatarDocumento(doc: string | null | undefined): string {
   if (!doc) return TRACO
-  const digitos = doc.replace(/\D/g, '')
+  const digitos = doc.replaceAll(/\D/g, '')
   if (digitos.length === 11) {
     return digitos.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')
   }
@@ -26,7 +26,7 @@ export function formatarDocumento(doc: string | null | undefined): string {
 /** Telefone brasileiro, com ou sem DDD. Descarta o prefixo 55 do WhatsApp. */
 export function formatarTelefone(telefone: string | null | undefined): string {
   if (!telefone) return TRACO
-  let digitos = telefone.replace(/\D/g, '')
+  let digitos = telefone.replaceAll(/\D/g, '')
 
   if (digitos.length > 11 && digitos.startsWith('55')) {
     digitos = digitos.slice(2)

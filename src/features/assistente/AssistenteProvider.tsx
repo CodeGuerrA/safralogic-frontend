@@ -135,7 +135,7 @@ export function AssistenteProvider({ children }: { readonly children: ReactNode 
         }
         flushTexto()
         dispatch({ tipo: 'FINALIZAR', id: idResposta })
-      } catch (erro) {
+      } catch (error) {
         flushTexto()
         if (controlador.signal.aborted) {
           if (controlador.signal.reason === MOTIVO_TEMPO_LIMITE) {
@@ -152,8 +152,8 @@ export function AssistenteProvider({ children }: { readonly children: ReactNode 
             tipo: 'FALHAR',
             id: idResposta,
             erro:
-              erro instanceof ApiError
-                ? erro.message
+              error instanceof ApiError
+                ? error.message
                 : 'Não foi possível falar com o assistente. Verifique sua conexão.',
           })
         }

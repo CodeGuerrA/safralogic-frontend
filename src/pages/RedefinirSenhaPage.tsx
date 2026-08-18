@@ -69,13 +69,10 @@ export function RedefinirSenhaPage() {
   if (concluido) {
     return (
       <PaginaPublica titulo="Senha redefinida">
-        <div
-          role="status"
-          className="bg-success-subtle text-success-strong ring-success/20 flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm ring-1"
-        >
+        <output className="bg-success-subtle text-success-strong ring-success/20 flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm ring-1">
           <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>Pronto! Redirecionando para o login...</span>
-        </div>
+        </output>
       </PaginaPublica>
     )
   }

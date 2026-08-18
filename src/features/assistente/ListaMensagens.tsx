@@ -25,7 +25,7 @@ export function ListaMensagens() {
     if (grudadoRef.current) fimRef.current?.scrollIntoView({ block: 'end' })
   }, [mensagens])
 
-  const ultimaMensagem = mensagens[mensagens.length - 1]
+  const ultimaMensagem = mensagens.at(-1)
   const digitando =
     enviando &&
     ultimaMensagem?.papel === 'assistente' &&

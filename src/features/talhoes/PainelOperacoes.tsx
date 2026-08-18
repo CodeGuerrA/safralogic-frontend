@@ -205,10 +205,8 @@ export function PainelOperacoes({ talhaoId }: PainelOperacoesProps) {
         descricao={
           <>
             Deseja realmente excluir esta operação de{' '}
-            <strong>
-              {itemExclusao && APARENCIA_OPERACAO[itemExclusao.type].rotulo}
-            </strong>
-            ? Esta ação não pode ser desfeita.
+            <strong>{itemExclusao && APARENCIA_OPERACAO[itemExclusao.type].rotulo}</strong>?
+            Esta ação não pode ser desfeita.
           </>
         }
         aoConfirmar={confirmarExclusao}

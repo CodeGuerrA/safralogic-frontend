@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react'
+import { useRef, useState, type ChangeEvent, type KeyboardEvent, type SyntheticEvent } from 'react'
 import { Loader2, Paperclip, Send, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ArquivoInvalidoError, TIPOS_ACEITOS_ANEXO, converterArquivoParaBase64 } from './arquivo'
@@ -18,7 +18,7 @@ export function CampoMensagem() {
 
   const anexoOcupado = anexo !== null || convertendoAnexo
 
-  function submeter(evento: FormEvent) {
+  function submeter(evento: SyntheticEvent) {
     evento.preventDefault()
     const limpo = texto.trim()
     if ((!limpo && !anexo) || enviando || convertendoAnexo) return
@@ -44,8 +44,8 @@ export function CampoMensagem() {
     try {
       const { base64, mimeType } = await converterArquivoParaBase64(arquivo)
       setAnexo({ base64, mimeType, nome: arquivo.name })
-    } catch (erro) {
-      setErroAnexo(erro instanceof ArquivoInvalidoError ? erro.message : 'Não foi possível anexar o arquivo.')
+    } catch (error) {
+      setErroAnexo(error instanceof ArquivoInvalidoError ? error.message : 'Não foi possível anexar o arquivo.')
     } finally {
       setConvertendoAnexo(false)
     }

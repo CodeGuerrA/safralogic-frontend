@@ -20,7 +20,7 @@ const schema = z.object({
     .string()
     .trim()
     .refine((v) => {
-      const digitos = v.replace(/\D/g, '')
+      const digitos = v.replaceAll(/\D/g, '')
       return digitos.length === 11 || digitos.length === 14
     }, 'Informe um CPF (11 dígitos) ou CNPJ (14 dígitos)'),
 })
@@ -71,7 +71,7 @@ export function useProdutorForm(
 
   const onSubmit = form.handleSubmit(async (valores) => {
     setErroApi(null)
-    const digitos = valores.documento.replace(/\D/g, '')
+    const digitos = valores.documento.replaceAll(/\D/g, '')
     const documento = formatarDocumento(valores.documento)
 
     const payload: ProdutorPayload = {

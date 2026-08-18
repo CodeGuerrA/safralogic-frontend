@@ -19,7 +19,7 @@ export interface UserInfo {
 }
 
 /** Roles internas do Keycloak que não representam papel de negócio. */
-const IGNORED_ROLES = ['default-roles-safra-logic', 'offline_access', 'uma_authorization']
+const IGNORED_ROLES = new Set(['default-roles-safra-logic', 'offline_access', 'uma_authorization'])
 
 interface JwtPayload {
   name?: string
@@ -54,12 +54,12 @@ function decodePayload(token: string): JwtPayload | null {
   const parts = token.split('.')
   if (parts.length !== 3 || !parts[1]) return null
   try {
-    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/')
+    const base64 = parts[1].replaceAll('-', '+').replaceAll('_', '/')
     // decodeURIComponent + escape preserva acentos, que atob sozinho corrompe.
     const json = decodeURIComponent(
       atob(base64)
         .split('')
-        .map((c) => '%' + c.charCodeAt(0).toString(16).padStart(2, '0'))
+        .map((c) => '%' + (c.codePointAt(0) ?? 0).toString(16).padStart(2, '0'))
         .join(''),
     )
     return JSON.parse(json) as JwtPayload
@@ -82,14 +82,12 @@ export function getUserInfo(): UserInfo | null {
     payload.preferred_username ||
     ''
 
-  const roles = (payload.realm_access?.roles ?? []).filter(
-    (r) => !IGNORED_ROLES.includes(r),
-  )
+  const role = (payload.realm_access?.roles ?? []).find((r) => !IGNORED_ROLES.has(r)) ?? ''
 
   return {
     name,
     email: payload.email ?? '',
-    role: roles[0] ?? '',
+    role,
     username: payload.preferred_username ?? '',
     userId: payload.sub ?? '',
   }

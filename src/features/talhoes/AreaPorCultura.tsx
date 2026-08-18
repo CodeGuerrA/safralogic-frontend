@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, Rectangle, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Sprout } from 'lucide-react'
 import type { Talhao } from '@/api/tipos'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -102,7 +102,6 @@ export function AreaPorCultura({ talhoes, carregando }: AreaPorCulturaProps) {
           />
           <Bar
             dataKey="area"
-            fill={COR_BARRA}
             radius={[0, 4, 4, 0]}
             /*
              * Sem animação de entrada. Duas razões: o gráfico é referência de
@@ -119,19 +118,17 @@ export function AreaPorCultura({ talhoes, carregando }: AreaPorCulturaProps) {
               fill: COR_TEXTO,
               fontSize: 12,
             }}
-          >
-            {/*
-              Uma cor só para todas as culturas, declarada no próprio <Bar>.
-              O comprimento já codifica a magnitude; variar o tom por posição
-              seria codificação redundante e repintaria tudo a cada reordenação.
-            */}
-            {dados.map((d) => (
-              <Cell
-                key={d.cultura}
-                fill={d.cultura === SEM_CULTURA ? COR_SEM_CULTURA : COR_BARRA}
-              />
-            ))}
-          </Bar>
+            /*
+             * Uma cor só para todas as culturas, exceto "sem cultura" — o Cell
+             * por barra é depreciado no Recharts, shape é a via atual pra
+             * customizar o fill por item mantendo o resto do desenho padrão.
+             */
+            shape={(props) => {
+              const payload = props.payload as { cultura: string } | undefined
+              const fill = payload?.cultura === SEM_CULTURA ? COR_SEM_CULTURA : COR_BARRA
+              return <Rectangle {...props} fill={fill} />
+            }}
+          />
         </BarChart>
       </ResponsiveContainer>
     </div>

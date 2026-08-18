@@ -6,7 +6,7 @@ import { vi } from 'vitest'
  * quebra em qualquer teste que renderize componente animado.
  * O padrão é "sem preferência" — o mesmo de um usuário comum.
  */
-Object.defineProperty(window, 'matchMedia', {
+Object.defineProperty(globalThis, 'matchMedia', {
   writable: true,
   value: (query: string) => ({
     matches: false,
@@ -30,7 +30,7 @@ class ResizeObserverFalso {
   unobserve() {}
   disconnect() {}
 }
-window.ResizeObserver = ResizeObserverFalso
+globalThis.ResizeObserver = ResizeObserverFalso
 
 /*
  * jsdom também não implementa a API de Pointer Capture. Sem isto, abrir um

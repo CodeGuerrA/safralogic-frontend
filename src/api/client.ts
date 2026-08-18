@@ -131,27 +131,31 @@ function isSpringPage(value: unknown): value is SpringPage<unknown> {
   )
 }
 
-async function request<T>(
-  method: Method,
-  endpoint: string,
-  data?: unknown,
-  isRetry = false,
-): Promise<T> {
+function criarHeaders(endpoint: string, ehFormData: boolean): Record<string, string> {
+  const headers: Record<string, string> = { Accept: 'application/json' }
   // FormData (upload de arquivo): o browser define o Content-Type com o
   // boundary sozinho — setar na mão quebra o multipart.
-  const ehFormData = data instanceof FormData
-
-  const headers: Record<string, string> = { Accept: 'application/json' }
   if (!ehFormData) headers['Content-Type'] = 'application/json'
 
   if (!isPublicEndpoint(endpoint)) {
     const token = getAccessToken()
     if (token) headers.Authorization = `Bearer ${token}`
   }
+  return headers
+}
+
+async function request<T>(
+  method: Method,
+  endpoint: string,
+  data?: unknown,
+  isRetry = false,
+): Promise<T> {
+  const ehFormData = data instanceof FormData
+  const headers = criarHeaders(endpoint, ehFormData)
 
   const init: RequestInit = { method, headers }
   if (data !== undefined && method !== 'GET' && method !== 'DELETE') {
-    init.body = ehFormData ? (data as FormData) : JSON.stringify(data)
+    init.body = ehFormData ? data : JSON.stringify(data)
   }
 
   const response = await fetch(`${API_BASE_URL}${endpoint}`, init)

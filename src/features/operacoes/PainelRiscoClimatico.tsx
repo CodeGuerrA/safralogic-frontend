@@ -52,10 +52,13 @@ function Veredito({
 
   return (
     <>
-      {data.risks.map((risco, indice) => {
+      {data.risks.map((risco) => {
         const Icone = ICONE_NIVEL[risco.level]
         return (
-          <p key={indice} className={`flex items-center gap-1.5 ${COR_NIVEL[risco.level]}`}>
+          <p
+            key={`${risco.level}-${risco.message}`}
+            className={`flex items-center gap-1.5 ${COR_NIVEL[risco.level]}`}
+          >
             <Icone className="size-3.5 shrink-0" aria-hidden />
             {risco.message}
           </p>

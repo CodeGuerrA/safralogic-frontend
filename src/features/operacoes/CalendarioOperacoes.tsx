@@ -68,6 +68,7 @@ export function CalendarioOperacoes({
       concluida: boolean
     }
     const { rotulo, cor, icone: Icone } = APARENCIA_OPERACAO[tipo]
+    const sufixoHora = hora ? ` às ${hora}` : ''
 
     return (
       <div
@@ -81,7 +82,7 @@ export function CalendarioOperacoes({
           'flex w-full items-center gap-1.5 overflow-hidden rounded-md px-1.5 py-1 text-white',
           concluida && 'opacity-45',
         )}
-        title={`${rotulo} — ${talhao}${hora ? ` às ${hora}` : ''}`}
+        title={`${rotulo} — ${talhao}${sufixoHora}`}
       >
         <Icone className="size-3 shrink-0" aria-hidden />
         <span className="truncate text-[11px] leading-tight font-semibold">

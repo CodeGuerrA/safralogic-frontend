@@ -1,7 +1,7 @@
 import { useState, type ComponentProps, type DragEvent } from 'react'
 import { cn } from '@/lib/utils'
 
-interface DropzoneProps extends ComponentProps<'label'> {
+interface DropzoneProps extends Readonly<ComponentProps<'label'>> {
   readonly aoSoltarArquivos?: (arquivos: FileList) => void
 }
 
