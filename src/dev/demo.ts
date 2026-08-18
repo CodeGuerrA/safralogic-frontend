@@ -540,6 +540,18 @@ function instalarInterceptador() {
       return resposta(undefined, 204)
     }
 
+    if (url.match(/\/users\/[^/]+\/email$/) && metodo === 'PUT') {
+      return resposta({ email: String(corpo.email ?? '') })
+    }
+
+    /* Senha "errada" (literal) simula a validação de currentPassword do backend — pra testar o erro sem precisar de backend de verdade. */
+    if (url.match(/\/users\/[^/]+\/password$/) && metodo === 'PATCH') {
+      if (corpo.currentPassword === 'errada') {
+        return resposta({ messages: ['Senha atual incorreta.'] }, 400)
+      }
+      return resposta(undefined, 204)
+    }
+
     const idProdutor = url.match(/\/producers\/(\d+)/)?.[1]
     if (idProdutor) {
       const id = Number(idProdutor)

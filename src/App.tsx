@@ -49,6 +49,12 @@ const TalhaoDetalhePage = lazy(() =>
 const BibliotecaAgricolaPage = lazy(() =>
   import('@/pages/BibliotecaAgricolaPage').then((m) => ({ default: m.BibliotecaAgricolaPage })),
 )
+const PerfilPage = lazy(() =>
+  import('@/pages/PerfilPage').then((m) => ({ default: m.PerfilPage })),
+)
+const ConfiguracoesPage = lazy(() =>
+  import('@/pages/ConfiguracoesPage').then((m) => ({ default: m.ConfiguracoesPage })),
+)
 const EmMigracao = lazy(() =>
   import('@/pages/EmMigracao').then((m) => ({ default: m.EmMigracao })),
 )
@@ -105,8 +111,8 @@ export default function App() {
                     <Route path="/talhoes/:id" element={<TalhaoDetalhePage />} />
                     <Route path="/biblioteca" element={<BibliotecaAgricolaPage />} />
                     <Route path="/relatorios" element={<EmMigracao />} />
-                    <Route path="/configuracoes" element={<EmMigracao />} />
-                    <Route path="/perfil" element={<EmMigracao />} />
+                    <Route path="/configuracoes" element={<ConfiguracoesPage />} />
+                    <Route path="/perfil" element={<PerfilPage />} />
                   </Route>
                 </Route>
 

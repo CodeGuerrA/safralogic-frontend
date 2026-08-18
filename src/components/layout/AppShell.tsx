@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { LogOut, Menu, Settings, UserRound } from 'lucide-react'
 import { useAuth } from '@/features/auth/useAuth'
+import { aplicarPreferencias, carregarPreferencias } from '@/features/configuracoes/preferencias'
 import { Sidebar } from './Sidebar'
 import { itemDaRota } from './navegacao'
 import {
@@ -33,14 +34,21 @@ export function AppShell() {
   const { user, signOut } = useAuth()
   const { pathname } = useLocation()
 
-  const [recolhida, setRecolhida] = useState(
-    () => localStorage.getItem(CHAVE_RECOLHIDA) === '1',
-  )
+  const [recolhida, setRecolhida] = useState(() => {
+    // autoCollapseSidebar força recolhida sempre — senão, respeita o último toggle manual.
+    if (carregarPreferencias().autoCollapseSidebar) return true
+    return localStorage.getItem(CHAVE_RECOLHIDA) === '1'
+  })
   const [gavetaAberta, setGavetaAberta] = useState(false)
 
   useEffect(() => {
     localStorage.setItem(CHAVE_RECOLHIDA, recolhida ? '1' : '0')
   }, [recolhida])
+
+  // Reaplica as preferências de UI a cada carregamento do shell (F5, primeiro load).
+  useEffect(() => {
+    aplicarPreferencias(carregarPreferencias())
+  }, [])
 
   // Trocar de rota fecha a gaveta do mobile — senão ela cobre a tela que abriu.
   useEffect(() => {
@@ -103,7 +111,9 @@ export function AppShell() {
           <div className="min-w-0 flex-1">
             {atual && (
               <>
-                <p className="text-muted-foreground truncate text-xs">{atual.modulo}</p>
+                <p className="chrome-modulo text-muted-foreground truncate text-xs">
+                  {atual.modulo}
+                </p>
                 <h1 className="truncate text-sm font-semibold">{atual.rotulo}</h1>
               </>
             )}
