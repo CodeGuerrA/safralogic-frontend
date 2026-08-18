@@ -1,26 +1,32 @@
 import { useMemo, useState } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
-import { Download, Eye } from 'lucide-react'
+import { Download, Eye, Send } from 'lucide-react'
 import {
   baixarPdfRelatorio,
   listarCiclosDoTalhao,
+  listarFazendas,
+  listarProdutores,
   listarRelatorios,
   listarTalhoes,
 } from '@/api/recursos'
-import { ROTULO_TIPO_RELATORIO, type Relatorio } from '@/api/tipos'
+import { ROTULO_TIPO_RELATORIO, type Produtor, type Relatorio } from '@/api/tipos'
 import { formatarDataHora } from '@/lib/formatadores'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { EnviarRelatorioDialog } from '@/features/relatorios/EnviarRelatorioDialog'
 import { GerarRelatorioCard } from '@/features/relatorios/GerarRelatorioCard'
 import { PreviewPdfDialog } from '@/features/talhoes/PreviewPdfDialog'
 
 export function RelatoriosPage() {
   const relatorios = useQuery({ queryKey: ['relatorios'], queryFn: listarRelatorios })
   const talhoes = useQuery({ queryKey: ['talhoes'], queryFn: listarTalhoes })
+  const fazendas = useQuery({ queryKey: ['fazendas'], queryFn: listarFazendas })
+  const produtores = useQuery({ queryKey: ['produtores'], queryFn: listarProdutores })
   const [previewAlvo, setPreviewAlvo] = useState<Relatorio | null>(null)
+  const [envioAlvo, setEnvioAlvo] = useState<Relatorio | null>(null)
 
   const fieldIdsComCiclo = useMemo(() => {
     const ids = new Set<number>()
@@ -48,6 +54,18 @@ export function RelatoriosPage() {
     }
     return mapa
   }, [ciclosPorTalhao])
+
+  /** talhão → fazenda → produtor, pra prefiller o destinatário no envio. */
+  const produtorDoTalhao = useMemo(() => {
+    const fazendaPorId = new Map((fazendas.data ?? []).map((f) => [f.id, f]))
+    const produtorPorId = new Map((produtores.data ?? []).map((p) => [p.id, p]))
+    const mapa = new Map<number, Produtor | undefined>()
+    for (const t of talhoes.data ?? []) {
+      const fazenda = fazendaPorId.get(t.farmId)
+      mapa.set(t.id, fazenda ? produtorPorId.get(fazenda.producerId) : undefined)
+    }
+    return mapa
+  }, [talhoes.data, fazendas.data, produtores.data])
 
   const colunas = useMemo<ColumnDef<Relatorio, unknown>[]>(
     () => [
@@ -129,6 +147,15 @@ export function RelatoriosPage() {
             >
               <Download className="size-4" aria-hidden />
             </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Enviar"
+              onClick={() => setEnvioAlvo(relatorio)}
+            >
+              <Send className="size-4" aria-hidden />
+            </Button>
           </div>
         )}
         vazio={{
@@ -142,6 +169,16 @@ export function RelatoriosPage() {
         aoMudarAberto={(aberto) => !aberto && setPreviewAlvo(null)}
         titulo={previewAlvo?.fileName ?? ''}
         aoBuscarBlob={() => baixarPdfRelatorio(previewAlvo!.id)}
+      />
+
+      <EnviarRelatorioDialog
+        aberto={!!envioAlvo}
+        aoMudarAberto={(aberto) => !aberto && setEnvioAlvo(null)}
+        relatorio={envioAlvo}
+        nomeTalhao={envioAlvo ? (nomeTalhao.get(envioAlvo.fieldId) ?? '') : ''}
+        nomeProdutor={envioAlvo ? (produtorDoTalhao.get(envioAlvo.fieldId)?.name ?? '') : ''}
+        whatsappProdutor={envioAlvo ? (produtorDoTalhao.get(envioAlvo.fieldId)?.whatsapp ?? '') : ''}
+        emailProdutor={envioAlvo ? (produtorDoTalhao.get(envioAlvo.fieldId)?.email ?? '') : ''}
       />
     </div>
   )
