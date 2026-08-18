@@ -17,7 +17,10 @@ const mapa = new Map([[1, talhao]])
 function dataRelativa(dias: number) {
   const d = new Date()
   d.setDate(d.getDate() + dias)
-  return d.toISOString().slice(0, 10)
+  const ano = d.getFullYear()
+  const mes = String(d.getMonth() + 1).padStart(2, '0')
+  const dia = String(d.getDate()).padStart(2, '0')
+  return `${ano}-${mes}-${dia}`
 }
 
 function operacao(over: Partial<Operacao> & { id: number }): Operacao {
