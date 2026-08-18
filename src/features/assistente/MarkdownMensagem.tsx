@@ -103,7 +103,7 @@ const BlocoMarkdown = memo(function BlocoMarkdown({ texto }: { texto: string }) 
 })
 
 interface MarkdownMensagemProps {
-  texto: string
+  readonly texto: string
 }
 
 export function MarkdownMensagem({ texto }: MarkdownMensagemProps) {

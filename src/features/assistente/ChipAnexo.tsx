@@ -1,8 +1,8 @@
 import { Paperclip, X } from 'lucide-react'
 
 interface ChipAnexoProps {
-  nome: string
-  aoRemover: () => void
+  readonly nome: string
+  readonly aoRemover: () => void
 }
 
 export function ChipAnexo({ nome, aoRemover }: ChipAnexoProps) {

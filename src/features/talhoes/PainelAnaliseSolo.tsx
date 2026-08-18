@@ -19,7 +19,7 @@ import { UploadAnaliseSoloDialog } from './UploadAnaliseSoloDialog'
 import { PreviewPdfDialog } from './PreviewPdfDialog'
 
 interface PainelAnaliseSoloProps {
-  talhaoId: number
+  readonly talhaoId: number
 }
 
 /** Baixa um Blob já obtido como arquivo, sem reabrir a requisição. */

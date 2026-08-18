@@ -22,12 +22,12 @@ import { useVisitaForm } from './useVisitaForm'
 import type { DiagnosticoSelecionado, FotoDraft } from './tipos'
 
 interface VisitaFormDialogProps {
-  aberto: boolean
-  aoMudarAberto: (aberto: boolean) => void
+  readonly aberto: boolean
+  readonly aoMudarAberto: (aberto: boolean) => void
   /** Presente = edição/visualização; ausente = criação. */
-  visita?: Visita | null
-  fieldId: number
-  aoSalvar: (visita: Visita) => void
+  readonly visita?: Visita | null
+  readonly fieldId: number
+  readonly aoSalvar: (visita: Visita) => void
 }
 
 export function VisitaFormDialog({

@@ -10,7 +10,7 @@ import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 interface GerarRelatorioCardProps {
-  aoGerar: (relatorio: Relatorio) => void
+  readonly aoGerar: (relatorio: Relatorio) => void
 }
 
 export function GerarRelatorioCard({ aoGerar }: GerarRelatorioCardProps) {

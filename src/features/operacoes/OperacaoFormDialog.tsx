@@ -24,13 +24,13 @@ import {
 } from '@/components/ui/select'
 
 interface OperacaoFormDialogProps {
-  aberto: boolean
-  aoMudarAberto: (aberto: boolean) => void
+  readonly aberto: boolean
+  readonly aoMudarAberto: (aberto: boolean) => void
   /** Presente = edição; ausente = criação. */
-  operacao?: Operacao | null
-  fieldId: number
-  cicloAtivoId: number | null
-  aoSalvar: (operacao: Operacao) => void
+  readonly operacao?: Operacao | null
+  readonly fieldId: number
+  readonly cicloAtivoId: number | null
+  readonly aoSalvar: (operacao: Operacao) => void
 }
 
 export function OperacaoFormDialog({

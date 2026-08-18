@@ -6,10 +6,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { APARENCIA_OPERACAO } from './aparencia'
 
 interface ProximasOperacoesProps {
-  operacoes: Operacao[] | undefined
-  talhaoPorId: Map<number, Talhao>
-  carregando: boolean
-  limite?: number
+  readonly operacoes: Operacao[] | undefined
+  readonly talhaoPorId: Map<number, Talhao>
+  readonly carregando: boolean
+  readonly limite?: number
 }
 
 const DIA_EM_MS = 86_400_000

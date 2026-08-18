@@ -24,13 +24,13 @@ import {
 } from '@/components/ui/select'
 
 interface TalhaoFormDialogProps {
-  aberto: boolean
-  aoMudarAberto: (aberto: boolean) => void
+  readonly aberto: boolean
+  readonly aoMudarAberto: (aberto: boolean) => void
   /** Presente = edição; ausente = criação. */
-  talhao?: Talhao | null
+  readonly talhao?: Talhao | null
   /** Trava o seletor de fazenda — usado ao abrir a partir do detalhe dela. */
-  fazendaFixaId?: number | null
-  aoSalvar: (talhao: Talhao) => void
+  readonly fazendaFixaId?: number | null
+  readonly aoSalvar: (talhao: Talhao) => void
 }
 
 export function TalhaoFormDialog({

@@ -2,9 +2,9 @@ import { CircleAlert, RotateCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 interface EstadoErroProps {
-  titulo: string
-  mensagem?: string
-  aoTentarDeNovo: () => void
+  readonly titulo: string
+  readonly mensagem?: string
+  readonly aoTentarDeNovo: () => void
 }
 
 /**

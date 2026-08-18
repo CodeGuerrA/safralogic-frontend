@@ -12,10 +12,10 @@ const TAMANHO_MAXIMO_BYTES = 4 * 1024 * 1024
 const TIPOS_PERMITIDOS = ['image/jpeg', 'image/png', 'image/webp']
 
 interface GaleriaFotosVisitaProps {
-  fotos: FotoDraft[]
-  aoMudar: (fotos: FotoDraft[]) => void
-  somenteLeitura?: boolean
-  carregando?: boolean
+  readonly fotos: FotoDraft[]
+  readonly aoMudar: (fotos: FotoDraft[]) => void
+  readonly somenteLeitura?: boolean
+  readonly carregando?: boolean
 }
 
 export function GaleriaFotosVisita({

@@ -12,7 +12,7 @@ export interface ItemBreadcrumb {
  * Breadcrumbs") para dar mais contexto de onde a tela de detalhe está do que
  * o link solto "← Voltar" que havia antes.
  */
-export function Breadcrumb({ itens }: { itens: ItemBreadcrumb[] }) {
+export function Breadcrumb({ itens }: { readonly itens: ItemBreadcrumb[] }) {
   return (
     <nav aria-label="Trilha" className="text-muted-foreground flex items-center text-sm">
       {itens.map((item, i) => (

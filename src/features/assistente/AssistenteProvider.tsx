@@ -28,7 +28,7 @@ function mensagemVazia(id: string, papel: MensagemChat['papel'], texto: string, 
   }
 }
 
-export function AssistenteProvider({ children }: { children: ReactNode }) {
+export function AssistenteProvider({ children }: { readonly children: ReactNode }) {
   const { user } = useAuth()
   const [estado, dispatch] = useReducer(conversaReducer, undefined, () => ({
     ...ESTADO_INICIAL_CONVERSA,

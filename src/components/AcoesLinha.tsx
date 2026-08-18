@@ -15,12 +15,12 @@ interface AcaoExtra {
 }
 
 interface AcoesLinhaProps {
-  aoEditar?: () => void
-  aoExcluir?: () => void
+  readonly aoEditar?: () => void
+  readonly aoExcluir?: () => void
   /** Ação extra opcional no topo do menu (ex.: finalizar operação, baixar PDF). */
-  acaoExtra?: AcaoExtra
+  readonly acaoExtra?: AcaoExtra
   /** Nome do registro — entra no rótulo acessível do gatilho. */
-  descricao: string
+  readonly descricao: string
 }
 
 /**

@@ -17,13 +17,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 type Canal = 'whatsapp' | 'email'
 
 interface EnviarRelatorioDialogProps {
-  aberto: boolean
-  aoMudarAberto: (aberto: boolean) => void
-  relatorio: Relatorio | null
-  nomeTalhao: string
-  nomeProdutor: string
-  whatsappProdutor: string
-  emailProdutor: string
+  readonly aberto: boolean
+  readonly aoMudarAberto: (aberto: boolean) => void
+  readonly relatorio: Relatorio | null
+  readonly nomeTalhao: string
+  readonly nomeProdutor: string
+  readonly whatsappProdutor: string
+  readonly emailProdutor: string
 }
 
 /**

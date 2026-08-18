@@ -5,7 +5,7 @@ import { setSessionExpiredHandler } from '@/api/client'
 import { getUserInfo, type UserInfo } from '@/api/tokens'
 import { AuthContext } from './auth-context'
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({ children }: { readonly children: ReactNode }) {
   const navigate = useNavigate()
   const [user, setUser] = useState<UserInfo | null>(() => getUserInfo())
 

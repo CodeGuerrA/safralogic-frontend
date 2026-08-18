@@ -20,7 +20,7 @@ function iniciais(nome: string) {
   return (primeira + ultima).toUpperCase()
 }
 
-function Aviso({ tipo, texto }: { tipo: 'sucesso' | 'erro'; texto: string }) {
+function Aviso({ tipo, texto }: { readonly tipo: 'sucesso' | 'erro'; readonly texto: string }) {
   const Icone = tipo === 'sucesso' ? CheckCircle2 : TriangleAlert
   return (
     <div

@@ -22,7 +22,7 @@ import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'
 import { OperacaoFormDialog } from '@/features/operacoes/OperacaoFormDialog'
 
 interface PainelOperacoesProps {
-  talhaoId: number
+  readonly talhaoId: number
 }
 
 export function PainelOperacoes({ talhaoId }: PainelOperacoesProps) {

@@ -14,11 +14,11 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 interface ProdutorFormDialogProps {
-  aberto: boolean
-  aoMudarAberto: (aberto: boolean) => void
+  readonly aberto: boolean
+  readonly aoMudarAberto: (aberto: boolean) => void
   /** Presente = edição; ausente = criação. */
-  produtor?: Produtor | null
-  aoSalvar: (produtor: Produtor) => void
+  readonly produtor?: Produtor | null
+  readonly aoSalvar: (produtor: Produtor) => void
 }
 
 export function ProdutorFormDialog({

@@ -10,8 +10,8 @@ import { cn } from '@/lib/utils'
 import { APARENCIA_OPERACAO } from './aparencia'
 
 interface CalendarioOperacoesProps {
-  operacoes: Operacao[]
-  talhaoPorId: Map<number, Talhao>
+  readonly operacoes: Operacao[]
+  readonly talhaoPorId: Map<number, Talhao>
 }
 
 type Visao = 'dayGridMonth' | 'dayGridWeek'

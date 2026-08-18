@@ -5,10 +5,10 @@ import { NAVEGACAO } from './navegacao'
 import { cn } from '@/lib/utils'
 
 interface SidebarProps {
-  recolhida: boolean
-  aoAlternar: () => void
+  readonly recolhida: boolean
+  readonly aoAlternar: () => void
   /** No mobile a sidebar vira gaveta; aqui ela é fechada ao navegar. */
-  aoNavegar?: () => void
+  readonly aoNavegar?: () => void
 }
 
 export function Sidebar({ recolhida, aoAlternar, aoNavegar }: SidebarProps) {

@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
 
 interface TextareaProps extends ComponentProps<'textarea'> {
-  invalid?: boolean
+  readonly invalid?: boolean
 }
 
 export function Textarea({ className, invalid, ...props }: TextareaProps) {

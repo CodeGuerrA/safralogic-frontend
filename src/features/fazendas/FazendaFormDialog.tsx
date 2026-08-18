@@ -24,13 +24,13 @@ import {
 } from '@/components/ui/select'
 
 interface FazendaFormDialogProps {
-  aberto: boolean
-  aoMudarAberto: (aberto: boolean) => void
+  readonly aberto: boolean
+  readonly aoMudarAberto: (aberto: boolean) => void
   /** Presente = edição; ausente = criação. */
-  fazenda?: Fazenda | null
+  readonly fazenda?: Fazenda | null
   /** Trava o seletor de produtor — usado ao abrir a partir do detalhe dele. */
-  produtorFixoId?: number | null
-  aoSalvar: (fazenda: Fazenda) => void
+  readonly produtorFixoId?: number | null
+  readonly aoSalvar: (fazenda: Fazenda) => void
 }
 
 export function FazendaFormDialog({

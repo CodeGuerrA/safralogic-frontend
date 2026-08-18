@@ -9,11 +9,11 @@ interface FotoLightboxItem {
 }
 
 interface LightboxFotoDialogProps {
-  aberto: boolean
-  aoMudarAberto: (aberto: boolean) => void
-  fotos: FotoLightboxItem[]
-  indiceInicial: number
-  titulo?: string
+  readonly aberto: boolean
+  readonly aoMudarAberto: (aberto: boolean) => void
+  readonly fotos: FotoLightboxItem[]
+  readonly indiceInicial: number
+  readonly titulo?: string
 }
 
 export function LightboxFotoDialog({

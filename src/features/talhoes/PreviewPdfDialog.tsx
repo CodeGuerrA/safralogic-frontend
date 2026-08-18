@@ -3,10 +3,10 @@ import { Loader2, TriangleAlert } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 interface PreviewPdfDialogProps {
-  aberto: boolean
-  aoMudarAberto: (aberto: boolean) => void
-  titulo: string
-  aoBuscarBlob: () => Promise<Blob>
+  readonly aberto: boolean
+  readonly aoMudarAberto: (aberto: boolean) => void
+  readonly titulo: string
+  readonly aoBuscarBlob: () => Promise<Blob>
 }
 
 /**

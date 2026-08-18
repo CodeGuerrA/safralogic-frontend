@@ -9,7 +9,7 @@ const TEXTO_ESTADO: Record<'concluida' | 'erro', string> = {
 }
 
 interface CartaoFerramentaProps {
-  ferramenta: FerramentaUsada
+  readonly ferramenta: FerramentaUsada
 }
 
 export function CartaoFerramenta({ ferramenta }: CartaoFerramentaProps) {

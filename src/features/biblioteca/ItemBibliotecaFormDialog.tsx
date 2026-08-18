@@ -17,11 +17,11 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 interface ItemBibliotecaFormDialogProps {
-  aberto: boolean
-  aoMudarAberto: (aberto: boolean) => void
+  readonly aberto: boolean
+  readonly aoMudarAberto: (aberto: boolean) => void
   /** Presente = edição; ausente = criação. */
-  item?: ItemBiblioteca | null
-  aoSalvar: (item: ItemBiblioteca) => void
+  readonly item?: ItemBiblioteca | null
+  readonly aoSalvar: (item: ItemBiblioteca) => void
 }
 
 export function ItemBibliotecaFormDialog({

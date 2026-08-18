@@ -7,8 +7,8 @@ import { formatarArea } from '@/lib/formatadores'
 import { agruparPorCultura, SEM_CULTURA } from './agrupamento'
 
 interface AreaPorCulturaProps {
-  talhoes: Talhao[] | undefined
-  carregando: boolean
+  readonly talhoes: Talhao[] | undefined
+  readonly carregando: boolean
 }
 
 /*

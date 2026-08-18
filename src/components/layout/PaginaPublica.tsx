@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom'
 import { Leaf } from 'lucide-react'
 
 interface PaginaPublicaProps {
-  titulo: string
-  subtitulo?: string
-  children: ReactNode
+  readonly titulo: string
+  readonly subtitulo?: string
+  readonly children: ReactNode
 }
 
 /**

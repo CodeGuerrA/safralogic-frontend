@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
 
 interface InputProps extends ComponentProps<'input'> {
-  invalid?: boolean
+  readonly invalid?: boolean
 }
 
 /*

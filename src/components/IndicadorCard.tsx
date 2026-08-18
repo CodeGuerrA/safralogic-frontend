@@ -4,15 +4,15 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 
 interface IndicadorCardProps {
-  rotulo: string
-  valor: number | undefined
+  readonly rotulo: string
+  readonly valor: number | undefined
   /** Complemento discreto: "3 sem talhão", "1.088 ha no total". */
-  detalhe?: string
-  icone: LucideIcon
-  carregando?: boolean
+  readonly detalhe?: string
+  readonly icone: LucideIcon
+  readonly carregando?: boolean
   /** Chama atenção quando o número exige ação (ex.: operações atrasadas). */
-  destaque?: boolean
-  indice?: number
+  readonly destaque?: boolean
+  readonly indice?: number
 }
 
 export function IndicadorCard({

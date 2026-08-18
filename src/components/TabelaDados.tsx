@@ -35,17 +35,17 @@ import {
 import { cn } from '@/lib/utils'
 
 interface TabelaDadosProps<T> {
-  dados: T[] | undefined
-  colunas: ColumnDef<T, unknown>[]
-  carregando?: boolean
+  readonly dados: T[] | undefined
+  readonly colunas: ColumnDef<T, unknown>[]
+  readonly carregando?: boolean
   /** Texto do campo de busca — vale dizer o que dá para buscar. */
-  placeholderBusca?: string
+  readonly placeholderBusca?: string
   /** Mostrado quando não existe nenhum registro (diferente de busca sem resultado). */
-  vazio?: { titulo: string; descricao: string; acao?: ReactNode }
-  aoClicarLinha?: (item: T) => void
-  porPagina?: number
+  readonly vazio?: { titulo: string; descricao: string; acao?: ReactNode }
+  readonly aoClicarLinha?: (item: T) => void
+  readonly porPagina?: number
   /** Célula de ações fixada ao fim da linha (ver AcoesLinha). */
-  acoes?: (item: T) => ReactNode
+  readonly acoes?: (item: T) => ReactNode
 }
 
 /**

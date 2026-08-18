@@ -11,9 +11,9 @@ import type { DiagnosticoSelecionado } from './tipos'
 const CATEGORIAS: TipoItemBiblioteca[] = ['PEST', 'DISEASE', 'DEFICIENCY']
 
 interface SeletorDiagnosticosProps {
-  selecionados: DiagnosticoSelecionado[]
-  aoMudar: (itens: DiagnosticoSelecionado[]) => void
-  somenteLeitura?: boolean
+  readonly selecionados: DiagnosticoSelecionado[]
+  readonly aoMudar: (itens: DiagnosticoSelecionado[]) => void
+  readonly somenteLeitura?: boolean
 }
 
 export function SeletorDiagnosticos({

@@ -8,8 +8,8 @@ function Providers({
   children,
   initialEntries,
 }: {
-  children: ReactNode
-  initialEntries?: string[]
+  readonly children: ReactNode
+  readonly initialEntries?: string[]
 }) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },

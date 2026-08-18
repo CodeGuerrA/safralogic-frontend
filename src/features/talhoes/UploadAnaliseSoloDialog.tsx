@@ -18,10 +18,10 @@ import { Dropzone, DropzoneFile } from '@/components/ui/dropzone'
 const TAMANHO_MAXIMO_BYTES = 10 * 1024 * 1024
 
 interface UploadAnaliseSoloDialogProps {
-  aberto: boolean
-  aoMudarAberto: (aberto: boolean) => void
-  fieldId: number
-  aoSalvar: (analise: AnaliseSolo) => void
+  readonly aberto: boolean
+  readonly aoMudarAberto: (aberto: boolean) => void
+  readonly fieldId: number
+  readonly aoSalvar: (analise: AnaliseSolo) => void
 }
 
 /**

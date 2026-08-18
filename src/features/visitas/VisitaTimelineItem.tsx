@@ -11,10 +11,10 @@ import { LightboxFotoDialog } from './LightboxFotoDialog'
 import { ROTULO_SEVERIDADE, VARIANTE_SEVERIDADE } from './aparencia'
 
 interface VisitaTimelineItemProps {
-  visita: Visita
-  aoAbrir: () => void
-  aoFinalizar: () => void
-  aoExcluir: () => void
+  readonly visita: Visita
+  readonly aoAbrir: () => void
+  readonly aoFinalizar: () => void
+  readonly aoExcluir: () => void
 }
 
 const PREVIEW_MAXIMO = 3

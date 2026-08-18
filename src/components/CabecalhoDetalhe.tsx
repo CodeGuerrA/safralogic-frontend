@@ -4,11 +4,11 @@ import { Avatar } from '@/components/Avatar'
 import { Skeleton } from '@/components/ui/skeleton'
 
 interface CabecalhoDetalheProps {
-  itensBreadcrumb: ItemBreadcrumb[]
-  nome: string
-  subtitulo?: ReactNode
-  acoes: ReactNode
-  carregando?: boolean
+  readonly itensBreadcrumb: ItemBreadcrumb[]
+  readonly nome: string
+  readonly subtitulo?: ReactNode
+  readonly acoes: ReactNode
+  readonly carregando?: boolean
 }
 
 /**

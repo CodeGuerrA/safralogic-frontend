@@ -11,9 +11,9 @@ import { Timeline, TimelineItem, TimelineDot, TimelineTitle, TimelineMeta } from
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 
 interface PainelCicloProps {
-  talhaoId: number
+  readonly talhaoId: number
   /** Backend recusa iniciar ciclo (422) sem cultura definida no talhão. */
-  culturaAtual: string | null
+  readonly culturaAtual: string | null
 }
 
 /**

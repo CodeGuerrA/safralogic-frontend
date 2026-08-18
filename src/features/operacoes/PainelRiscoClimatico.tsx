@@ -2,9 +2,9 @@ import { AlertCircle, AlertTriangle, CheckCircle2, CloudOff, Loader2 } from 'luc
 import { useRiscoClimatico } from './useRiscoClimatico'
 
 interface PainelRiscoClimaticoProps {
-  fieldId: number
-  type: string
-  date: string
+  readonly fieldId: number
+  readonly type: string
+  readonly date: string
 }
 
 const ICONE_NIVEL = { HIGH: AlertTriangle, MEDIUM: AlertCircle } as const

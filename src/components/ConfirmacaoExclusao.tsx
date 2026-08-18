@@ -11,16 +11,16 @@ import {
 import { Button } from '@/components/ui/button'
 
 interface ConfirmacaoExclusaoProps {
-  aberto: boolean
-  aoMudarAberto: (aberto: boolean) => void
-  titulo: string
-  descricao: ReactNode
-  aoConfirmar: () => void
-  excluindo?: boolean
-  erro?: string | null
+  readonly aberto: boolean
+  readonly aoMudarAberto: (aberto: boolean) => void
+  readonly titulo: string
+  readonly descricao: ReactNode
+  readonly aoConfirmar: () => void
+  readonly excluindo?: boolean
+  readonly erro?: string | null
   /** Rótulo do botão de confirmação — além de exclusão, serve pra iniciar/encerrar ciclo. */
-  rotuloConfirmar?: string
-  varianteConfirmar?: 'destructive' | 'primary'
+  readonly rotuloConfirmar?: string
+  readonly varianteConfirmar?: 'destructive' | 'primary'
 }
 
 /**

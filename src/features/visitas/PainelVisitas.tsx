@@ -16,7 +16,7 @@ import { VisitaFormDialog } from './VisitaFormDialog'
 import { VisitaTimelineItem } from './VisitaTimelineItem'
 
 interface PainelVisitasProps {
-  talhaoId: number
+  readonly talhaoId: number
 }
 
 export function PainelVisitas({ talhaoId }: PainelVisitasProps) {

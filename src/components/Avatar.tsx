@@ -1,8 +1,8 @@
 import { cn } from '@/lib/utils'
 
 interface AvatarProps {
-  nome: string
-  className?: string
+  readonly nome: string
+  readonly className?: string
 }
 
 /**
