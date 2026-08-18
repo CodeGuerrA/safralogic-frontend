@@ -415,6 +415,38 @@ const bibliotecaAgricola = [
   { id: 10, name: 'Deficiência de Boro', type: 'DEFICIENCY' },
 ]
 
+const relatorios = [
+  {
+    id: 1,
+    farmId: 10,
+    fieldId: 100,
+    cycleId: 900,
+    type: 'visit',
+    observation: null as string | null,
+    useAi: false,
+    fileName: 'relatorio-visita-talhao-12-2026-08-10.pdf',
+    generatedByName: 'Guilherme Rubatto',
+    createdAt: dataHoraRelativa(-8),
+  },
+  {
+    id: 2,
+    farmId: 10,
+    fieldId: 100,
+    cycleId: null as number | null,
+    type: 'management',
+    observation: null as string | null,
+    useAi: true,
+    fileName: 'relatorio-manejo-talhao-12-2026-08-02.pdf',
+    generatedByName: 'Guilherme Rubatto',
+    createdAt: dataHoraRelativa(-16),
+  },
+]
+
+/** PDF mínimo válido — só pra exercitar de verdade o pipeline blob → iframe do preview, sem backend nenhum por trás. */
+const PDF_FALSO = new TextEncoder().encode(
+  '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 150]/Resources<</Font<</F1 4 0 R>>>>/Contents 5 0 R>>endobj\n4 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\n5 0 obj<</Length 62>>stream\nBT /F1 16 Tf 20 100 Td (Relatorio SafraLogic - modo demo) Tj ET\nendstream endobj\ntrailer<</Size 6/Root 1 0 R>>\n%%EOF',
+)
+
 function dataHoraRelativa(dias: number) {
   return new Date(Date.now() + dias * 86_400_000).toISOString()
 }
@@ -909,6 +941,32 @@ function instalarInterceptador() {
       return resposta(novo, 201)
     }
     if (url.includes('/operations')) return resposta(operacoes)
+
+    // Relatórios — rota mais específica primeiro (PDF antes de generate antes do fallback de lista).
+    const idPdfRelatorio = url.match(/\/reports\/(\d+)\/pdf$/)?.[1]
+    if (idPdfRelatorio) {
+      const existe = relatorios.some((r) => r.id === Number(idPdfRelatorio))
+      if (!existe) return new Response(null, { status: 404 })
+      return new Response(PDF_FALSO, { status: 200, headers: { 'Content-Type': 'application/pdf' } })
+    }
+    if (url.includes('/reports/generate') && metodo === 'POST') {
+      const fieldIds = (corpo.fieldIds as number[] | undefined) ?? []
+      const novo = {
+        id: proximoId(relatorios),
+        farmId: Number(corpo.farmId),
+        fieldId: Number(fieldIds[0] ?? 0),
+        cycleId: corpo.cycleId != null ? Number(corpo.cycleId) : null,
+        type: String(corpo.type ?? 'visit'),
+        observation: (corpo.observation as string | undefined) ?? null,
+        useAi: Boolean(corpo.useAi),
+        fileName: `relatorio-${String(corpo.type ?? 'visit')}-${Date.now()}.pdf`,
+        generatedByName: 'Guilherme Rubatto',
+        createdAt: new Date().toISOString(),
+      }
+      relatorios.push(novo)
+      return resposta(novo, 201)
+    }
+    if (url.includes('/reports')) return resposta(relatorios)
 
     if (url.includes('/ai/stream') && metodo === 'POST') {
       return respostaStreamFalsaAssistente(

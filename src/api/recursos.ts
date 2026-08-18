@@ -6,9 +6,11 @@ import type {
   ItemBiblioteca,
   Operacao,
   Produtor,
+  Relatorio,
   SeverityLevel,
   Talhao,
   TipoItemBiblioteca,
+  TipoRelatorio,
   Visita,
 } from './tipos'
 
@@ -488,4 +490,33 @@ export async function enviarFotoVisita(visitaId: number, arquivo: File): Promise
 export async function buscarFotoVisita(objectKey: string): Promise<string> {
   const blob = await getBlob(`/visits/photos/${encodeURIComponent(objectKey)}`)
   return URL.createObjectURL(blob)
+}
+
+// ── Relatórios ───────────────────────────────────────────────────────────
+// Sem paginação/filtro no backend — GET /reports devolve tudo, mesma
+// disciplina de filtro client-side de Fazendas/Talhões. /generate devolve só
+// metadado (nunca os bytes do PDF); o PDF em si é sempre GET /reports/{id}/pdf.
+
+export async function listarRelatorios(): Promise<Relatorio[]> {
+  const dados = await api.get<Relatorio[]>('/reports')
+  return dados ?? []
+}
+
+export interface GerarRelatorioPayload {
+  farmId: number
+  /** Sempre 1 elemento — o backend só persiste fieldIds[0], mesmo aceitando lista. */
+  fieldIds: number[]
+  cycleId: number | null
+  type: TipoRelatorio
+  observation?: string
+  useAi: boolean
+}
+
+export async function gerarRelatorio(dados: GerarRelatorioPayload): Promise<Relatorio> {
+  return api.post<Relatorio>('/reports/generate', dados)
+}
+
+/** PDF nunca embutido em iframe direto: X-Frame-Options: DENY — sempre via blob. */
+export async function baixarPdfRelatorio(id: number): Promise<Blob> {
+  return getBlob(`/reports/${id}/pdf`)
 }

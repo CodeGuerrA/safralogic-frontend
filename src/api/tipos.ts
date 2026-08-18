@@ -146,3 +146,24 @@ export interface Visita {
   createdAt: string
   updatedAt: string
 }
+
+export type TipoRelatorio = 'visit' | 'management' | 'full-season'
+
+export const ROTULO_TIPO_RELATORIO: Record<TipoRelatorio, string> = {
+  visit: 'Relatório de Visita Técnica',
+  management: 'Relatório de Manejo',
+  'full-season': 'Relatório de Safra Completa',
+}
+
+export interface Relatorio {
+  id: number
+  farmId: number
+  fieldId: number
+  cycleId: number | null
+  type: TipoRelatorio
+  observation: string | null
+  useAi: boolean
+  fileName: string
+  generatedByName: string
+  createdAt: string
+}

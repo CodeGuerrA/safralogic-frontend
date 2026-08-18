@@ -48,3 +48,17 @@ export function formatarData(data: string | null | undefined): string {
   if (partes.length !== 3) return data
   return `${partes[2]}/${partes[1]}/${partes[0]}`
 }
+
+/** LocalDateTime do backend (sem timezone) → dd/mm/aaaa hh:mm. */
+export function formatarDataHora(dataHora: string | null | undefined): string {
+  if (!dataHora) return TRACO
+  const data = new Date(dataHora)
+  if (Number.isNaN(data.getTime())) return TRACO
+  return data.toLocaleString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}

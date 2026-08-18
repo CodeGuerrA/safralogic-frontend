@@ -55,8 +55,8 @@ const PerfilPage = lazy(() =>
 const ConfiguracoesPage = lazy(() =>
   import('@/pages/ConfiguracoesPage').then((m) => ({ default: m.ConfiguracoesPage })),
 )
-const EmMigracao = lazy(() =>
-  import('@/pages/EmMigracao').then((m) => ({ default: m.EmMigracao })),
+const RelatoriosPage = lazy(() =>
+  import('@/pages/RelatoriosPage').then((m) => ({ default: m.RelatoriosPage })),
 )
 
 const queryClient = new QueryClient({
@@ -110,7 +110,7 @@ export default function App() {
                     <Route path="/talhoes" element={<TalhoesPage />} />
                     <Route path="/talhoes/:id" element={<TalhaoDetalhePage />} />
                     <Route path="/biblioteca" element={<BibliotecaAgricolaPage />} />
-                    <Route path="/relatorios" element={<EmMigracao />} />
+                    <Route path="/relatorios" element={<RelatoriosPage />} />
                     <Route path="/configuracoes" element={<ConfiguracoesPage />} />
                     <Route path="/perfil" element={<PerfilPage />} />
                   </Route>
