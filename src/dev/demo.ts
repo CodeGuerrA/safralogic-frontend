@@ -524,6 +524,11 @@ function documentoDoPayload(corpo: { cpf?: string; cnpj?: string }) {
   return corpo.cpf || corpo.cnpj || ''
 }
 
+/** `corpo` é `Record<string, unknown>` — String(valor) de algo não-string stringificaria como '[object Object]'. */
+function strOu(valor: unknown, alvo: string): string {
+  return typeof valor === 'string' ? valor : alvo
+}
+
 /** Contexto repassado pra cada handler de recurso — tudo que se precisa saber sobre a requisição interceptada. */
 interface ContextoRequisicao {
   url: string
@@ -558,7 +563,7 @@ function tratarAuth({ url, metodo, corpo }: ContextoRequisicao): Response | unde
   }
 
   if (/\/users\/[^/]+\/email$/.exec(url) && metodo === 'PUT') {
-    return resposta({ email: String(corpo.email ?? '') })
+    return resposta({ email: strOu(corpo.email, '') })
   }
 
   /* Senha "errada" (literal) simula a validação de currentPassword do backend — pra testar o erro sem precisar de backend de verdade. */
@@ -579,9 +584,9 @@ function tratarProdutores({ url, metodo, corpo }: ContextoRequisicao): Response 
     const alvo = produtores.find((p) => p.id === id)
     if (metodo === 'PUT' && alvo) {
       Object.assign(alvo, {
-        name: String(corpo.name ?? alvo.name),
-        email: String(corpo.email ?? alvo.email),
-        whatsapp: String(corpo.whatsapp ?? ''),
+        name: strOu(corpo.name, alvo.name),
+        email: strOu(corpo.email, alvo.email),
+        whatsapp: strOu(corpo.whatsapp, ''),
         document: documentoDoPayload(corpo),
       })
       return resposta(alvo)
@@ -595,9 +600,9 @@ function tratarProdutores({ url, metodo, corpo }: ContextoRequisicao): Response 
   if (url.includes('/producers') && metodo === 'POST') {
     const novo = {
       id: proximoId(produtores),
-      name: String(corpo.name ?? ''),
-      email: String(corpo.email ?? ''),
-      whatsapp: String(corpo.whatsapp ?? ''),
+      name: strOu(corpo.name, ''),
+      email: strOu(corpo.email, ''),
+      whatsapp: strOu(corpo.whatsapp, ''),
       document: documentoDoPayload(corpo),
     }
     produtores.push(novo)
@@ -614,9 +619,9 @@ function tratarFazendas({ url, metodo, corpo }: ContextoRequisicao): Response | 
     const alvo = fazendas.find((f) => f.id === id)
     if (metodo === 'PUT' && alvo) {
       Object.assign(alvo, {
-        name: String(corpo.name ?? alvo.name),
-        city: String(corpo.city ?? alvo.city),
-        state: String(corpo.state ?? alvo.state),
+        name: strOu(corpo.name, alvo.name),
+        city: strOu(corpo.city, alvo.city),
+        state: strOu(corpo.state, alvo.state),
       })
       return resposta(alvo)
     }
@@ -630,9 +635,9 @@ function tratarFazendas({ url, metodo, corpo }: ContextoRequisicao): Response | 
     const novo = {
       id: proximoId(fazendas),
       producerId: Number(corpo.producerId),
-      name: String(corpo.name ?? ''),
-      city: String(corpo.city ?? ''),
-      state: String(corpo.state ?? ''),
+      name: strOu(corpo.name, ''),
+      city: strOu(corpo.city, ''),
+      state: strOu(corpo.state, ''),
       fieldCount: 0,
     }
     fazendas.push(novo)
@@ -734,8 +739,8 @@ function tratarBibliotecaAgricola({ url, metodo, corpo }: ContextoRequisicao): R
     const alvo = bibliotecaAgricola.find((item) => item.id === id)
     if (metodo === 'PUT' && alvo) {
       Object.assign(alvo, {
-        name: String(corpo.name ?? alvo.name),
-        type: String(corpo.type ?? alvo.type),
+        name: strOu(corpo.name, alvo.name),
+        type: strOu(corpo.type, alvo.type),
       })
       return resposta(alvo)
     }
@@ -749,8 +754,8 @@ function tratarBibliotecaAgricola({ url, metodo, corpo }: ContextoRequisicao): R
   if (url.includes('/agricultural-libraries') && metodo === 'POST') {
     const novo = {
       id: proximoId(bibliotecaAgricola),
-      name: String(corpo.name ?? ''),
-      type: String(corpo.type ?? 'PEST'),
+      name: strOu(corpo.name, ''),
+      type: strOu(corpo.type, 'PEST'),
     }
     bibliotecaAgricola.push(novo)
     return resposta(novo, 201)
@@ -812,10 +817,10 @@ function tratarVisitas({ url, metodo, corpo, formData }: ContextoRequisicao): Re
         .filter((chave) => !fotosRemanescentes.includes(chave))
         .forEach((chave) => arquivosFotoVisita.delete(chave))
       Object.assign(alvo, {
-        title: String(corpo.title ?? alvo.title),
-        diagnostico: String(corpo.diagnostico ?? ''),
-        atividades: String(corpo.atividades ?? ''),
-        proximasEtapas: String(corpo.proximasEtapas ?? ''),
+        title: strOu(corpo.title, alvo.title),
+        diagnostico: strOu(corpo.diagnostico, ''),
+        atividades: strOu(corpo.atividades, ''),
+        proximasEtapas: strOu(corpo.proximasEtapas, ''),
         diagnosticItems: resolverDiagnosticItems(corpo.diagnosticItems),
         fotos: fotosRemanescentes,
         updatedAt: new Date().toISOString(),
@@ -840,14 +845,14 @@ function tratarVisitas({ url, metodo, corpo, formData }: ContextoRequisicao): Re
         id: proximoId(visitas),
         fieldId,
         cycleId: cicloAtivo?.id ?? null,
-        title: String(corpo.title ?? ''),
-        date: String(corpo.date ?? ''),
+        title: strOu(corpo.title, ''),
+        date: strOu(corpo.date, ''),
         horaInicio: agora.toTimeString().slice(0, 8),
         dataFim: null as string | null,
         horaFim: null as string | null,
-        diagnostico: String(corpo.diagnostico ?? ''),
-        atividades: String(corpo.atividades ?? ''),
-        proximasEtapas: String(corpo.proximasEtapas ?? ''),
+        diagnostico: strOu(corpo.diagnostico, ''),
+        atividades: strOu(corpo.atividades, ''),
+        proximasEtapas: strOu(corpo.proximasEtapas, ''),
         fotos: [] as string[],
         status: 'OPEN',
         diagnosticItems: resolverDiagnosticItems(corpo.diagnosticItems),
@@ -869,10 +874,10 @@ function tratarTalhoes({ url, metodo, corpo }: ContextoRequisicao): Response | u
     const alvo = talhoes.find((t) => t.id === id)
     if (metodo === 'PUT' && alvo) {
       Object.assign(alvo, {
-        identification: String(corpo.identification ?? alvo.identification),
+        identification: strOu(corpo.identification, alvo.identification),
         area: corpo.area,
         currentCrop: corpo.currentCrop ?? null,
-        soilType: String(corpo.soilType ?? alvo.soilType),
+        soilType: strOu(corpo.soilType, alvo.soilType),
       })
       return resposta(alvo)
     }
@@ -886,10 +891,10 @@ function tratarTalhoes({ url, metodo, corpo }: ContextoRequisicao): Response | u
     const novo = {
       id: proximoId(talhoes),
       farmId: Number(corpo.farmId),
-      identification: String(corpo.identification ?? ''),
+      identification: strOu(corpo.identification, ''),
       area: Number(corpo.area ?? 0),
       currentCrop: (corpo.currentCrop as string | undefined) ?? '',
-      soilType: String(corpo.soilType ?? ''),
+      soilType: strOu(corpo.soilType, ''),
     }
     talhoes.push(novo)
     return resposta(novo, 201)
@@ -911,9 +916,9 @@ function tratarOperacoes({ url, metodo, corpo }: ContextoRequisicao): Response |
     const alvo = operacoes.find((o) => o.id === id)
     if (metodo === 'PUT' && alvo) {
       Object.assign(alvo, {
-        type: String(corpo.type ?? alvo.type),
-        date: String(corpo.date ?? alvo.date),
-        time: String(corpo.time ?? alvo.time),
+        type: strOu(corpo.type, alvo.type),
+        date: strOu(corpo.date, alvo.date),
+        time: strOu(corpo.time, alvo.time),
         area: corpo.area,
         equipment: corpo.equipment ?? null,
         operator: corpo.operator ?? null,
@@ -936,11 +941,11 @@ function tratarOperacoes({ url, metodo, corpo }: ContextoRequisicao): Response |
     const novo = {
       id: proximoId(operacoes),
       fieldId: Number(corpo.fieldId),
-      cycleId: corpo.cycleId != null ? String(corpo.cycleId) : null,
-      type: String(corpo.type ?? ''),
+      cycleId: typeof corpo.cycleId === 'number' || typeof corpo.cycleId === 'string' ? String(corpo.cycleId) : null,
+      type: strOu(corpo.type, ''),
       status: 'PENDING',
-      date: String(corpo.date ?? ''),
-      time: String(corpo.time ?? ''),
+      date: strOu(corpo.date, ''),
+      time: strOu(corpo.time, ''),
       area: (corpo.area as number | undefined) ?? null,
       equipment: (corpo.equipment as string | undefined) ?? null,
       operator: (corpo.operator as string | undefined) ?? null,
@@ -968,7 +973,7 @@ function tratarRelatorios({ url, metodo, corpo }: ContextoRequisicao): Response 
   }
   if (url.includes('/reports/generate') && metodo === 'POST') {
     const fieldIds = (corpo.fieldIds as number[] | undefined) ?? []
-    const tipo = String(corpo.type ?? 'visit')
+    const tipo = strOu(corpo.type, 'visit')
     const novo = {
       id: proximoId(relatorios),
       farmId: Number(corpo.farmId),
@@ -1042,7 +1047,7 @@ function tratarClima({ url }: ContextoRequisicao): Response | undefined {
 function tratarAssistente({ url, metodo, corpo, signal }: ContextoRequisicao): Response | undefined {
   if (!url.includes('/ai/stream') || metodo !== 'POST') return undefined
   return respostaStreamFalsaAssistente(
-    String(corpo.mensagem ?? ''),
+    strOu(corpo.mensagem, ''),
     (corpo.arquivoBase64 as string | null | undefined) ?? null,
     (corpo.mimeType as string | null | undefined) ?? null,
     signal,
