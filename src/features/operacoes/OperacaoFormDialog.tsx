@@ -3,6 +3,7 @@ import { TriangleAlert } from 'lucide-react'
 import type { Operacao } from '@/api/tipos'
 import { useOperacaoForm } from './useOperacaoForm'
 import { APARENCIA_OPERACAO, TIPOS_OPERACAO } from './aparencia'
+import { PainelRiscoClimatico } from './PainelRiscoClimatico'
 import {
   Dialog,
   DialogContent,
@@ -47,6 +48,7 @@ export function OperacaoFormDialog({
     })
 
   const tipoSelecionado = watch('type')
+  const dataSelecionada = watch('date')
   const ehColheita = tipoSelecionado === 'HARVESTING'
 
   return (
@@ -126,6 +128,8 @@ export function OperacaoFormDialog({
               )}
             </div>
           </div>
+
+          <PainelRiscoClimatico fieldId={fieldId} type={tipoSelecionado} date={dataSelecionada} />
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">

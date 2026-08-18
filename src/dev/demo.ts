@@ -968,6 +968,52 @@ function instalarInterceptador() {
     }
     if (url.includes('/reports')) return resposta(relatorios)
 
+    if (url.includes('/weather/operation-risk')) {
+      const parametros = new URL(url).searchParams
+      const tipo = parametros.get('type') ?? ''
+      const dataConsulta = parametros.get('date') ?? ''
+
+      // Data mais de 10 dias no futuro simula fora da janela do provedor — igual à regra real.
+      const dias = (new Date(dataConsulta).getTime() - Date.now()) / 86_400_000
+      if (!dataConsulta || Number.isNaN(dias) || dias > 10) {
+        return resposta({
+          availability: 'NO_FORECAST',
+          safe: false,
+          reason: 'Sem previsão para esta data.',
+          risks: [],
+          forecast: null,
+        })
+      }
+
+      const forecast = {
+        windSpeedKmh: 14,
+        precipitationMm: 6,
+        precipitationProbabilityPercent: 60,
+        humidityPercent: 78,
+        maxTemperatureCelsius: 29,
+        minTemperatureCelsius: 18,
+      }
+      const risksPorTipo: Record<string, { level: string; message: string }[]> = {
+        SPRAYING: [
+          { level: 'HIGH', message: 'Vento acima de 10 km/h prejudica a deriva da pulverização.' },
+        ],
+        HARVESTING: [
+          { level: 'HIGH', message: 'Previsão de chuva pode comprometer a colheita.' },
+        ],
+        PLANTING: [
+          { level: 'MEDIUM', message: 'Chuva prevista pode atrasar a operação de plantio.' },
+        ],
+      }
+      const risks = risksPorTipo[tipo] ?? []
+      return resposta({
+        availability: 'AVAILABLE',
+        safe: risks.length === 0,
+        reason: null,
+        risks,
+        forecast,
+      })
+    }
+
     if (url.includes('/ai/stream') && metodo === 'POST') {
       return respostaStreamFalsaAssistente(
         String(corpo.mensagem ?? ''),

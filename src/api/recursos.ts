@@ -7,9 +7,11 @@ import type {
   Operacao,
   Produtor,
   Relatorio,
+  RiscoClimatico,
   SeverityLevel,
   Talhao,
   TipoItemBiblioteca,
+  TipoOperacao,
   TipoRelatorio,
   Visita,
 } from './tipos'
@@ -519,4 +521,19 @@ export async function gerarRelatorio(dados: GerarRelatorioPayload): Promise<Rela
 /** PDF nunca embutido em iframe direto: X-Frame-Options: DENY — sempre via blob. */
 export async function baixarPdfRelatorio(id: number): Promise<Blob> {
   return getBlob(`/reports/${id}/pdf`)
+}
+
+// ── Clima ────────────────────────────────────────────────────────────────
+// Nunca lança erro em uso normal — falha de geocodificação/provedor vira
+// availability: 'UNAVAILABLE' no corpo da resposta, não exceção. Não bloqueia
+// o salvamento da operação, é só um veredito informativo.
+
+export async function avaliarRiscoClimatico(
+  fieldId: number,
+  type: TipoOperacao,
+  date: string,
+): Promise<RiscoClimatico> {
+  return api.get<RiscoClimatico>(
+    `/weather/operation-risk?fieldId=${fieldId}&type=${type}&date=${date}`,
+  )
 }

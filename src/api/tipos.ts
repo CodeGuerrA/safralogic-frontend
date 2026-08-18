@@ -167,3 +167,30 @@ export interface Relatorio {
   generatedByName: string
   createdAt: string
 }
+
+/** AVAILABLE = previsão obtida; NO_FORECAST = data fora da janela do provedor; UNAVAILABLE = geocodificação/provedor falhou. */
+export type DisponibilidadePrevisao = 'AVAILABLE' | 'NO_FORECAST' | 'UNAVAILABLE'
+export type NivelRisco = 'HIGH' | 'MEDIUM'
+
+export interface RiscoClimaticoItem {
+  level: NivelRisco
+  message: string
+}
+
+export interface PrevisaoResumo {
+  windSpeedKmh: number
+  precipitationMm: number
+  precipitationProbabilityPercent: number
+  humidityPercent: number
+  maxTemperatureCelsius: number
+  minTemperatureCelsius: number
+}
+
+export interface RiscoClimatico {
+  availability: DisponibilidadePrevisao
+  /** Só true quando availability === 'AVAILABLE' e risks está vazio — nunca ler risks vazio como seguro sem checar availability. */
+  safe: boolean
+  reason: string | null
+  risks: RiscoClimaticoItem[]
+  forecast: PrevisaoResumo | null
+}
