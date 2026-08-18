@@ -10,6 +10,17 @@ export default mergeConfig(
       setupFiles: './src/test/setup.ts',
       css: false,
       exclude: ['legacy/**', 'node_modules/**', 'dist/**'],
+      coverage: {
+        provider: 'v8',
+        reporter: ['text', 'lcov'],
+        exclude: [
+          'legacy/**',
+          'src/dev/**',
+          'src/**/*.test.{ts,tsx}',
+          'src/test/**',
+          'src/api/generated/**',
+        ],
+      },
     },
   }),
 )
