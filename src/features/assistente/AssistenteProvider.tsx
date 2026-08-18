@@ -8,7 +8,7 @@ import { carregarAberto, carregarHistorico, limparHistorico, salvarAberto, salva
 import type { MensagemChat } from './tipos'
 
 function gerarId() {
-  return `msg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+  return `msg-${crypto.randomUUID()}`
 }
 
 const TEMPO_LIMITE_MS = 60_000

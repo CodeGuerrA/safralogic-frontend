@@ -81,22 +81,25 @@ export function VisitaTimelineItem({
       )}
 
       {visita.fotos.length > 0 && (
-        <div
-          className="mt-2 flex items-center gap-1.5"
-          onClick={(e) => e.stopPropagation()}
-        >
+        <div className="mt-2 flex items-center gap-1.5">
           {fotosResolvidas.slice(0, PREVIEW_MAXIMO).map((resultado, idx) =>
             resultado.data ? (
-              <img
+              <button
                 key={visita.fotos[idx]}
-                src={resultado.data}
-                alt="Foto da visita"
-                onClick={() => {
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
                   setIndiceLightbox(idx)
                   setLightboxAberto(true)
                 }}
-                className="border-border size-10 shrink-0 cursor-pointer rounded-md border object-cover"
-              />
+                className="shrink-0"
+              >
+                <img
+                  src={resultado.data}
+                  alt="Foto da visita"
+                  className="border-border size-10 cursor-pointer rounded-md border object-cover"
+                />
+              </button>
             ) : (
               <div
                 key={visita.fotos[idx]}

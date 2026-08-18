@@ -51,7 +51,7 @@ export function GaleriaFotosVisita({
           return
         }
         novos.push({
-          chave: `novo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          chave: `novo-${crypto.randomUUID()}`,
           url: URL.createObjectURL(arquivo),
           nome: arquivo.name,
           arquivoBruto: arquivo,
@@ -95,15 +95,20 @@ export function GaleriaFotosVisita({
                 foto.marcadaParaRemocao && 'opacity-40',
               )}
             >
-              <img
-                src={foto.url}
-                alt={foto.nome}
-                className="size-full cursor-pointer object-cover"
+              <button
+                type="button"
+                className="block size-full"
                 onClick={() => {
                   setIndiceLightbox(idx)
                   setLightboxAberto(true)
                 }}
-              />
+              >
+                <img
+                  src={foto.url}
+                  alt={foto.nome}
+                  className="size-full cursor-pointer object-cover"
+                />
+              </button>
               {!somenteLeitura && (
                 <button
                   type="button"
