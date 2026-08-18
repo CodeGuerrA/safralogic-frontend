@@ -15,6 +15,56 @@ const COR_NIVEL = { HIGH: 'text-destructive', MEDIUM: 'text-warning' } as const
  * região melhor que a previsão, decisão do próprio backend). Some quando
  * tipo/talhão/data não estão todos preenchidos.
  */
+function Veredito({
+  carregando,
+  data,
+}: {
+  readonly carregando: boolean
+  readonly data: ReturnType<typeof useRiscoClimatico>['data']
+}) {
+  if (carregando && !data) {
+    return (
+      <p className="text-muted-foreground flex items-center gap-1.5">
+        <Loader2 className="size-3.5 animate-spin" aria-hidden />
+        Consultando a previsão para esta data…
+      </p>
+    )
+  }
+  if (!data) return null
+
+  if (data.availability !== 'AVAILABLE') {
+    return (
+      <p className="text-muted-foreground flex items-center gap-1.5">
+        <CloudOff className="size-3.5 shrink-0" aria-hidden />
+        {data.reason ?? 'Sem previsão para esta data.'}
+      </p>
+    )
+  }
+
+  if (data.safe) {
+    return (
+      <p className="text-success-strong flex items-center gap-1.5">
+        <CheckCircle2 className="size-3.5 shrink-0" aria-hidden />
+        Condições favoráveis para esta operação.
+      </p>
+    )
+  }
+
+  return (
+    <>
+      {data.risks.map((risco, indice) => {
+        const Icone = ICONE_NIVEL[risco.level]
+        return (
+          <p key={indice} className={`flex items-center gap-1.5 ${COR_NIVEL[risco.level]}`}>
+            <Icone className="size-3.5 shrink-0" aria-hidden />
+            {risco.message}
+          </p>
+        )
+      })}
+    </>
+  )
+}
+
 export function PainelRiscoClimatico({ fieldId, type, date }: PainelRiscoClimaticoProps) {
   const { data, isFetching } = useRiscoClimatico(fieldId, type, date)
 
@@ -26,32 +76,7 @@ export function PainelRiscoClimatico({ fieldId, type, date }: PainelRiscoClimati
       aria-live="polite"
       className="border-border bg-muted/50 space-y-1.5 rounded-lg border px-3.5 py-3 text-xs"
     >
-      {isFetching && !data ? (
-        <p className="text-muted-foreground flex items-center gap-1.5">
-          <Loader2 className="size-3.5 animate-spin" aria-hidden />
-          Consultando a previsão para esta data…
-        </p>
-      ) : !data ? null : data.availability !== 'AVAILABLE' ? (
-        <p className="text-muted-foreground flex items-center gap-1.5">
-          <CloudOff className="size-3.5 shrink-0" aria-hidden />
-          {data.reason ?? 'Sem previsão para esta data.'}
-        </p>
-      ) : data.safe ? (
-        <p className="text-success-strong flex items-center gap-1.5">
-          <CheckCircle2 className="size-3.5 shrink-0" aria-hidden />
-          Condições favoráveis para esta operação.
-        </p>
-      ) : (
-        data.risks.map((risco, indice) => {
-          const Icone = ICONE_NIVEL[risco.level]
-          return (
-            <p key={indice} className={`flex items-center gap-1.5 ${COR_NIVEL[risco.level]}`}>
-              <Icone className="size-3.5 shrink-0" aria-hidden />
-              {risco.message}
-            </p>
-          )
-        })
-      )}
+      <Veredito carregando={isFetching} data={data} />
 
       {data?.forecast && (
         <p className="text-muted-foreground border-border/60 border-t pt-1.5 tabular-nums">

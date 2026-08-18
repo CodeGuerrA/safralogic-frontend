@@ -30,6 +30,18 @@ interface VisitaFormDialogProps {
   readonly aoSalvar: (visita: Visita) => void
 }
 
+function tituloDialog(somenteLeitura: boolean, visita: Visita | null | undefined) {
+  if (somenteLeitura) return `Visita — ${visita?.title}`
+  if (visita) return 'Editar visita'
+  return 'Nova visita'
+}
+
+function descricaoDialog(somenteLeitura: boolean, visita: Visita | null | undefined) {
+  if (somenteLeitura) return 'Visita finalizada — somente leitura.'
+  if (visita) return 'Atualize os dados da visita técnica.'
+  return 'Requer ciclo ativo no talhão.'
+}
+
 export function VisitaFormDialog({
   aberto,
   aoMudarAberto,
@@ -124,20 +136,8 @@ export function VisitaFormDialog({
     <Dialog open={aberto} onOpenChange={aoMudarAberto}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>
-            {somenteLeitura
-              ? `Visita — ${visita?.title}`
-              : visita
-                ? 'Editar visita'
-                : 'Nova visita'}
-          </DialogTitle>
-          <DialogDescription>
-            {somenteLeitura
-              ? 'Visita finalizada — somente leitura.'
-              : visita
-                ? 'Atualize os dados da visita técnica.'
-                : 'Requer ciclo ativo no talhão.'}
-          </DialogDescription>
+          <DialogTitle>{tituloDialog(somenteLeitura, visita)}</DialogTitle>
+          <DialogDescription>{descricaoDialog(somenteLeitura, visita)}</DialogDescription>
         </DialogHeader>
 
         {erroApi && (

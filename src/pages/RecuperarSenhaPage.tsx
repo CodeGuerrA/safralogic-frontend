@@ -17,6 +17,15 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>
 
+function mensagemErro(error: unknown): string {
+  if (!(error instanceof ApiError)) {
+    return 'Não foi possível conectar ao servidor. Verifique se o backend está no ar.'
+  }
+  if (error.status === 404) return 'E-mail não cadastrado.'
+  if (error.status === 400) return 'Dados inválidos. Confira o e-mail informado.'
+  return error.message
+}
+
 export function RecuperarSenhaPage() {
   const navigate = useNavigate()
   const [enviado, setEnviado] = useState(false)
@@ -34,15 +43,7 @@ export function RecuperarSenhaPage() {
       setEmailEnviado(dados.email)
       setEnviado(true)
     } catch (error) {
-      setErroApi(
-        error instanceof ApiError
-          ? error.status === 404
-            ? 'E-mail não cadastrado.'
-            : error.status === 400
-              ? 'Dados inválidos. Confira o e-mail informado.'
-              : error.message
-          : 'Não foi possível conectar ao servidor. Verifique se o backend está no ar.',
-      )
+      setErroApi(mensagemErro(error))
     }
   })
 

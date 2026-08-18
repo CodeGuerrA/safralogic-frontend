@@ -19,6 +19,14 @@ interface LocationState {
   expirada?: boolean
 }
 
+function mensagemErroLogin(error: unknown): string {
+  if (!(error instanceof ApiError)) {
+    return 'Não foi possível conectar ao servidor. Verifique se o backend está no ar.'
+  }
+  if (error.status === 401) return 'Usuário ou senha incorretos.'
+  return error.message
+}
+
 /**
  * Comportamento do login, separado da aparência: as variações visuais em
  * avaliação (atual, Campo, Cockpit) compartilham exatamente esta lógica,
@@ -52,13 +60,7 @@ export function useLoginForm() {
           return
         }
       }
-      setErroApi(
-        error instanceof ApiError
-          ? error.status === 401
-            ? 'Usuário ou senha incorretos.'
-            : error.message
-          : 'Não foi possível conectar ao servidor. Verifique se o backend está no ar.',
-      )
+      setErroApi(mensagemErroLogin(error))
     }
   })
 

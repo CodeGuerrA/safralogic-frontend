@@ -13,6 +13,13 @@ interface GerarRelatorioCardProps {
   readonly aoGerar: (relatorio: Relatorio) => void
 }
 
+function placeholderSafra(fieldId: string, carregandoCiclos: boolean, totalCiclos: number) {
+  if (!fieldId) return 'Escolha o talhão antes'
+  if (carregandoCiclos) return 'Carregando...'
+  if (totalCiclos === 0) return 'Nenhuma safra'
+  return 'Nenhuma (opcional)'
+}
+
 export function GerarRelatorioCard({ aoGerar }: GerarRelatorioCardProps) {
   const {
     control,
@@ -105,15 +112,7 @@ export function GerarRelatorioCard({ aoGerar }: GerarRelatorioCardProps) {
                   <Select value={field.value} onValueChange={field.onChange} disabled={!fieldId}>
                     <SelectTrigger id="relatorio-safra" aria-label="Safra">
                       <SelectValue
-                        placeholder={
-                          !fieldId
-                            ? 'Escolha o talhão antes'
-                            : carregandoCiclos
-                              ? 'Carregando...'
-                              : ciclos.length === 0
-                                ? 'Nenhuma safra'
-                                : 'Nenhuma (opcional)'
-                        }
+                        placeholder={placeholderSafra(fieldId, carregandoCiclos, ciclos.length)}
                       />
                     </SelectTrigger>
                     <SelectContent>

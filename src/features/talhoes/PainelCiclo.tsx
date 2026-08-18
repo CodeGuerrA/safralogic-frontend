@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarPlus, History, Leaf } from 'lucide-react'
 import { listarCiclosDoTalhao, iniciarCiclo, encerrarCiclo } from '@/api/recursos'
@@ -73,54 +73,57 @@ export function PainelCiclo({ talhaoId, culturaAtual }: PainelCicloProps) {
     }
   }
 
+  let blocoCiclo: ReactNode
+  if (ciclos.isPending) {
+    blocoCiclo = (
+      <div className="space-y-2">
+        <Skeleton className="h-5 w-48" />
+        <Skeleton className="h-4 w-32" />
+      </div>
+    )
+  } else if (cicloAtivo) {
+    blocoCiclo = (
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="bg-success-subtle text-success-strong grid size-10 shrink-0 place-items-center rounded-full">
+            <Leaf className="size-5" aria-hidden />
+          </span>
+          <div>
+            <p className="font-medium">{cicloAtivo.name}</p>
+            <p className="text-muted-foreground text-sm">
+              Iniciado em {formatarData(cicloAtivo.startDate)} · {cicloAtivo.culture}
+            </p>
+          </div>
+        </div>
+        <Button variant="secondary" size="sm" onClick={() => setEncerrarAberto(true)}>
+          Encerrar ciclo
+        </Button>
+      </div>
+    )
+  } else {
+    blocoCiclo = (
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-muted-foreground text-sm">Nenhum ciclo ativo neste talhão.</p>
+        <div className="text-right">
+          <Button size="sm" disabled={!culturaAtual} onClick={() => setIniciarAberto(true)}>
+            <CalendarPlus aria-hidden />
+            Iniciar ciclo
+          </Button>
+          {!culturaAtual && (
+            <p className="text-muted-foreground mt-1.5 text-xs">
+              Defina uma cultura atual no talhão antes de iniciar um ciclo.
+            </p>
+          )}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <Card>
       <CardTitle className="mb-3">Ciclo</CardTitle>
 
-      {ciclos.isPending ? (
-        <div className="space-y-2">
-          <Skeleton className="h-5 w-48" />
-          <Skeleton className="h-4 w-32" />
-        </div>
-      ) : cicloAtivo ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="bg-success-subtle text-success-strong grid size-10 shrink-0 place-items-center rounded-full">
-              <Leaf className="size-5" aria-hidden />
-            </span>
-            <div>
-              <p className="font-medium">{cicloAtivo.name}</p>
-              <p className="text-muted-foreground text-sm">
-                Iniciado em {formatarData(cicloAtivo.startDate)} · {cicloAtivo.culture}
-              </p>
-            </div>
-          </div>
-          <Button variant="secondary" size="sm" onClick={() => setEncerrarAberto(true)}>
-            Encerrar ciclo
-          </Button>
-        </div>
-      ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-muted-foreground text-sm">
-            Nenhum ciclo ativo neste talhão.
-          </p>
-          <div className="text-right">
-            <Button
-              size="sm"
-              disabled={!culturaAtual}
-              onClick={() => setIniciarAberto(true)}
-            >
-              <CalendarPlus aria-hidden />
-              Iniciar ciclo
-            </Button>
-            {!culturaAtual && (
-              <p className="text-muted-foreground mt-1.5 text-xs">
-                Defina uma cultura atual no talhão antes de iniciar um ciclo.
-              </p>
-            )}
-          </div>
-        </div>
-      )}
+      {blocoCiclo}
 
       {historico.length > 0 && (
         <div className="border-border mt-5 border-t pt-4">

@@ -11,7 +11,7 @@ import {
 } from '@/api/recursos'
 import type { Fazenda } from '@/api/tipos'
 import { ApiError } from '@/api/client'
-import { formatarArea } from '@/lib/formatadores'
+import { formatarArea, plural } from '@/lib/formatadores'
 import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
@@ -165,7 +165,7 @@ export function FazendasPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-muted-foreground text-sm">
           {fazendas.data
-            ? `${fazendas.data.length} fazenda${fazendas.data.length === 1 ? '' : 's'} cadastrada${fazendas.data.length === 1 ? '' : 's'}`
+            ? `${fazendas.data.length} fazenda${plural(fazendas.data.length, '', 's')} cadastrada${plural(fazendas.data.length, '', 's')}`
             : 'Carregando...'}
         </p>
         <Button onClick={abrirCriar}>

@@ -34,6 +34,12 @@ import {
 } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 
+function IconeOrdenacao({ direcao }: { readonly direcao: false | 'asc' | 'desc' }) {
+  if (direcao === 'asc') return <ArrowUp className="size-3.5" aria-hidden />
+  if (direcao === 'desc') return <ArrowDown className="size-3.5" aria-hidden />
+  return <ChevronsUpDown className="size-3.5 opacity-40" aria-hidden />
+}
+
 interface TabelaDadosProps<T> {
   readonly dados: T[] | undefined
   readonly colunas: ColumnDef<T, unknown>[]
@@ -138,32 +144,25 @@ export function TabelaDados<T>({
                 {grupo.headers.map((header) => {
                   const ordenavel = header.column.getCanSort()
                   const direcao = header.column.getIsSorted()
-                  return (
-                    <TableHead key={header.id}>
-                      {header.isPlaceholder ? null : ordenavel ? (
-                        <button
-                          type="button"
-                          onClick={header.column.getToggleSortingHandler()}
-                          className="hover:text-foreground flex items-center gap-1.5 transition-colors"
-                          aria-label={`Ordenar por ${String(header.column.columnDef.header)}`}
-                        >
-                          {flexRender(
-                            header.column.columnDef.header,
-                            header.getContext(),
-                          )}
-                          {direcao === 'asc' ? (
-                            <ArrowUp className="size-3.5" aria-hidden />
-                          ) : direcao === 'desc' ? (
-                            <ArrowDown className="size-3.5" aria-hidden />
-                          ) : (
-                            <ChevronsUpDown className="size-3.5 opacity-40" aria-hidden />
-                          )}
-                        </button>
-                      ) : (
-                        flexRender(header.column.columnDef.header, header.getContext())
-                      )}
-                    </TableHead>
-                  )
+
+                  let conteudo: ReactNode = null
+                  if (!header.isPlaceholder) {
+                    conteudo = ordenavel ? (
+                      <button
+                        type="button"
+                        onClick={header.column.getToggleSortingHandler()}
+                        className="hover:text-foreground flex items-center gap-1.5 transition-colors"
+                        aria-label={`Ordenar por ${String(header.column.columnDef.header)}`}
+                      >
+                        {flexRender(header.column.columnDef.header, header.getContext())}
+                        <IconeOrdenacao direcao={direcao} />
+                      </button>
+                    ) : (
+                      flexRender(header.column.columnDef.header, header.getContext())
+                    )
+                  }
+
+                  return <TableHead key={header.id}>{conteudo}</TableHead>
                 })}
                 {acoes && <TableHead className="w-12" aria-label="Ações" />}
               </TableRow>

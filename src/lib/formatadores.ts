@@ -5,6 +5,11 @@
 
 const TRACO = '—'
 
+/** Forma singular ou plural conforme a quantidade — mesmo padrão repetido nos contadores de lista. */
+export function plural(quantidade: number, singular: string, plural: string): string {
+  return quantidade === 1 ? singular : plural
+}
+
 /** CPF (11 dígitos) ou CNPJ (14). Devolve o original se não for nenhum dos dois. */
 export function formatarDocumento(doc: string | null | undefined): string {
   if (!doc) return TRACO

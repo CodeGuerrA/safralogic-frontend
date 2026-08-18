@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { ItemBibliotecaFormDialog } from '@/features/biblioteca/ItemBibliotecaFormDialog'
+import { plural } from '@/lib/formatadores'
 
 const VARIANTE_POR_TIPO: Record<TipoItemBiblioteca, 'destructive' | 'warning' | 'default'> = {
   PEST: 'destructive',
@@ -89,7 +90,7 @@ export function BibliotecaAgricolaPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-muted-foreground text-sm">
           {itens.data
-            ? `${itens.data.length} item${itens.data.length === 1 ? '' : 'ns'} no catálogo`
+            ? `${itens.data.length} item${plural(itens.data.length, '', 'ns')} no catálogo`
             : 'Carregando...'}
         </p>
         <Button onClick={abrirCriar}>

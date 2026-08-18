@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import { buscarBibliotecaAgricola } from '@/api/recursos'
@@ -64,6 +64,36 @@ export function SeletorDiagnosticos({
     aoMudar(selecionados.map((s) => (s.id === id ? { ...s, nivel } : s)))
   }
 
+  let listaResultados: ReactNode
+  if (resultado.isFetching) {
+    listaResultados = <p className="text-muted-foreground p-3 text-sm">Buscando...</p>
+  } else if (opcoes.length === 0) {
+    listaResultados = <p className="text-muted-foreground p-3 text-sm">Nenhum item encontrado.</p>
+  } else {
+    listaResultados = CATEGORIAS.map((categoria) => {
+      const itens = opcoes.filter((o) => o.type === categoria)
+      if (itens.length === 0) return null
+      return (
+        <div key={categoria}>
+          <p className="text-muted-foreground bg-muted/50 px-3 py-1.5 text-xs font-medium">
+            {ROTULO_TIPO_BIBLIOTECA[categoria]}s
+          </p>
+          {itens.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => adicionar(item)}
+              className="hover:bg-muted flex w-full items-center justify-between px-3 py-2 text-left text-sm transition-colors"
+            >
+              <span>{item.name}</span>
+              <span className="text-primary text-xs">+ Adicionar</span>
+            </button>
+          ))}
+        </div>
+      )
+    })
+  }
+
   return (
     <div className="space-y-2">
       <label htmlFor="visita-diagnostico-busca" className="text-sm font-medium">
@@ -87,34 +117,7 @@ export function SeletorDiagnosticos({
 
           {aberto && termoBuscado && (
             <div className="bg-card border-border absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border shadow-lg">
-              {resultado.isFetching ? (
-                <p className="text-muted-foreground p-3 text-sm">Buscando...</p>
-              ) : opcoes.length === 0 ? (
-                <p className="text-muted-foreground p-3 text-sm">Nenhum item encontrado.</p>
-              ) : (
-                CATEGORIAS.map((categoria) => {
-                  const itens = opcoes.filter((o) => o.type === categoria)
-                  if (itens.length === 0) return null
-                  return (
-                    <div key={categoria}>
-                      <p className="text-muted-foreground bg-muted/50 px-3 py-1.5 text-xs font-medium">
-                        {ROTULO_TIPO_BIBLIOTECA[categoria]}s
-                      </p>
-                      {itens.map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => adicionar(item)}
-                          className="hover:bg-muted flex w-full items-center justify-between px-3 py-2 text-left text-sm transition-colors"
-                        >
-                          <span>{item.name}</span>
-                          <span className="text-primary text-xs">+ Adicionar</span>
-                        </button>
-                      ))}
-                    </div>
-                  )
-                })
-              )}
+              {listaResultados}
             </div>
           )}
         </div>

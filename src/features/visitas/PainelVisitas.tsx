@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Search } from 'lucide-react'
 import { excluirVisita, finalizarVisita, listarCiclosDoTalhao, listarVisitasDoTalhao } from '@/api/recursos'
@@ -100,6 +100,48 @@ export function PainelVisitas({ talhaoId }: PainelVisitasProps) {
     }
   }
 
+  let listaOuEstado: ReactNode
+  if (visitas.isPending) {
+    listaOuEstado = (
+      <div className="space-y-3">
+        <Skeleton className="h-16 w-full" />
+        <Skeleton className="h-16 w-full" />
+      </div>
+    )
+  } else if (visitasFiltradas.length === 0) {
+    listaOuEstado = (
+      <Empty>
+        <EmptyContent>
+          <EmptyMedia>
+            <Search className="size-6" aria-hidden />
+          </EmptyMedia>
+          <EmptyTitle className="text-sm">
+            {busca ? 'Nenhuma visita encontrada' : 'Nenhuma visita registrada'}
+          </EmptyTitle>
+          <EmptyDescription>
+            {busca
+              ? 'Ajuste a busca ou limpe o filtro.'
+              : 'Diagnóstico, fotos e recomendações de campo entram aqui.'}
+          </EmptyDescription>
+        </EmptyContent>
+      </Empty>
+    )
+  } else {
+    listaOuEstado = (
+      <Timeline>
+        {visitasFiltradas.map((v) => (
+          <VisitaTimelineItem
+            key={v.id}
+            visita={v}
+            aoAbrir={() => abrirEditar(v)}
+            aoFinalizar={() => setFinalizarAlvo(v)}
+            aoExcluir={() => abrirExclusao(v)}
+          />
+        ))}
+      </Timeline>
+    )
+  }
+
   return (
     <Card>
       <CardHeader className="mb-3 flex-wrap items-start">
@@ -140,40 +182,7 @@ export function PainelVisitas({ talhaoId }: PainelVisitasProps) {
         </div>
       )}
 
-      {visitas.isPending ? (
-        <div className="space-y-3">
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
-        </div>
-      ) : visitasFiltradas.length === 0 ? (
-        <Empty>
-          <EmptyContent>
-            <EmptyMedia>
-              <Search className="size-6" aria-hidden />
-            </EmptyMedia>
-            <EmptyTitle className="text-sm">
-              {busca ? 'Nenhuma visita encontrada' : 'Nenhuma visita registrada'}
-            </EmptyTitle>
-            <EmptyDescription>
-              {busca
-                ? 'Ajuste a busca ou limpe o filtro.'
-                : 'Diagnóstico, fotos e recomendações de campo entram aqui.'}
-            </EmptyDescription>
-          </EmptyContent>
-        </Empty>
-      ) : (
-        <Timeline>
-          {visitasFiltradas.map((v) => (
-            <VisitaTimelineItem
-              key={v.id}
-              visita={v}
-              aoAbrir={() => abrirEditar(v)}
-              aoFinalizar={() => setFinalizarAlvo(v)}
-              aoExcluir={() => abrirExclusao(v)}
-            />
-          ))}
-        </Timeline>
-      )}
+      {listaOuEstado}
 
       <VisitaFormDialog
         aberto={formAberto}

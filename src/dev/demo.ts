@@ -579,9 +579,9 @@ function tratarProdutores({ url, metodo, corpo }: ContextoRequisicao): Response 
     const alvo = produtores.find((p) => p.id === id)
     if (metodo === 'PUT' && alvo) {
       Object.assign(alvo, {
-        name: corpo.name,
-        email: corpo.email,
-        whatsapp: corpo.whatsapp ?? '',
+        name: String(corpo.name ?? alvo.name),
+        email: String(corpo.email ?? alvo.email),
+        whatsapp: String(corpo.whatsapp ?? ''),
         document: documentoDoPayload(corpo),
       })
       return resposta(alvo)
@@ -613,7 +613,11 @@ function tratarFazendas({ url, metodo, corpo }: ContextoRequisicao): Response | 
     const id = Number(idFazenda)
     const alvo = fazendas.find((f) => f.id === id)
     if (metodo === 'PUT' && alvo) {
-      Object.assign(alvo, { name: corpo.name, city: corpo.city, state: corpo.state })
+      Object.assign(alvo, {
+        name: String(corpo.name ?? alvo.name),
+        city: String(corpo.city ?? alvo.city),
+        state: String(corpo.state ?? alvo.state),
+      })
       return resposta(alvo)
     }
     if (metodo === 'DELETE') {
@@ -808,10 +812,10 @@ function tratarVisitas({ url, metodo, corpo, formData }: ContextoRequisicao): Re
         .filter((chave) => !fotosRemanescentes.includes(chave))
         .forEach((chave) => arquivosFotoVisita.delete(chave))
       Object.assign(alvo, {
-        title: corpo.title,
-        diagnostico: corpo.diagnostico ?? '',
-        atividades: corpo.atividades ?? '',
-        proximasEtapas: corpo.proximasEtapas ?? '',
+        title: String(corpo.title ?? alvo.title),
+        diagnostico: String(corpo.diagnostico ?? ''),
+        atividades: String(corpo.atividades ?? ''),
+        proximasEtapas: String(corpo.proximasEtapas ?? ''),
         diagnosticItems: resolverDiagnosticItems(corpo.diagnosticItems),
         fotos: fotosRemanescentes,
         updatedAt: new Date().toISOString(),
@@ -865,10 +869,10 @@ function tratarTalhoes({ url, metodo, corpo }: ContextoRequisicao): Response | u
     const alvo = talhoes.find((t) => t.id === id)
     if (metodo === 'PUT' && alvo) {
       Object.assign(alvo, {
-        identification: corpo.identification,
+        identification: String(corpo.identification ?? alvo.identification),
         area: corpo.area,
         currentCrop: corpo.currentCrop ?? null,
-        soilType: corpo.soilType,
+        soilType: String(corpo.soilType ?? alvo.soilType),
       })
       return resposta(alvo)
     }
@@ -907,9 +911,9 @@ function tratarOperacoes({ url, metodo, corpo }: ContextoRequisicao): Response |
     const alvo = operacoes.find((o) => o.id === id)
     if (metodo === 'PUT' && alvo) {
       Object.assign(alvo, {
-        type: corpo.type,
-        date: corpo.date,
-        time: corpo.time,
+        type: String(corpo.type ?? alvo.type),
+        date: String(corpo.date ?? alvo.date),
+        time: String(corpo.time ?? alvo.time),
         area: corpo.area,
         equipment: corpo.equipment ?? null,
         operator: corpo.operator ?? null,
@@ -933,7 +937,7 @@ function tratarOperacoes({ url, metodo, corpo }: ContextoRequisicao): Response |
       id: proximoId(operacoes),
       fieldId: Number(corpo.fieldId),
       cycleId: corpo.cycleId != null ? String(corpo.cycleId) : null,
-      type: corpo.type as string,
+      type: String(corpo.type ?? ''),
       status: 'PENDING',
       date: String(corpo.date ?? ''),
       time: String(corpo.time ?? ''),
@@ -1090,8 +1094,8 @@ function instalarInterceptador() {
     // quando o corpo é mesmo uma string serializada.
     const formData = init?.body instanceof FormData ? init.body : null
     const corpo =
-      !formData && init?.body
-        ? (JSON.parse(String(init.body)) as Record<string, unknown>)
+      typeof init?.body === 'string'
+        ? (JSON.parse(init.body) as Record<string, unknown>)
         : {}
 
     const ctx: ContextoRequisicao = { url, metodo, corpo, formData, signal: init?.signal }

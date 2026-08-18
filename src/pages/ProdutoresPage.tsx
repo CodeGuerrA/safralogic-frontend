@@ -6,7 +6,7 @@ import { Mail, Plus } from 'lucide-react'
 import { listarFazendas, listarProdutores, excluirProdutor } from '@/api/recursos'
 import type { Produtor } from '@/api/tipos'
 import { ApiError } from '@/api/client'
-import { formatarDocumento, formatarTelefone } from '@/lib/formatadores'
+import { formatarDocumento, formatarTelefone, plural } from '@/lib/formatadores'
 import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
@@ -147,7 +147,7 @@ export function ProdutoresPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-muted-foreground text-sm">
           {produtores.data
-            ? `${produtores.data.length} produtor${produtores.data.length === 1 ? '' : 'es'} cadastrado${produtores.data.length === 1 ? '' : 's'}`
+            ? `${produtores.data.length} produtor${plural(produtores.data.length, '', 'es')} cadastrado${plural(produtores.data.length, '', 's')}`
             : 'Carregando...'}
         </p>
         <Button onClick={abrirCriar}>

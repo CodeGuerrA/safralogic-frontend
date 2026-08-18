@@ -11,7 +11,7 @@ import {
   listarTalhoes,
 } from '@/api/recursos'
 import { ROTULO_TIPO_RELATORIO, type Produtor, type Relatorio } from '@/api/tipos'
-import { formatarDataHora } from '@/lib/formatadores'
+import { formatarDataHora, plural } from '@/lib/formatadores'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Badge } from '@/components/ui/badge'
@@ -117,7 +117,7 @@ export function RelatoriosPage() {
       <div className="flex items-center justify-between gap-3">
         <p className="text-muted-foreground text-sm">
           {relatorios.data
-            ? `${relatorios.data.length} relatório${relatorios.data.length === 1 ? '' : 's'}`
+            ? `${relatorios.data.length} relatório${plural(relatorios.data.length, '', 's')}`
             : 'Carregando...'}
         </p>
       </div>

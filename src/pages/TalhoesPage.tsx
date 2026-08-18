@@ -11,7 +11,7 @@ import {
 } from '@/api/recursos'
 import type { Talhao } from '@/api/tipos'
 import { ApiError } from '@/api/client'
-import { formatarArea } from '@/lib/formatadores'
+import { formatarArea, plural } from '@/lib/formatadores'
 import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
@@ -164,7 +164,7 @@ export function TalhoesPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-muted-foreground text-sm">
           {talhoes.data
-            ? `${talhoes.data.length} ${talhoes.data.length === 1 ? 'talhão' : 'talhões'} · ${formatarArea(areaTotal)} no total`
+            ? `${talhoes.data.length} ${plural(talhoes.data.length, 'talhão', 'talhões')} · ${formatarArea(areaTotal)} no total`
             : 'Carregando...'}
         </p>
         <Button onClick={abrirCriar}>
