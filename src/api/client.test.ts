@@ -1,6 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api, ApiError, setSessionExpiredHandler } from './client'
+import { api, ApiError, postStream, setSessionExpiredHandler } from './client'
 import { getAccessToken, setTokens } from './tokens'
+
+function respostaStream(texto: string) {
+  const stream = new ReadableStream<Uint8Array>({
+    start(controlador) {
+      controlador.enqueue(new TextEncoder().encode(texto))
+      controlador.close()
+    },
+  })
+  return new Response(stream, {
+    status: 200,
+    headers: { 'Content-Type': 'text/event-stream' },
+  })
+}
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -75,6 +88,30 @@ describe('client', () => {
 
     expect(refreshCalls).toBe(1)
     expect(resultados).toEqual([[{ id: 1 }], [{ id: 1 }], [{ id: 1 }]])
+    expect(getAccessToken()).toBe('novo')
+  })
+
+  it('postStream renova o token no 401 e repete com o mesmo corpo', async () => {
+    setTokens('expirado', 'refresh-valido')
+    const corposEnviados: unknown[] = []
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input)
+      if (url.includes('/auth/refresh-token')) {
+        return jsonResponse({ accessToken: 'novo', refreshToken: 'novo-refresh' })
+      }
+
+      corposEnviados.push(init?.body)
+      return getAccessToken() === 'expirado'
+        ? jsonResponse({ error: 'expirado' }, 401)
+        : respostaStream('data:{"delta":"oi"}\n')
+    })
+
+    const corpo = await postStream('/ai/stream', { mensagem: 'oi' })
+
+    expect(corpo).toBeInstanceOf(ReadableStream)
+    expect(corposEnviados).toHaveLength(2)
+    expect(corposEnviados[0]).toBe(corposEnviados[1])
     expect(getAccessToken()).toBe('novo')
   })
 

@@ -1,0 +1,60 @@
+import { memo } from 'react'
+import { Paperclip } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { CartaoFerramenta } from './CartaoFerramenta'
+import { MarkdownMensagem } from './MarkdownMensagem'
+import type { MensagemChat } from './tipos'
+
+interface BalaoMensagemProps {
+  mensagem: MensagemChat
+}
+
+/**
+ * Memoizado: o reducer só cria um objeto `MensagemChat` novo pra mensagem
+ * que está mudando (ver `atualizarMensagem` em conversaReducer.ts) — as
+ * demais mantêm a mesma referência entre renders, então o memo pula o
+ * re-render (e o re-parse de markdown) de toda mensagem que não é a atual.
+ */
+export const BalaoMensagem = memo(function BalaoMensagem({ mensagem }: BalaoMensagemProps) {
+  const ehUsuario = mensagem.papel === 'usuario'
+
+  return (
+    <div className={cn('flex', ehUsuario ? 'justify-end' : 'justify-start')}>
+      <div
+        className={cn(
+          'max-w-[85%] rounded-2xl px-3.5 py-2.5',
+          ehUsuario ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground',
+        )}
+      >
+        {mensagem.anexo && (
+          <p className="mb-1.5 flex items-center gap-1.5 text-xs opacity-80">
+            <Paperclip className="size-3.5 shrink-0" aria-hidden />
+            <span className="truncate">{mensagem.anexo.nome}</span>
+          </p>
+        )}
+
+        {ehUsuario ? (
+          <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">
+            {mensagem.texto}
+          </p>
+        ) : (
+          <>
+            {mensagem.ferramentas.length > 0 && (
+              <div className="mb-2 space-y-1.5">
+                {mensagem.ferramentas.map((ferramenta, indice) => (
+                  <CartaoFerramenta key={`${ferramenta.nome}-${indice}`} ferramenta={ferramenta} />
+                ))}
+              </div>
+            )}
+            {mensagem.texto && <MarkdownMensagem texto={mensagem.texto} />}
+          </>
+        )}
+
+        {mensagem.interrompida && (
+          <p className="text-muted-foreground mt-1.5 text-xs italic">Resposta interrompida.</p>
+        )}
+        {mensagem.erro && <p className="text-destructive mt-1.5 text-xs">{mensagem.erro}</p>}
+      </div>
+    </div>
+  )
+})

@@ -874,8 +874,92 @@ function instalarInterceptador() {
     }
     if (url.includes('/operations')) return resposta(operacoes)
 
+    if (url.includes('/ai/stream') && metodo === 'POST') {
+      return respostaStreamFalsaAssistente(
+        String(corpo.mensagem ?? ''),
+        (corpo.arquivoBase64 as string | null | undefined) ?? null,
+        (corpo.mimeType as string | null | undefined) ?? null,
+        init?.signal,
+      )
+    }
+
     return resposta([])
   }
+}
+
+/**
+ * Simula o SSE de POST /ai/stream: um par de eventos de ferramenta seguido
+ * de um texto entregue palavra por palavra, no mesmo formato de linha
+ * (`data:{...}\n`) que o backend real manda — é o que exercita o parser de
+ * verdade em vez de só a UI.
+ */
+function respostaStreamFalsaAssistente(
+  pergunta: string,
+  arquivoBase64: string | null,
+  mimeType: string | null,
+  signal?: AbortSignal | null,
+): Response {
+  /*
+   * "Modo laudo": o backend real descarta a mensagem de texto quando vem
+   * `fileBase64` — a simulação reflete isso em vez de ecoar `pergunta`,
+   * senão a demo mentiria sobre o próprio contrato que o front decidiu
+   * respeitar (ver `CampoMensagem.tsx`, aviso do modo laudo).
+   */
+  const textoResposta = arquivoBase64
+    ? `Recebi o arquivo (${mimeType ?? 'tipo desconhecido'}, ${Math.round((arquivoBase64.length * 3) / 4 / 1024)} KB em base64).\n\n` +
+      'No modo demo eu não analiso o conteúdo de verdade — no backend real isto viraria um laudo interpretado.'
+    : `Entendi sua pergunta: "${pergunta}".\n\n` +
+      'No modo demo eu não converso de verdade, mas dá pra ver uma tabela de exemplo:\n\n' +
+      '| Talhão | Área | Cultura |\n| --- | --- | --- |\n' +
+      '| Talhão 12 | 148,5 ha | Soja |\n| Talhão 13 | 92 ha | Milho |\n\n' +
+      'Isto é só uma simulação do streaming — sem backend nenhum por trás.'
+
+  const codificador = new TextEncoder()
+  // Mantém os espaços grudados na palavra anterior, pra reconstituir o texto certinho.
+  const pedacos = textoResposta.split(/(?<=\s)/)
+
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controlador) {
+      /*
+       * O fetch() de verdade liga o AbortSignal ao corpo do stream sozinho —
+       * este é um Response fabricado na mão, então essa ligação precisa ser
+       * feita aqui, senão abortar não corta a simulação. E tem que ser
+       * `error()`, não `close()`: fechar marca conclusão normal (o
+       * consumidor leria como "terminou com sucesso"), e o que a interrupção
+       * de verdade faz é REJEITAR a leitura — é isso que dispara o caminho
+       * de "interrompida" em vez de "finalizada" do lado de cá.
+       */
+      const abortado = () => signal?.aborted ?? false
+      function interromper() {
+        controlador.error(new DOMException('Aborted', 'AbortError'))
+      }
+      if (abortado()) {
+        interromper()
+        return
+      }
+
+      controlador.enqueue(
+        codificador.encode('data:{"event":"tool_start","tool":"listFields"}\n'),
+      )
+      await new Promise((r) => setTimeout(r, 500))
+      if (abortado()) return interromper()
+
+      controlador.enqueue(
+        codificador.encode('data:{"event":"tool_done","tool":"listFields"}\n'),
+      )
+      await new Promise((r) => setTimeout(r, 200))
+      if (abortado()) return interromper()
+
+      for (const pedaco of pedacos) {
+        controlador.enqueue(codificador.encode(`data:${JSON.stringify({ delta: pedaco })}\n`))
+        await new Promise((r) => setTimeout(r, 30))
+        if (abortado()) return interromper()
+      }
+      controlador.close()
+    },
+  })
+
+  return new Response(stream, { status: 200, headers: { 'Content-Type': 'text/event-stream' } })
 }
 
 /** Liga/desliga pelo parâmetro `?demo=1` e mantém a escolha na sessão. */

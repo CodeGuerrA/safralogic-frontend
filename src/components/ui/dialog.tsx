@@ -38,6 +38,33 @@ export function DialogContent({
   )
 }
 
+/**
+ * Variante ancorada, para o assistente de IA: o `DialogContent` normal é
+ * `modal` (trava foco, bloqueia ponteiro no resto da página) e centralizado
+ * — o assistente precisa do oposto, ficar aberto num canto enquanto o
+ * usuário continua navegando o app por trás. Aditivo, não mexe no
+ * `DialogContent` que as outras telas já usam.
+ */
+export function DialogContentAncorado({
+  className,
+  children,
+  ...props
+}: ComponentProps<typeof Primitiva.Content>) {
+  return (
+    <Primitiva.Portal>
+      <Primitiva.Content
+        className={cn(
+          'bg-card border-border fixed right-4 bottom-24 z-50 flex max-h-[calc(100vh-7rem)] w-[calc(100vw-2rem)] max-w-md flex-col overflow-hidden rounded-2xl border shadow-2xl outline-none sm:right-7',
+          className,
+        )}
+        {...props}
+      >
+        {children}
+      </Primitiva.Content>
+    </Primitiva.Portal>
+  )
+}
+
 export function DialogHeader({ className, ...props }: ComponentProps<'div'>) {
   return <div className={cn('space-y-1.5 pr-6', className)} {...props} />
 }

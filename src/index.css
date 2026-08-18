@@ -549,6 +549,22 @@
     will-change: transform;
   }
 
+  /* Entrada escalonada dos chips de sugestão do assistente (delay via style inline por chip). */
+  @keyframes chip-entrada {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .chip-entrada {
+    animation: chip-entrada 0.3s ease-out backwards;
+  }
+
   /* Respeita quem pediu menos movimento no sistema operacional. */
   @media (prefers-reduced-motion: reduce) {
     *,

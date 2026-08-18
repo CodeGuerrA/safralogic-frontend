@@ -193,6 +193,58 @@ export async function getBlob(endpoint: string): Promise<Blob> {
   return response.blob()
 }
 
+/**
+ * Envia a mensagem do assistente e devolve o corpo do stream SSE.
+ *
+ * Não dá pra usar EventSource: ele só faz GET e não aceita header
+ * Authorization. Por isso é fetch com stream, e por isso mora aqui e não num
+ * arquivo à parte — precisa do attemptTokenRefresh() que é privado deste
+ * módulo, pra herdar a mesma fila de refresh de 401 do resto do cliente.
+ */
+export async function postStream(
+  endpoint: string,
+  data: unknown,
+  signal?: AbortSignal,
+  isRetry = false,
+): Promise<ReadableStream<Uint8Array>> {
+  const headers: Record<string, string> = {
+    Accept: 'text/event-stream',
+    'Content-Type': 'application/json',
+  }
+  if (!isPublicEndpoint(endpoint)) {
+    const token = getAccessToken()
+    if (token) headers.Authorization = `Bearer ${token}`
+  }
+
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(data),
+    signal,
+  })
+
+  /*
+   * O 401 chega no cabeçalho, antes de qualquer byte do corpo: nenhum delta
+   * foi emitido, o backend nem chegou a gravar nada na memória da conversa.
+   * O corpo é um objeto simples (não um stream já consumido), então repetir
+   * a chamada é seguro — e cai na mesma fila de refresh do resto do cliente:
+   * se um GET e o stream tomarem 401 juntos, continua sendo um refresh só.
+   */
+  if (response.status === 401 && !isRetry && !isPublicEndpoint(endpoint)) {
+    const refreshed = await attemptTokenRefresh()
+    if (refreshed) return postStream(endpoint, data, signal, true)
+
+    clearTokens()
+    onSessionExpired?.()
+    throw new ApiError('Sessão expirada. Faça login novamente.', 401)
+  }
+
+  if (!response.ok) throw await buildError(response)
+  if (!response.body) throw new ApiError('Streaming indisponível neste navegador.', 0)
+
+  return response.body
+}
+
 export const api = {
   get: <T>(endpoint: string) => request<T>('GET', endpoint),
   post: <T>(endpoint: string, data?: unknown) => request<T>('POST', endpoint, data),

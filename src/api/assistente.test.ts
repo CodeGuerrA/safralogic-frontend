@@ -1,0 +1,203 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { enviarMensagemAssistente, type EventoAssistente } from './assistente'
+import { setTokens } from './tokens'
+
+/** Simula a resposta SSE emitindo cada string de `pedacos` como um chunk separado. */
+function respostaSse(pedacos: string[]) {
+  const codificador = new TextEncoder()
+  const stream = new ReadableStream<Uint8Array>({
+    start(controlador) {
+      pedacos.forEach((p) => controlador.enqueue(codificador.encode(p)))
+      controlador.close()
+    },
+  })
+  return new Response(stream, {
+    status: 200,
+    headers: { 'Content-Type': 'text/event-stream' },
+  })
+}
+
+/** Simula uma resposta SSE com os bytes já prontos — pra partir um caractere multi-byte no meio. */
+function respostaSseBytes(pedacos: Uint8Array[]) {
+  const stream = new ReadableStream<Uint8Array>({
+    start(controlador) {
+      pedacos.forEach((p) => controlador.enqueue(p))
+      controlador.close()
+    },
+  })
+  return new Response(stream, {
+    status: 200,
+    headers: { 'Content-Type': 'text/event-stream' },
+  })
+}
+
+async function coletar(
+  entrada = { mensagem: 'oi', arquivoBase64: null, mimeType: null },
+): Promise<EventoAssistente[]> {
+  const eventos: EventoAssistente[] = []
+  for await (const evento of enviarMensagemAssistente(entrada, new AbortController().signal)) {
+    eventos.push(evento)
+  }
+  return eventos
+}
+
+describe('enviarMensagemAssistente (parser de SSE)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('junta uma linha partida entre dois chunks', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      respostaSse(['data:{"del', 'ta":"oi"}\n']),
+    )
+
+    expect(await coletar()).toEqual([{ tipo: 'delta', texto: 'oi' }])
+  })
+
+  it('processa vários eventos no mesmo chunk', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      respostaSse(['data:{"delta":"a"}\ndata:{"delta":"b"}\n']),
+    )
+
+    expect(await coletar()).toEqual([
+      { tipo: 'delta', texto: 'a' },
+      { tipo: 'delta', texto: 'b' },
+    ])
+  })
+
+  it('aceita \\r\\n', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      respostaSse(['data:{"delta":"x"}\r\n']),
+    )
+
+    expect(await coletar()).toEqual([{ tipo: 'delta', texto: 'x' }])
+  })
+
+  it('ignora JSON inválido em vez de tratar como texto cru', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      respostaSse(['data:{quebrado\n', 'data:{"delta":"ok"}\n']),
+    )
+
+    expect(await coletar()).toEqual([{ tipo: 'delta', texto: 'ok' }])
+  })
+
+  it('ignora os eventos thinking e done', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      respostaSse(['data:{"event":"thinking"}\n', 'data:{"event":"done"}\n']),
+    )
+
+    expect(await coletar()).toEqual([])
+  })
+
+  it('processa a cauda sem \\n final (fim do stream sem marcador)', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      respostaSse(['data:{"delta":"fim"}']),
+    )
+
+    expect(await coletar()).toEqual([{ tipo: 'delta', texto: 'fim' }])
+  })
+
+  it('remonta um caractere acentuado partido entre dois chunks', async () => {
+    const bytesCompletos = new TextEncoder().encode('data:{"delta":"maçã"}\n')
+    // Corta no meio dos bytes de "ç" (multi-byte em UTF-8).
+    const indiceCorte = bytesCompletos.indexOf(0xa3)
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      respostaSseBytes([bytesCompletos.slice(0, indiceCorte), bytesCompletos.slice(indiceCorte)]),
+    )
+
+    expect(await coletar()).toEqual([{ tipo: 'delta', texto: 'maçã' }])
+  })
+
+  it('mapeia tool_start/tool_done/tool_error pro estado certo', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      respostaSse([
+        'data:{"event":"tool_start","tool":"listProducers"}\n',
+        'data:{"event":"tool_done","tool":"listProducers"}\n',
+        'data:{"event":"tool_error","tool":"listFields"}\n',
+      ]),
+    )
+
+    expect(await coletar()).toEqual([
+      { tipo: 'ferramenta', nome: 'listProducers', estado: 'executando' },
+      { tipo: 'ferramenta', nome: 'listProducers', estado: 'concluida' },
+      { tipo: 'ferramenta', nome: 'listFields', estado: 'erro' },
+    ])
+  })
+
+  it('intercala deltas e eventos de ferramenta na ordem do stream', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      respostaSse([
+        'data:{"delta":"Buscando..."}\n',
+        'data:{"event":"tool_start","tool":"listFields"}\n',
+        'data:{"event":"tool_done","tool":"listFields"}\n',
+        'data:{"delta":" pronto."}\n',
+      ]),
+    )
+
+    expect(await coletar()).toEqual([
+      { tipo: 'delta', texto: 'Buscando...' },
+      { tipo: 'ferramenta', nome: 'listFields', estado: 'executando' },
+      { tipo: 'ferramenta', nome: 'listFields', estado: 'concluida' },
+      { tipo: 'delta', texto: ' pronto.' },
+    ])
+  })
+
+  it('para de emitir eventos e rejeita com AbortError quando o signal é abortado', async () => {
+    const controlador = new AbortController()
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_entrada, init) => {
+      const signal = init?.signal ?? undefined
+      const stream = new ReadableStream<Uint8Array>({
+        start(streamController) {
+          const codificador = new TextEncoder()
+          streamController.enqueue(codificador.encode('data:{"delta":"a"}\n'))
+          // Trava aqui, como um fetch de verdade esperando o próximo chunk —
+          // só resolve quando o signal abortar (mesma coisa que acontece com
+          // o body de um fetch() nativo abortado no meio da leitura).
+          const aoAbortar = () => streamController.error(new DOMException('Aborted', 'AbortError'))
+          if (signal?.aborted) aoAbortar()
+          else signal?.addEventListener('abort', aoAbortar)
+        },
+      })
+      return new Response(stream, {
+        status: 200,
+        headers: { 'Content-Type': 'text/event-stream' },
+      })
+    })
+
+    const eventos: EventoAssistente[] = []
+    const promessa = (async () => {
+      for await (const evento of enviarMensagemAssistente(
+        { mensagem: 'oi', arquivoBase64: null, mimeType: null },
+        controlador.signal,
+      )) {
+        eventos.push(evento)
+      }
+    })()
+
+    await new Promise((r) => setTimeout(r, 10))
+    controlador.abort()
+
+    await expect(promessa).rejects.toMatchObject({ name: 'AbortError' })
+    expect(eventos).toEqual([{ tipo: 'delta', texto: 'a' }])
+  })
+
+  it('manda Authorization e o corpo certo pro backend', async () => {
+    setTokens('token-123')
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => respostaSse(['data:{"delta":"ok"}\n']))
+
+    await coletar({ mensagem: 'quantos produtores?', arquivoBase64: null, mimeType: null })
+
+    const chamada = fetchSpy.mock.calls[0]
+    expect(String(chamada?.[0])).toContain('/ai/stream')
+    const init = chamada?.[1] as RequestInit
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer token-123')
+    expect(JSON.parse(String(init.body))).toEqual({
+      mensagem: 'quantos produtores?',
+      arquivoBase64: null,
+      mimeType: null,
+    })
+  })
+})

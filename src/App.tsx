@@ -5,6 +5,8 @@ import { AuthProvider } from '@/features/auth/AuthProvider'
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout/AppShell'
 import { Skeleton } from '@/components/ui/skeleton'
+import { AssistenteProvider } from '@/features/assistente/AssistenteProvider'
+import { Assistente } from '@/features/assistente/Assistente'
 
 /*
  * Code splitting por rota. Sem isto tudo vira um bundle só: quem abre o login
@@ -74,33 +76,44 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AuthProvider>
-          <Suspense fallback={<CarregandoRota />}>
-            <Routes>
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/recuperar-senha" element={<RecuperarSenhaPage />} />
-              <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
-              <Route path="/definir-senha" element={<DefinirSenhaPage />} />
+          {/*
+           * AssistenteProvider fica ACIMA das rotas de propósito: o estado da
+           * conversa (e o stream em andamento) precisa sobreviver à troca de
+           * página. Os próprios re-renders do provider não recriam `children`
+           * (é a mesma referência vinda daqui de fora), então navegar não
+           * re-renderiza por causa de token do streaming.
+           */}
+          <AssistenteProvider>
+            <Suspense fallback={<CarregandoRota />}>
+              <Routes>
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/recuperar-senha" element={<RecuperarSenhaPage />} />
+                <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
+                <Route path="/definir-senha" element={<DefinirSenhaPage />} />
 
-              <Route element={<ProtectedRoute />}>
-                <Route element={<AppShell />}>
-                  <Route path="/dashboard" element={<DashboardPage />} />
-                  <Route path="/produtores" element={<ProdutoresPage />} />
-                  <Route path="/produtores/:id" element={<ProdutorDetalhePage />} />
-                  <Route path="/fazendas" element={<FazendasPage />} />
-                  <Route path="/fazendas/:id" element={<FazendaDetalhePage />} />
-                  <Route path="/talhoes" element={<TalhoesPage />} />
-                  <Route path="/talhoes/:id" element={<TalhaoDetalhePage />} />
-                  <Route path="/biblioteca" element={<EmMigracao />} />
-                  <Route path="/relatorios" element={<EmMigracao />} />
-                  <Route path="/configuracoes" element={<EmMigracao />} />
-                  <Route path="/perfil" element={<EmMigracao />} />
+                <Route element={<ProtectedRoute />}>
+                  <Route element={<AppShell />}>
+                    <Route path="/dashboard" element={<DashboardPage />} />
+                    <Route path="/produtores" element={<ProdutoresPage />} />
+                    <Route path="/produtores/:id" element={<ProdutorDetalhePage />} />
+                    <Route path="/fazendas" element={<FazendasPage />} />
+                    <Route path="/fazendas/:id" element={<FazendaDetalhePage />} />
+                    <Route path="/talhoes" element={<TalhoesPage />} />
+                    <Route path="/talhoes/:id" element={<TalhaoDetalhePage />} />
+                    <Route path="/biblioteca" element={<EmMigracao />} />
+                    <Route path="/relatorios" element={<EmMigracao />} />
+                    <Route path="/configuracoes" element={<EmMigracao />} />
+                    <Route path="/perfil" element={<EmMigracao />} />
+                  </Route>
                 </Route>
-              </Route>
 
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
-              <Route path="*" element={<Navigate to="/dashboard" replace />} />
-            </Routes>
-          </Suspense>
+                <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                <Route path="*" element={<Navigate to="/dashboard" replace />} />
+              </Routes>
+            </Suspense>
+
+            <Assistente />
+          </AssistenteProvider>
         </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>
