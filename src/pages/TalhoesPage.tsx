@@ -16,11 +16,9 @@ import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
 import { AcoesLinha } from '@/components/AcoesLinha'
-import { AreaPorCultura } from '@/features/talhoes/AreaPorCultura'
 import { TalhaoFormDialog } from '@/features/talhoes/TalhaoFormDialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 
 interface TalhaoNaTela extends Talhao {
@@ -172,16 +170,6 @@ export function TalhoesPage() {
           Novo talhão
         </Button>
       </div>
-
-      {/*
-        Distribuição de área antes da tabela: a tabela responde "quais talhões
-        eu tenho", o gráfico responde "onde está minha área" — que é a pergunta
-        de planejamento, e nenhuma tabela de 7 linhas entrega de relance.
-      */}
-      <Card>
-        <h2 className="mb-1 font-semibold">Área por cultura</h2>
-        <AreaPorCultura talhoes={talhoes.data} carregando={talhoes.isPending} />
-      </Card>
 
       <TabelaDados
         dados={linhas}
