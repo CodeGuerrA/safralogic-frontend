@@ -16,16 +16,37 @@ const schema = z.object({
     .max(100, 'Máximo de 100 caracteres'),
   email: z.string().trim().min(1, 'O e-mail é obrigatório').email('E-mail inválido'),
   whatsapp: z.string().trim(),
-  documento: z
-    .string()
-    .trim()
-    .refine((v) => {
-      const digitos = v.replaceAll(/\D/g, '')
-      return digitos.length === 11 || digitos.length === 14
-    }, 'Informe um CPF (11 dígitos) ou CNPJ (14 dígitos)'),
+  /*
+   * Vazio é válido aqui porque na EDIÇÃO o campo nem existe: o documento é
+   * guardado como hash irreversível (HMAC com pepper, por LGPD) e não há como
+   * exibi-lo para o usuário conferir e reenviar. Na criação a obrigatoriedade
+   * volta, via `superRefine` abaixo, que sabe em qual modo o formulário está.
+   */
+  documento: z.string().trim(),
 })
 
 type FormData = z.infer<typeof schema>
+
+/**
+ * Na criação o documento é obrigatório; na edição ele não é sequer pedido.
+ *
+ * Duas validações em vez de um campo opcional solto: assim criar sem CPF
+ * continua sendo barrado na hora, e editar não cobra um dado que a tela não
+ * tem como mostrar.
+ */
+function schemaPorModo(ehEdicao: boolean) {
+  if (ehEdicao) return schema
+  return schema.superRefine((valores, ctx) => {
+    const digitos = valores.documento.replaceAll(/\D/g, '')
+    if (digitos.length !== 11 && digitos.length !== 14) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['documento'],
+        message: 'Informe um CPF (11 dígitos) ou CNPJ (14 dígitos)',
+      })
+    }
+  })
+}
 
 /**
  * Cria ou edita produtor — mesmo hook para os dois modos (`produtor` presente
@@ -44,12 +65,15 @@ export function useProdutorForm(
   const [erroApi, setErroApi] = useState<string | null>(null)
 
   const form = useForm<FormData>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(schemaPorModo(produtor != null)),
     defaultValues: {
       name: produtor?.name ?? '',
       email: produtor?.email ?? '',
       whatsapp: produtor?.whatsapp ?? '',
-      documento: produtor?.document ?? '',
+      // Nunca o documento do produtor: o que vem da API é a máscara
+      // ("***.***.***-**"), que não é valor — preenchê-la fazia a validação
+      // recusar qualquer edição, porque a máscara tem zero dígitos.
+      documento: '',
     },
   })
 
@@ -63,7 +87,7 @@ export function useProdutorForm(
       name: produtor?.name ?? '',
       email: produtor?.email ?? '',
       whatsapp: produtor?.whatsapp ?? '',
-      documento: produtor?.document ?? '',
+      documento: '',
     })
     setErroApi(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -74,11 +98,20 @@ export function useProdutorForm(
     const digitos = valores.documento.replaceAll(/\D/g, '')
     const documento = formatarDocumento(valores.documento)
 
+    /*
+     * Sem documento, nenhum dos dois campos vai no corpo — o backend lê a
+     * ausência como "manter o que já está gravado". Mandar string vazia faria
+     * ele gerar o hash de vazio por cima do documento real.
+     */
     const payload: ProdutorPayload = {
       name: valores.name,
       email: valores.email,
       whatsapp: valores.whatsapp || undefined,
-      ...(digitos.length === 11 ? { cpf: documento } : { cnpj: documento }),
+      ...(digitos.length === 11
+        ? { cpf: documento }
+        : digitos.length === 14
+          ? { cnpj: documento }
+          : {}),
     }
 
     try {

@@ -74,21 +74,29 @@ export function ProdutorFormDialog({
             )}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="produtor-documento">CPF ou CNPJ</Label>
-            <Input
-              id="produtor-documento"
-              placeholder="000.000.000-00"
-              invalid={!!errors.documento}
-              aria-describedby={errors.documento ? 'erro-produtor-documento' : undefined}
-              {...register('documento')}
-            />
-            {errors.documento && (
-              <p id="erro-produtor-documento" className="text-destructive text-xs">
-                {errors.documento.message}
-              </p>
-            )}
-          </div>
+          {/*
+            Só na criação. O documento é guardado como hash irreversível (HMAC
+            com pepper, por LGPD), então não há como exibi-lo para conferência
+            na edição — e o campo vinha preenchido com a máscara, que travava
+            qualquer alteração de nome, e-mail ou WhatsApp.
+          */}
+          {!produtor && (
+            <div className="space-y-2">
+              <Label htmlFor="produtor-documento">CPF ou CNPJ</Label>
+              <Input
+                id="produtor-documento"
+                placeholder="000.000.000-00"
+                invalid={!!errors.documento}
+                aria-describedby={errors.documento ? 'erro-produtor-documento' : undefined}
+                {...register('documento')}
+              />
+              {errors.documento && (
+                <p id="erro-produtor-documento" className="text-destructive text-xs">
+                  {errors.documento.message}
+                </p>
+              )}
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="produtor-whatsapp">WhatsApp</Label>

@@ -148,4 +148,69 @@ describe('ProdutorFormDialog', () => {
     expect(await screen.findByText('E-mail já cadastrado.')).toBeInTheDocument()
     expect(aoSalvar).not.toHaveBeenCalled()
   })
+
+  /*
+   * O documento é guardado como hash irreversível (HMAC com pepper, por LGPD),
+   * então a tela não tem como exibi-lo para conferência. Antes o campo vinha
+   * preenchido com a máscara "***.***.***-**", que tem zero dígitos: qualquer
+   * tentativa de salvar era recusada com "Informe um CPF (11 dígitos)...", e
+   * corrigir só o e-mail exigia redigitar o CPF de cor.
+   */
+  it('na edicao, nao pede o documento', () => {
+    renderComProviders(
+      <ProdutorFormDialog
+        aberto
+        aoMudarAberto={() => {}}
+        produtor={produtorExistente}
+        aoSalvar={vi.fn()}
+      />,
+    )
+
+    expect(screen.queryByLabelText('CPF ou CNPJ')).not.toBeInTheDocument()
+  })
+
+  it('na criacao, continua pedindo o documento', () => {
+    renderComProviders(
+      <ProdutorFormDialog aberto aoMudarAberto={() => {}} aoSalvar={vi.fn()} />,
+    )
+
+    expect(screen.getByLabelText('CPF ou CNPJ')).toBeInTheDocument()
+  })
+
+  it('editar so o e-mail salva sem exigir o documento', async () => {
+    // O caso que estava quebrado: mexer em qualquer campo travava no documento.
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(json(produtorExistente))
+    const usuario = userEvent.setup()
+
+    renderComProviders(
+      <ProdutorFormDialog
+        aberto
+        aoMudarAberto={() => {}}
+        produtor={produtorExistente}
+        aoSalvar={vi.fn()}
+      />,
+    )
+
+    await usuario.clear(screen.getByLabelText('E-mail'))
+    await usuario.type(screen.getByLabelText('E-mail'), 'novo@fazenda.com.br')
+    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    await waitFor(() => {
+      const chamada = fetchMock.mock.calls.find(([url]) =>
+        String(url).includes('/producers/1'),
+      )
+      expect(chamada?.[1]?.method).toBe('PUT')
+    })
+
+    const chamada = fetchMock.mock.calls.find(([url]) =>
+      String(url).includes('/producers/1'),
+    )!
+    const corpo = JSON.parse(String(chamada[1]?.body))
+    expect(corpo.email).toBe('novo@fazenda.com.br')
+    // Nada de documento no corpo: o backend entende isso como "manter".
+    expect(corpo.cpf).toBeUndefined()
+    expect(corpo.cnpj).toBeUndefined()
+  })
 })

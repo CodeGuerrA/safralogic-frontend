@@ -6,7 +6,7 @@ import { Mail, Plus } from 'lucide-react'
 import { listarFazendas, listarProdutores, excluirProdutor } from '@/api/recursos'
 import type { Produtor } from '@/api/tipos'
 import { ApiError } from '@/api/client'
-import { formatarDocumento, formatarTelefone, plural } from '@/lib/formatadores'
+import { formatarTelefone, plural } from '@/lib/formatadores'
 import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
@@ -81,15 +81,6 @@ export function ProdutoresPage() {
             <Avatar nome={row.original.name} />
             <span className="font-medium">{row.original.name}</span>
           </div>
-        ),
-      },
-      {
-        accessorKey: 'document',
-        header: 'Documento',
-        cell: ({ row }) => (
-          <span className="text-muted-foreground tabular-nums">
-            {formatarDocumento(row.original.document)}
-          </span>
         ),
       },
       {
