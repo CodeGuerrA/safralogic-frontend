@@ -31,8 +31,27 @@ export function useLocalizacaoForm(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fazenda, aberto])
 
+  /** Usado pela interação com o mapa: clique/arraste sempre dá o par completo. */
   function definirCoordenada(lat: number, lon: number) {
     setLatitude(lat)
+    setLongitude(lon)
+  }
+
+  /*
+   * definirLatitude/definirLongitude são para os inputs numéricos manuais:
+   * ao contrário do mapa, digitar mexe em UM campo por vez. Usar
+   * definirCoordenada(valor, longitude ?? 0) aqui gravaria um "0" real no
+   * outro campo assim que o primeiro fosse editado — colar depois no campo
+   * que sobrou não substitui esse "0" (clique não seleciona o texto
+   * existente), o valor final fica corrompido/NaN e é descartado
+   * silenciosamente, travando o outro campo em 0. Setters independentes que
+   * aceitam null evitam essa contaminação cruzada.
+   */
+  function definirLatitude(lat: number | null) {
+    setLatitude(lat)
+  }
+
+  function definirLongitude(lon: number | null) {
     setLongitude(lon)
   }
 
@@ -57,5 +76,14 @@ export function useLocalizacaoForm(
     }
   }
 
-  return { latitude, longitude, definirCoordenada, salvar, salvando, erroApi }
+  return {
+    latitude,
+    longitude,
+    definirCoordenada,
+    definirLatitude,
+    definirLongitude,
+    salvar,
+    salvando,
+    erroApi,
+  }
 }

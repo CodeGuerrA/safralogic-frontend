@@ -42,6 +42,30 @@ describe('useLocalizacaoForm', () => {
     expect(result.current.longitude).toBe(-56.089201)
   })
 
+  it('definirLatitude nao contamina longitude, e vice-versa', () => {
+    // Regressao: definirCoordenada(valor, longitude ?? 0) usado nos inputs
+    // manuais gravava um 0 real no campo ainda vazio assim que o outro era
+    // editado -- setters independentes evitam essa contaminacao cruzada.
+    const { result } = renderHook(
+      () => useLocalizacaoForm(fazendaBase, true, () => {}),
+      { wrapper },
+    )
+
+    act(() => {
+      result.current.definirLatitude(-13.452134)
+    })
+
+    expect(result.current.latitude).toBe(-13.452134)
+    expect(result.current.longitude).toBeNull()
+
+    act(() => {
+      result.current.definirLongitude(-56.089201)
+    })
+
+    expect(result.current.latitude).toBe(-13.452134)
+    expect(result.current.longitude).toBe(-56.089201)
+  })
+
   it('salva a localizacao e chama aoSucesso com o resultado', async () => {
     const fazendaAtualizada: Fazenda = { ...fazendaBase, latitude: -13.452134, longitude: -56.089201 }
     vi.spyOn(recursos, 'atualizarLocalizacaoFazenda').mockResolvedValue(fazendaAtualizada)
