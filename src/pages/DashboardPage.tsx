@@ -1,12 +1,15 @@
-import { useMemo } from 'react'
-import { useQueries } from '@tanstack/react-query'
+import { useMemo, useState } from 'react'
+import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { CalendarClock, LandPlot, TriangleAlert, Users, Warehouse } from 'lucide-react'
 import {
   listarFazendas,
   listarOperacoes,
   listarProdutores,
   listarTalhoes,
+  reagendarOperacao,
 } from '@/api/recursos'
+import { ApiError } from '@/api/client'
+import { paraPayloadReagendamento } from '@/features/operacoes/reagendamento'
 import type { Talhao } from '@/api/tipos'
 import { CalendarioOperacoes } from '@/features/operacoes/CalendarioOperacoes'
 import { LegendaOperacoes } from '@/features/operacoes/LegendaOperacoes'
@@ -33,6 +36,31 @@ export function DashboardPage() {
   const carregando =
     produtores.isPending || fazendas.isPending || talhoes.isPending || operacoes.isPending
   const erro = produtores.error ?? fazendas.error ?? talhoes.error ?? operacoes.error
+
+  const queryClient = useQueryClient()
+  const [erroRemarcacao, setErroRemarcacao] = useState<string | null>(null)
+
+  /**
+   * Salva a nova data de uma operação arrastada no calendário.
+   *
+   * Propaga o erro de propósito: é isso que faz o calendário devolver a pílula
+   * ao dia de origem. Engolir aqui deixaria a operação parecendo remarcada numa
+   * data que o servidor recusou.
+   */
+  async function remarcarOperacao(operacaoId: number, quando: Date) {
+    setErroRemarcacao(null)
+    try {
+      await reagendarOperacao(operacaoId, paraPayloadReagendamento(quando))
+      await queryClient.invalidateQueries({ queryKey: ['operacoes'] })
+    } catch (error) {
+      setErroRemarcacao(
+        error instanceof ApiError
+          ? error.message
+          : 'Não foi possível remarcar a operação.',
+      )
+      throw error
+    }
+  }
 
   /*
    * O backend é REST puro e não devolve objeto aninhado: a operação traz
@@ -125,9 +153,20 @@ export function DashboardPage() {
                 </p>
               )}
 
+              {erroRemarcacao && (
+                <div
+                  role="alert"
+                  className="bg-destructive-subtle text-destructive-strong ring-destructive/20 mb-4 flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm ring-1"
+                >
+                  <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  <span>{erroRemarcacao}</span>
+                </div>
+              )}
+
               <CalendarioOperacoes
                 operacoes={operacoes.data ?? []}
                 talhaoPorId={talhaoPorId}
+                aoRemarcar={remarcarOperacao}
               />
 
               <div className="border-border mt-4 border-t pt-4">

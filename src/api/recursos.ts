@@ -320,6 +320,31 @@ export async function finalizarOperacao(id: number): Promise<Operacao> {
   return paraOperacao(finalizada)
 }
 
+export interface ReagendamentoPayload {
+  /** ISO date, ex: 2026-08-27 */
+  date: string
+  /** HH:MM:SS — o backend recusa sem os segundos. */
+  time: string
+}
+
+/**
+ * Move a operação para outra data/hora, preservando o resto.
+ *
+ * Endpoint separado do `atualizarOperacao` de propósito: aquele é PUT e exige o
+ * objeto inteiro, então usá-lo para arrastar no calendário apagaria produto,
+ * dosagem, equipamento e operador — dados que a tela do calendário nem carrega.
+ */
+export async function reagendarOperacao(
+  id: number,
+  dados: ReagendamentoPayload,
+): Promise<Operacao> {
+  const reagendada = await api.patch<OperacaoApi>(
+    `/operations/${id}/reschedule`,
+    dados,
+  )
+  return paraOperacao(reagendada)
+}
+
 export async function excluirOperacao(id: number): Promise<void> {
   await api.del(`/operations/${id}`)
 }

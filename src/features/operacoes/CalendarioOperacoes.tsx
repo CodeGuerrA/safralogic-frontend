@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 import FullCalendar from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/daygrid'
+import interactionPlugin from '@fullcalendar/interaction'
 import ptBr from '@fullcalendar/core/locales/pt-br'
-import type { EventContentArg } from '@fullcalendar/core'
+import type { EventContentArg, EventDropArg } from '@fullcalendar/core'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Operacao, Talhao, TipoOperacao } from '@/api/tipos'
 import { Button } from '@/components/ui/button'
@@ -12,6 +13,12 @@ import { APARENCIA_OPERACAO } from './aparencia'
 interface CalendarioOperacoesProps {
   readonly operacoes: Operacao[]
   readonly talhaoPorId: Map<number, Talhao>
+  /**
+   * Chamado ao soltar a operação em outro dia. Deve resolver quando o novo
+   * horário estiver salvo — rejeitar devolve a pílula ao lugar de origem, para
+   * a tela não afirmar uma data que o servidor não aceitou.
+   */
+  readonly aoRemarcar?: (operacaoId: number, quando: Date) => Promise<void>
 }
 
 type Visao = 'dayGridMonth' | 'dayGridWeek'
@@ -28,12 +35,30 @@ type Visao = 'dayGridMonth' | 'dayGridWeek'
 export function CalendarioOperacoes({
   operacoes,
   talhaoPorId,
+  aoRemarcar,
 }: CalendarioOperacoesProps) {
   const ref = useRef<FullCalendar>(null)
   const [titulo, setTitulo] = useState('')
   const [visao, setVisao] = useState<Visao>('dayGridMonth')
 
   const api = () => ref.current?.getApi()
+
+  async function soltarOperacao(info: EventDropArg) {
+    const quando = info.event.start
+    // Sem data nova não há o que salvar; devolver evita deixar a pílula solta
+    // num estado que não corresponde a nada.
+    if (!aoRemarcar || !quando) {
+      info.revert()
+      return
+    }
+    try {
+      await aoRemarcar(Number(info.event.id), quando)
+    } catch {
+      // A pílula volta ao dia de origem: manter a posição nova daria a
+      // entender que salvou. Quem chama é responsável por avisar do erro.
+      info.revert()
+    }
+  }
 
   function trocarVisao(nova: Visao) {
     setVisao(nova)
@@ -153,11 +178,20 @@ export function CalendarioOperacoes({
       <div className="calendario-safra">
         <FullCalendar
           ref={ref}
-          plugins={[dayGridPlugin]}
+          plugins={[dayGridPlugin, interactionPlugin]}
           initialView="dayGridMonth"
           locale={ptBr}
           events={eventos}
           eventContent={conteudoEvento}
+          /*
+           * Arrastar só é oferecido quando há para onde salvar. Deixar
+           * `editable` fixo permitiria mover a pílula numa tela sem handler, e
+           * ela voltaria sozinha no próximo render — parece bug para quem usa.
+           */
+          editable={Boolean(aoRemarcar)}
+          eventStartEditable={Boolean(aoRemarcar)}
+          eventDurationEditable={false}
+          eventDrop={(info) => void soltarOperacao(info)}
           /*
            * contentHeight fixo em vez de height="auto": com altura automática
            * as linhas encolhem nos meses vazios e a grade fica com aspecto de
