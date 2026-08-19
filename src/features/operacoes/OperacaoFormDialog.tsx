@@ -269,7 +269,16 @@ export function OperacaoFormDialog({
             </div>
           </div>
 
-          <PainelRiscoClimatico fieldId={fieldId} type={tipoSelecionado} date={dataSelecionada} />
+          {/*
+            `talhaoEfetivo`, não `fieldId`: aberto pelo calendário a prop vem
+            undefined e o hook do painel (`enabled: !!fieldId`) ficava desligado
+            -- a análise climática não acontecia, e nada na tela denunciava isso.
+          */}
+          <PainelRiscoClimatico
+            fieldId={talhaoEfetivo ?? 0}
+            type={tipoSelecionado}
+            date={dataSelecionada}
+          />
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">

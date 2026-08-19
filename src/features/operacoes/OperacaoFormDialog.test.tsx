@@ -249,6 +249,42 @@ describe('OperacaoFormDialog', () => {
       expect(screen.getAllByRole('option', { name: /Talhão 01/ })).toHaveLength(1)
     })
 
+    it('consulta o risco climatico do talhao escolhido', async () => {
+      /*
+       * Regressão: o painel recebia a prop `fieldId`, que é undefined quando o
+       * diálogo abre pelo calendário. Com isso o hook ficava `enabled: false` e
+       * a análise climática simplesmente não acontecia — sem erro na tela, o
+       * painel só não aparecia.
+       */
+      const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({}))
+      const usuario = userEvent.setup()
+
+      renderComProviders(
+        <OperacaoFormDialog
+          aberto
+          aoMudarAberto={() => {}}
+          talhoes={talhoes}
+          fazendas={[
+            { id: 1, producerId: 1, name: 'Fazenda Boa Vista', city: '', state: '', fieldCount: 2, latitude: null, longitude: null },
+          ]}
+          dataInicial="2026-09-10"
+          aoSalvar={vi.fn()}
+        />,
+      )
+
+      await usuario.click(screen.getByLabelText('Fazenda'))
+      await usuario.click(await screen.findByRole('option', { name: 'Fazenda Boa Vista' }))
+      await usuario.click(screen.getByLabelText('Talhão'))
+      await usuario.click(await screen.findByRole('option', { name: /Talhão Norte/ }))
+
+      await waitFor(() => {
+        const chamou = fetchMock.mock.calls.some(([url]) =>
+          String(url).includes('/weather/operation-risk?fieldId=100'),
+        )
+        expect(chamou).toBe(true)
+      })
+    })
+
     it('talhao so fica disponivel depois da fazenda', () => {
       renderComProviders(
         <OperacaoFormDialog
