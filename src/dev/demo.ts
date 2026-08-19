@@ -625,6 +625,13 @@ function tratarFazendas({ url, metodo, corpo }: ContextoRequisicao): Response | 
       })
       return resposta(alvo)
     }
+    if (metodo === 'PATCH' && /\/location$/.test(url) && alvo) {
+      Object.assign(alvo, {
+        latitude: Number(corpo.latitude),
+        longitude: Number(corpo.longitude),
+      })
+      return resposta(alvo)
+    }
     if (metodo === 'DELETE') {
       const indice = fazendas.findIndex((f) => f.id === id)
       if (indice >= 0) fazendas.splice(indice, 1)
