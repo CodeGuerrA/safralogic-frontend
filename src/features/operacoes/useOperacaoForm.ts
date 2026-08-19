@@ -43,13 +43,18 @@ export function useOperacaoForm(
   cicloAtivoId: number | null,
   aberto: boolean,
   aoSucesso: (o: Operacao) => void,
+  /**
+   * Data já preenchida ao abrir em modo criação — é o dia que o usuário clicou
+   * no calendário. Na edição não vale: ali a data vem da própria operação.
+   */
+  dataInicial?: string,
 ) {
   const queryClient = useQueryClient()
   const [erroApi, setErroApi] = useState<string | null>(null)
 
   const valoresIniciais: FormData = {
     type: operacao?.type ?? 'PLANTING',
-    date: operacao?.date ?? '',
+    date: operacao?.date ?? dataInicial ?? '',
     time: operacao?.hora ?? '',
     area: operacao?.area ?? 0,
     equipment: operacao?.equipamento ?? '',
@@ -75,7 +80,7 @@ export function useOperacaoForm(
     form.reset(valoresIniciais)
     setErroApi(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [operacao, aberto])
+  }, [operacao, aberto, dataInicial])
 
   const onSubmit = form.handleSubmit(async (valores) => {
     setErroApi(null)

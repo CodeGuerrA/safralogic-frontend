@@ -1,6 +1,9 @@
+import { useEffect, useState } from 'react'
 import { Controller } from 'react-hook-form'
+import { useQuery } from '@tanstack/react-query'
 import { TriangleAlert } from 'lucide-react'
-import type { Operacao } from '@/api/tipos'
+import { listarCiclosDoTalhao } from '@/api/recursos'
+import type { Operacao, Talhao } from '@/api/tipos'
 import { useOperacaoForm } from './useOperacaoForm'
 import { APARENCIA_OPERACAO, TIPOS_OPERACAO } from './aparencia'
 import { PainelRiscoClimatico } from './PainelRiscoClimatico'
@@ -28,8 +31,17 @@ interface OperacaoFormDialogProps {
   readonly aoMudarAberto: (aberto: boolean) => void
   /** Presente = edição; ausente = criação. */
   readonly operacao?: Operacao | null
-  readonly fieldId: number
-  readonly cicloAtivoId: number | null
+  /**
+   * Talhão dono da operação. Omitir quando o diálogo é aberto de um lugar que
+   * não conhece o talhão — o calendário geral — e aí ele pergunta ao usuário.
+   */
+  readonly fieldId?: number
+  /** Só faz sentido junto de `fieldId`; sem ele, o ciclo é derivado da escolha. */
+  readonly cicloAtivoId?: number | null
+  /** Talhões oferecidos quando não há `fieldId`. */
+  readonly talhoes?: Talhao[]
+  /** Data já preenchida ao criar — o dia clicado no calendário. */
+  readonly dataInicial?: string
   readonly aoSalvar: (operacao: Operacao) => void
 }
 
@@ -39,13 +51,47 @@ export function OperacaoFormDialog({
   operacao = null,
   fieldId,
   cicloAtivoId,
+  talhoes,
+  dataInicial,
   aoSalvar,
 }: OperacaoFormDialogProps) {
+  const precisaEscolherTalhao = fieldId === undefined
+  const [talhaoEscolhido, setTalhaoEscolhido] = useState<number | null>(null)
+
+  // Reabrir não pode herdar o talhão da vez anterior: seria fácil registrar a
+  // operação no lugar errado sem notar.
+  useEffect(() => {
+    if (aberto) setTalhaoEscolhido(null)
+  }, [aberto])
+
+  const talhaoEfetivo = fieldId ?? talhaoEscolhido
+
+  /*
+   * Quando o talhão vem da escolha do usuário, o ciclo ativo também precisa
+   * sair dele — é o mesmo caminho que a tela do talhão já usa, com a mesma
+   * queryKey, então a resposta costuma vir do cache.
+   */
+  const ciclos = useQuery({
+    queryKey: ['ciclos', talhaoEscolhido],
+    queryFn: () => listarCiclosDoTalhao(talhaoEscolhido!),
+    enabled: precisaEscolherTalhao && talhaoEscolhido !== null,
+  })
+  const cicloEfetivo = precisaEscolherTalhao
+    ? (ciclos.data?.find((c) => c.status === 'ACTIVE')?.id ?? null)
+    : (cicloAtivoId ?? null)
+
   const { register, control, watch, errors, isSubmitting, onSubmit, erroApi } =
-    useOperacaoForm(operacao, fieldId, cicloAtivoId, aberto, (resultado) => {
-      aoMudarAberto(false)
-      aoSalvar(resultado)
-    })
+    useOperacaoForm(
+      operacao,
+      talhaoEfetivo ?? 0,
+      cicloEfetivo,
+      aberto,
+      (resultado) => {
+        aoMudarAberto(false)
+        aoSalvar(resultado)
+      },
+      dataInicial,
+    )
 
   const tipoSelecionado = watch('type')
   const dataSelecionada = watch('date')
@@ -74,6 +120,43 @@ export function OperacaoFormDialog({
         )}
 
         <form onSubmit={onSubmit} noValidate className="mt-5 space-y-4">
+          {/*
+            Fora do formulário do react-hook-form de propósito: o talhão define
+            a QUAL registro a operação pertence e de onde sai o ciclo, não é um
+            campo do payload como os demais. Só aparece quando quem abriu o
+            diálogo não sabe o talhão.
+          */}
+          {precisaEscolherTalhao && (
+            <div className="space-y-2">
+              <Label htmlFor="operacao-talhao">Talhão</Label>
+              {/*
+                String vazia, e não `undefined`, para "nada escolhido": com
+                undefined o Select nasce não-controlado e passa a controlado na
+                primeira escolha, o que o React acusa em aviso de console.
+              */}
+              <Select
+                value={talhaoEscolhido === null ? '' : String(talhaoEscolhido)}
+                onValueChange={(valor) => setTalhaoEscolhido(Number(valor))}
+              >
+                <SelectTrigger id="operacao-talhao" aria-label="Talhão">
+                  <SelectValue placeholder="Selecione o talhão" />
+                </SelectTrigger>
+                <SelectContent>
+                  {(talhoes ?? []).map((talhao) => (
+                    <SelectItem key={talhao.id} value={String(talhao.id)}>
+                      {talhao.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {talhaoEscolhido === null && (
+                <p className="text-muted-foreground text-xs">
+                  Escolha o talhão para liberar o restante do agendamento.
+                </p>
+              )}
+            </div>
+          )}
+
           <div className="space-y-2">
             <Label htmlFor="operacao-tipo">Tipo</Label>
             <Controller
@@ -214,7 +297,16 @@ export function OperacaoFormDialog({
             >
               Cancelar
             </Button>
-            <Button type="submit" loading={isSubmitting}>
+            {/*
+              Sem talhão não há a quem vincular a operação: o hook receberia 0 e
+              o backend responderia com um erro que não explica nada ao usuário.
+              Melhor barrar aqui, com o motivo escrito ao lado do seletor.
+            */}
+            <Button
+              type="submit"
+              loading={isSubmitting}
+              disabled={talhaoEfetivo === null}
+            >
               Salvar
             </Button>
           </DialogFooter>

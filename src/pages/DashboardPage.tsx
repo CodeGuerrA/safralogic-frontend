@@ -13,6 +13,7 @@ import { paraPayloadReagendamento } from '@/features/operacoes/reagendamento'
 import type { Talhao } from '@/api/tipos'
 import { CalendarioOperacoes } from '@/features/operacoes/CalendarioOperacoes'
 import { LegendaOperacoes } from '@/features/operacoes/LegendaOperacoes'
+import { OperacaoFormDialog } from '@/features/operacoes/OperacaoFormDialog'
 import { ProximasOperacoes } from '@/features/operacoes/ProximasOperacoes'
 import { IndicadorCard } from '@/components/IndicadorCard'
 import { EstadoErro } from '@/components/EstadoErro'
@@ -39,6 +40,7 @@ export function DashboardPage() {
 
   const queryClient = useQueryClient()
   const [erroRemarcacao, setErroRemarcacao] = useState<string | null>(null)
+  const [dataNovaOperacao, setDataNovaOperacao] = useState<string | null>(null)
 
   /**
    * Salva a nova data de uma operação arrastada no calendário.
@@ -167,6 +169,7 @@ export function DashboardPage() {
                 operacoes={operacoes.data ?? []}
                 talhaoPorId={talhaoPorId}
                 aoRemarcar={remarcarOperacao}
+                aoClicarData={setDataNovaOperacao}
               />
 
               <div className="border-border mt-4 border-t pt-4">
@@ -192,6 +195,20 @@ export function DashboardPage() {
           />
         </Card>
       </div>
+
+      {/*
+        Sem fieldId: aqui o calendário é de todos os talhões, então quem escolhe
+        é o usuário, dentro do próprio diálogo.
+      */}
+      <OperacaoFormDialog
+        aberto={dataNovaOperacao !== null}
+        aoMudarAberto={(aberto) => {
+          if (!aberto) setDataNovaOperacao(null)
+        }}
+        talhoes={talhoes.data ?? []}
+        dataInicial={dataNovaOperacao ?? undefined}
+        aoSalvar={() => setDataNovaOperacao(null)}
+      />
     </div>
   )
 }

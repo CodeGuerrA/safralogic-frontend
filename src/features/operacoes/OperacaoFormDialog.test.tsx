@@ -157,4 +157,73 @@ describe('OperacaoFormDialog', () => {
 
     expect(await screen.findByText('A área deve ser maior que zero')).toBeInTheDocument()
   })
+
+  /*
+   * Aberto pelo calendário geral, que não pertence a talhão nenhum: ali o
+   * diálogo precisa perguntar. Vindo da tela do talhão, continua sem perguntar.
+   */
+  describe('aberto sem talhão definido', () => {
+    const talhoes = [
+      { id: 100, farmId: 1, name: 'Talhão Norte', area: 50, crop: null, soilType: null },
+      { id: 101, farmId: 1, name: 'Talhão Sul', area: 30, crop: null, soilType: null },
+    ]
+
+    it('com o talhao ja definido, nao pergunta de novo', () => {
+      // Regressão da tela do talhão: perguntar ali seria pedir algo que a
+      // própria página já sabe.
+      renderComProviders(
+        <OperacaoFormDialog
+          aberto
+          aoMudarAberto={() => {}}
+          fieldId={100}
+          cicloAtivoId={900}
+          aoSalvar={vi.fn()}
+        />,
+      )
+
+      expect(screen.queryByLabelText('Talhão')).not.toBeInTheDocument()
+    })
+
+    it('sem talhao definido, oferece a escolha', () => {
+      renderComProviders(
+        <OperacaoFormDialog
+          aberto
+          aoMudarAberto={() => {}}
+          talhoes={talhoes}
+          aoSalvar={vi.fn()}
+        />,
+      )
+
+      expect(screen.getByLabelText('Talhão')).toBeInTheDocument()
+    })
+
+    it('salvar fica bloqueado enquanto nenhum talhao foi escolhido', () => {
+      // Sem talhão não há a quem vincular a operação; liberar o salvar mandaria
+      // fieldId=0 e o backend responderia um erro que não ajuda ninguém.
+      renderComProviders(
+        <OperacaoFormDialog
+          aberto
+          aoMudarAberto={() => {}}
+          talhoes={talhoes}
+          aoSalvar={vi.fn()}
+        />,
+      )
+
+      expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled()
+    })
+
+    it('ja vem com a data do dia clicado no calendario', () => {
+      renderComProviders(
+        <OperacaoFormDialog
+          aberto
+          aoMudarAberto={() => {}}
+          talhoes={talhoes}
+          dataInicial="2026-09-15"
+          aoSalvar={vi.fn()}
+        />,
+      )
+
+      expect(screen.getByLabelText('Data')).toHaveValue('2026-09-15')
+    })
+  })
 })

@@ -19,6 +19,8 @@ interface CalendarioOperacoesProps {
    * a tela não afirmar uma data que o servidor não aceitou.
    */
   readonly aoRemarcar?: (operacaoId: number, quando: Date) => Promise<void>
+  /** Chamado ao clicar num dia vazio, com a data no formato ISO (YYYY-MM-DD). */
+  readonly aoClicarData?: (dataIso: string) => void
 }
 
 type Visao = 'dayGridMonth' | 'dayGridWeek'
@@ -36,6 +38,7 @@ export function CalendarioOperacoes({
   operacoes,
   talhaoPorId,
   aoRemarcar,
+  aoClicarData,
 }: CalendarioOperacoesProps) {
   const ref = useRef<FullCalendar>(null)
   const [titulo, setTitulo] = useState('')
@@ -192,6 +195,12 @@ export function CalendarioOperacoes({
           eventStartEditable={Boolean(aoRemarcar)}
           eventDurationEditable={false}
           eventDrop={(info) => void soltarOperacao(info)}
+          /*
+           * dateStr já vem como YYYY-MM-DD nas células de dia inteiro, que é o
+           * formato que o formulário espera — não passa por Date, então não há
+           * conversão de fuso para errar o dia.
+           */
+          dateClick={aoClicarData ? (info) => aoClicarData(info.dateStr) : undefined}
           /*
            * contentHeight fixo em vez de height="auto": com altura automática
            * as linhas encolhem nos meses vazios e a grade fica com aspecto de
