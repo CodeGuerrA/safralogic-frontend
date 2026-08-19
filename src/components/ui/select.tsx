@@ -11,6 +11,23 @@ import { cn } from '@/lib/utils'
 
 export const Select = Primitiva.Root
 export const SelectValue = Primitiva.Value
+export const SelectGroup = Primitiva.Group
+
+/** Cabeçalho de um grupo de opções — é título, não item selecionável. */
+export function SelectLabel({
+  className,
+  ...props
+}: ComponentProps<typeof Primitiva.Label>) {
+  return (
+    <Primitiva.Label
+      className={cn(
+        'text-muted-foreground px-3 py-1.5 text-xs font-semibold',
+        className,
+      )}
+      {...props}
+    />
+  )
+}
 
 export function SelectTrigger({
   className,

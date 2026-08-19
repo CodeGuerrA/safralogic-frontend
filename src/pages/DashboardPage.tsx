@@ -206,6 +206,7 @@ export function DashboardPage() {
           if (!aberto) setDataNovaOperacao(null)
         }}
         talhoes={talhoes.data ?? []}
+        fazendas={fazendas.data ?? []}
         dataInicial={dataNovaOperacao ?? undefined}
         aoSalvar={() => setDataNovaOperacao(null)}
       />

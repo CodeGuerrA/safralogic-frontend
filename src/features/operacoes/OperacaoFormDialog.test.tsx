@@ -182,9 +182,10 @@ describe('OperacaoFormDialog', () => {
       )
 
       expect(screen.queryByLabelText('Talhão')).not.toBeInTheDocument()
+      expect(screen.queryByLabelText('Fazenda')).not.toBeInTheDocument()
     })
 
-    it('sem talhao definido, oferece a escolha', () => {
+    it('sem talhao definido, oferece a escolha de fazenda e talhao', () => {
       renderComProviders(
         <OperacaoFormDialog
           aberto
@@ -194,6 +195,7 @@ describe('OperacaoFormDialog', () => {
         />,
       )
 
+      expect(screen.getByLabelText('Fazenda')).toBeInTheDocument()
       expect(screen.getByLabelText('Talhão')).toBeInTheDocument()
     })
 
@@ -210,6 +212,57 @@ describe('OperacaoFormDialog', () => {
       )
 
       expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled()
+    })
+
+    it('so oferece os talhoes da fazenda escolhida', async () => {
+      /*
+       * Cascata em vez de lista única: nome de talhão só é único dentro da
+       * fazenda ("Talhão 01" existe nas duas abaixo), e escolher a fazenda
+       * antes elimina a ambiguidade e encurta a lista. É a mesma ordem que o
+       * cadastro de talhão já usa.
+       */
+      const usuario = userEvent.setup()
+      renderComProviders(
+        <OperacaoFormDialog
+          aberto
+          aoMudarAberto={() => {}}
+          talhoes={[
+            { id: 1, farmId: 10, name: 'Talhão 01', area: 50, crop: null, soilType: null },
+            { id: 2, farmId: 20, name: 'Talhão 01', area: 30, crop: null, soilType: null },
+            { id: 3, farmId: 10, name: 'Talhão 02', area: 20, crop: null, soilType: null },
+          ]}
+          fazendas={[
+            { id: 10, producerId: 1, name: 'Fazenda Boa Vista', city: '', state: '', fieldCount: 2, latitude: null, longitude: null },
+            { id: 20, producerId: 1, name: 'Fazenda Santa Clara', city: '', state: '', fieldCount: 1, latitude: null, longitude: null },
+          ]}
+          aoSalvar={vi.fn()}
+        />,
+      )
+
+      await usuario.click(screen.getByLabelText('Fazenda'))
+      await usuario.click(await screen.findByRole('option', { name: 'Fazenda Boa Vista' }))
+      await usuario.click(screen.getByLabelText('Talhão'))
+
+      expect(await screen.findByRole('option', { name: /Talhão 01/ })).toBeInTheDocument()
+      expect(screen.getByRole('option', { name: /Talhão 02/ })).toBeInTheDocument()
+      // O "Talhão 01" da Santa Clara não pode aparecer junto.
+      expect(screen.getAllByRole('option', { name: /Talhão 01/ })).toHaveLength(1)
+    })
+
+    it('talhao so fica disponivel depois da fazenda', () => {
+      renderComProviders(
+        <OperacaoFormDialog
+          aberto
+          aoMudarAberto={() => {}}
+          talhoes={talhoes}
+          fazendas={[
+            { id: 1, producerId: 1, name: 'Fazenda Boa Vista', city: '', state: '', fieldCount: 2, latitude: null, longitude: null },
+          ]}
+          aoSalvar={vi.fn()}
+        />,
+      )
+
+      expect(screen.getByLabelText('Talhão')).toBeDisabled()
     })
 
     it('ja vem com a data do dia clicado no calendario', () => {

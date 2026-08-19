@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Controller } from 'react-hook-form'
 import { useQuery } from '@tanstack/react-query'
 import { TriangleAlert } from 'lucide-react'
 import { listarCiclosDoTalhao } from '@/api/recursos'
-import type { Operacao, Talhao } from '@/api/tipos'
+import type { Fazenda, Operacao, Talhao } from '@/api/tipos'
+import { formatarArea } from '@/lib/formatadores'
 import { useOperacaoForm } from './useOperacaoForm'
 import { APARENCIA_OPERACAO, TIPOS_OPERACAO } from './aparencia'
 import { PainelRiscoClimatico } from './PainelRiscoClimatico'
@@ -40,6 +41,8 @@ interface OperacaoFormDialogProps {
   readonly cicloAtivoId?: number | null
   /** Talhões oferecidos quando não há `fieldId`. */
   readonly talhoes?: Talhao[]
+  /** Fazendas dos talhões, para agrupá-los na lista. */
+  readonly fazendas?: Fazenda[]
   /** Data já preenchida ao criar — o dia clicado no calendário. */
   readonly dataInicial?: string
   readonly aoSalvar: (operacao: Operacao) => void
@@ -52,16 +55,36 @@ export function OperacaoFormDialog({
   fieldId,
   cicloAtivoId,
   talhoes,
+  fazendas,
   dataInicial,
   aoSalvar,
 }: OperacaoFormDialogProps) {
   const precisaEscolherTalhao = fieldId === undefined
+
+  const [fazendaEscolhida, setFazendaEscolhida] = useState<number | null>(null)
   const [talhaoEscolhido, setTalhaoEscolhido] = useState<number | null>(null)
 
-  // Reabrir não pode herdar o talhão da vez anterior: seria fácil registrar a
+  /*
+   * Cascata em vez de lista única: nome de talhão só é único dentro da fazenda
+   * ("Talhão 01" pode existir em várias), então escolher a fazenda antes tira a
+   * ambiguidade e encurta a lista. Mesma ordem do cadastro de talhão.
+   *
+   * O filtro é feito aqui e não com GET /fields?farmId=: a página já carregou
+   * todos os talhões do usuário para desenhar o calendário, e refazer a busca
+   * por fazenda seria uma ida à rede para dados que já estão em memória.
+   */
+  const talhoesDaFazenda = useMemo(
+    () => (talhoes ?? []).filter((t) => t.farmId === fazendaEscolhida),
+    [talhoes, fazendaEscolhida],
+  )
+
+  // Reabrir não pode herdar a escolha anterior: seria fácil registrar a
   // operação no lugar errado sem notar.
   useEffect(() => {
-    if (aberto) setTalhaoEscolhido(null)
+    if (aberto) {
+      setFazendaEscolhida(null)
+      setTalhaoEscolhido(null)
+    }
   }, [aberto])
 
   const talhaoEfetivo = fieldId ?? talhaoEscolhido
@@ -127,33 +150,67 @@ export function OperacaoFormDialog({
             diálogo não sabe o talhão.
           */}
           {precisaEscolherTalhao && (
-            <div className="space-y-2">
-              <Label htmlFor="operacao-talhao">Talhão</Label>
-              {/*
-                String vazia, e não `undefined`, para "nada escolhido": com
-                undefined o Select nasce não-controlado e passa a controlado na
-                primeira escolha, o que o React acusa em aviso de console.
-              */}
-              <Select
-                value={talhaoEscolhido === null ? '' : String(talhaoEscolhido)}
-                onValueChange={(valor) => setTalhaoEscolhido(Number(valor))}
-              >
-                <SelectTrigger id="operacao-talhao" aria-label="Talhão">
-                  <SelectValue placeholder="Selecione o talhão" />
-                </SelectTrigger>
-                <SelectContent>
-                  {(talhoes ?? []).map((talhao) => (
-                    <SelectItem key={talhao.id} value={String(talhao.id)}>
-                      {talhao.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {talhaoEscolhido === null && (
-                <p className="text-muted-foreground text-xs">
-                  Escolha o talhão para liberar o restante do agendamento.
-                </p>
-              )}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="operacao-fazenda">Fazenda</Label>
+                {/*
+                  String vazia, e não `undefined`, para "nada escolhido": com
+                  undefined o Select nasce não-controlado e passa a controlado na
+                  primeira escolha, o que o React acusa em aviso de console.
+                */}
+                <Select
+                  value={fazendaEscolhida === null ? '' : String(fazendaEscolhida)}
+                  onValueChange={(valor) => {
+                    setFazendaEscolhida(Number(valor))
+                    // Trocar de fazenda invalida o talhão: mantê-lo deixaria
+                    // selecionado um talhão que nem aparece mais na lista.
+                    setTalhaoEscolhido(null)
+                  }}
+                >
+                  <SelectTrigger id="operacao-fazenda" aria-label="Fazenda">
+                    <SelectValue placeholder="Selecione a fazenda" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(fazendas ?? []).map((fazenda) => (
+                      <SelectItem key={fazenda.id} value={String(fazenda.id)}>
+                        {fazenda.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="operacao-talhao">Talhão</Label>
+                <Select
+                  value={talhaoEscolhido === null ? '' : String(talhaoEscolhido)}
+                  onValueChange={(valor) => setTalhaoEscolhido(Number(valor))}
+                  disabled={fazendaEscolhida === null}
+                >
+                  <SelectTrigger id="operacao-talhao" aria-label="Talhão">
+                    <SelectValue
+                      placeholder={
+                        fazendaEscolhida === null
+                          ? 'Escolha a fazenda antes'
+                          : 'Selecione o talhão'
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {talhoesDaFazenda.map((talhao) => (
+                      <SelectItem key={talhao.id} value={String(talhao.id)}>
+                        {talhao.name}
+                        {talhao.area ? ` (${formatarArea(talhao.area)})` : ''}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {fazendaEscolhida !== null && talhoesDaFazenda.length === 0 && (
+                  <p className="text-muted-foreground text-xs">
+                    Esta fazenda ainda não tem talhão cadastrado.
+                  </p>
+                )}
+              </div>
             </div>
           )}
 
