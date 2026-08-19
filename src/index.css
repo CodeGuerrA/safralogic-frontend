@@ -361,6 +361,31 @@
     background: var(--muted);
   }
 
+  /*
+   * O ponteiro é o que conta que o dia abre agendamento e que a pílula pode ser
+   * arrastada. Sem isso a seta padrão diz "não há nada para fazer aqui", e o
+   * realce de hover sozinho passa por enfeite. `grab`/`grabbing` são os
+   * cursores convencionais de arrasto, então a mão fechada durante o movimento
+   * é entendida sem legenda.
+   */
+  .calendario-safra .fc-daygrid-day-frame {
+    cursor: pointer;
+  }
+
+  /* Só a pílula que o FullCalendar marcou como arrastável — a concluída não é. */
+  .calendario-safra .fc-event-draggable {
+    cursor: grab;
+  }
+
+  .calendario-safra .fc-event-dragging {
+    cursor: grabbing;
+  }
+
+  /* Dia de outro mês não abre agendamento: o ponteiro não deve prometer isso. */
+  .calendario-safra .fc-day-other .fc-daygrid-day-frame {
+    cursor: default;
+  }
+
   /* Fim de semana em tom levemente distinto, e dias de outro mês esmaecidos. */
   .calendario-safra .fc-day-sat .fc-daygrid-day-frame,
   .calendario-safra .fc-day-sun .fc-daygrid-day-frame {
