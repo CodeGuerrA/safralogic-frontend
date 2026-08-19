@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
 import { renderComProviders } from '@/test/render'
 import { FazendaDetalhePage } from './FazendaDetalhePage'
 
@@ -11,6 +12,20 @@ vi.mock('react-router-dom', async () => {
     await vi.importActual<typeof import('react-router-dom')>('react-router-dom')
   return { ...real, useNavigate: () => navegarMock }
 })
+
+// LocalizacaoDialog (sempre montado, igual FazendaFormDialog) usa
+// LocalizacaoMapaPicker por baixo -- sem mock, tentaria instanciar um mapa
+// Leaflet de verdade dentro do jsdom em TODOS os testes desta pagina, nao
+// so os que abrem o dialogo.
+vi.mock('react-leaflet', () => ({
+  MapContainer: ({ children }: { readonly children?: ReactNode }) => (
+    <div>{children}</div>
+  ),
+  TileLayer: () => null,
+  Marker: () => null,
+  useMap: () => ({ panTo: vi.fn() }),
+  useMapEvents: () => null,
+}))
 
 function json(body: unknown) {
   return new Response(JSON.stringify(body), {
@@ -175,5 +190,52 @@ describe('FazendaDetalhePage', () => {
         timeout: 5000,
       }),
     ).toBeInTheDocument()
+  })
+
+  it('sem coordenada, mostra "Não definida" e o botão para marcar', async () => {
+    mockApi()
+    renderComId('10')
+
+    await screen.findByRole('heading', { name: 'Fazenda Boa Vista' })
+    expect(screen.getByText('Não definida')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /marcar localização/i })).toBeInTheDocument()
+  })
+
+  it('abre o dialogo de localizacao ao clicar em marcar localizacao', async () => {
+    mockApi()
+    renderComId('10')
+
+    await screen.findByRole('heading', { name: 'Fazenda Boa Vista' })
+    await userEvent.click(screen.getByRole('button', { name: /marcar localização/i }))
+
+    expect(screen.getByRole('dialog', { name: /localização da fazenda/i })).toBeInTheDocument()
+  })
+
+  it('com coordenada salva, mostra o valor e o botao diz "Editar localização"', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input)
+      if (init?.method === 'DELETE') return new Response(null, { status: 204 })
+      if (url.includes('/farms')) {
+        return json([
+          {
+            id: 10,
+            producerId: 1,
+            name: 'Fazenda Boa Vista',
+            city: 'Rio Verde',
+            state: 'GO',
+            fieldCount: 2,
+            latitude: -13.452134,
+            longitude: -56.089201,
+          },
+        ])
+      }
+      if (url.includes('/producers')) return json([{ id: 1, name: 'João Batista Moreira' }])
+      return json([])
+    })
+    renderComId('10')
+
+    await screen.findByRole('heading', { name: 'Fazenda Boa Vista' })
+    expect(screen.getByText('-13.452134, -56.089201')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /editar localização/i })).toBeInTheDocument()
   })
 })
