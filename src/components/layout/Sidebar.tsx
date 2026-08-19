@@ -39,7 +39,7 @@ export function Sidebar({ recolhida, aoAlternar, aoNavegar }: SidebarProps) {
       </div>
 
       <ul className="flex-1 space-y-1 overflow-x-hidden overflow-y-auto px-3 py-4">
-        {NAVEGACAO.map(({ rota, rotulo, icone: Icone }) => (
+        {NAVEGACAO.filter((item) => !item.foraDoMenu).map(({ rota, rotulo, icone: Icone }) => (
           <li key={rota}>
             <NavLink
               to={rota}

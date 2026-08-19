@@ -15,6 +15,14 @@ export interface ItemNav {
   icone: LucideIcon
   /** Texto do header — o legado mostrava "Módulo N / Nome" acima do título. */
   modulo: string
+  /**
+   * Fora do menu lateral, mas ainda uma rota conhecida.
+   *
+   * A rota continua listada porque `itemDaRota` alimenta o título e o módulo
+   * no cabeçalho: apagar a entrada deixaria a tela sem cabeçalho quando aberta
+   * por outro caminho — no caso das Configurações, pelo menu do usuário.
+   */
+  foraDoMenu?: boolean
 }
 
 /**
@@ -39,7 +47,15 @@ export const NAVEGACAO: ItemNav[] = [
     icone: FileText,
     modulo: 'Módulo 6',
   },
-  { rota: '/configuracoes', rotulo: 'Configurações', icone: Settings, modulo: 'Sistema' },
+  {
+    rota: '/configuracoes',
+    rotulo: 'Configurações',
+    icone: Settings,
+    modulo: 'Sistema',
+    // Sai do menu lateral a pedido: o acesso fica no menu do usuário, junto de
+    // "Meu perfil", que é onde preferência pessoal costuma morar.
+    foraDoMenu: true,
+  },
 ]
 
 export function itemDaRota(caminho: string) {
