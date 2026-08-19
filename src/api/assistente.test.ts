@@ -41,6 +41,42 @@ async function coletar(
   return eventos
 }
 
+describe('enviarMensagemAssistente (contrato de envio)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  /*
+   * O backend lê ChatRequest(message, fileBase64, mimeType). Mandar os nomes
+   * internos em pt-BR fazia `message` chegar null e o /ai/stream estourar
+   * "text cannot be null or empty" -- sem mensagem útil na tela, porque o
+   * handler global não consegue serializar o erro num endpoint SSE. Nenhum
+   * teste olhava o CORPO enviado, só o parser da resposta, então o
+   * descasamento passou batido.
+   */
+  it('traduz os campos internos para o contrato do backend', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => respostaSse(['data:{"delta":"ok"}\n']))
+
+    await coletar({ mensagem: 'oi', arquivoBase64: 'QUFB', mimeType: 'image/png' })
+
+    const corpo = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))
+    expect(corpo).toEqual({ message: 'oi', fileBase64: 'QUFB', mimeType: 'image/png' })
+  })
+
+  it('mantem os nulos de anexo em vez de omitir as chaves', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => respostaSse(['data:{"delta":"ok"}\n']))
+
+    await coletar({ mensagem: 'so texto', arquivoBase64: null, mimeType: null })
+
+    const corpo = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))
+    expect(corpo).toEqual({ message: 'so texto', fileBase64: null, mimeType: null })
+  })
+})
+
 describe('enviarMensagemAssistente (parser de SSE)', () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -182,7 +218,9 @@ describe('enviarMensagemAssistente (parser de SSE)', () => {
     expect(eventos).toEqual([{ tipo: 'delta', texto: 'a' }])
   })
 
-  it('manda Authorization e o corpo certo pro backend', async () => {
+  // O formato do corpo é assunto do bloco "contrato de envio" lá em cima;
+  // aqui só o endereço e a credencial.
+  it('manda Authorization e acerta a URL do endpoint', async () => {
     setTokens('token-123')
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
@@ -194,10 +232,5 @@ describe('enviarMensagemAssistente (parser de SSE)', () => {
     expect(String(chamada?.[0])).toContain('/ai/stream')
     const init = chamada?.[1] as RequestInit
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer token-123')
-    expect(JSON.parse(String(init.body))).toEqual({
-      mensagem: 'quantos produtores?',
-      arquivoBase64: null,
-      mimeType: null,
-    })
   })
 })

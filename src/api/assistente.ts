@@ -61,7 +61,23 @@ export async function* enviarMensagemAssistente(
   entrada: EntradaAssistente,
   signal: AbortSignal,
 ): AsyncGenerator<EventoAssistente> {
-  const corpo = await postStream('/ai/stream', entrada, signal)
+  /*
+   * Traduz para o contrato do backend, que é ChatRequest(message, fileBase64,
+   * mimeType) -- mandar EntradaAssistente cru fazia `message` chegar null e o
+   * endpoint estourar "text cannot be null or empty". A tradução mora aqui, e
+   * não na UI, pelo mesmo motivo dos mapeadores de recursos.ts: o vocabulário
+   * em português fica do lado de cá e o contrato HTTP não vaza para dentro do
+   * app.
+   */
+  const corpo = await postStream(
+    '/ai/stream',
+    {
+      message: entrada.mensagem,
+      fileBase64: entrada.arquivoBase64,
+      mimeType: entrada.mimeType,
+    },
+    signal,
+  )
   const leitor = corpo.getReader()
   const decodificador = new TextDecoder()
   let buffer = ''
