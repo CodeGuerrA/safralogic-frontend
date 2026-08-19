@@ -1,5 +1,32 @@
 # Localização da fazenda (React) — Plano de implementação
 
+> ## ⚠️ Já executado — leia isto antes do resto
+>
+> Este documento é o plano **como foi escrito antes de implementar**, mantido
+> como registro da decisão. Quatro pontos dele **não descrevem mais o código**.
+> O texto original foi preservado de propósito (reescrever plano apaga o
+> histórico), mas não o use como referência do que existe hoje:
+>
+> 1. **Layout da localização na página** (§"Decisão de layout" e a Task 5
+>    inteira). O plano optou por mostrar a coordenada como linha de texto no
+>    `<dl>`, sem miniatura, e registrou a escolha como reversível "se fizer
+>    falta". Fez falta: o pedido foi o card completo da versão vanilla. Hoje
+>    existem `LocalizacaoCard` + `LocalizacaoPreview` (card próprio, selo de
+>    status, prévia do mapa, coordenada), e a linha do `<dl>` foi **removida**
+>    para a coordenada não aparecer duas vezes na mesma tela.
+> 2. **Zoom da prévia.** O plano reaproveitava `ZOOM_POI = 18` em tudo. Medindo
+>    tiles do OSM, z18 sobre coordenada rural devolve PNG vazio (103 bytes) —
+>    o "mapa em branco" que motivou a correção. A prévia usa `ZOOM_PREVIEW =
+>    14`; o picker segue em 18. Números no comentário de `centroideUf.ts`.
+> 3. **Ícone do marcador sob bundler** (§"Ajuste a confirmar", Task 4). O plano
+>    previu que `L.Icon.Default.mergeOptions` resolveria. Não resolve sozinho:
+>    o `_getIconUrl` herdado continua rodando a autodetecção e prefixa o
+>    caminho detectado no `iconUrl` já absoluto, gerando 404. É preciso apagar
+>    o método herdado antes. O ajuste vive em `iconeLeaflet.ts`.
+> 4. **Atribuição do OpenStreetMap.** O plano seguia o vanilla, que passava
+>    `attributionControl: false`. Mantida na prévia: a licença ODbL exige o
+>    crédito visível de quem exibe os tiles.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) ou superpowers:executing-plans para executar este plano tarefa por tarefa. Steps usam sintaxe de checkbox (`- [ ]`) para rastreamento.
 
 **Goal:** Portar o seletor de localização geográfica da fazenda (implementado ontem na versão vanilla) para o app React do PR #1, seguindo os padrões já estabelecidos naquele codebase — não forçando o padrão antigo por cima.
