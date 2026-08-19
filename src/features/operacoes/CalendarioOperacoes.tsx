@@ -78,6 +78,13 @@ export function CalendarioOperacoes({
       allDay: !op.hora,
       backgroundColor: cor,
       borderColor: cor,
+      /*
+       * Concluída não se arrasta: ela registra o que já aconteceu no campo, e
+       * o backend recusa o reagendamento. Desligar por evento evita oferecer um
+       * gesto que terminaria em erro -- a regra de verdade mora no domínio,
+       * aqui é só não prometer o que não vai acontecer.
+       */
+      editable: aoRemarcar !== undefined && op.status !== 'COMPLETED',
       extendedProps: {
         tipo: op.type,
         talhao: talhao?.name ?? 'Talhão não encontrado',
