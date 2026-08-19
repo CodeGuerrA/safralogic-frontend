@@ -21,6 +21,8 @@ interface CalendarioOperacoesProps {
   readonly aoRemarcar?: (operacaoId: number, quando: Date) => Promise<void>
   /** Chamado ao clicar num dia vazio, com a data no formato ISO (YYYY-MM-DD). */
   readonly aoClicarData?: (dataIso: string) => void
+  /** Chamado ao clicar numa operação já agendada. */
+  readonly aoClicarOperacao?: (operacaoId: number) => void
 }
 
 type Visao = 'dayGridMonth' | 'dayGridWeek'
@@ -39,6 +41,7 @@ export function CalendarioOperacoes({
   talhaoPorId,
   aoRemarcar,
   aoClicarData,
+  aoClicarOperacao,
 }: CalendarioOperacoesProps) {
   const ref = useRef<FullCalendar>(null)
   const [titulo, setTitulo] = useState('')
@@ -208,6 +211,16 @@ export function CalendarioOperacoes({
            * conversão de fuso para errar o dia.
            */
           dateClick={aoClicarData ? (info) => aoClicarData(info.dateStr) : undefined}
+          /*
+           * O id volta como string porque foi assim que entrou no evento. O
+           * FullCalendar trata clique no dia e clique no evento como gestos
+           * distintos, então abrir o detalhe aqui não dispara o dateClick junto.
+           */
+          eventClick={
+            aoClicarOperacao
+              ? (info) => aoClicarOperacao(Number(info.event.id))
+              : undefined
+          }
           /*
            * contentHeight fixo em vez de height="auto": com altura automática
            * as linhas encolhem nos meses vazios e a grade fica com aspecto de

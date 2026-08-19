@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { CalendarClock, LandPlot, TriangleAlert, Users, Warehouse } from 'lucide-react'
 import {
+  excluirOperacao,
   listarFazendas,
   listarOperacoes,
   listarProdutores,
@@ -10,12 +11,15 @@ import {
 } from '@/api/recursos'
 import { ApiError } from '@/api/client'
 import { paraPayloadReagendamento } from '@/features/operacoes/reagendamento'
-import type { Talhao } from '@/api/tipos'
+import type { Operacao, Talhao } from '@/api/tipos'
 import { CalendarioOperacoes } from '@/features/operacoes/CalendarioOperacoes'
+import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'
 import { LegendaOperacoes } from '@/features/operacoes/LegendaOperacoes'
+import { DetalheOperacaoDialog } from '@/features/operacoes/DetalheOperacaoDialog'
 import { OperacaoFormDialog } from '@/features/operacoes/OperacaoFormDialog'
 import { ProximasOperacoes } from '@/features/operacoes/ProximasOperacoes'
 import { IndicadorCard } from '@/components/IndicadorCard'
+import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardHeader } from '@/components/ui/card'
@@ -41,6 +45,28 @@ export function DashboardPage() {
   const queryClient = useQueryClient()
   const [erroRemarcacao, setErroRemarcacao] = useState<string | null>(null)
   const [dataNovaOperacao, setDataNovaOperacao] = useState<string | null>(null)
+  const [operacaoDetalhada, setOperacaoDetalhada] = useState<Operacao | null>(null)
+  const [operacaoEmEdicao, setOperacaoEmEdicao] = useState<Operacao | null>(null)
+  const [operacaoParaExcluir, setOperacaoParaExcluir] = useState<Operacao | null>(null)
+  const [excluindo, setExcluindo] = useState(false)
+  const [erroExclusao, setErroExclusao] = useState<string | null>(null)
+
+  async function confirmarExclusao() {
+    if (!operacaoParaExcluir) return
+    setExcluindo(true)
+    setErroExclusao(null)
+    try {
+      await excluirOperacao(operacaoParaExcluir.id)
+      await queryClient.invalidateQueries({ queryKey: ['operacoes'] })
+      setOperacaoParaExcluir(null)
+    } catch (error) {
+      setErroExclusao(
+        error instanceof ApiError ? error.message : 'Não foi possível excluir a operação.',
+      )
+    } finally {
+      setExcluindo(false)
+    }
+  }
 
   /**
    * Salva a nova data de uma operação arrastada no calendário.
@@ -74,6 +100,21 @@ export function DashboardPage() {
     for (const t of talhoes.data ?? []) mapa.set(t.id, t)
     return mapa
   }, [talhoes.data])
+
+  /*
+   * Cadeia do detalhe: a operação só guarda fieldId, então fazenda e produtor
+   * saem de dois saltos. Tudo já está em memória (as quatro listas alimentam os
+   * indicadores e o calendário), então é lookup, não requisição nova.
+   */
+  const talhaoDaOperacao = operacaoDetalhada
+    ? talhaoPorId.get(operacaoDetalhada.fieldId)
+    : undefined
+  const fazendaDaOperacao = talhaoDaOperacao
+    ? (fazendas.data ?? []).find((f) => f.id === talhaoDaOperacao.farmId)
+    : undefined
+  const produtorDaOperacao = fazendaDaOperacao
+    ? (produtores.data ?? []).find((p) => p.id === fazendaDaOperacao.producerId)
+    : undefined
 
   const pendentes = (operacoes.data ?? []).filter((o) => o.status === 'PENDING')
   const atrasadas = pendentes.filter((o) => o.date < hojeIso()).length
@@ -170,6 +211,11 @@ export function DashboardPage() {
                 talhaoPorId={talhaoPorId}
                 aoRemarcar={remarcarOperacao}
                 aoClicarData={setDataNovaOperacao}
+                aoClicarOperacao={(id) =>
+                  setOperacaoDetalhada(
+                    (operacoes.data ?? []).find((o) => o.id === id) ?? null,
+                  )
+                }
               />
 
               <div className="border-border mt-4 border-t pt-4">
@@ -200,6 +246,61 @@ export function DashboardPage() {
         Sem fieldId: aqui o calendário é de todos os talhões, então quem escolhe
         é o usuário, dentro do próprio diálogo.
       */}
+      {/*
+        Um modal por vez: acionar "Editar" fecha o detalhe e só então abre o
+        formulário. Empilhar dois diálogos do Radix embaralha foco e trava de
+        rolagem, e o sistema antigo também trocava um pelo outro.
+      */}
+      <DetalheOperacaoDialog
+        operacao={operacaoDetalhada}
+        talhao={talhaoDaOperacao}
+        fazenda={fazendaDaOperacao}
+        produtor={produtorDaOperacao}
+        aoFechar={() => setOperacaoDetalhada(null)}
+        aoEditar={() => {
+          setOperacaoEmEdicao(operacaoDetalhada)
+          setOperacaoDetalhada(null)
+        }}
+        aoExcluir={() => {
+          setOperacaoParaExcluir(operacaoDetalhada)
+          setOperacaoDetalhada(null)
+        }}
+      />
+
+      {/* Em edição o talhão já é conhecido, então o diálogo não pergunta. */}
+      {operacaoEmEdicao && (
+        <OperacaoFormDialog
+          aberto
+          aoMudarAberto={(aberto) => {
+            if (!aberto) setOperacaoEmEdicao(null)
+          }}
+          operacao={operacaoEmEdicao}
+          fieldId={operacaoEmEdicao.fieldId}
+          cicloAtivoId={
+            operacaoEmEdicao.cycleId ? Number(operacaoEmEdicao.cycleId) : null
+          }
+          aoSalvar={() => setOperacaoEmEdicao(null)}
+        />
+      )}
+
+      <ConfirmacaoExclusao
+        aberto={operacaoParaExcluir !== null}
+        aoMudarAberto={(aberto) => {
+          if (!aberto) setOperacaoParaExcluir(null)
+        }}
+        titulo="Excluir operação"
+        descricao={
+          <>
+            Deseja realmente excluir esta operação de{' '}
+            <strong>{operacaoParaExcluir ? APARENCIA_OPERACAO[operacaoParaExcluir.type].rotulo : ''}</strong>?
+            Esta ação não pode ser desfeita.
+          </>
+        }
+        aoConfirmar={confirmarExclusao}
+        excluindo={excluindo}
+        erro={erroExclusao}
+      />
+
       <OperacaoFormDialog
         aberto={dataNovaOperacao !== null}
         aoMudarAberto={(aberto) => {
