@@ -1,21 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet'
-import L from 'leaflet'
-import iconRetinaUrl from 'leaflet/dist/images/marker-icon-2x.png'
-import iconUrl from 'leaflet/dist/images/marker-icon.png'
-import shadowUrl from 'leaflet/dist/images/marker-shadow.png'
+import type L from 'leaflet'
+import './iconeLeaflet'
 import { resolverCentroInicial } from './centroideUf'
-
-/*
- * Sob bundler (Vite), o Icon.Default do Leaflet não consegue mais
- * autodetectar o caminho das imagens do marcador — o CSS delas resolvia
- * certo no CDN puro (mesma pasta do leaflet.css), mas o JS calcula esse
- * caminho por heurística própria que o bundler quebra ao reescrever/hashear
- * os assets. Import estático + mergeOptions é o fix documentado para
- * leaflet 1.9.x (a API muda na 2.0, ainda alpha, que não é o que este
- * projeto usa) — roda uma vez, no carregamento do módulo.
- */
-L.Icon.Default.mergeOptions({ iconRetinaUrl, iconUrl, shadowUrl })
 
 interface LocalizacaoMapaPickerProps {
   readonly latitude: number | null
