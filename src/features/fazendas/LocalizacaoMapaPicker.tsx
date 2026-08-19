@@ -24,6 +24,27 @@ interface LocalizacaoMapaPickerProps {
   readonly aoMudarCoordenada: (lat: number, lon: number) => void
 }
 
+/*
+ * Sempre montado dentro do MapContainer, mesmo sem coordenada nenhuma ainda
+ * -- MarcadorArrastavel só existe depois que já há uma posição, então o
+ * listener de clique não pode morar nela: sem este componente à parte, o
+ * primeiro clique (o que cria o pino) nunca dispararia. Padrão do próprio
+ * exemplo oficial do react-leaflet (LocationMarker em api-map).
+ */
+function CliqueParaPosicionar({
+  aoMudarCoordenada,
+}: {
+  readonly aoMudarCoordenada: (lat: number, lon: number) => void
+}) {
+  useMapEvents({
+    click(e) {
+      aoMudarCoordenada(e.latlng.lat, e.latlng.lng)
+    },
+  })
+
+  return null
+}
+
 function MarcadorArrastavel({
   posicao,
   aoMudarCoordenada,
@@ -33,12 +54,6 @@ function MarcadorArrastavel({
 }) {
   const map = useMap()
   const marcadorRef = useRef<L.Marker>(null)
-
-  useMapEvents({
-    click(e) {
-      aoMudarCoordenada(e.latlng.lat, e.latlng.lng)
-    },
-  })
 
   return (
     <Marker
@@ -107,6 +122,7 @@ export function LocalizacaoMapaPicker({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           maxZoom={19}
         />
+        <CliqueParaPosicionar aoMudarCoordenada={aoMudarCoordenada} />
         {posicaoMarcador && (
           <MarcadorArrastavel posicao={posicaoMarcador} aoMudarCoordenada={aoMudarCoordenada} />
         )}
