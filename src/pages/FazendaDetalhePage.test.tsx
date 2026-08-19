@@ -13,17 +13,18 @@ vi.mock('react-router-dom', async () => {
   return { ...real, useNavigate: () => navegarMock }
 })
 
-// LocalizacaoDialog (sempre montado, igual FazendaFormDialog) usa
-// LocalizacaoMapaPicker por baixo -- sem mock, tentaria instanciar um mapa
-// Leaflet de verdade dentro do jsdom em TODOS os testes desta pagina, nao
-// so os que abrem o dialogo.
+// LocalizacaoCard (prévia) e LocalizacaoDialog (sempre montado, igual
+// FazendaFormDialog) usam mapas react-leaflet por baixo -- sem mock,
+// tentariam instanciar um mapa Leaflet de verdade dentro do jsdom em TODOS
+// os testes desta pagina, nao so os que abrem o dialogo.
+// setView entra no useMap porque a prévia recentraliza por ele.
 vi.mock('react-leaflet', () => ({
   MapContainer: ({ children }: { readonly children?: ReactNode }) => (
     <div>{children}</div>
   ),
   TileLayer: () => null,
   Marker: () => null,
-  useMap: () => ({ panTo: vi.fn() }),
+  useMap: () => ({ setView: vi.fn(), panTo: vi.fn() }),
   useMapEvents: () => null,
 }))
 
@@ -192,12 +193,14 @@ describe('FazendaDetalhePage', () => {
     ).toBeInTheDocument()
   })
 
-  it('sem coordenada, mostra "Não definida" e o botão para marcar', async () => {
+  it('sem coordenada, o card de localizacao convida a marcar no mapa', async () => {
     mockApi()
     renderComId('10')
 
     await screen.findByRole('heading', { name: 'Fazenda Boa Vista' })
-    expect(screen.getByText('Não definida')).toBeInTheDocument()
+    expect(
+      screen.getByText('Esta fazenda ainda não foi localizada no mapa.'),
+    ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /marcar localização/i })).toBeInTheDocument()
   })
 
@@ -236,6 +239,10 @@ describe('FazendaDetalhePage', () => {
 
     await screen.findByRole('heading', { name: 'Fazenda Boa Vista' })
     expect(screen.getByText('-13.452134, -56.089201')).toBeInTheDocument()
+    expect(screen.getByText('Localização definida')).toBeInTheDocument()
+    expect(
+      screen.getByRole('img', { name: /prévia da localização/i }),
+    ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /editar localização/i })).toBeInTheDocument()
   })
 })

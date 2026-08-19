@@ -16,6 +16,24 @@ const UF_CENTROIDS: Record<string, [number, number]> = {
 const CENTRO_BRASIL: [number, number] = [-14.235, -51.9253]
 
 export const ZOOM_POI = 18
+
+/*
+ * Zoom da prévia no card, deliberadamente mais afastado que o ZOOM_POI usado
+ * no picker: lá o usuário posiciona o pino e precisa de precisão, aqui ele só
+ * confere ONDE a fazenda está.
+ *
+ * O valor vem de medição, não de gosto. Baixando tiles do OSM em zooms
+ * diferentes sobre coordenada rural (que numa fazenda é a regra, não a
+ * exceção): z18 devolve de 103 bytes a 4 KB -- 103 bytes é PNG vazio, sem uma
+ * linha sequer, que foi exatamente como a prévia apareceu em teste real. z14
+ * devolve de 6,5 KB a 29 KB nas mesmas coordenadas: estradas, rios e contexto
+ * da região. z13 traz ainda mais conteúdo mas afasta a ponto de parecer "a
+ * região" e não "a fazenda"; z15 cai para 3,3 KB no pior caso, perto demais do
+ * vazio. 14 é onde a prévia ainda tem o que mostrar em área rural sem perder
+ * a noção de lugar.
+ */
+export const ZOOM_PREVIEW = 14
+
 const ZOOM_ESTADO = 6
 const ZOOM_PAIS = 4
 

@@ -21,6 +21,7 @@ import { Empty, EmptyContent, EmptyTitle, EmptyDescription } from '@/components/
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { CabecalhoDetalhe } from '@/components/CabecalhoDetalhe'
 import { FazendaFormDialog } from '@/features/fazendas/FazendaFormDialog'
+import { LocalizacaoCard } from '@/features/fazendas/LocalizacaoCard'
 import { LocalizacaoDialog } from '@/features/fazendas/LocalizacaoDialog'
 import { TalhaoFormDialog } from '@/features/talhoes/TalhaoFormDialog'
 
@@ -190,31 +191,15 @@ export function FazendaDetalhePage() {
               <dt className="text-muted-foreground text-xs">Talhões</dt>
               <dd className="tabular-nums">{fazenda!.fieldCount}</dd>
             </div>
-            <div>
-              <dt className="text-muted-foreground text-xs">Localização</dt>
-              <dd>
-                {fazenda!.latitude !== null && fazenda!.longitude !== null ? (
-                  <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="size-3.5 shrink-0" aria-hidden />
-                    <span className="tabular-nums">
-                      {fazenda!.latitude.toFixed(6)}, {fazenda!.longitude.toFixed(6)}
-                    </span>
-                  </span>
-                ) : (
-                  <span className="text-muted-foreground">Não definida</span>
-                )}{' '}
-                <Button
-                  variant="link"
-                  size="sm"
-                  className="h-auto p-0"
-                  onClick={() => setLocalizacaoAberto(true)}
-                >
-                  {fazenda!.latitude !== null ? 'Editar localização' : 'Marcar localização'}
-                </Button>
-              </dd>
-            </div>
           </dl>
         </Card>
+      )}
+
+      {!carregando && (
+        <LocalizacaoCard
+          fazenda={fazenda!}
+          aoEditar={() => setLocalizacaoAberto(true)}
+        />
       )}
 
       <div>
