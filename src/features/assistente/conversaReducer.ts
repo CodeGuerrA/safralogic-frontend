@@ -1,0 +1,134 @@
+import type { EstadoFerramenta } from '@/api/assistente'
+import type { EstadoConversa, MensagemChat } from './tipos'
+
+export type AcaoConversa =
+  | { tipo: 'ENVIAR_USUARIO'; mensagem: MensagemChat }
+  | { tipo: 'INICIAR_RESPOSTA'; id: string }
+  | { tipo: 'ACRESCENTAR_TEXTO'; id: string; texto: string }
+  | { tipo: 'FERRAMENTA'; id: string; nome: string; estado: EstadoFerramenta }
+  | { tipo: 'FINALIZAR'; id: string }
+  | { tipo: 'INTERROMPER'; id: string }
+  | { tipo: 'FALHAR'; id: string; erro: string }
+  | { tipo: 'ABRIR' }
+  | { tipo: 'FECHAR' }
+  | { tipo: 'TROCAR_USUARIO' }
+  | { tipo: 'CARREGAR_HISTORICO'; mensagens: MensagemChat[] }
+  | { tipo: 'LIMPAR' }
+
+export const ESTADO_INICIAL_CONVERSA: EstadoConversa = {
+  mensagens: [],
+  enviando: false,
+  aberto: false,
+  naoLidas: 0,
+}
+
+function atualizarMensagem(
+  mensagens: MensagemChat[],
+  id: string,
+  atualizar: (m: MensagemChat) => MensagemChat,
+): MensagemChat[] {
+  return mensagens.map((m) => (m.id === id ? atualizar(m) : m))
+}
+
+/**
+ * Reducer puro, sem React — é o que sustenta o teste sem precisar montar
+ * componente nenhum.
+ */
+export function conversaReducer(estado: EstadoConversa, acao: AcaoConversa): EstadoConversa {
+  switch (acao.tipo) {
+    case 'ENVIAR_USUARIO':
+      return { ...estado, mensagens: [...estado.mensagens, acao.mensagem] }
+
+    case 'INICIAR_RESPOSTA': {
+      const vazia: MensagemChat = {
+        id: acao.id,
+        papel: 'assistente',
+        texto: '',
+        ferramentas: [],
+        anexo: null,
+        interrompida: false,
+        erro: null,
+        criadaEm: Date.now(),
+      }
+      return { ...estado, enviando: true, mensagens: [...estado.mensagens, vazia] }
+    }
+
+    case 'ACRESCENTAR_TEXTO':
+      return {
+        ...estado,
+        mensagens: atualizarMensagem(estado.mensagens, acao.id, (m) => ({
+          ...m,
+          texto: m.texto + acao.texto,
+        })),
+      }
+
+    case 'FERRAMENTA':
+      return {
+        ...estado,
+        mensagens: atualizarMensagem(estado.mensagens, acao.id, (m) => {
+          /*
+           * Fecha pela ÚLTIMA entrada "executando" daquele nome, não a
+           * primeira: o modelo chama a mesma ferramenta duas vezes na mesma
+           * resposta com frequência (ex.: listFields duas vezes). Com a
+           * primeira o card errado fica girando pra sempre.
+           */
+          if (acao.estado !== 'executando') {
+            const indice = m.ferramentas.findLastIndex(
+              (f) => f.nome === acao.nome && f.estado === 'executando',
+            )
+            if (indice >= 0) {
+              const ferramentas = m.ferramentas.slice()
+              ferramentas[indice] = { nome: acao.nome, estado: acao.estado }
+              return { ...m, ferramentas }
+            }
+          }
+          return {
+            ...m,
+            ferramentas: [...m.ferramentas, { nome: acao.nome, estado: acao.estado }],
+          }
+        }),
+      }
+
+    case 'FINALIZAR':
+      return {
+        ...estado,
+        enviando: false,
+        naoLidas: estado.aberto ? estado.naoLidas : estado.naoLidas + 1,
+      }
+
+    case 'INTERROMPER':
+      return {
+        ...estado,
+        enviando: false,
+        mensagens: atualizarMensagem(estado.mensagens, acao.id, (m) => ({
+          ...m,
+          interrompida: true,
+        })),
+      }
+
+    case 'FALHAR':
+      return {
+        ...estado,
+        enviando: false,
+        mensagens: atualizarMensagem(estado.mensagens, acao.id, (m) => ({
+          ...m,
+          erro: acao.erro,
+        })),
+      }
+
+    case 'ABRIR':
+      return { ...estado, aberto: true, naoLidas: 0 }
+
+    case 'FECHAR':
+      return { ...estado, aberto: false }
+
+    case 'TROCAR_USUARIO':
+      return { ...ESTADO_INICIAL_CONVERSA }
+
+    case 'CARREGAR_HISTORICO':
+      return { ...estado, mensagens: acao.mensagens }
+
+    case 'LIMPAR':
+      return { ...estado, mensagens: [] }
+  }
+}

@@ -1,112 +1,123 @@
-# SafraLogic Frontend
+# SafraLogic — Frontend
 
-Frontend web do projeto SafraLogic (protótipo funcional), construído com HTML, CSS, Bootstrap 5 e JavaScript vanilla.
+Interface web da plataforma de gestão agronômica SafraLogic: produtores → fazendas →
+talhões, e no talhão o ciclo de safra com visitas técnicas, operações agrícolas e análise
+de solo, além do assistente de IA e da geração de relatórios.
 
-## Visão geral
-
-Este repositório contém:
-- fluxo de autenticação (login e recuperar senha)
-- dashboard e navegação lateral
-- módulos de produtores, propriedades e talhões
-- detalhe de talhão com visitas, operações e análise de solo
-- módulo de documentação e relatórios
-- telas de perfil e configurações
-- notificações padronizadas e modal de confirmação
-- backend mockado via `localStorage`
+> **Migração concluída.** Este repositório foi portado de HTML/Bootstrap/JS vanilla para
+> React — as 14 telas do escopo estão em produção. O `legacy/` que serviu de referência
+> de contrato durante a migração já saiu do repositório; o porquê de cada decisão que se
+> afastou do comportamento antigo está documentado em [`docs/adr/`](docs/adr/README.md).
 
 ## Stack
 
-- HTML5
-- CSS3
-- Bootstrap 5.3
-- JavaScript (vanilla)
-- Font Awesome
+| | |
+|---|---|
+| Build | Vite 8 |
+| UI | React 19 + TypeScript 5.9 |
+| Estilo | Tailwind CSS 4 + componentes shadcn/ui adaptados |
+| Estado de servidor | TanStack Query 5 |
+| Tabelas | TanStack Table 8 |
+| Formulários | React Hook Form + Zod |
+| Animação | Motion (interação) + CSS (movimento ambiente) |
+| Calendário | FullCalendar 6 |
+| Testes | Vitest 4 + Testing Library |
+| Lint / formato | oxlint + Prettier |
 
-## Como rodar localmente
+O porquê de cada escolha está em [`docs/adr/`](docs/adr/README.md).
 
-1. Clone o repositório:
+## Como rodar
+
+Requer **Node 20.19+ ou 22.12+** (Vite 8). Há um `.nvmrc` no projeto:
+
 ```bash
-git clone https://github.com/CodeGuerrA/safralogic-frontend.git
-cd safralogic-frontend
+nvm use            # lê o .nvmrc
+npm install
+npm run dev        # http://localhost:5173
 ```
 
-2. Suba o backend real (obrigatório — veja "Observações importantes"):
+### Com o backend
+
+O backend fica em [`safralogic-backend`](https://github.com/CodeGuerrA/safralogic-backend).
+
 ```bash
 cd ../safralogic-backend
+cp .env.example .env     # preencher as variáveis [OBRIGATÓRIA]
 docker compose up -d
 ```
 
-3. Sirva o frontend em uma porta liberada no CORS do backend:
-- opção recomendada: Live Server do VS Code (já fixado na porta `5501` em `.vscode/settings.json`)
-- alternativa: `python3 -m http.server 5500`
+A API sobe em `http://localhost:8092/api/v1` — a porta é definida por `BACKEND_PORT` no
+`.env` do backend, cujo padrão é **8092**. A porta do frontend importa: o
+`SecurityConfig` do backend só libera as origens `5173`, `3000`, `5500` e `5501`. Em
+qualquer outra, o navegador bloqueia tudo por CORS.
 
-> ⚠️ **A porta importa.** O backend só aceita as origens `5173`, `3000`, `5500`, `5501`
-> (`SecurityConfig.corsConfigurationSource`). Em qualquer outra porta o navegador
-> bloqueia todas as requisições por CORS e a tela fica vazia.
-> Abrir o `index.html` direto (`file://`) também não funciona pelo mesmo motivo.
+Para apontar para outro endereço, crie um `.env` aqui:
 
-4. Login:
-- as credenciais são validadas pelo backend via Keycloak
-
-## Estrutura principal
-
-```text
-.
-├── index.html
-├── dashboard.html
-├── forgot-password.html
-├── css/
-├── js/
-│   ├── services/
-│   │   ├── api-client.js
-│   │   └── mock-backend.js
-│   └── pages/
-├── views/
-├── assets/
-└── docs/
+```
+VITE_API_BASE_URL=http://localhost:8092/api/v1
 ```
 
-## Módulos implementados
+### Sem o backend (modo demo)
 
-- Responsividade geral (desktop/tablet/mobile)
-- Notificações e confirmações padronizadas
-- Relatórios (geração, histórico e reenvio no contexto frontend)
-- Paginação e padronização de interface
-- Recuperar senha
-- Perfil do usuário
-- Configurações
-- Upload/preview de fotos em visitas técnicas (com lightbox)
-- Filtros avançados (visitas, operações, análise de solo)
+Para navegar o sistema com dados de exemplo, sem subir o Spring:
 
-## Qualidade e validação técnica
+```
+http://localhost:5173/login?demo=1
+```
 
-Checklist técnico rápido executado:
-- sintaxe JS (`node --check`) nos arquivos alterados
-- ausência de `confirm()` nativo na base
-- verificação de existência das páginas principais
+Entre com qualquer usuário e senha. Desligue com `?demo=0`. O modo demo vive em
+[`src/dev/demo.ts`](src/dev/demo.ts), só é carregado em desenvolvimento e **não entra no
+bundle de produção**.
 
-Detalhes em:
-- `docs/regression-checklist-quick.md`
-- `docs/final-delivery-summary.md`
+## Comandos
 
-## Observações importantes
+| Comando | O que faz |
+|---|---|
+| `npm run dev` | Servidor de desenvolvimento |
+| `npm run build` | Type-check (`tsc -b`) e build de produção |
+| `npm test` | Suíte de testes |
+| `npm run test:watch` | Testes em modo contínuo |
+| `npm run lint` | oxlint |
+| `npm run format` | Prettier |
+| `npm run api:types` | Gera os tipos a partir do OpenAPI do backend (exige backend no ar) |
 
-- Este frontend está **ligado ao backend real** (`ApiClient.USE_MOCK = false` em
-  `js/services/api-client.js`), apontando para `http://localhost:8082/api/v1`.
-  Sem o backend de pé, nenhuma tela carrega dados.
-- O `MockBackend` continua no repositório e pode ser reativado trocando
-  `USE_MOCK` para `true` em `js/services/api-client.js`.
-- Alguns fluxos que dependem de infraestrutura externa (ex.: envio real de e-mail)
-  exigem as credenciais SMTP configuradas no `.env` do backend.
+## Estrutura
 
-## Documentação adicional
+```
+src/
+  api/           camada HTTP: cliente, tokens, tipos e funções por recurso
+  components/    ui/ (primitivas) + componentes compartilhados
+  features/      por domínio (auth, produtores, fazendas, talhoes, visitas,
+                  operacoes, assistente, biblioteca, perfil, relatorios, ...)
+  pages/         telas
+  lib/           utilidades e formatadores
+  dev/           modo demo — não entra no build de produção
+docs/adr/        registros de decisão de arquitetura
+```
 
-- Plano de implementação: `docs/frontend-implementation-plan.md`
-- Checklist regressivo rápido: `docs/regression-checklist-quick.md`
-- Resumo final de entrega: `docs/final-delivery-summary.md`
+Regras de estilo e convenções em [`docs/PADROES.md`](docs/PADROES.md).
 
-## Changelog recente
+## Estado da migração
 
-### 2026-03-19
-- **fix(layout):** toolbar das abas Visitas, Manejo e Análise de Solo mantém busca + filtro + botão na mesma linha (desktop/tablet/mobile)
-- **fix(i18n):** revisão completa de acentuação PT-BR em todos os arquivos HTML e JS (settings, profile, reports, forgot-password, field-detail e serviços)
+Migração concluída — as 14 telas do escopo combinado estão portadas, testadas e verificadas
+manualmente em modo demo:
+
+| Tela | Situação |
+|---|---|
+| Login | ✅ |
+| Recuperar / redefinir / definir senha | ✅ |
+| Agendamento (dashboard) | ✅ |
+| Produtores (lista + detalhe + CRUD) | ✅ |
+| Fazendas (lista + detalhe + CRUD) | ✅ |
+| Talhões (lista + detalhe + CRUD) | ✅ |
+| Ciclo de safra (dentro do talhão) | ✅ |
+| Operações agrícolas (dentro do talhão) | ✅ |
+| Análise de solo (dentro do talhão) | ✅ |
+| Visitas técnicas (dentro do talhão) | ✅ |
+| Assistente de IA (widget global) | ✅ |
+| Biblioteca agrícola | ✅ |
+| Perfil e configurações | ✅ |
+| Documentação e relatórios | ✅ |
+| Veredito climático (no formulário de operação) | ✅ |
+
+Nenhuma rota cai mais no aviso de "tela não migrada" — todo o roteamento é React.

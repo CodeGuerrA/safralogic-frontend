@@ -1,0 +1,69 @@
+/**
+ * Formatadores portados de legacy/js/utils/formatters.js — a lógica já estava
+ * certa e testada em produção; só ganhou tipo e testes.
+ */
+
+const TRACO = '—'
+
+/** Forma singular ou plural conforme a quantidade — mesmo padrão repetido nos contadores de lista. */
+export function plural(quantidade: number, singular: string, plural: string): string {
+  return quantidade === 1 ? singular : plural
+}
+
+/** CPF (11 dígitos) ou CNPJ (14). Devolve o original se não for nenhum dos dois. */
+export function formatarDocumento(doc: string | null | undefined): string {
+  if (!doc) return TRACO
+  const digitos = doc.replaceAll(/\D/g, '')
+  if (digitos.length === 11) {
+    return digitos.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')
+  }
+  if (digitos.length === 14) {
+    return digitos.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5')
+  }
+  return doc
+}
+
+/** Telefone brasileiro, com ou sem DDD. Descarta o prefixo 55 do WhatsApp. */
+export function formatarTelefone(telefone: string | null | undefined): string {
+  if (!telefone) return TRACO
+  let digitos = telefone.replaceAll(/\D/g, '')
+
+  if (digitos.length > 11 && digitos.startsWith('55')) {
+    digitos = digitos.slice(2)
+  }
+
+  if (digitos.length === 11) return digitos.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3')
+  if (digitos.length === 10) return digitos.replace(/(\d{2})(\d{4})(\d{4})/, '($1) $2-$3')
+  if (digitos.length === 9) return digitos.replace(/(\d{5})(\d{4})/, '$1-$2')
+  if (digitos.length === 8) return digitos.replace(/(\d{4})(\d{4})/, '$1-$2')
+
+  return telefone
+}
+
+/** Área em hectares, no padrão brasileiro. */
+export function formatarArea(hectares: number | null | undefined): string {
+  if (hectares == null) return TRACO
+  return `${hectares.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} ha`
+}
+
+/** Data ISO (YYYY-MM-DD) para o formato brasileiro. Split em vez de Date — sem fuso a tratar. */
+export function formatarData(data: string | null | undefined): string {
+  if (!data) return TRACO
+  const partes = data.split('-')
+  if (partes.length !== 3) return data
+  return `${partes[2]}/${partes[1]}/${partes[0]}`
+}
+
+/** LocalDateTime do backend (sem timezone) → dd/mm/aaaa hh:mm. */
+export function formatarDataHora(dataHora: string | null | undefined): string {
+  if (!dataHora) return TRACO
+  const data = new Date(dataHora)
+  if (Number.isNaN(data.getTime())) return TRACO
+  return data.toLocaleString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}

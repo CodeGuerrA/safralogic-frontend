@@ -1,0 +1,234 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { renderComProviders } from '@/test/render'
+import { PainelVisitas } from './PainelVisitas'
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+const cicloAtivo = [
+  {
+    id: 900,
+    fieldId: 100,
+    name: 'Safra Soja 2025/26',
+    culture: 'Soja',
+    startDate: '2025-10-01',
+    endDate: null,
+    status: 'ACTIVE',
+  },
+]
+
+const visitaAberta = {
+  id: 800,
+  fieldId: 100,
+  cycleId: 900,
+  title: 'Visita de rotina',
+  date: '2026-08-17',
+  horaInicio: '06:50:00',
+  dataFim: null,
+  horaFim: null,
+  diagnostico: '',
+  atividades: 'Inspeção geral.',
+  proximasEtapas: '',
+  fotos: [],
+  status: 'OPEN',
+  diagnosticItems: [],
+  createdAt: '2026-08-17T06:50:00',
+  updatedAt: '2026-08-17T06:50:00',
+}
+
+const visitaFinalizada = {
+  ...visitaAberta,
+  id: 801,
+  title: 'Monitoramento de pragas',
+  status: 'FINALIZED',
+  horaFim: '08:40:00',
+  diagnosticItems: [{ id: 2, name: 'Lagarta-do-cartucho', type: 'PEST', nivel: 'MODERADO' }],
+}
+
+function mockApi({
+  ciclos = cicloAtivo,
+  visitas = [visitaAberta, visitaFinalizada],
+}: { ciclos?: unknown[]; visitas?: unknown[] } = {}) {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const url = String(input)
+    const metodo = init?.method ?? 'GET'
+
+    if (metodo === 'DELETE') return new Response(null, { status: 204 })
+    if (url.includes('/finalize')) {
+      return json({ ...visitaAberta, status: 'FINALIZED', horaFim: '09:00:00' })
+    }
+    if (url.includes('/photos')) {
+      return json({ ...visitaAberta, id: 802, fotos: ['nova-chave.jpg'] })
+    }
+    if (url.includes('/agricultural-libraries')) {
+      return json([{ id: 2, name: 'Lagarta-do-cartucho', type: 'PEST' }])
+    }
+    if (url.includes('/cycles')) return json(ciclos)
+    if (metodo === 'POST' && url.includes('/visits')) {
+      const corpo = JSON.parse(String(init?.body)) as Record<string, unknown>
+      return json({
+        ...visitaAberta,
+        id: 802,
+        title: corpo.title,
+        diagnosticItems: [],
+      })
+    }
+    if (url.includes('/visits')) return json(visitas)
+    return json([])
+  })
+}
+
+describe('PainelVisitas', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('sem ciclo ativo, desabilita "Nova visita" e explica o porquê', async () => {
+    mockApi({ ciclos: [] })
+    renderComProviders(<PainelVisitas talhaoId={100} />)
+
+    const botao = await screen.findByRole('button', { name: /Nova visita/ })
+    expect(botao).toBeDisabled()
+    expect(
+      await screen.findByText('Inicie um ciclo de safra antes de registrar uma visita.'),
+    ).toBeInTheDocument()
+  })
+
+  it('lista visitas: aberta com menu de ações, finalizada com badge e diagnóstico', async () => {
+    mockApi()
+    renderComProviders(<PainelVisitas talhaoId={100} />)
+
+    expect(await screen.findByText('Visita de rotina')).toBeInTheDocument()
+    expect(screen.getByText('Monitoramento de pragas')).toBeInTheDocument()
+    expect(screen.getByText('Finalizada')).toBeInTheDocument()
+    expect(screen.getByText(/Lagarta-do-cartucho — Moderado/)).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Ações de visita Visita de rotina' }),
+    ).toBeInTheDocument()
+  })
+
+  it('abrir visita finalizada mostra formulário somente leitura', async () => {
+    mockApi()
+    renderComProviders(<PainelVisitas talhaoId={100} />)
+
+    await userEvent.click(await screen.findByText('Monitoramento de pragas'))
+
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByText('Visita finalizada — somente leitura.')).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Título')).toBeDisabled()
+    expect(within(dialog).queryByRole('button', { name: 'Salvar' })).not.toBeInTheDocument()
+  })
+
+  it('cria visita com diagnóstico selecionado', async () => {
+    const fetchMock = mockApi()
+    const usuario = userEvent.setup()
+    renderComProviders(<PainelVisitas talhaoId={100} />)
+
+    await usuario.click(await screen.findByRole('button', { name: /Nova visita/ }))
+    const dialog = screen.getByRole('dialog')
+
+    await usuario.type(within(dialog).getByLabelText('Título'), 'Visita nova de teste')
+    await usuario.type(
+      within(dialog).getByPlaceholderText('Buscar praga, doença ou deficiência...'),
+      'lagarta',
+    )
+    expect(await within(dialog).findByText('Lagarta-do-cartucho')).toBeInTheDocument()
+    await usuario.click(within(dialog).getByText('+ Adicionar'))
+    expect(within(dialog).getByText('Lagarta-do-cartucho')).toBeInTheDocument()
+
+    await usuario.click(within(dialog).getByRole('button', { name: 'Salvar' }))
+
+    await waitFor(() => {
+      const chamada = fetchMock.mock.calls.find(
+        ([url, init]) =>
+          String(url).endsWith('/fields/100/visits') && init?.method === 'POST',
+      )
+      expect(chamada).toBeDefined()
+      const corpo = JSON.parse(String(chamada?.[1]?.body)) as {
+        diagnosticItems: { name: string; nivel: string }[]
+      }
+      expect(corpo.diagnosticItems).toEqual([{ name: 'Lagarta-do-cartucho', nivel: 'LEVE' }])
+    })
+  })
+
+  it('recusa foto que não é imagem', async () => {
+    mockApi()
+    const usuario = userEvent.setup()
+    renderComProviders(<PainelVisitas talhaoId={100} />)
+
+    await usuario.click(await screen.findByRole('button', { name: /Nova visita/ }))
+    const dialog = screen.getByRole('dialog')
+
+    const input = dialog.querySelector('input[type="file"]') as HTMLInputElement
+    const arquivoInvalido = new File(['x'], 'laudo.pdf', { type: 'application/pdf' })
+    fireEvent.change(input, { target: { files: [arquivoInvalido] } })
+
+    expect(
+      await within(dialog).findByText('Formato inválido. Use JPG, PNG ou WEBP.'),
+    ).toBeInTheDocument()
+  })
+
+  it('aceita foto válida e mostra na galeria', async () => {
+    mockApi()
+    const usuario = userEvent.setup()
+    renderComProviders(<PainelVisitas talhaoId={100} />)
+
+    await usuario.click(await screen.findByRole('button', { name: /Nova visita/ }))
+    const dialog = screen.getByRole('dialog')
+
+    const input = dialog.querySelector('input[type="file"]') as HTMLInputElement
+    const arquivoValido = new File([new Uint8Array(1024)], 'foto.jpg', { type: 'image/jpeg' })
+    fireEvent.change(input, { target: { files: [arquivoValido] } })
+
+    expect(await within(dialog).findByAltText('foto.jpg')).toBeInTheDocument()
+    expect(within(dialog).getByText('Fotos (1/8)')).toBeInTheDocument()
+  })
+
+  it('finalizar visita confirma e dispara PUT', async () => {
+    const fetchMock = mockApi()
+    const usuario = userEvent.setup()
+    renderComProviders(<PainelVisitas talhaoId={100} />)
+
+    await usuario.click(
+      await screen.findByRole('button', { name: 'Ações de visita Visita de rotina' }),
+    )
+    await usuario.click(screen.getByText('Finalizar'))
+    const dialog = screen.getByRole('dialog')
+    await usuario.click(within(dialog).getByRole('button', { name: 'Finalizar' }))
+
+    await waitFor(() => {
+      const chamada = fetchMock.mock.calls.find(
+        ([url, init]) =>
+          String(url).endsWith('/visits/800/finalize') && init?.method === 'PUT',
+      )
+      expect(chamada).toBeDefined()
+    })
+  })
+
+  it('excluir visita confirma e dispara DELETE', async () => {
+    const fetchMock = mockApi()
+    const usuario = userEvent.setup()
+    renderComProviders(<PainelVisitas talhaoId={100} />)
+
+    await usuario.click(
+      await screen.findByRole('button', { name: 'Ações de visita Visita de rotina' }),
+    )
+    await usuario.click(screen.getByText('Excluir'))
+    const dialog = screen.getByRole('dialog')
+    await usuario.click(within(dialog).getByRole('button', { name: 'Excluir' }))
+
+    await waitFor(() => {
+      const chamada = fetchMock.mock.calls.find(
+        ([url, init]) =>
+          String(url).endsWith('/visits/800') && init?.method === 'DELETE',
+      )
+      expect(chamada).toBeDefined()
+    })
+  })
+})

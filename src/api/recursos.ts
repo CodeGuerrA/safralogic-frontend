@@ -1,0 +1,586 @@
+import { api, getBlob } from './client'
+import type {
+  AnaliseSolo,
+  Ciclo,
+  Fazenda,
+  ItemBiblioteca,
+  Operacao,
+  Produtor,
+  Relatorio,
+  RiscoClimatico,
+  SeverityLevel,
+  Talhao,
+  TipoItemBiblioteca,
+  TipoOperacao,
+  TipoRelatorio,
+  Visita,
+} from './tipos'
+
+/*
+ * Funções por recurso. Os mapeamentos abaixo existem porque o backend e a UI
+ * usam nomes diferentes para o mesmo campo — o mesmo motivo dos mapper do
+ * sistema anterior, mas agora com tipo em cima.
+ *
+ * Simplificação herdada: o legado tinha property-service.js E farm-service.js
+ * batendo no MESMO /farms ("propriedade" e "fazenda" são a mesma entidade).
+ * Aqui é um módulo só.
+ */
+
+const TAMANHO_MAXIMO = 1000
+
+// ── Produtores ─────────────────────────────────────────────────────────────
+
+interface ProdutorApi {
+  id: number
+  name: string
+  document?: string
+  whatsapp?: string
+  email?: string
+}
+
+const paraProdutor = (p: ProdutorApi): Produtor => ({
+  id: p.id,
+  name: p.name,
+  document: p.document ?? '',
+  whatsapp: p.whatsapp ?? '',
+  email: p.email ?? '',
+})
+
+export async function listarProdutores(): Promise<Produtor[]> {
+  const dados = await api.get<ProdutorApi[]>(`/producers?size=${TAMANHO_MAXIMO}`)
+  return (dados ?? []).map(paraProdutor)
+}
+
+/** name/email/whatsapp + documento já separado em cpf XOR cnpj (ver DocumentUtils no backend). */
+export interface ProdutorPayload {
+  name: string
+  email: string
+  whatsapp?: string
+  cpf?: string
+  cnpj?: string
+}
+
+export async function criarProdutor(dados: ProdutorPayload): Promise<Produtor> {
+  const criado = await api.post<ProdutorApi>('/producers', dados)
+  return paraProdutor(criado)
+}
+
+export async function atualizarProdutor(
+  id: number,
+  dados: ProdutorPayload,
+): Promise<Produtor> {
+  const atualizado = await api.put<ProdutorApi>(`/producers/${id}`, dados)
+  return paraProdutor(atualizado)
+}
+
+export async function excluirProdutor(id: number): Promise<void> {
+  await api.del(`/producers/${id}`)
+}
+
+// ── Fazendas ───────────────────────────────────────────────────────────────
+
+interface FazendaApi {
+  id: number
+  producerId: number
+  name: string
+  city?: string | null
+  state?: string | null
+  fieldCount?: number | null
+  latitude?: number | null
+  longitude?: number | null
+}
+
+const paraFazenda = (f: FazendaApi): Fazenda => ({
+  id: f.id,
+  producerId: f.producerId,
+  name: f.name,
+  city: f.city ?? null,
+  state: f.state ?? null,
+  fieldCount: f.fieldCount ?? 0,
+  latitude: f.latitude ?? null,
+  longitude: f.longitude ?? null,
+})
+
+export async function listarFazendas(): Promise<Fazenda[]> {
+  const dados = await api.get<FazendaApi[]>(`/farms?size=${TAMANHO_MAXIMO}`)
+  return (dados ?? []).map(paraFazenda)
+}
+
+export interface CriarFazendaPayload {
+  name: string
+  city: string
+  state: string
+  producerId: number
+}
+
+export interface AtualizarFazendaPayload {
+  name: string
+  city: string
+  state: string
+}
+
+export async function criarFazenda(dados: CriarFazendaPayload): Promise<Fazenda> {
+  const criada = await api.post<FazendaApi>('/farms', dados)
+  return paraFazenda(criada)
+}
+
+export async function atualizarFazenda(
+  id: number,
+  dados: AtualizarFazendaPayload,
+): Promise<Fazenda> {
+  const atualizada = await api.put<FazendaApi>(`/farms/${id}`, dados)
+  return paraFazenda(atualizada)
+}
+
+export async function excluirFazenda(id: number): Promise<void> {
+  await api.del(`/farms/${id}`)
+}
+
+export interface AtualizarLocalizacaoPayload {
+  latitude: number
+  longitude: number
+}
+
+/**
+ * PATCH dedicado, separado de atualizarFazenda (PUT): marcar a localização
+ * no mapa é ação distinta de editar nome/cidade/UF — mesma separação que o
+ * backend já impõe entre PATCH /farms/{id}/location e PUT /farms/{id}.
+ */
+export async function atualizarLocalizacaoFazenda(
+  id: number,
+  dados: AtualizarLocalizacaoPayload,
+): Promise<Fazenda> {
+  const atualizada = await api.patch<FazendaApi>(`/farms/${id}/location`, dados)
+  return paraFazenda(atualizada)
+}
+
+// ── Talhões ────────────────────────────────────────────────────────────────
+
+interface TalhaoApi {
+  id: number
+  farmId?: number
+  propertyId?: number
+  identification?: string
+  name?: string
+  area: number
+  currentCrop?: string | null
+  crop?: string | null
+  soilType?: string
+}
+
+/** `identification` no backend é o `name` na UI; `farmId` aparece como `propertyId`. */
+const paraTalhao = (t: TalhaoApi): Talhao => ({
+  id: t.id,
+  farmId: t.farmId ?? t.propertyId ?? 0,
+  name: t.identification ?? t.name ?? '',
+  area: t.area,
+  crop: t.currentCrop ?? t.crop ?? null,
+  soilType: t.soilType ?? 'Não informado',
+})
+
+export async function listarTalhoes(): Promise<Talhao[]> {
+  const dados = await api.get<TalhaoApi[]>(`/fields?size=${TAMANHO_MAXIMO}`)
+  return (dados ?? []).map(paraTalhao)
+}
+
+export interface CriarTalhaoPayload {
+  farmId: number
+  identification: string
+  area: number
+  currentCrop?: string
+  soilType: string
+}
+
+export interface AtualizarTalhaoPayload {
+  identification: string
+  area: number
+  currentCrop?: string
+  soilType: string
+}
+
+export async function criarTalhao(dados: CriarTalhaoPayload): Promise<Talhao> {
+  const criado = await api.post<TalhaoApi>('/fields', dados)
+  return paraTalhao(criado)
+}
+
+export async function atualizarTalhao(
+  id: number,
+  dados: AtualizarTalhaoPayload,
+): Promise<Talhao> {
+  const atualizado = await api.put<TalhaoApi>(`/fields/${id}`, dados)
+  return paraTalhao(atualizado)
+}
+
+export async function excluirTalhao(id: number): Promise<void> {
+  await api.del(`/fields/${id}`)
+}
+
+// ── Ciclos ─────────────────────────────────────────────────────────────────
+// Sem endpoint de listagem geral (cada ciclo pertence a um talhão) — por
+// isso não entra no padrão de join no cliente dos outros recursos.
+
+export async function listarCiclosDoTalhao(fieldId: number): Promise<Ciclo[]> {
+  const dados = await api.get<Ciclo[]>(`/fields/${fieldId}/cycles`)
+  return dados ?? []
+}
+
+/** Nome gerado pelo backend a partir da cultura e da data — sem corpo na requisição. */
+export async function iniciarCiclo(fieldId: number): Promise<Ciclo> {
+  return api.post<Ciclo>(`/fields/${fieldId}/cycles`)
+}
+
+/** Data de encerramento vira "hoje" automaticamente no backend. */
+export async function encerrarCiclo(id: number): Promise<Ciclo> {
+  return api.put<Ciclo>(`/cycles/${id}/finalize`)
+}
+
+// ── Operações ──────────────────────────────────────────────────────────────
+
+interface OperacaoApi {
+  id: number
+  fieldId: number
+  cycleId?: string | null
+  type: Operacao['type']
+  status?: string
+  date: string
+  /** Vem como HH:MM:SS. */
+  time?: string | null
+  productDescription?: string | null
+  dosage?: string | null
+  area?: number | null
+  equipment?: string | null
+  operator?: string | null
+  cropVariety?: string | null
+  estimatedYield?: number | null
+  grainMoisture?: number | null
+  destination?: string | null
+}
+
+const paraOperacao = (o: OperacaoApi): Operacao => ({
+  id: o.id,
+  fieldId: o.fieldId,
+  cycleId: o.cycleId ?? null,
+  type: o.type,
+  status: o.status === 'COMPLETED' ? 'COMPLETED' : 'PENDING',
+  date: o.date,
+  hora: o.time ? o.time.slice(0, 5) : '',
+  produto: o.productDescription ?? null,
+  dosagem: o.dosage ?? null,
+  area: o.area ?? null,
+  equipamento: o.equipment ?? null,
+  operador: o.operator ?? null,
+  variedadeCultura: o.cropVariety ?? null,
+  estimativaProdutividade: o.estimatedYield ?? null,
+  umidadeGraos: o.grainMoisture ?? null,
+  destino: o.destination ?? null,
+})
+
+export async function listarOperacoes(): Promise<Operacao[]> {
+  const dados = await api.get<OperacaoApi[]>(`/operations?size=${TAMANHO_MAXIMO}`)
+  return (dados ?? []).map(paraOperacao)
+}
+
+/**
+ * Corpo do create/update — `UpdateOperationRequest` exige o objeto inteiro
+ * (não é PATCH), então tanto criar quanto editar mandam todos os campos.
+ */
+export interface OperacaoPayload {
+  fieldId: number
+  cycleId?: number | null
+  type: Operacao['type']
+  date: string
+  /** HH:MM:SS */
+  time: string
+  area: number
+  equipment?: string
+  operator?: string
+  productDescription?: string
+  dosage?: string
+  cropVariety?: string
+  estimatedYield?: number
+  grainMoisture?: number
+  destination?: string
+}
+
+export async function criarOperacao(dados: OperacaoPayload): Promise<Operacao> {
+  const criada = await api.post<OperacaoApi>('/operations', dados)
+  return paraOperacao(criada)
+}
+
+export async function atualizarOperacao(
+  id: number,
+  dados: OperacaoPayload,
+): Promise<Operacao> {
+  const atualizada = await api.put<OperacaoApi>(`/operations/${id}`, dados)
+  return paraOperacao(atualizada)
+}
+
+export async function finalizarOperacao(id: number): Promise<Operacao> {
+  const finalizada = await api.put<OperacaoApi>(`/operations/${id}/finalize`)
+  return paraOperacao(finalizada)
+}
+
+export interface ReagendamentoPayload {
+  /** ISO date, ex: 2026-08-27 */
+  date: string
+  /** HH:MM:SS — o backend recusa sem os segundos. */
+  time: string
+}
+
+/**
+ * Move a operação para outra data/hora, preservando o resto.
+ *
+ * Endpoint separado do `atualizarOperacao` de propósito: aquele é PUT e exige o
+ * objeto inteiro, então usá-lo para arrastar no calendário apagaria produto,
+ * dosagem, equipamento e operador — dados que a tela do calendário nem carrega.
+ */
+export async function reagendarOperacao(
+  id: number,
+  dados: ReagendamentoPayload,
+): Promise<Operacao> {
+  const reagendada = await api.patch<OperacaoApi>(
+    `/operations/${id}/reschedule`,
+    dados,
+  )
+  return paraOperacao(reagendada)
+}
+
+export async function excluirOperacao(id: number): Promise<void> {
+  await api.del(`/operations/${id}`)
+}
+
+// ── Análises de solo ───────────────────────────────────────────────────────
+// Sem endpoint de listagem geral (cada análise pertence a um talhão), sem
+// edição — só enviar PDF, listar, baixar e excluir.
+
+export async function listarAnalisesSolo(fieldId: number): Promise<AnaliseSolo[]> {
+  const dados = await api.get<AnaliseSolo[]>(`/fields/${fieldId}/soil-analyses`)
+  return dados ?? []
+}
+
+export async function enviarAnaliseSolo(
+  fieldId: number,
+  arquivo: File,
+): Promise<AnaliseSolo> {
+  return api.postFile<AnaliseSolo>(`/fields/${fieldId}/soil-analyses`, 'file', arquivo)
+}
+
+export async function excluirAnaliseSolo(id: number): Promise<void> {
+  await api.del(`/soil-analyses/${id}`)
+}
+
+/** PDF vem do MinIO; X-Frame-Options: DENY impede embutir a URL direto — sempre via blob. */
+export async function baixarPdfAnaliseSolo(objectKey: string): Promise<Blob> {
+  return getBlob(`/soil-analyses/pdf/${objectKey}`)
+}
+
+// ── Biblioteca Agrícola (catálogo de pragas/doenças/deficiências) ──────────
+
+interface ItemBibliotecaApi {
+  id: number
+  name: string
+  type: TipoItemBiblioteca
+}
+
+/** Usado pelo seletor de diagnóstico em Visitas — busca por nome, sem paginação de UI. */
+export async function buscarBibliotecaAgricola(nome: string): Promise<ItemBiblioteca[]> {
+  const query = nome.trim() ? `&name=${encodeURIComponent(nome.trim())}` : ''
+  const dados = await api.get<ItemBibliotecaApi[]>(
+    `/agricultural-libraries?size=50${query}`,
+  )
+  return dados ?? []
+}
+
+export async function listarBibliotecaAgricola(): Promise<ItemBiblioteca[]> {
+  const dados = await api.get<ItemBibliotecaApi[]>(`/agricultural-libraries?size=${TAMANHO_MAXIMO}`)
+  return dados ?? []
+}
+
+export interface ItemBibliotecaPayload {
+  name: string
+  type: TipoItemBiblioteca
+}
+
+export async function criarItemBiblioteca(dados: ItemBibliotecaPayload): Promise<ItemBiblioteca> {
+  return api.post<ItemBibliotecaApi>('/agricultural-libraries', dados)
+}
+
+export async function atualizarItemBiblioteca(
+  id: number,
+  dados: ItemBibliotecaPayload,
+): Promise<ItemBiblioteca> {
+  return api.put<ItemBibliotecaApi>(`/agricultural-libraries/${id}`, dados)
+}
+
+export async function excluirItemBiblioteca(id: number): Promise<void> {
+  await api.del(`/agricultural-libraries/${id}`)
+}
+
+// ── Visitas técnicas ─────────────────────────────────────────────────────
+// Sem endpoint de listagem geral (cada visita pertence a um talhão), sem
+// PATCH — update é sempre o objeto inteiro. Fotos são upload separado
+// (multipart, um arquivo por vez) depois de criar/atualizar a visita.
+
+interface DiagnosticoItemApi {
+  id: number
+  name: string
+  type: TipoItemBiblioteca
+  nivel: SeverityLevel
+}
+
+interface VisitaApi {
+  id: number
+  fieldId: number
+  cycleId?: number | null
+  title: string
+  date: string
+  /** Vem como HH:MM:SS. */
+  horaInicio?: string | null
+  dataFim?: string | null
+  /** Vem como HH:MM:SS. */
+  horaFim?: string | null
+  diagnostico?: string | null
+  atividades?: string | null
+  proximasEtapas?: string | null
+  /** ObjectKeys no MinIO, apesar do nome sugerir URL completa. */
+  fotos?: string[] | null
+  status?: string
+  diagnosticItems?: DiagnosticoItemApi[] | null
+  createdAt: string
+  updatedAt: string
+}
+
+const paraVisita = (v: VisitaApi): Visita => ({
+  id: v.id,
+  fieldId: v.fieldId,
+  cycleId: v.cycleId ?? null,
+  title: v.title,
+  date: v.date,
+  horaInicio: v.horaInicio ? v.horaInicio.slice(0, 5) : '',
+  dataFim: v.dataFim ?? null,
+  horaFim: v.horaFim ? v.horaFim.slice(0, 5) : null,
+  diagnostico: v.diagnostico ?? '',
+  atividades: v.atividades ?? '',
+  proximasEtapas: v.proximasEtapas ?? '',
+  fotos: v.fotos ?? [],
+  status: v.status === 'FINALIZED' ? 'FINALIZED' : 'OPEN',
+  diagnosticItems: (v.diagnosticItems ?? []).map((d) => ({
+    id: d.id,
+    name: d.name,
+    type: d.type,
+    nivel: d.nivel,
+  })),
+  createdAt: v.createdAt,
+  updatedAt: v.updatedAt,
+})
+
+export async function listarVisitasDoTalhao(fieldId: number): Promise<Visita[]> {
+  const dados = await api.get<VisitaApi[]>(`/fields/${fieldId}/visits?size=${TAMANHO_MAXIMO}`)
+  return (dados ?? []).map(paraVisita)
+}
+
+export interface DiagnosticoItemPayload {
+  name: string
+  nivel: SeverityLevel
+}
+
+export interface CriarVisitaPayload {
+  title: string
+  date: string
+  diagnostico?: string
+  atividades?: string
+  proximasEtapas?: string
+  diagnosticItems: DiagnosticoItemPayload[]
+}
+
+export async function criarVisita(fieldId: number, dados: CriarVisitaPayload): Promise<Visita> {
+  const criada = await api.post<VisitaApi>(`/fields/${fieldId}/visits`, dados)
+  return paraVisita(criada)
+}
+
+export interface AtualizarVisitaPayload {
+  title: string
+  diagnostico: string
+  atividades: string
+  proximasEtapas: string
+  diagnosticItems: DiagnosticoItemPayload[]
+  /** ObjectKeys das fotos que permanecem — as ausentes são removidas do MinIO. */
+  fotos: string[]
+}
+
+export async function atualizarVisita(
+  id: number,
+  dados: AtualizarVisitaPayload,
+): Promise<Visita> {
+  const atualizada = await api.put<VisitaApi>(`/visits/${id}`, dados)
+  return paraVisita(atualizada)
+}
+
+export async function finalizarVisita(id: number): Promise<Visita> {
+  const finalizada = await api.put<VisitaApi>(`/visits/${id}/finalize`)
+  return paraVisita(finalizada)
+}
+
+export async function excluirVisita(id: number): Promise<void> {
+  await api.del(`/visits/${id}`)
+}
+
+export async function enviarFotoVisita(visitaId: number, arquivo: File): Promise<Visita> {
+  const atualizada = await api.postFile<VisitaApi>(`/visits/${visitaId}/photos`, 'file', arquivo)
+  return paraVisita(atualizada)
+}
+
+/**
+ * Endpoint de foto é público, mas passamos pelo cliente autenticado mesmo
+ * assim (token extra não atrapalha rota permitAll) — assim o interceptor do
+ * modo demo consegue simular o arquivo, o que uma tag <img src> direta não
+ * permitiria (não passa pelo fetch interceptado).
+ */
+export async function buscarFotoVisita(objectKey: string): Promise<string> {
+  const blob = await getBlob(`/visits/photos/${encodeURIComponent(objectKey)}`)
+  return URL.createObjectURL(blob)
+}
+
+// ── Relatórios ───────────────────────────────────────────────────────────
+// Sem paginação/filtro no backend — GET /reports devolve tudo, mesma
+// disciplina de filtro client-side de Fazendas/Talhões. /generate devolve só
+// metadado (nunca os bytes do PDF); o PDF em si é sempre GET /reports/{id}/pdf.
+
+export async function listarRelatorios(): Promise<Relatorio[]> {
+  const dados = await api.get<Relatorio[]>('/reports')
+  return dados ?? []
+}
+
+export interface GerarRelatorioPayload {
+  farmId: number
+  /** Sempre 1 elemento — o backend só persiste fieldIds[0], mesmo aceitando lista. */
+  fieldIds: number[]
+  cycleId: number | null
+  type: TipoRelatorio
+  observation?: string
+  useAi: boolean
+}
+
+export async function gerarRelatorio(dados: GerarRelatorioPayload): Promise<Relatorio> {
+  return api.post<Relatorio>('/reports/generate', dados)
+}
+
+/** PDF nunca embutido em iframe direto: X-Frame-Options: DENY — sempre via blob. */
+export async function baixarPdfRelatorio(id: number): Promise<Blob> {
+  return getBlob(`/reports/${id}/pdf`)
+}
+
+// ── Clima ────────────────────────────────────────────────────────────────
+// Nunca lança erro em uso normal — falha de geocodificação/provedor vira
+// availability: 'UNAVAILABLE' no corpo da resposta, não exceção. Não bloqueia
+// o salvamento da operação, é só um veredito informativo.
+
+export async function avaliarRiscoClimatico(
+  fieldId: number,
+  type: TipoOperacao,
+  date: string,
+): Promise<RiscoClimatico> {
+  return api.get<RiscoClimatico>(
+    `/weather/operation-risk?fieldId=${fieldId}&type=${type}&date=${date}`,
+  )
+}

@@ -1,0 +1,1259 @@
+/**
+ * MODO DEMO — temporário, só para desenvolvimento.
+ *
+ * Enquanto o backend não está acessível, isto permite navegar o sistema
+ * inteiro com dados de exemplo: intercepta o fetch da API e cria uma sessão
+ * local. Serve para revisar tela por tela sem depender do Spring de pé.
+ *
+ * Como usar: abrir com `?demo=1` (ex.: http://localhost:5173/login?demo=1).
+ * Fica ligado até `?demo=0`.
+ *
+ * NÃO VAI PARA PRODUÇÃO: o módulo inteiro só é importado sob
+ * `import.meta.env.DEV`, então o bundle de produção nem o inclui.
+ * Some do repositório quando o backend estiver disponível.
+ */
+
+const CHAVE = 'safraLogic_modo_demo'
+
+/** TextEncoder em vez de escape/unescape (depreciados) pra virar base64 UTF-8-safe. */
+function base64url(objeto: unknown) {
+  const bytes = new TextEncoder().encode(JSON.stringify(objeto))
+  const binario = Array.from(bytes, (b) => String.fromCodePoint(b)).join('')
+  return btoa(binario).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
+}
+
+/** JWT sem assinatura válida — só o payload importa, o backend não vê isto. */
+function sessaoFalsa() {
+  const payload = {
+    name: 'Guilherme Rubatto',
+    email: 'rubatto@safralogic.dev',
+    preferred_username: 'grubatto',
+    sub: 'demo-1',
+    exp: Math.floor(Date.now() / 1000) + 86_400,
+    realm_access: { roles: ['AGRONOMO', 'offline_access'] },
+  }
+  return `${base64url({ alg: 'none', typ: 'JWT' })}.${base64url(payload)}.demo`
+}
+
+const produtores = [
+  {
+    id: 1,
+    name: 'João Batista Moreira',
+    document: '12345678901',
+    whatsapp: '5562987654321',
+    email: 'joao.moreira@fazenda.com.br',
+  },
+  {
+    id: 2,
+    name: 'Agropecuária Santa Clara Ltda',
+    document: '12345678000199',
+    whatsapp: '5562991234567',
+    email: 'contato@santaclara.agr.br',
+  },
+  {
+    id: 3,
+    name: 'Maria Aparecida Nunes',
+    document: '98765432100',
+    whatsapp: '5564998877665',
+    email: '',
+  },
+  {
+    id: 4,
+    name: 'Carlos Eduardo Prado',
+    document: '45678912300',
+    whatsapp: '5562993456789',
+    email: 'ce.prado@gmail.com',
+  },
+  {
+    id: 5,
+    name: 'Fazendas Alvorada S/A',
+    document: '98765432000155',
+    whatsapp: '5562987001122',
+    email: 'adm@alvorada.com.br',
+  },
+  {
+    id: 6,
+    name: 'Sebastião Ferreira Lima',
+    document: '32165498700',
+    whatsapp: '5561995556644',
+    email: 'tiao.lima@hotmail.com',
+  },
+  {
+    id: 7,
+    name: 'Rural Boa Esperança ME',
+    document: '11222333000144',
+    whatsapp: '5562988112233',
+    email: 'boaesperanca@rural.br',
+  },
+  {
+    id: 8,
+    name: 'Ana Paula Rezende',
+    document: '78945612300',
+    whatsapp: '5562994443322',
+    email: 'anapaula.rez@outlook.com',
+  },
+  {
+    id: 9,
+    name: 'Irmãos Camargo Agrícola',
+    document: '55666777000188',
+    whatsapp: '5564991110000',
+    email: 'camargo@agricola.com',
+  },
+  {
+    id: 10,
+    name: 'Roberto Nogueira Filho',
+    document: '15975348600',
+    whatsapp: '5562996667788',
+    email: '',
+  },
+  {
+    id: 11,
+    name: 'Vale Verde Agronegócios',
+    document: '22333444000122',
+    whatsapp: '5562990001122',
+    email: 'valeverde@agro.br',
+  },
+  {
+    id: 12,
+    name: 'Luiz Henrique Barbosa',
+    document: '85274196300',
+    whatsapp: '5562997778899',
+    email: 'lh.barbosa@terra.com.br',
+  },
+]
+
+/* Campos conforme FarmResponse do backend: city, state e fieldCount inclusos. */
+const fazendas = [
+  {
+    id: 10,
+    producerId: 1,
+    name: 'Fazenda Boa Vista',
+    city: 'Rio Verde',
+    state: 'GO',
+    fieldCount: 2,
+  },
+  {
+    id: 11,
+    producerId: 1,
+    name: 'Sítio Recanto',
+    city: 'Rio Verde',
+    state: 'GO',
+    fieldCount: 0,
+  },
+  {
+    id: 12,
+    producerId: 2,
+    name: 'Santa Clara I',
+    city: 'Jataí',
+    state: 'GO',
+    fieldCount: 2,
+  },
+  {
+    id: 13,
+    producerId: 2,
+    name: 'Santa Clara II',
+    city: 'Jataí',
+    state: 'GO',
+    fieldCount: 0,
+  },
+  {
+    id: 14,
+    producerId: 2,
+    name: 'Santa Clara III',
+    city: 'Mineiros',
+    state: 'GO',
+    fieldCount: 0,
+  },
+  {
+    id: 15,
+    producerId: 3,
+    name: 'Fazenda Nunes',
+    city: 'Cristalina',
+    state: 'GO',
+    fieldCount: 0,
+  },
+  {
+    id: 16,
+    producerId: 4,
+    name: 'Chácara do Prado',
+    city: 'Silvânia',
+    state: 'GO',
+    fieldCount: 0,
+  },
+  {
+    id: 17,
+    producerId: 5,
+    name: 'Alvorada Norte',
+    city: 'Luís Eduardo Magalhães',
+    state: 'BA',
+    fieldCount: 2,
+  },
+  {
+    id: 18,
+    producerId: 5,
+    name: 'Alvorada Sul',
+    city: 'Barreiras',
+    state: 'BA',
+    fieldCount: 0,
+  },
+  {
+    id: 19,
+    producerId: 6,
+    name: 'Sítio São Sebastião',
+    city: 'Formosa',
+    state: 'GO',
+    fieldCount: 0,
+  },
+  {
+    id: 20,
+    producerId: 7,
+    name: 'Boa Esperança',
+    city: 'Sorriso',
+    state: 'MT',
+    fieldCount: 1,
+  },
+  {
+    id: 21,
+    producerId: 9,
+    name: 'Camargo Gleba A',
+    city: 'Sinop',
+    state: 'MT',
+    fieldCount: 0,
+  },
+]
+
+const talhoes = [
+  {
+    id: 100,
+    farmId: 10,
+    identification: 'Talhão 12 — Soja',
+    area: 148.5,
+    currentCrop: 'Soja',
+    soilType: 'Latossolo',
+  },
+  {
+    id: 101,
+    farmId: 10,
+    identification: 'Talhão 13 — Milho',
+    area: 92,
+    currentCrop: 'Milho',
+    soilType: 'Latossolo',
+  },
+  {
+    id: 102,
+    farmId: 12,
+    identification: 'Gleba Norte',
+    area: 310.75,
+    currentCrop: 'Soja',
+    soilType: 'Argiloso',
+  },
+  {
+    id: 103,
+    farmId: 12,
+    identification: 'Gleba Sul',
+    area: 275.2,
+    currentCrop: 'Algodão',
+    soilType: 'Argiloso',
+  },
+  {
+    id: 104,
+    farmId: 17,
+    identification: 'Pivô 1',
+    area: 98.4,
+    currentCrop: 'Feijão',
+    soilType: 'Arenoso',
+  },
+  {
+    id: 105,
+    farmId: 17,
+    identification: 'Pivô 2',
+    area: 98.4,
+    currentCrop: 'Milho',
+    soilType: 'Arenoso',
+  },
+  {
+    id: 106,
+    farmId: 20,
+    identification: 'Sequeiro Leste',
+    area: 64.9,
+    currentCrop: 'Sorgo',
+    soilType: 'Cambissolo',
+  },
+]
+
+const ciclos = [
+  {
+    id: 900,
+    fieldId: 100,
+    name: 'Safra Soja 2025/26',
+    culture: 'Soja',
+    startDate: '2025-10-01',
+    endDate: null as string | null,
+    status: 'ACTIVE',
+  },
+  {
+    id: 901,
+    fieldId: 100,
+    name: 'Safra Milho 2024/25 safrinha',
+    culture: 'Milho',
+    startDate: '2024-10-01',
+    endDate: '2025-03-01' as string | null,
+    status: 'COMPLETED',
+  },
+]
+
+const analisesSolo: {
+  id: number
+  fieldId: number
+  fileName: string
+  objectKey: string
+  createdAt: string
+}[] = []
+
+/** Guarda o PDF de verdade que o usuário enviou, pra download/preview redondos no modo demo. */
+const arquivosAnaliseSolo = new Map<string, Blob>()
+
+function dataRelativa(dias: number) {
+  const d = new Date()
+  d.setDate(d.getDate() + dias)
+  return d.toISOString().slice(0, 10)
+}
+
+function dataHoraRelativa(dias: number) {
+  return new Date(Date.now() + dias * 86_400_000).toISOString()
+}
+
+const operacoes = [
+  {
+    id: 900,
+    fieldId: 100,
+    type: 'PLANTING',
+    status: 'COMPLETED',
+    date: dataRelativa(-12),
+    time: '06:30:00',
+  },
+  {
+    id: 901,
+    fieldId: 102,
+    type: 'SPRAYING',
+    status: 'COMPLETED',
+    date: dataRelativa(-8),
+    time: '05:45:00',
+  },
+  {
+    id: 902,
+    fieldId: 101,
+    type: 'FERTILIZING',
+    status: 'PENDING',
+    date: dataRelativa(-2),
+    time: '07:00:00',
+  },
+  {
+    id: 903,
+    fieldId: 100,
+    type: 'SPRAYING',
+    status: 'PENDING',
+    date: dataRelativa(0),
+    time: '06:00:00',
+  },
+  {
+    id: 904,
+    fieldId: 103,
+    type: 'PLANTING',
+    status: 'PENDING',
+    date: dataRelativa(1),
+    time: '06:15:00',
+  },
+  {
+    id: 905,
+    fieldId: 104,
+    type: 'LIMING',
+    status: 'PENDING',
+    date: dataRelativa(3),
+    time: '08:00:00',
+  },
+  {
+    id: 906,
+    fieldId: 102,
+    type: 'HARVESTING',
+    status: 'PENDING',
+    date: dataRelativa(6),
+    time: '07:30:00',
+  },
+  {
+    id: 907,
+    fieldId: 105,
+    type: 'FERTILIZING',
+    status: 'PENDING',
+    date: dataRelativa(9),
+    time: '06:45:00',
+  },
+  {
+    id: 908,
+    fieldId: 106,
+    type: 'SPRAYING',
+    status: 'PENDING',
+    date: dataRelativa(11),
+    time: '05:30:00',
+  },
+  {
+    id: 909,
+    fieldId: 100,
+    type: 'HARVESTING',
+    status: 'PENDING',
+    date: dataRelativa(15),
+    time: '07:00:00',
+  },
+]
+
+const bibliotecaAgricola = [
+  { id: 1, name: 'Ferrugem Asiática', type: 'DISEASE' },
+  { id: 2, name: 'Lagarta-do-cartucho', type: 'PEST' },
+  { id: 3, name: 'Percevejo-marrom', type: 'PEST' },
+  { id: 4, name: 'Mancha-alvo', type: 'DISEASE' },
+  { id: 5, name: 'Deficiência de Potássio', type: 'DEFICIENCY' },
+  { id: 6, name: 'Deficiência de Nitrogênio', type: 'DEFICIENCY' },
+  { id: 7, name: 'Nematoide de cisto', type: 'PEST' },
+  { id: 8, name: 'Mofo-branco', type: 'DISEASE' },
+  { id: 9, name: 'Lagarta-falsa-medideira', type: 'PEST' },
+  { id: 10, name: 'Deficiência de Boro', type: 'DEFICIENCY' },
+]
+
+const relatorios = [
+  {
+    id: 1,
+    farmId: 10,
+    fieldId: 100,
+    cycleId: 900,
+    type: 'visit',
+    observation: null as string | null,
+    useAi: false,
+    fileName: 'relatorio-visita-talhao-12-2026-08-10.pdf',
+    generatedByName: 'Guilherme Rubatto',
+    createdAt: dataHoraRelativa(-8),
+  },
+  {
+    id: 2,
+    farmId: 10,
+    fieldId: 100,
+    cycleId: null as number | null,
+    type: 'management',
+    observation: null as string | null,
+    useAi: true,
+    fileName: 'relatorio-manejo-talhao-12-2026-08-02.pdf',
+    generatedByName: 'Guilherme Rubatto',
+    createdAt: dataHoraRelativa(-16),
+  },
+]
+
+/** PDF mínimo válido — só pra exercitar de verdade o pipeline blob → iframe do preview, sem backend nenhum por trás. */
+const PDF_FALSO = new TextEncoder().encode(
+  '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 150]/Resources<</Font<</F1 4 0 R>>>>/Contents 5 0 R>>endobj\n4 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\n5 0 obj<</Length 62>>stream\nBT /F1 16 Tf 20 100 Td (Relatorio SafraLogic - modo demo) Tj ET\nendstream endobj\ntrailer<</Size 6/Root 1 0 R>>\n%%EOF',
+)
+
+/** Casa {name, nivel} do payload com o catálogo pelo nome — mesma resolução do backend real. */
+function resolverDiagnosticItems(entrada: unknown) {
+  if (!Array.isArray(entrada)) return []
+  return entrada
+    .map((item) => {
+      const dados = item as { name?: string; nivel?: string }
+      const encontrado = bibliotecaAgricola.find(
+        (b) => b.name.toLowerCase() === (dados.name ?? '').toLowerCase(),
+      )
+      if (!encontrado) return null
+      return { id: encontrado.id, name: encontrado.name, type: encontrado.type, nivel: dados.nivel ?? 'LEVE' }
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null)
+}
+
+const visitas = [
+  {
+    id: 800,
+    fieldId: 100,
+    cycleId: 900 as number | null,
+    title: 'Monitoramento de pragas — V4',
+    date: dataRelativa(-5),
+    horaInicio: '07:15:00',
+    dataFim: dataRelativa(-5),
+    horaFim: '08:40:00',
+    diagnostico: 'Presença moderada de lagarta-do-cartucho nas bordas do talhão.',
+    atividades: 'Amostragem em 5 pontos, contagem de lagartas por planta.',
+    proximasEtapas: 'Reavaliar em 7 dias; considerar pulverização se atingir o limiar.',
+    fotos: [] as string[],
+    status: 'FINALIZED',
+    diagnosticItems: [{ id: 2, name: 'Lagarta-do-cartucho', type: 'PEST', nivel: 'MODERADO' }],
+    createdAt: dataHoraRelativa(-5),
+    updatedAt: dataHoraRelativa(-5),
+  },
+  {
+    id: 801,
+    fieldId: 100,
+    cycleId: 900 as number | null,
+    title: 'Visita de rotina',
+    date: dataRelativa(0),
+    horaInicio: '06:50:00',
+    dataFim: null as string | null,
+    horaFim: null as string | null,
+    diagnostico: '',
+    atividades: 'Inspeção geral do estande e das bordas do talhão.',
+    proximasEtapas: '',
+    fotos: [] as string[],
+    status: 'OPEN',
+    diagnosticItems: [] as { id: number; name: string; type: string; nivel: string }[],
+    createdAt: dataHoraRelativa(0),
+    updatedAt: dataHoraRelativa(0),
+  },
+]
+
+/** Guarda os arquivos de foto enviados, pra preview/download redondos no modo demo. */
+const arquivosFotoVisita = new Map<string, Blob>()
+
+function resposta(corpo: unknown, status = 200) {
+  return new Response(corpo === undefined ? null : JSON.stringify(corpo), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+function proximoId(lista: { id: number }[]) {
+  return lista.reduce((max, item) => Math.max(max, item.id), 0) + 1
+}
+
+/** CreateProducerRequest/UpdateProducerRequest mandam cpf XOR cnpj; ProducerResponse devolve `document` só. */
+function documentoDoPayload(corpo: { cpf?: string; cnpj?: string }) {
+  return corpo.cpf || corpo.cnpj || ''
+}
+
+/** `corpo` é `Record<string, unknown>` — String(valor) de algo não-string stringificaria como '[object Object]'. */
+function strOu(valor: unknown, alvo: string): string {
+  return typeof valor === 'string' ? valor : alvo
+}
+
+/** Contexto repassado pra cada handler de recurso — tudo que se precisa saber sobre a requisição interceptada. */
+interface ContextoRequisicao {
+  url: string
+  metodo: string
+  corpo: Record<string, unknown>
+  /** Já vem tipado e checado — nenhum handler precisa (nem deve) fazer `as FormData` de novo. */
+  formData: FormData | null
+  signal: AbortSignal | null | undefined
+}
+
+type HandlerRecurso = (ctx: ContextoRequisicao) => Response | undefined
+
+function tratarAuth({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  if (url.includes('/auth/login')) {
+    // Usuário "temporario" simula senha temporária (428), pra dar pra testar
+    // o fluxo de definir-senha sem mexer no login normal (qualquer usuário/senha).
+    if (corpo.username === 'temporario') {
+      return resposta(
+        { isSuccess: false, isPasswordChangeRequired: true, userId: 'demo-troca-senha' },
+        428,
+      )
+    }
+    return resposta({ accessToken: sessaoFalsa(), refreshToken: 'demo-refresh' })
+  }
+
+  if (url.includes('/auth/forgot-password') || url.includes('/auth/reset-password')) {
+    return resposta(undefined, 200)
+  }
+
+  if (/\/users\/[^/]+\/set-password$/.exec(url)) {
+    return resposta(undefined, 204)
+  }
+
+  if (/\/users\/[^/]+\/email$/.exec(url) && metodo === 'PUT') {
+    return resposta({ email: strOu(corpo.email, '') })
+  }
+
+  /* Senha "errada" (literal) simula a validação de currentPassword do backend — pra testar o erro sem precisar de backend de verdade. */
+  if (/\/users\/[^/]+\/password$/.exec(url) && metodo === 'PATCH') {
+    if (corpo.currentPassword === 'errada') {
+      return resposta({ messages: ['Senha atual incorreta.'] }, 400)
+    }
+    return resposta(undefined, 204)
+  }
+
+  return undefined
+}
+
+function tratarProdutores({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  const idProdutor = /\/producers\/(\d+)/.exec(url)?.[1]
+  if (idProdutor) {
+    const id = Number(idProdutor)
+    const alvo = produtores.find((p) => p.id === id)
+    if (metodo === 'PUT' && alvo) {
+      Object.assign(alvo, {
+        name: strOu(corpo.name, alvo.name),
+        email: strOu(corpo.email, alvo.email),
+        whatsapp: strOu(corpo.whatsapp, ''),
+        document: documentoDoPayload(corpo),
+      })
+      return resposta(alvo)
+    }
+    if (metodo === 'DELETE') {
+      const indice = produtores.findIndex((p) => p.id === id)
+      if (indice >= 0) produtores.splice(indice, 1)
+      return resposta(undefined, 204)
+    }
+  }
+  if (url.includes('/producers') && metodo === 'POST') {
+    const novo = {
+      id: proximoId(produtores),
+      name: strOu(corpo.name, ''),
+      email: strOu(corpo.email, ''),
+      whatsapp: strOu(corpo.whatsapp, ''),
+      document: documentoDoPayload(corpo),
+    }
+    produtores.push(novo)
+    return resposta(novo, 201)
+  }
+  if (url.includes('/producers')) return resposta(produtores)
+  return undefined
+}
+
+function tratarFazendas({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  const idFazenda = /\/farms\/(\d+)/.exec(url)?.[1]
+  if (idFazenda) {
+    const id = Number(idFazenda)
+    const alvo = fazendas.find((f) => f.id === id)
+    if (metodo === 'PUT' && alvo) {
+      Object.assign(alvo, {
+        name: strOu(corpo.name, alvo.name),
+        city: strOu(corpo.city, alvo.city),
+        state: strOu(corpo.state, alvo.state),
+      })
+      return resposta(alvo)
+    }
+    if (metodo === 'PATCH' && /\/location$/.test(url) && alvo) {
+      Object.assign(alvo, {
+        latitude: Number(corpo.latitude),
+        longitude: Number(corpo.longitude),
+      })
+      return resposta(alvo)
+    }
+    if (metodo === 'DELETE') {
+      const indice = fazendas.findIndex((f) => f.id === id)
+      if (indice >= 0) fazendas.splice(indice, 1)
+      return resposta(undefined, 204)
+    }
+  }
+  if (url.includes('/farms') && metodo === 'POST') {
+    const novo = {
+      id: proximoId(fazendas),
+      producerId: Number(corpo.producerId),
+      name: strOu(corpo.name, ''),
+      city: strOu(corpo.city, ''),
+      state: strOu(corpo.state, ''),
+      fieldCount: 0,
+    }
+    fazendas.push(novo)
+    return resposta(novo, 201)
+  }
+  if (url.includes('/farms')) return resposta(fazendas)
+  return undefined
+}
+
+// Ciclos — rotas mais específicas primeiro, senão colidem com /fields.
+function tratarCiclos({ url, metodo }: ContextoRequisicao): Response | undefined {
+  const idCicloFinalize = /\/cycles\/(\d+)\/finalize$/.exec(url)?.[1]
+  if (idCicloFinalize && metodo === 'PUT') {
+    const alvo = ciclos.find((c) => c.id === Number(idCicloFinalize))
+    if (alvo) {
+      alvo.status = 'COMPLETED'
+      alvo.endDate = new Date().toISOString().slice(0, 10)
+    }
+    return resposta(alvo)
+  }
+  const idTalhaoParaCiclos = /\/fields\/(\d+)\/cycles$/.exec(url)?.[1]
+  if (idTalhaoParaCiclos) {
+    const fieldId = Number(idTalhaoParaCiclos)
+    if (metodo === 'POST') {
+      const talhao = talhoes.find((t) => t.id === fieldId)
+      const novo = {
+        id: proximoId(ciclos),
+        fieldId,
+        name: `Safra ${talhao?.currentCrop ?? ''} ${new Date().getFullYear()}`.trim(),
+        culture: talhao?.currentCrop ?? '',
+        startDate: new Date().toISOString().slice(0, 10),
+        endDate: null as string | null,
+        status: 'ACTIVE',
+      }
+      ciclos.push(novo)
+      return resposta(novo, 201)
+    }
+    return resposta(ciclos.filter((c) => c.fieldId === fieldId))
+  }
+  return undefined
+}
+
+// Análise de solo — igual ciclos, tem que vir antes do fallback genérico de
+// /fields, senão "/fields/100/soil-analyses" cai lá e devolve talhões no
+// lugar de análises (foi exatamente isso que aconteceu numa primeira versão
+// desta função: bug real, pego só na verificação no navegador).
+//
+// Download do PDF não passa por resposta() (JSON): devolve o Blob de
+// verdade que foi enviado, com o content-type certo.
+function tratarAnaliseSolo({ url, metodo, formData }: ContextoRequisicao): Response | undefined {
+  const objectKeyPdf = /\/soil-analyses\/pdf\/(.+)$/.exec(url)?.[1]
+  if (objectKeyPdf) {
+    const blob = arquivosAnaliseSolo.get(decodeURIComponent(objectKeyPdf))
+    if (!blob) return new Response(null, { status: 404 })
+    return new Response(blob, { status: 200, headers: { 'Content-Type': 'application/pdf' } })
+  }
+
+  const idAnalise = /\/soil-analyses\/(\d+)$/.exec(url)?.[1]
+  if (idAnalise && metodo === 'DELETE') {
+    const id = Number(idAnalise)
+    const indice = analisesSolo.findIndex((a) => a.id === id)
+    if (indice >= 0) {
+      arquivosAnaliseSolo.delete(analisesSolo[indice]!.objectKey)
+      analisesSolo.splice(indice, 1)
+    }
+    return resposta(undefined, 204)
+  }
+
+  const idTalhaoParaAnalises = /\/fields\/(\d+)\/soil-analyses$/.exec(url)?.[1]
+  if (idTalhaoParaAnalises) {
+    const fieldId = Number(idTalhaoParaAnalises)
+    if (metodo === 'POST' && formData) {
+      const arquivo = formData.get('file')
+      if (!(arquivo instanceof File)) {
+        return resposta({ messages: ['Arquivo ausente.'] }, 400)
+      }
+      const objectKey = `demo/${fieldId}/${proximoId(analisesSolo)}-${arquivo.name}`
+      arquivosAnaliseSolo.set(objectKey, arquivo)
+      const novo = {
+        id: proximoId(analisesSolo),
+        fieldId,
+        fileName: arquivo.name,
+        objectKey,
+        createdAt: new Date().toISOString(),
+      }
+      analisesSolo.push(novo)
+      return resposta(novo, 201)
+    }
+    return resposta(analisesSolo.filter((a) => a.fieldId === fieldId))
+  }
+  return undefined
+}
+
+// Biblioteca agrícola (catálogo de pragas/doenças/deficiências) — rota mais específica primeiro.
+function tratarBibliotecaAgricola({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  const idItemBiblioteca = /\/agricultural-libraries\/(\d+)/.exec(url)?.[1]
+  if (idItemBiblioteca) {
+    const id = Number(idItemBiblioteca)
+    const alvo = bibliotecaAgricola.find((item) => item.id === id)
+    if (metodo === 'PUT' && alvo) {
+      Object.assign(alvo, {
+        name: strOu(corpo.name, alvo.name),
+        type: strOu(corpo.type, alvo.type),
+      })
+      return resposta(alvo)
+    }
+    if (metodo === 'DELETE') {
+      const indice = bibliotecaAgricola.findIndex((item) => item.id === id)
+      if (indice >= 0) bibliotecaAgricola.splice(indice, 1)
+      return resposta(undefined, 204)
+    }
+    if (alvo) return resposta(alvo)
+  }
+  if (url.includes('/agricultural-libraries') && metodo === 'POST') {
+    const novo = {
+      id: proximoId(bibliotecaAgricola),
+      name: strOu(corpo.name, ''),
+      type: strOu(corpo.type, 'PEST'),
+    }
+    bibliotecaAgricola.push(novo)
+    return resposta(novo, 201)
+  }
+  if (url.includes('/agricultural-libraries')) {
+    const parametros = new URL(url).searchParams
+    const nomeFiltro = (parametros.get('name') ?? '').toLowerCase()
+    const resultado = bibliotecaAgricola.filter((item) =>
+      nomeFiltro ? item.name.toLowerCase().includes(nomeFiltro) : true,
+    )
+    return resposta(resultado)
+  }
+  return undefined
+}
+
+// Visitas técnicas — mesma disciplina de rota mais específica primeiro.
+function tratarFotoVisita({ url }: ContextoRequisicao): Response | undefined {
+  const objectKeyFotoVisita = /\/visits\/photos\/(.+)$/.exec(url)?.[1]
+  if (!objectKeyFotoVisita) return undefined
+  const blob = arquivosFotoVisita.get(decodeURIComponent(objectKeyFotoVisita))
+  if (!blob) return new Response(null, { status: 404 })
+  return new Response(blob, { status: 200, headers: { 'Content-Type': blob.type } })
+}
+
+function tratarFinalizarVisita({ url, metodo }: ContextoRequisicao): Response | undefined {
+  const idVisitaFinalize = /\/visits\/(\d+)\/finalize$/.exec(url)?.[1]
+  if (!idVisitaFinalize || metodo !== 'PUT') return undefined
+  const alvo = visitas.find((v) => v.id === Number(idVisitaFinalize))
+  if (alvo) {
+    alvo.status = 'FINALIZED'
+    alvo.dataFim = new Date().toISOString().slice(0, 10)
+    alvo.horaFim = new Date().toTimeString().slice(0, 8)
+    alvo.updatedAt = new Date().toISOString()
+  }
+  return resposta(alvo)
+}
+
+function tratarUploadFotoVisita({ url, metodo, formData }: ContextoRequisicao): Response | undefined {
+  const idVisitaFoto = /\/visits\/(\d+)\/photos$/.exec(url)?.[1]
+  if (!idVisitaFoto || metodo !== 'POST' || !formData) return undefined
+  const id = Number(idVisitaFoto)
+  const alvo = visitas.find((v) => v.id === id)
+  const arquivo = formData.get('file')
+  if (!alvo || !(arquivo instanceof File)) {
+    return resposta({ messages: ['Visita ou arquivo ausente.'] }, 400)
+  }
+  const objectKey = `demo/visits/${id}/${proximoId(analisesSolo) + Date.now()}-${arquivo.name}`
+  arquivosFotoVisita.set(objectKey, arquivo)
+  alvo.fotos.push(objectKey)
+  alvo.updatedAt = new Date().toISOString()
+  return resposta(alvo)
+}
+
+function tratarVisitaPorId({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  const idVisita = /\/visits\/(\d+)$/.exec(url)?.[1]
+  if (!idVisita) return undefined
+  const id = Number(idVisita)
+  const alvo = visitas.find((v) => v.id === id)
+  if (metodo === 'PUT' && alvo) {
+    const fotosRemanescentes = Array.isArray(corpo.fotos) ? (corpo.fotos as string[]) : []
+    alvo.fotos
+      .filter((chave) => !fotosRemanescentes.includes(chave))
+      .forEach((chave) => arquivosFotoVisita.delete(chave))
+    Object.assign(alvo, {
+      title: strOu(corpo.title, alvo.title),
+      diagnostico: strOu(corpo.diagnostico, ''),
+      atividades: strOu(corpo.atividades, ''),
+      proximasEtapas: strOu(corpo.proximasEtapas, ''),
+      diagnosticItems: resolverDiagnosticItems(corpo.diagnosticItems),
+      fotos: fotosRemanescentes,
+      updatedAt: new Date().toISOString(),
+    })
+    return resposta(alvo)
+  }
+  if (metodo === 'GET' && alvo) return resposta(alvo)
+  if (metodo === 'DELETE') {
+    const indice = visitas.findIndex((v) => v.id === id)
+    if (indice >= 0) visitas.splice(indice, 1)
+    return resposta(undefined, 204)
+  }
+  return undefined
+}
+
+function tratarVisitasDoTalhao({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  const idTalhaoParaVisitas = /\/fields\/(\d+)\/visits(\?|$)/.exec(url)?.[1]
+  if (!idTalhaoParaVisitas) return undefined
+  const fieldId = Number(idTalhaoParaVisitas)
+  if (metodo === 'POST') {
+    const cicloAtivo = ciclos.find((c) => c.fieldId === fieldId && c.status === 'ACTIVE')
+    const agora = new Date()
+    const novo = {
+      id: proximoId(visitas),
+      fieldId,
+      cycleId: cicloAtivo?.id ?? null,
+      title: strOu(corpo.title, ''),
+      date: strOu(corpo.date, ''),
+      horaInicio: agora.toTimeString().slice(0, 8),
+      dataFim: null as string | null,
+      horaFim: null as string | null,
+      diagnostico: strOu(corpo.diagnostico, ''),
+      atividades: strOu(corpo.atividades, ''),
+      proximasEtapas: strOu(corpo.proximasEtapas, ''),
+      fotos: [] as string[],
+      status: 'OPEN',
+      diagnosticItems: resolverDiagnosticItems(corpo.diagnosticItems),
+      createdAt: agora.toISOString(),
+      updatedAt: agora.toISOString(),
+    }
+    visitas.push(novo)
+    return resposta(novo, 201)
+  }
+  return resposta(visitas.filter((v) => v.fieldId === fieldId))
+}
+
+const SUB_HANDLERS_VISITAS: HandlerRecurso[] = [
+  tratarFotoVisita,
+  tratarFinalizarVisita,
+  tratarUploadFotoVisita,
+  tratarVisitaPorId,
+  tratarVisitasDoTalhao,
+]
+
+function tratarVisitas(ctx: ContextoRequisicao): Response | undefined {
+  for (const handler of SUB_HANDLERS_VISITAS) {
+    const resultado = handler(ctx)
+    if (resultado) return resultado
+  }
+  return undefined
+}
+
+function tratarTalhoes({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  const idTalhao = /\/fields\/(\d+)$/.exec(url)?.[1]
+  if (idTalhao) {
+    const id = Number(idTalhao)
+    const alvo = talhoes.find((t) => t.id === id)
+    if (metodo === 'PUT' && alvo) {
+      Object.assign(alvo, {
+        identification: strOu(corpo.identification, alvo.identification),
+        area: corpo.area,
+        currentCrop: corpo.currentCrop ?? null,
+        soilType: strOu(corpo.soilType, alvo.soilType),
+      })
+      return resposta(alvo)
+    }
+    if (metodo === 'DELETE') {
+      const indice = talhoes.findIndex((t) => t.id === id)
+      if (indice >= 0) talhoes.splice(indice, 1)
+      return resposta(undefined, 204)
+    }
+  }
+  if (url.includes('/fields') && metodo === 'POST') {
+    const novo = {
+      id: proximoId(talhoes),
+      farmId: Number(corpo.farmId),
+      identification: strOu(corpo.identification, ''),
+      area: Number(corpo.area ?? 0),
+      currentCrop: (corpo.currentCrop as string | undefined) ?? '',
+      soilType: strOu(corpo.soilType, ''),
+    }
+    talhoes.push(novo)
+    return resposta(novo, 201)
+  }
+  if (url.includes('/fields')) return resposta(talhoes)
+  return undefined
+}
+
+function tratarFinalizarOperacao({ url, metodo }: ContextoRequisicao): Response | undefined {
+  const idOperacaoFinalize = /\/operations\/(\d+)\/finalize$/.exec(url)?.[1]
+  if (!idOperacaoFinalize || metodo !== 'PUT') return undefined
+  const alvo = operacoes.find((o) => o.id === Number(idOperacaoFinalize))
+  if (alvo) alvo.status = 'COMPLETED'
+  return resposta(alvo)
+}
+
+function tratarOperacaoPorId({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  const idOperacao = /\/operations\/(\d+)$/.exec(url)?.[1]
+  if (!idOperacao) return undefined
+  const id = Number(idOperacao)
+  const alvo = operacoes.find((o) => o.id === id)
+  if (metodo === 'PUT' && alvo) {
+    Object.assign(alvo, {
+      type: strOu(corpo.type, alvo.type),
+      date: strOu(corpo.date, alvo.date),
+      time: strOu(corpo.time, alvo.time),
+      area: corpo.area,
+      equipment: corpo.equipment ?? null,
+      operator: corpo.operator ?? null,
+      productDescription: corpo.productDescription ?? null,
+      dosage: corpo.dosage ?? null,
+      cropVariety: corpo.cropVariety ?? null,
+      estimatedYield: corpo.estimatedYield ?? null,
+      grainMoisture: corpo.grainMoisture ?? null,
+      destination: corpo.destination ?? null,
+    })
+    return resposta(alvo)
+  }
+  if (metodo === 'DELETE') {
+    const indice = operacoes.findIndex((o) => o.id === id)
+    if (indice >= 0) operacoes.splice(indice, 1)
+    return resposta(undefined, 204)
+  }
+  return undefined
+}
+
+function tratarListaOperacoes({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  if (!url.includes('/operations')) return undefined
+  if (metodo === 'POST') {
+    const novo = {
+      id: proximoId(operacoes),
+      fieldId: Number(corpo.fieldId),
+      cycleId: typeof corpo.cycleId === 'number' || typeof corpo.cycleId === 'string' ? String(corpo.cycleId) : null,
+      type: strOu(corpo.type, ''),
+      status: 'PENDING',
+      date: strOu(corpo.date, ''),
+      time: strOu(corpo.time, ''),
+      area: (corpo.area as number | undefined) ?? null,
+      equipment: (corpo.equipment as string | undefined) ?? null,
+      operator: (corpo.operator as string | undefined) ?? null,
+      productDescription: (corpo.productDescription as string | undefined) ?? null,
+      dosage: (corpo.dosage as string | undefined) ?? null,
+      cropVariety: (corpo.cropVariety as string | undefined) ?? null,
+      estimatedYield: (corpo.estimatedYield as number | undefined) ?? null,
+      grainMoisture: (corpo.grainMoisture as number | undefined) ?? null,
+      destination: (corpo.destination as string | undefined) ?? null,
+    }
+    operacoes.push(novo)
+    return resposta(novo, 201)
+  }
+  return resposta(operacoes)
+}
+
+const SUB_HANDLERS_OPERACOES: HandlerRecurso[] = [
+  tratarFinalizarOperacao,
+  tratarOperacaoPorId,
+  tratarListaOperacoes,
+]
+
+function tratarOperacoes(ctx: ContextoRequisicao): Response | undefined {
+  for (const handler of SUB_HANDLERS_OPERACOES) {
+    const resultado = handler(ctx)
+    if (resultado) return resultado
+  }
+  return undefined
+}
+
+// Relatórios — rota mais específica primeiro (PDF antes de generate antes do fallback de lista).
+function tratarRelatorios({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  const idPdfRelatorio = /\/reports\/(\d+)\/pdf$/.exec(url)?.[1]
+  if (idPdfRelatorio) {
+    const existe = relatorios.some((r) => r.id === Number(idPdfRelatorio))
+    if (!existe) return new Response(null, { status: 404 })
+    return new Response(PDF_FALSO, { status: 200, headers: { 'Content-Type': 'application/pdf' } })
+  }
+  if (url.includes('/reports/generate') && metodo === 'POST') {
+    const fieldIds = (corpo.fieldIds as number[] | undefined) ?? []
+    const tipo = strOu(corpo.type, 'visit')
+    const novo = {
+      id: proximoId(relatorios),
+      farmId: Number(corpo.farmId),
+      fieldId: Number(fieldIds[0] ?? 0),
+      cycleId: corpo.cycleId == null ? null : Number(corpo.cycleId),
+      type: tipo,
+      observation: (corpo.observation as string | undefined) ?? null,
+      useAi: Boolean(corpo.useAi),
+      fileName: `relatorio-${tipo}-${Date.now()}.pdf`,
+      generatedByName: 'Guilherme Rubatto',
+      createdAt: new Date().toISOString(),
+    }
+    relatorios.push(novo)
+    return resposta(novo, 201)
+  }
+  if (url.includes('/reports')) return resposta(relatorios)
+  return undefined
+}
+
+interface RiscoClimaticoItem {
+  level: string
+  message: string
+}
+
+const RISCOS_POR_TIPO: Record<string, RiscoClimaticoItem[]> = {
+  SPRAYING: [
+    { level: 'HIGH', message: 'Vento acima de 10 km/h prejudica a deriva da pulverização.' },
+  ],
+  HARVESTING: [{ level: 'HIGH', message: 'Previsão de chuva pode comprometer a colheita.' }],
+  PLANTING: [{ level: 'MEDIUM', message: 'Chuva prevista pode atrasar a operação de plantio.' }],
+}
+
+function tratarClima({ url }: ContextoRequisicao): Response | undefined {
+  if (!url.includes('/weather/operation-risk')) return undefined
+
+  const parametros = new URL(url).searchParams
+  const tipo = parametros.get('type') ?? ''
+  const dataConsulta = parametros.get('date') ?? ''
+
+  // Data mais de 10 dias no futuro simula fora da janela do provedor — igual à regra real.
+  const dias = (new Date(dataConsulta).getTime() - Date.now()) / 86_400_000
+  const dentroDaJanela = dataConsulta && !Number.isNaN(dias) && dias <= 10
+  if (!dentroDaJanela) {
+    return resposta({
+      availability: 'NO_FORECAST',
+      safe: false,
+      reason: 'Sem previsão para esta data.',
+      risks: [],
+      forecast: null,
+    })
+  }
+
+  const forecast = {
+    windSpeedKmh: 14,
+    precipitationMm: 6,
+    precipitationProbabilityPercent: 60,
+    humidityPercent: 78,
+    maxTemperatureCelsius: 29,
+    minTemperatureCelsius: 18,
+  }
+  const risks = RISCOS_POR_TIPO[tipo] ?? []
+  return resposta({
+    availability: 'AVAILABLE',
+    safe: risks.length === 0,
+    reason: null,
+    risks,
+    forecast,
+  })
+}
+
+function tratarAssistente({ url, metodo, corpo, signal }: ContextoRequisicao): Response | undefined {
+  if (!url.includes('/ai/stream') || metodo !== 'POST') return undefined
+  return respostaStreamFalsaAssistente(
+    strOu(corpo.mensagem, ''),
+    (corpo.arquivoBase64 as string | null | undefined) ?? null,
+    (corpo.mimeType as string | null | undefined) ?? null,
+    signal,
+  )
+}
+
+/**
+ * Um handler por recurso, na ordem em que as rotas precisam ser resolvidas
+ * (mais específica primeiro dentro de cada um, ver comentários dos próprios
+ * handlers). Handler devolve `undefined` quando a rota não é dele — quem
+ * despacha só segue pro próximo.
+ */
+const HANDLERS: HandlerRecurso[] = [
+  tratarAuth,
+  tratarProdutores,
+  tratarFazendas,
+  tratarCiclos,
+  tratarAnaliseSolo,
+  tratarBibliotecaAgricola,
+  tratarVisitas,
+  tratarTalhoes,
+  tratarOperacoes,
+  tratarRelatorios,
+  tratarClima,
+  tratarAssistente,
+]
+
+/**
+ * CRUD em memória para produtores e fazendas — sem isto, criar/editar/excluir
+ * no modo demo "funcionava" na tela mas não persistia nada, porque o
+ * interceptor só sabia responder GET. Como as telas de detalhe agora têm
+ * formulário de verdade (não só leitura), o modo demo precisa refletir isso
+ * para continuar servindo pra revisar tela por tela sem o Spring de pé.
+ */
+function instalarInterceptador() {
+  const original = globalThis.fetch.bind(globalThis)
+
+  globalThis.fetch = async (entrada: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(entrada instanceof Request ? entrada.url : entrada)
+    const metodo = (init?.method ?? 'GET').toUpperCase()
+
+    if (!url.includes('/api/v1/')) return original(entrada, init)
+
+    // Latência de mentira: sem ela o esqueleto de carregamento nunca aparece,
+    // e é justamente uma das coisas que vale revisar.
+    await new Promise((r) => setTimeout(r, 400))
+
+    // Upload de análise de solo/foto manda FormData, não JSON — só faz parse
+    // quando o corpo é mesmo uma string serializada.
+    const formData = init?.body instanceof FormData ? init.body : null
+    const corpo =
+      typeof init?.body === 'string'
+        ? (JSON.parse(init.body) as Record<string, unknown>)
+        : {}
+
+    const ctx: ContextoRequisicao = { url, metodo, corpo, formData, signal: init?.signal }
+    for (const handler of HANDLERS) {
+      const resultado = handler(ctx)
+      if (resultado) return resultado
+    }
+
+    return resposta([])
+  }
+}
+
+/**
+ * Simula o SSE de POST /ai/stream: um par de eventos de ferramenta seguido
+ * de um texto entregue palavra por palavra, no mesmo formato de linha
+ * (`data:{...}\n`) que o backend real manda — é o que exercita o parser de
+ * verdade em vez de só a UI.
+ */
+function respostaStreamFalsaAssistente(
+  pergunta: string,
+  arquivoBase64: string | null,
+  mimeType: string | null,
+  signal?: AbortSignal | null,
+): Response {
+  /*
+   * "Modo laudo": o backend real descarta a mensagem de texto quando vem
+   * `fileBase64` — a simulação reflete isso em vez de ecoar `pergunta`,
+   * senão a demo mentiria sobre o próprio contrato que o front decidiu
+   * respeitar (ver `CampoMensagem.tsx`, aviso do modo laudo).
+   */
+  const textoResposta = arquivoBase64
+    ? `Recebi o arquivo (${mimeType ?? 'tipo desconhecido'}, ${Math.round((arquivoBase64.length * 3) / 4 / 1024)} KB em base64).\n\n` +
+      'No modo demo eu não analiso o conteúdo de verdade — no backend real isto viraria um laudo interpretado.'
+    : `Entendi sua pergunta: "${pergunta}".\n\n` +
+      'No modo demo eu não converso de verdade, mas dá pra ver uma tabela de exemplo:\n\n' +
+      '| Talhão | Área | Cultura |\n| --- | --- | --- |\n' +
+      '| Talhão 12 | 148,5 ha | Soja |\n| Talhão 13 | 92 ha | Milho |\n\n' +
+      'Isto é só uma simulação do streaming — sem backend nenhum por trás.'
+
+  const codificador = new TextEncoder()
+  // Mantém os espaços grudados na palavra anterior, pra reconstituir o texto certinho.
+  const pedacos = textoResposta.split(/(?<=\s)/)
+
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controlador) {
+      /*
+       * O fetch() de verdade liga o AbortSignal ao corpo do stream sozinho —
+       * este é um Response fabricado na mão, então essa ligação precisa ser
+       * feita aqui, senão abortar não corta a simulação. E tem que ser
+       * `error()`, não `close()`: fechar marca conclusão normal (o
+       * consumidor leria como "terminou com sucesso"), e o que a interrupção
+       * de verdade faz é REJEITAR a leitura — é isso que dispara o caminho
+       * de "interrompida" em vez de "finalizada" do lado de cá.
+       */
+      const abortado = () => signal?.aborted ?? false
+      function interromper() {
+        controlador.error(new DOMException('Aborted', 'AbortError'))
+      }
+      if (abortado()) {
+        interromper()
+        return
+      }
+
+      controlador.enqueue(
+        codificador.encode('data:{"event":"tool_start","tool":"listFields"}\n'),
+      )
+      await new Promise((r) => setTimeout(r, 500))
+      if (abortado()) return interromper()
+
+      controlador.enqueue(
+        codificador.encode('data:{"event":"tool_done","tool":"listFields"}\n'),
+      )
+      await new Promise((r) => setTimeout(r, 200))
+      if (abortado()) return interromper()
+
+      for (const pedaco of pedacos) {
+        controlador.enqueue(codificador.encode(`data:${JSON.stringify({ delta: pedaco })}\n`))
+        await new Promise((r) => setTimeout(r, 30))
+        if (abortado()) return interromper()
+      }
+      controlador.close()
+    },
+  })
+
+  return new Response(stream, { status: 200, headers: { 'Content-Type': 'text/event-stream' } })
+}
+
+/** Liga/desliga pelo parâmetro `?demo=1` e mantém a escolha na sessão. */
+export function ativarDemoSePedido() {
+  const parametro = new URLSearchParams(globalThis.location.search).get('demo')
+
+  if (parametro === '1') sessionStorage.setItem(CHAVE, '1')
+  if (parametro === '0') {
+    sessionStorage.removeItem(CHAVE)
+    sessionStorage.removeItem('safraLogic_access_token')
+  }
+
+  if (sessionStorage.getItem(CHAVE) !== '1') return
+
+  instalarInterceptador()
+
+  /*
+   * Não cria sessão automática de propósito: se criasse, a tela de login nunca
+   * apareceria — e ela é justamente uma das que precisam de revisão. O fluxo
+   * fica real: entra pelo formulário, com qualquer usuário e senha.
+   */
+  console.info(
+    '%c[SafraLogic] MODO DEMO — dados de exemplo, sem backend. Entre com qualquer usuário e senha. Desligue com ?demo=0',
+    'background:#10B981;color:white;padding:2px 6px;border-radius:4px',
+  )
+}
