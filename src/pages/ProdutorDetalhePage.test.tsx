@@ -85,7 +85,9 @@ describe('ProdutorDetalhePage', () => {
     expect(
       await screen.findByRole('heading', { name: 'João Batista Moreira' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('123.456.789-01')).toBeInTheDocument()
+    // O documento saiu do cabeçalho: a API só devolve a máscara
+    // ("***.***.***-**"), que não informa nada a quem lê.
+    expect(screen.queryByText('123.456.789-01')).not.toBeInTheDocument()
     expect(screen.getByText('(62) 98765-4321')).toBeInTheDocument()
     expect(screen.getByText('joao@fazenda.com.br')).toBeInTheDocument()
   })

@@ -6,7 +6,7 @@ import { ArrowLeft, Mail, MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
 import { listarFazendas, listarProdutores, excluirProdutor } from '@/api/recursos'
 import type { Fazenda } from '@/api/tipos'
 import { ApiError } from '@/api/client'
-import { formatarDocumento, formatarTelefone } from '@/lib/formatadores'
+import { formatarTelefone } from '@/lib/formatadores'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Avatar } from '@/components/Avatar'
@@ -147,11 +147,6 @@ export function ProdutorDetalhePage() {
           { rotulo: produtor?.name ?? '' },
         ]}
         nome={produtor?.name ?? ''}
-        subtitulo={
-          produtor && (
-            <span className="tabular-nums">{formatarDocumento(produtor.document)}</span>
-          )
-        }
         carregando={carregando}
         acoes={
           <>
