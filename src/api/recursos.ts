@@ -86,6 +86,8 @@ interface FazendaApi {
   city?: string | null
   state?: string | null
   fieldCount?: number | null
+  latitude?: number | null
+  longitude?: number | null
 }
 
 const paraFazenda = (f: FazendaApi): Fazenda => ({
@@ -95,6 +97,8 @@ const paraFazenda = (f: FazendaApi): Fazenda => ({
   city: f.city ?? null,
   state: f.state ?? null,
   fieldCount: f.fieldCount ?? 0,
+  latitude: f.latitude ?? null,
+  longitude: f.longitude ?? null,
 })
 
 export async function listarFazendas(): Promise<Fazenda[]> {
@@ -130,6 +134,24 @@ export async function atualizarFazenda(
 
 export async function excluirFazenda(id: number): Promise<void> {
   await api.del(`/farms/${id}`)
+}
+
+export interface AtualizarLocalizacaoPayload {
+  latitude: number
+  longitude: number
+}
+
+/**
+ * PATCH dedicado, separado de atualizarFazenda (PUT): marcar a localização
+ * no mapa é ação distinta de editar nome/cidade/UF — mesma separação que o
+ * backend já impõe entre PATCH /farms/{id}/location e PUT /farms/{id}.
+ */
+export async function atualizarLocalizacaoFazenda(
+  id: number,
+  dados: AtualizarLocalizacaoPayload,
+): Promise<Fazenda> {
+  const atualizada = await api.patch<FazendaApi>(`/farms/${id}/location`, dados)
+  return paraFazenda(atualizada)
 }
 
 // ── Talhões ────────────────────────────────────────────────────────────────

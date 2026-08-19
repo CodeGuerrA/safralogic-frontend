@@ -24,6 +24,8 @@ export interface Fazenda {
   state: string | null
   /** Vem pronto do backend (FarmResponse.fieldCount) — não conte no cliente. */
   fieldCount: number
+  latitude: number | null
+  longitude: number | null
 }
 
 export interface Talhao {
