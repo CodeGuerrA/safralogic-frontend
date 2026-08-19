@@ -18,7 +18,6 @@ import {
   MapPin,
   Microscope,
   Mountain,
-  Network,
   Scale,
   Search,
   Settings,
@@ -59,15 +58,12 @@ const MAPA_FERRAMENTAS: Record<string, InfoFerramenta> = {
   interpretar_micronutrientes: { nome: 'Micronutrientes', icone: Atom, textoCarregando: 'Interpretando micronutrientes…' },
   sequential_thinking: { nome: 'Raciocínio AI', icone: Brain, textoCarregando: 'Planejando análise…' },
 
-  consultarDicionarioAgrotermos: { nome: 'Normalizando Termos', icone: BookOpen, textoCarregando: 'Normalizando termos agronômicos…' },
   consultarEspecialistaManejo: { nome: 'Especialista Manejo', icone: GraduationCap, textoCarregando: 'Consultando diretrizes Embrapa…' },
   consultarLegislacaoAgrofit: { nome: 'Auditoria MAPA', icone: Gavel, textoCarregando: 'Consultando registro MAPA/Agrofit…' },
 
   searchAgroKnowledge: { nome: 'Base Embrapa', icone: Sprout, textoCarregando: 'Consultando base Embrapa…' },
 
   searchProdutosFormulados: { nome: 'AGROFIT/MAPA', icone: ShieldCheck, textoCarregando: 'Consultando defensivos registrados…' },
-
-  searchTermoComRelacoes: { nome: 'Mapa de Relações', icone: Network, textoCarregando: 'Construindo mapa de relações…' },
 
   createProducer: { nome: 'Cadastro de Produtor', icone: UserPlus, textoCarregando: 'Cadastrando produtor…' },
   createFarm: { nome: 'Cadastro de Fazenda', icone: Tractor, textoCarregando: 'Cadastrando fazenda…' },

@@ -1,6 +1,7 @@
-import { memo } from 'react'
+import { memo, useMemo } from 'react'
 import { Paperclip } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { agruparFerramentas } from './agruparFerramentas'
 import { CartaoFerramenta } from './CartaoFerramenta'
 import { MarkdownMensagem } from './MarkdownMensagem'
 import type { MensagemChat } from './tipos'
@@ -17,6 +18,12 @@ interface BalaoMensagemProps {
  */
 export const BalaoMensagem = memo(function BalaoMensagem({ mensagem }: BalaoMensagemProps) {
   const ehUsuario = mensagem.papel === 'usuario'
+  // O estado guarda o log fiel de cada chamada; a exibição resume por
+  // ferramenta. Recalcular a cada token do streaming seria desperdício.
+  const ferramentas = useMemo(
+    () => agruparFerramentas(mensagem.ferramentas),
+    [mensagem.ferramentas],
+  )
 
   return (
     <div className={cn('flex', ehUsuario ? 'justify-end' : 'justify-start')}>
@@ -39,10 +46,10 @@ export const BalaoMensagem = memo(function BalaoMensagem({ mensagem }: BalaoMens
           </p>
         ) : (
           <>
-            {mensagem.ferramentas.length > 0 && (
+            {ferramentas.length > 0 && (
               <div className="mb-2 space-y-1.5">
-                {mensagem.ferramentas.map((ferramenta, indice) => (
-                  <CartaoFerramenta key={`${ferramenta.nome}-${indice}`} ferramenta={ferramenta} />
+                {ferramentas.map((ferramenta) => (
+                  <CartaoFerramenta key={ferramenta.nome} ferramenta={ferramenta} />
                 ))}
               </div>
             )}
