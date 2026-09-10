@@ -12,6 +12,16 @@ const PRIORIDADE: Record<EstadoFerramenta, number> = {
   concluida: 0,
 }
 
+/*
+ * Estado que o backend passe a emitir e o front ainda não conheça cai aqui.
+ * Devolve a prioridade mais baixa de propósito: o cartão já registrado é
+ * mantido, em vez de ser substituído por um estado que a interface não sabe
+ * desenhar. É borda de I/O — degradar é melhor que quebrar o chat.
+ */
+function prioridade(estado: EstadoFerramenta): number {
+  return PRIORIDADE[estado] ?? 0
+}
+
 /**
  * Resume as ferramentas de uma resposta em um cartão por ferramenta.
  *
@@ -30,7 +40,7 @@ export function agruparFerramentas(ferramentas: FerramentaUsada[]): FerramentaUs
       porNome.set(ferramenta.nome, ferramenta)
       continue
     }
-    if (PRIORIDADE[ferramenta.estado] > PRIORIDADE[atual.estado]) {
+    if (prioridade(ferramenta.estado) > prioridade(atual.estado)) {
       // Substitui só o estado: a posição no Map já guarda a ordem de entrada.
       porNome.set(ferramenta.nome, { ...atual, estado: ferramenta.estado })
     }

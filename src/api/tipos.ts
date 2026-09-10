@@ -89,14 +89,51 @@ export interface Operacao {
   destino: string | null
 }
 
+/** Estado da leitura automática do laudo pelo backend. */
+export type StatusExtracao = 'PENDING' | 'EXTRACTED' | 'FAILED' | 'REVIEWED'
+
+/** Reconferência dos teores lidos contra os índices que o próprio laudo declara. */
+export type StatusConferencia = 'OK' | 'DIVERGENT' | 'NOT_POSSIBLE'
+
 export interface AnaliseSolo {
   id: number
   fieldId: number
   fileName: string
   /** Chave do objeto no MinIO — usada para montar a URL de download/preview do PDF. */
   objectKey: string
+  /** Ausente nas análises enviadas antes da leitura automática existir. */
+  extractionStatus?: StatusExtracao
+  labName?: string
   /** ISO datetime */
   createdAt: string
+}
+
+/**
+ * Uma profundidade do laudo, com os teores já normalizados pelo backend:
+ * cátions em cmolc/dm³ e argila em %. O frontend não converte nada.
+ */
+export interface CamadaAnalise {
+  /** Ordem da linha no laudo — sempre existe. */
+  rowIndex: number
+  /** Identificação da amostra, quando o laudo trabalha por amostra e não por profundidade. */
+  sampleLabel?: string
+  /** Ausentes em laudo que não informa profundidade (comum no Sul). */
+  depthFromCm?: number
+  depthToCm?: number
+  calcium?: number
+  magnesium?: number
+  potassium?: number
+  sodium?: number
+  aluminum?: number
+  potentialAcidity?: number
+  clayPercent?: number
+  phWater?: number
+  /** Índice SMP — só laudos do RS e de SC trazem. */
+  smpIndex?: number
+  organicMatter?: number
+  phosphorus?: number
+  consistencyStatus?: StatusConferencia
+  maxDivergencePct?: number
 }
 
 export type TipoItemBiblioteca = 'PEST' | 'DISEASE' | 'DEFICIENCY'
@@ -128,7 +165,7 @@ export type StatusVisita = 'OPEN' | 'FINALIZED'
 export interface Visita {
   id: number
   fieldId: number
-  cycleId: number | null
+  cycleId?: number | null
   title: string
   /** ISO date */
   date: string
@@ -161,7 +198,7 @@ export interface Relatorio {
   id: number
   farmId: number
   fieldId: number
-  cycleId: number | null
+  cycleId?: number | null
   type: TipoRelatorio
   observation: string | null
   useAi: boolean
@@ -195,4 +232,150 @@ export interface RiscoClimatico {
   reason: string | null
   risks: RiscoClimaticoItem[]
   forecast: PrevisaoResumo | null
+}
+
+// ── Calculadora agronômica ────────────────────────────────────────────────
+// Os valores viajam como string para não perder a escala decidida pelo backend
+// (uma dose de "3.00 t/ha" não pode virar 3 na tela — a escala faz parte da
+// recomendação agronômica).
+
+export type UnidadeCation = 'CMOLC_DM3' | 'MMOLC_DM3'
+export type UnidadeArgila = 'PERCENT' | 'G_KG'
+export type CicloCultura = 'ANNUAL' | 'PERENNIAL'
+export type IndicacaoGessagem = 'RECOMMENDED' | 'NOT_RECOMMENDED' | 'UNDETERMINED'
+
+export type MetodoAgronomico =
+  | 'SOIL_FERTILITY_INDICES'
+  | 'LIMING_BASE_SATURATION'
+  | 'LIMING_SMP_INDEX'
+  | 'GYPSUM_CLAY_CONTENT'
+
+export const ROTULO_METODO: Record<MetodoAgronomico, string> = {
+  SOIL_FERTILITY_INDICES: 'Índices do solo',
+  LIMING_BASE_SATURATION: 'Calagem (saturação por bases)',
+  LIMING_SMP_INDEX: 'Calagem (índice SMP)',
+  GYPSUM_CLAY_CONTENT: 'Gessagem',
+}
+
+export const ROTULO_INDICACAO_GESSAGEM: Record<IndicacaoGessagem, string> = {
+  RECOMMENDED: 'Gessagem indicada',
+  NOT_RECOMMENDED: 'Gessagem não indicada',
+  UNDETERMINED: 'Indicação indefinida',
+}
+
+/** Manual que sustenta o cálculo — vem junto de todo resultado. */
+export interface ReferenciaMetodo {
+  code: MetodoAgronomico
+  name: string
+  formula: string
+  source: string
+  assumptions: string[]
+}
+
+export interface AmostraSolo {
+  calcium: number
+  magnesium: number
+  potassium: number
+  sodium?: number | null
+  aluminum?: number | null
+  potentialAcidity: number
+  unit: UnidadeCation
+}
+
+export interface IndicesFertilidade {
+  sumOfBases: string
+  /**
+   * Ausentes quando o laudo não separa o alumínio trocável (padrão IAC/SP).
+   * O backend roda com `spring.jackson.default-property-inclusion=non_null`,
+   * então a chave não vem na resposta — não vem como null.
+   */
+  effectiveCec?: string | null
+  totalCec: string
+  baseSaturation: string
+  aluminumSaturation?: string | null
+  aluminumSaturationClass?: string | null
+  aluminumSaturationDescription?: string | null
+  method: ReferenciaMetodo
+}
+
+export interface RecomendacaoCalagem {
+  currentBaseSaturation: string
+  targetBaseSaturation: string
+  totalCec: string
+  correctionFactor: string
+  dosePerHectareTons: string
+  /** Ausente quando a área não é informada (campo omitido pelo backend). */
+  totalTons?: string | null
+  method: ReferenciaMetodo
+}
+
+export interface RecomendacaoGessagem {
+  dosePerHectareKg: string
+  /** Ausente quando a área não é informada (campo omitido pelo backend). */
+  totalKg?: string | null
+  recommendation: IndicacaoGessagem
+  recommendationReason: string
+  method: ReferenciaMetodo
+}
+
+export interface EntradaCalagem {
+  sample: AmostraSolo
+  targetBaseSaturation: number
+  limestonePrnt: number
+  areaHectares?: number | null
+}
+
+export interface EntradaGessagem {
+  clayContent: number
+  clayUnit: UnidadeArgila
+  cropCycleType: CicloCultura
+  subsurfaceAluminumSaturation?: number | null
+  subsurfaceCalcium?: number | null
+  calciumUnit?: UnidadeCation | null
+  areaHectares?: number | null
+}
+
+/** Registro do histórico: entrada, resultado e a metodologia do dia do cálculo. */
+export interface CalculoAgronomico {
+  id: number
+  fieldId: number
+  cycleId?: number | null
+  method: MetodoAgronomico
+  methodName: string
+  formula: string
+  source: string
+  input: Record<string, unknown>
+  result: Record<string, unknown>
+  createdBy: string
+  createdAt: string
+}
+
+/** pH em água de referência, conforme a cultura (Tabela 6.1 do manual RS/SC). */
+export type PhAlvo = 'PH_5_5' | 'PH_6_0' | 'PH_6_5'
+
+export const ROTULO_PH_ALVO: Record<PhAlvo, string> = {
+  PH_5_5: 'pH 5,5',
+  PH_6_0: 'pH 6,0',
+  PH_6_5: 'pH 6,5',
+}
+
+export interface CalagemSmpRequest {
+  smpIndex: number
+  targetPh: PhAlvo
+  limestonePrnt: number
+  areaHectares?: number
+  /** UF da propriedade, para o aviso quando o método não é o da região. */
+  stateUf?: string
+}
+
+export interface CalagemSmp {
+  smpIndex: number
+  targetPh: string
+  tabulatedDoseTons: number
+  limestonePrnt: number
+  correctionFactor: number
+  dosePerHectareTons: number
+  totalTons: number | null
+  regionWarning: string | null
+  method: ReferenciaMetodo
 }

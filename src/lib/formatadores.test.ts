@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   formatarArea,
   formatarData,
+  formatarDecimal,
   formatarDocumento,
   formatarTelefone,
 } from './formatadores'
@@ -64,3 +65,17 @@ describe('formatarData', () => {
     expect(formatarData('')).toBe('—')
   })
 })
+
+describe('formatarDecimal', () => {
+  it('preserva a escala que o backend enviou', () => {
+    expect(formatarDecimal('3.00')).toBe('3,00')
+    expect(formatarDecimal('1750')).toBe('1.750')
+    expect(formatarDecimal('425.37')).toBe('425,37')
+  })
+
+  it('mostra travessao quando nao ha valor', () => {
+    expect(formatarDecimal(null)).toBe('—')
+    expect(formatarDecimal(undefined)).toBe('—')
+  })
+})
+

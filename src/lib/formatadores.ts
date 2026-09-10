@@ -67,3 +67,20 @@ export function formatarDataHora(dataHora: string | null | undefined): string {
     minute: '2-digit',
   })
 }
+
+/**
+ * Decimal em pt-BR preservando a escala que o backend decidiu: "3.00" vira
+ * "3,00" e não "3". A escala da dose é informação agronômica, não enfeite.
+ */
+export function formatarDecimal(valor: string | number | null | undefined): string {
+  if (valor === null || valor === undefined || valor === '') return '—'
+  const texto = String(valor)
+  const casas = texto.split('.')[1]?.length ?? 0
+  const numero = Number(texto)
+  if (Number.isNaN(numero)) return '—'
+  return numero.toLocaleString('pt-BR', {
+    minimumFractionDigits: casas,
+    maximumFractionDigits: casas,
+  })
+}
+

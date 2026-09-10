@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { EntradaAssistente } from './assistente'
 import { enviarMensagemAssistente, type EventoAssistente } from './assistente'
 import { setTokens } from './tokens'
 
@@ -32,7 +33,9 @@ function respostaSseBytes(pedacos: Uint8Array[]) {
 }
 
 async function coletar(
-  entrada = { mensagem: 'oi', arquivoBase64: null, mimeType: null },
+  // Anotado com o tipo de domínio: sem isso o TS infere `null` literal a partir
+  // do default e o teste não consegue passar um arquivo.
+  entrada: EntradaAssistente = { mensagem: 'oi', arquivoBase64: null, mimeType: null },
 ): Promise<EventoAssistente[]> {
   const eventos: EventoAssistente[] = []
   for await (const evento of enviarMensagemAssistente(entrada, new AbortController().signal)) {

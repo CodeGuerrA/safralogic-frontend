@@ -1,11 +1,18 @@
 import { api, getBlob } from './client'
 import type {
+  AmostraSolo,
   AnaliseSolo,
+  CalculoAgronomico,
   Ciclo,
+  EntradaCalagem,
+  EntradaGessagem,
+  IndicesFertilidade,
   Fazenda,
   ItemBiblioteca,
   Operacao,
   Produtor,
+  RecomendacaoCalagem,
+  RecomendacaoGessagem,
   Relatorio,
   RiscoClimatico,
   SeverityLevel,
@@ -14,6 +21,9 @@ import type {
   TipoOperacao,
   TipoRelatorio,
   Visita,
+  CamadaAnalise,
+  CalagemSmp,
+  CalagemSmpRequest,
 } from './tipos'
 
 /*
@@ -358,6 +368,17 @@ export async function listarAnalisesSolo(fieldId: number): Promise<AnaliseSolo[]
   return dados ?? []
 }
 
+/** Profundidades extraídas de um laudo. Uma requisição traz todas — sem N+1. */
+export async function listarCamadasAnalise(analiseId: number): Promise<CamadaAnalise[]> {
+  const dados = await api.get<CamadaAnalise[]>(`/soil-analyses/${analiseId}/layers`)
+  return dados ?? []
+}
+
+/** Reprocessa a leitura do laudo. Usado quando a extração automática falhou. */
+export async function reextrairAnaliseSolo(analiseId: number): Promise<void> {
+  await api.post(`/soil-analyses/${analiseId}/extract`, {})
+}
+
 export async function enviarAnaliseSolo(
   fieldId: number,
   arquivo: File,
@@ -584,3 +605,73 @@ export async function avaliarRiscoClimatico(
     `/weather/operation-risk?fieldId=${fieldId}&type=${type}&date=${date}`,
   )
 }
+
+// ── Calculadora agronômica ────────────────────────────────────────────────
+// Dois caminhos por cálculo: o efêmero (só calcula, para a prévia na tela) e o
+// que grava no histórico do talhão. Quem grava é sempre o backend, que
+// recalcula a partir da entrada — o front nunca envia o resultado.
+
+export async function calcularIndicesFertilidade(
+  amostra: AmostraSolo,
+): Promise<IndicesFertilidade> {
+  return api.post<IndicesFertilidade>(
+    '/agro-calculations/soil-fertility-indices',
+    amostra,
+  )
+}
+
+export async function calcularCalagem(
+  dados: EntradaCalagem,
+): Promise<RecomendacaoCalagem> {
+  return api.post<RecomendacaoCalagem>('/agro-calculations/liming', dados)
+}
+
+/**
+ * Calagem pelo índice SMP — método oficial do RS e de SC. A dose vem da
+ * Tabela 6.2 do Manual de Adubação e de Calagem RS/SC, não de fórmula.
+ */
+export async function calcularCalagemSmp(dados: CalagemSmpRequest): Promise<CalagemSmp> {
+  return api.post<CalagemSmp>('/agro-calculations/liming-smp', dados)
+}
+
+export async function calcularGessagem(
+  dados: EntradaGessagem,
+): Promise<RecomendacaoGessagem> {
+  return api.post<RecomendacaoGessagem>('/agro-calculations/gypsum', dados)
+}
+
+export async function salvarIndicesFertilidade(
+  fieldId: number,
+  amostra: AmostraSolo,
+): Promise<CalculoAgronomico> {
+  return api.post<CalculoAgronomico>(
+    `/fields/${fieldId}/agro-calculations/soil-fertility-indices`,
+    amostra,
+  )
+}
+
+export async function salvarCalagem(
+  fieldId: number,
+  dados: EntradaCalagem,
+): Promise<CalculoAgronomico> {
+  return api.post<CalculoAgronomico>(`/fields/${fieldId}/agro-calculations/liming`, dados)
+}
+
+export async function salvarGessagem(
+  fieldId: number,
+  dados: EntradaGessagem,
+): Promise<CalculoAgronomico> {
+  return api.post<CalculoAgronomico>(`/fields/${fieldId}/agro-calculations/gypsum`, dados)
+}
+
+export async function listarCalculosAgronomicos(
+  fieldId: number,
+): Promise<CalculoAgronomico[]> {
+  const dados = await api.get<CalculoAgronomico[]>(`/fields/${fieldId}/agro-calculations`)
+  return dados ?? []
+}
+
+export async function excluirCalculoAgronomico(id: number): Promise<void> {
+  await api.del(`/agro-calculations/${id}`)
+}
+
