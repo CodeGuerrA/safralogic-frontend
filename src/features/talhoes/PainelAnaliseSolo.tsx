@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
-import { Download, FileText, Upload } from 'lucide-react'
+import { Calculator, Download, FileText, Upload } from 'lucide-react'
 import {
   listarAnalisesSolo,
   excluirAnaliseSolo,
@@ -16,10 +16,13 @@ import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { UploadAnaliseSoloDialog } from './UploadAnaliseSoloDialog'
+import { CalculadoraAgronomicaDialog } from './calculadora/CalculadoraAgronomicaDialog'
 import { PreviewPdfDialog } from './PreviewPdfDialog'
 
 interface PainelAnaliseSoloProps {
   readonly talhaoId: number
+  /** UF da fazenda — o método de calagem muda por região, e o aviso depende dela. */
+  readonly ufFazenda?: string | null
 }
 
 /** Baixa um Blob já obtido como arquivo, sem reabrir a requisição. */
@@ -32,7 +35,7 @@ function salvarBlobComoArquivo(blob: Blob, nomeArquivo: string) {
   URL.revokeObjectURL(url)
 }
 
-export function PainelAnaliseSolo({ talhaoId }: PainelAnaliseSoloProps) {
+export function PainelAnaliseSolo({ talhaoId, ufFazenda }: PainelAnaliseSoloProps) {
   const queryClient = useQueryClient()
   const analises = useQuery({
     queryKey: ['analises-solo', talhaoId],
@@ -40,6 +43,7 @@ export function PainelAnaliseSolo({ talhaoId }: PainelAnaliseSoloProps) {
   })
 
   const [uploadAberto, setUploadAberto] = useState(false)
+  const [calculadoraAberta, setCalculadoraAberta] = useState(false)
   const [previewAlvo, setPreviewAlvo] = useState<AnaliseSolo | null>(null)
   const [exclusaoAlvo, setExclusaoAlvo] = useState<AnaliseSolo | null>(null)
   const [excluindo, setExcluindo] = useState(false)
@@ -103,10 +107,20 @@ export function PainelAnaliseSolo({ talhaoId }: PainelAnaliseSoloProps) {
             </span>
           )}
         </CardTitle>
-        <Button size="sm" onClick={() => setUploadAberto(true)}>
-          <Upload aria-hidden />
-          Enviar PDF
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => setCalculadoraAberta(true)}
+          >
+            <Calculator aria-hidden />
+            Calculadora
+          </Button>
+          <Button size="sm" onClick={() => setUploadAberto(true)}>
+            <Upload aria-hidden />
+            Enviar PDF
+          </Button>
+        </div>
       </CardHeader>
 
       <TabelaDados
@@ -136,6 +150,13 @@ export function PainelAnaliseSolo({ talhaoId }: PainelAnaliseSoloProps) {
             </Button>
           ),
         }}
+      />
+
+      <CalculadoraAgronomicaDialog
+        ufFazenda={ufFazenda}
+        aberto={calculadoraAberta}
+        aoMudarAberto={setCalculadoraAberta}
+        talhaoId={talhaoId}
       />
 
       <UploadAnaliseSoloDialog
