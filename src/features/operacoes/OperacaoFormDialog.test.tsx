@@ -164,8 +164,8 @@ describe('OperacaoFormDialog', () => {
    */
   describe('aberto sem talhão definido', () => {
     const talhoes = [
-      { id: 100, farmId: 1, name: 'Talhão Norte', area: 50, crop: null, soilType: null },
-      { id: 101, farmId: 1, name: 'Talhão Sul', area: 30, crop: null, soilType: null },
+      { id: 100, farmId: 1, name: 'Talhão Norte', area: 50, crop: null, soilType: 'Argiloso' },
+      { id: 101, farmId: 1, name: 'Talhão Sul', area: 30, crop: null, soilType: 'Argiloso' },
     ]
 
     it('com o talhao ja definido, nao pergunta de novo', () => {
@@ -227,9 +227,9 @@ describe('OperacaoFormDialog', () => {
           aberto
           aoMudarAberto={() => {}}
           talhoes={[
-            { id: 1, farmId: 10, name: 'Talhão 01', area: 50, crop: null, soilType: null },
-            { id: 2, farmId: 20, name: 'Talhão 01', area: 30, crop: null, soilType: null },
-            { id: 3, farmId: 10, name: 'Talhão 02', area: 20, crop: null, soilType: null },
+            { id: 1, farmId: 10, name: 'Talhão 01', area: 50, crop: null, soilType: 'Argiloso' },
+            { id: 2, farmId: 20, name: 'Talhão 01', area: 30, crop: null, soilType: 'Argiloso' },
+            { id: 3, farmId: 10, name: 'Talhão 02', area: 20, crop: null, soilType: 'Argiloso' },
           ]}
           fazendas={[
             { id: 10, producerId: 1, name: 'Fazenda Boa Vista', city: '', state: '', fieldCount: 2, latitude: null, longitude: null },

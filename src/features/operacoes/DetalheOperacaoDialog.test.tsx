@@ -30,7 +30,7 @@ const talhao: Talhao = {
   name: 'Talhão Norte',
   area: 50,
   crop: 'Soja',
-  soilType: null,
+  soilType: 'Argiloso',
 }
 
 const fazenda: Fazenda = {
