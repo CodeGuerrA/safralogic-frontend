@@ -313,6 +313,27 @@
   }
 
   /*
+   * Leaflet preso ao próprio contexto de empilhamento.
+   *
+   * O leaflet.css dá z-index alto aos elementos internos do mapa (400 nos
+   * panes, 600 no marker-pane, 800 nos controles, 1000 em .leaflet-top e
+   * .leaflet-bottom) e .leaflet-container não define z-index — então ele não
+   * abre contexto de empilhamento e esses valores competem lá fora, contra o
+   * z-50 do Dialog. Era por isso que a prévia do mapa no card da fazenda
+   * aparecia POR CIMA do diálogo de editar localização, tapando os campos de
+   * coordenada e deixando-os inclicáveis.
+   *
+   * `isolation` cria o contexto sem nenhum efeito visual. A ordem interna dos
+   * panes não muda: eles continuam se ordenando entre si, só param de disputar
+   * com a página. Corrigir aqui, e não subindo o z-index do Dialog, evita
+   * reescalonar todos os overlays da app (assistente, dropdown, select,
+   * sidebar) e já cobre qualquer mapa novo.
+   */
+  .leaflet-container {
+    isolation: isolate;
+  }
+
+  /*
    * FullCalendar com os tokens do projeto.
    *
    * A toolbar dele está desligada (CalendarioOperacoes monta a própria) e o

@@ -38,6 +38,8 @@ const fazendaExistente: Fazenda = {
   city: 'Rio Verde',
   state: 'GO',
   fieldCount: 2,
+  latitude: null,
+  longitude: null,
 }
 
 describe('FazendaFormDialog', () => {
