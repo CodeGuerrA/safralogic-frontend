@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { BookOpen } from 'lucide-react'
 import type { ReferenciaMetodo } from '@/api/tipos'
+import { Badge } from '@/components/ui/badge'
 import { formatarDecimal } from '@/lib/formatadores'
 
 export interface ItemResultado {
@@ -15,6 +16,13 @@ export interface ItemResultado {
   /** Number principal do cálculo — é o que o agrônomo leva para a recomendação. */
   readonly destaque?: boolean
   readonly ausenteExplicacao?: string
+  /** Classe de interpretação exibida como chip abaixo do valor. */
+  readonly interpretacao?: {
+    readonly rotulo: string
+    readonly variante: 'default' | 'success' | 'warning' | 'destructive'
+  }
+  /** Faixa de referência usada na interpretação, já em texto ("2 a 10"). */
+  readonly faixa?: string
 }
 
 interface ResultadoCalculoProps {
@@ -38,6 +46,8 @@ export function ResultadoCalculo({ itens, metodo, children }: ResultadoCalculoPr
         {itens.map((item) => (
           <div
             key={item.rotulo}
+            role="group"
+            aria-label={item.rotulo}
             className={
               item.destaque
                 ? 'bg-primary/5 ring-primary/20 rounded-lg px-4 py-3 ring-1'
@@ -65,6 +75,16 @@ export function ResultadoCalculo({ itens, metodo, children }: ResultadoCalculoPr
                     </span>
                   )}
                 </>
+              )}
+              {item.valor != null && item.interpretacao && (
+                <Badge variant={item.interpretacao.variante} className="mt-2 block">
+                  {item.interpretacao.rotulo}
+                </Badge>
+              )}
+              {item.faixa && (
+                <span className="text-muted-foreground mt-1.5 block text-xs font-normal">
+                  Faixa adequada: <span className="tabular-nums">{item.faixa}</span>
+                </span>
               )}
             </dd>
           </div>

@@ -5,7 +5,7 @@ import { excluirCalculoAgronomico, listarCalculosAgronomicos } from '@/api/recur
 import { ROTULO_METODO } from '@/api/tipos'
 import type { CalculoAgronomico } from '@/api/tipos'
 import { ApiError } from '@/api/client'
-import { formatarDataHora, formatarDecimal } from '@/lib/formatadores'
+import { fixarCasas, formatarDataHora, formatarDecimal } from '@/lib/formatadores'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -20,6 +20,13 @@ function resumo(calculo: CalculoAgronomico): { valor: string; unidade: string } 
   }
   if (calculo.method === 'GYPSUM_CLAY_CONTENT') {
     return { valor: String(resultado.dosePerHectareKg ?? ''), unidade: 'kg/ha de gesso' }
+  }
+  if (calculo.method === 'CATION_BALANCE') {
+    // O snapshot guarda cada indicador como objeto; Ca/Mg é a relação que o agrônomo procura primeiro.
+    const caMg = resultado.calciumMagnesiumRatio as
+      | { value?: number | string | null }
+      | undefined
+    return { valor: fixarCasas(caMg?.value, 1) ?? '', unidade: 'de relação Ca/Mg' }
   }
   return { valor: String(resultado.baseSaturation ?? ''), unidade: '% de saturação por bases' }
 }

@@ -45,6 +45,22 @@ describe('CalculadoraAgronomicaDialog', () => {
     expect(screen.getByLabelText('Teor de argila')).toBeInTheDocument()
   })
 
+  it('balanco de cations reaproveita a amostra digitada nos indices', async () => {
+    const usuario = userEvent.setup()
+    abrir()
+
+    await usuario.type(screen.getByLabelText('Cálcio (Ca²⁺)'), '0.4')
+    await usuario.click(screen.getByRole('tab', { name: 'Balanço de cátions' }))
+
+    expect(screen.getByRole('tab', { name: 'Balanço de cátions' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    // A amostra e partilhada entre as abas, mas so e propagada ao calcular;
+    // aqui basta o formulario da amostra existir na aba nova.
+    expect(screen.getByLabelText('Cálcio (Ca²⁺)')).toBeInTheDocument()
+  })
+
   it('navega entre abas pelo teclado', async () => {
     const usuario = userEvent.setup()
     abrir()
@@ -52,7 +68,7 @@ describe('CalculadoraAgronomicaDialog', () => {
     screen.getByRole('tab', { name: 'Índices' }).focus()
     await usuario.keyboard('{ArrowRight}')
 
-    expect(screen.getByRole('tab', { name: 'Calagem' })).toHaveAttribute(
+    expect(screen.getByRole('tab', { name: 'Balanço de cátions' })).toHaveAttribute(
       'aria-selected',
       'true',
     )

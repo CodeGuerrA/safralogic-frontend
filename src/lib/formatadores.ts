@@ -72,6 +72,20 @@ export function formatarDataHora(dataHora: string | null | undefined): string {
  * Decimal em pt-BR preservando a escala que o backend decidiu: "3.00" vira
  * "3,00" e não "3". A escala da dose é informação agronômica, não enfeite.
  */
+/**
+ * Reimpõe a escala que o JSON perde: o backend devolve BigDecimal com casas
+ * fixas ("4.0"), mas como número JSON isso chega como 4. Devolve texto pronto
+ * para `formatarDecimal`, ou null quando não há valor.
+ */
+export function fixarCasas(
+  valor: string | number | null | undefined,
+  casas: number,
+): string | null {
+  if (valor === null || valor === undefined || valor === '') return null
+  const numero = Number(valor)
+  return Number.isNaN(numero) ? null : numero.toFixed(casas)
+}
+
 export function formatarDecimal(valor: string | number | null | undefined): string {
   if (valor === null || valor === undefined || valor === '') return '—'
   const texto = String(valor)
