@@ -2,6 +2,7 @@ import { api, getBlob } from './client'
 import type {
   AmostraSolo,
   AnaliseSolo,
+  BalancoCations,
   CalculoAgronomico,
   Ciclo,
   EntradaCalagem,
@@ -620,6 +621,11 @@ export async function calcularIndicesFertilidade(
   )
 }
 
+/** Relações Ca/Mg, Ca/K, Mg/K, (Ca+Mg)/K e participação de cada cátion na CTC. */
+export async function calcularBalancoCations(amostra: AmostraSolo): Promise<BalancoCations> {
+  return api.post<BalancoCations>('/agro-calculations/cation-balance', amostra)
+}
+
 export async function calcularCalagem(
   dados: EntradaCalagem,
 ): Promise<RecomendacaoCalagem> {
@@ -646,6 +652,16 @@ export async function salvarIndicesFertilidade(
 ): Promise<CalculoAgronomico> {
   return api.post<CalculoAgronomico>(
     `/fields/${fieldId}/agro-calculations/soil-fertility-indices`,
+    amostra,
+  )
+}
+
+export async function salvarBalancoCations(
+  fieldId: number,
+  amostra: AmostraSolo,
+): Promise<CalculoAgronomico> {
+  return api.post<CalculoAgronomico>(
+    `/fields/${fieldId}/agro-calculations/cation-balance`,
     amostra,
   )
 }

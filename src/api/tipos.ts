@@ -249,12 +249,14 @@ export type MetodoAgronomico =
   | 'LIMING_BASE_SATURATION'
   | 'LIMING_SMP_INDEX'
   | 'GYPSUM_CLAY_CONTENT'
+  | 'CATION_BALANCE'
 
 export const ROTULO_METODO: Record<MetodoAgronomico, string> = {
   SOIL_FERTILITY_INDICES: 'Índices do solo',
   LIMING_BASE_SATURATION: 'Calagem (saturação por bases)',
   LIMING_SMP_INDEX: 'Calagem (índice SMP)',
   GYPSUM_CLAY_CONTENT: 'Gessagem',
+  CATION_BALANCE: 'Balanço de cátions',
 }
 
 export const ROTULO_INDICACAO_GESSAGEM: Record<IndicacaoGessagem, string> = {
@@ -295,6 +297,40 @@ export interface IndicesFertilidade {
   aluminumSaturation?: string | null
   aluminumSaturationClass?: string | null
   aluminumSaturationDescription?: string | null
+  method: ReferenciaMetodo
+}
+
+export type ClasseBalancoCations = 'BELOW_RANGE' | 'ADEQUATE' | 'ABOVE_RANGE'
+
+export const ROTULO_CLASSE_BALANCO: Record<ClasseBalancoCations, string> = {
+  BELOW_RANGE: 'Abaixo da faixa',
+  ADEQUATE: 'Adequado',
+  ABOVE_RANGE: 'Acima da faixa',
+}
+
+/**
+ * Um indicador do balanço de cátions. `value`, `interpretation` e
+ * `interpretationDescription` ficam ausentes quando o divisor é zero (Mg ou K
+ * iguais a zero na amostra); nesse caso vem `reason`. A faixa adequada vem
+ * sempre, para o agrônomo conferir a leitura.
+ */
+export interface IndicadorBalancoCations {
+  value?: number | string | null
+  interpretation?: ClasseBalancoCations | null
+  interpretationDescription?: string | null
+  adequateLowerBound: number | string
+  adequateUpperBound: number | string
+  reason?: string | null
+}
+
+export interface BalancoCations {
+  calciumMagnesiumRatio: IndicadorBalancoCations
+  calciumPotassiumRatio: IndicadorBalancoCations
+  magnesiumPotassiumRatio: IndicadorBalancoCations
+  calciumPlusMagnesiumPotassiumRatio: IndicadorBalancoCations
+  calciumSaturation: IndicadorBalancoCations
+  magnesiumSaturation: IndicadorBalancoCations
+  potassiumSaturation: IndicadorBalancoCations
   method: ReferenciaMetodo
 }
 

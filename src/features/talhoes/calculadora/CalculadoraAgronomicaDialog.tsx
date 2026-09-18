@@ -7,6 +7,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { AbaIndices } from './AbaIndices'
+import { AbaBalancoCations } from './AbaBalancoCations'
 import { AbaCalagem } from './AbaCalagem'
 import { AbaCalagemSmp } from './AbaCalagemSmp'
 import { AbaGessagem } from './AbaGessagem'
@@ -15,6 +16,7 @@ import { AMOSTRA_PADRAO, type AmostraFormData } from './schemas'
 
 const ABAS = [
   { id: 'indices', rotulo: 'Índices' },
+  { id: 'balanco', rotulo: 'Balanço de cátions' },
   { id: 'calagem', rotulo: 'Calagem' },
   { id: 'calagem-smp', rotulo: 'Calagem SMP' },
   { id: 'gessagem', rotulo: 'Gessagem' },
@@ -35,8 +37,8 @@ interface CalculadoraAgronomicaDialogProps {
  * componente novo do Radix: são quatro painéis simples, e trazer mais uma
  * dependência para isso não se paga.
  *
- * Índices e calagem partilham a amostra digitada — quem já lançou o laudo em
- * uma aba não relança na outra.
+ * Índices, balanço de cátions e calagem partilham a amostra digitada — quem já
+ * lançou o laudo em uma aba não relança na outra.
  */
 export function CalculadoraAgronomicaDialog({
   aberto,
@@ -120,6 +122,13 @@ export function CalculadoraAgronomicaDialog({
         >
           {abaAtiva === 'indices' && (
             <AbaIndices
+              talhaoId={talhaoId}
+              amostraInicial={amostra}
+              aoMudarAmostra={setAmostra}
+            />
+          )}
+          {abaAtiva === 'balanco' && (
+            <AbaBalancoCations
               talhaoId={talhaoId}
               amostraInicial={amostra}
               aoMudarAmostra={setAmostra}
