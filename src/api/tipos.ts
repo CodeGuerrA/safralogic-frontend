@@ -417,5 +417,7 @@ export interface CalagemSmp {
   dosePerHectareTons: number
   totalTons: number | null
   regionWarning: string | null
+  /** Solo pouco tamponado (SMP acima de 6,3): a tabela pode subestimar a dose. Ausente quando não se aplica. */
+  lowBufferWarning?: string | null
   method: ReferenciaMetodo
 }

@@ -117,6 +117,36 @@ describe('AbaCalagemSmp', () => {
     expect(screen.getByText('1,18')).toBeInTheDocument()
   })
 
+  /* Manual RS/SC 2016, p. 71: com SMP acima de 6,3 a tabela pode subestimar a dose. */
+  it('soloPoucoTamponado_mostraOAvisoSemTratarComoErro', async () => {
+    const usuario = userEvent.setup()
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      respondeSempre({
+        ...RESPOSTA,
+        smpIndex: '6.5',
+        lowBufferWarning:
+          'Índice SMP acima de 6,3: se o solo for arenoso ou pobre em matéria orgânica, a tabela pode subestimar a dose.',
+      }),
+    )
+
+    renderComProviders(<AbaCalagemSmp ufFazenda="RS" />)
+    await preencher(usuario)
+    await usuario.click(screen.getByRole('button', { name: 'Calcular' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent(/pode subestimar a dose/i)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('dicas_seguemOManualDe2016', () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(respondeSempre(RESPOSTA))
+
+    renderComProviders(<AbaCalagemSmp ufFazenda="RS" />)
+
+    expect(screen.getByText(/de 4,4 ou menos até 7,1/)).toBeInTheDocument()
+    expect(screen.getByText(/¼ da dose indicada para pH 6,0/)).toBeInTheDocument()
+    expect(screen.queryByText(/5,5 em plantio direto/)).not.toBeInTheDocument()
+  })
+
   it('preencheOIndiceSmpVindoDoLaudo', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(respondeSempre(RESPOSTA))
 
