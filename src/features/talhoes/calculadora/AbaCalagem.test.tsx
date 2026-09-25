@@ -120,6 +120,17 @@ describe('AbaCalagem', () => {
     ).toBe(false)
   })
 
+  it('dicaDeV2_citaOsValoresDosManuais', () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(respondeSempre({}))
+
+    renderComProviders(
+      <AbaCalagem talhaoId={7} amostraInicial={AMOSTRA_PADRAO} aoMudarAmostra={vi.fn()} />,
+    )
+
+    expect(screen.getByText(/65, 75 ou 85%/)).toBeInTheDocument()
+    expect(screen.queryByText(/70% no Sul\/Sudeste/)).not.toBeInTheDocument()
+  })
+
   it('salvar no talhao grava pelo endpoint do historico do campo', async () => {
     const usuario = userEvent.setup()
     const fetchMock = vi
