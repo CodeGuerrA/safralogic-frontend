@@ -93,6 +93,12 @@ export function AbaIndices({ talhaoId, amostraInicial, aoMudarAmostra }: AbaIndi
               unidade: '%',
               ausenteExplicacao: 'exige o Al trocável',
             },
+            {
+              rotulo: 'Saturação por sódio (PST)',
+              valor: indices.sodiumSaturation,
+              unidade: '%',
+              ausenteExplicacao: 'exige o sódio no laudo',
+            },
           ]}
         >
           {indices.aluminumSaturationDescription && (
@@ -100,6 +106,14 @@ export function AbaIndices({ talhaoId, amostraInicial, aoMudarAmostra }: AbaIndi
               Interpretação do m%:{' '}
               <span className="text-foreground font-medium">
                 {indices.aluminumSaturationDescription}
+              </span>
+            </p>
+          )}
+          {indices.sodiumSaturationDescription && (
+            <p className="text-muted-foreground text-sm">
+              Interpretação da PST:{' '}
+              <span className="text-foreground font-medium">
+                {indices.sodiumSaturationDescription}
               </span>
             </p>
           )}

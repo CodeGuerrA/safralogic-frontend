@@ -297,6 +297,10 @@ export interface IndicesFertilidade {
   aluminumSaturation?: string | null
   aluminumSaturationClass?: string | null
   aluminumSaturationDescription?: string | null
+  /** PST: ausente quando o laudo não informa o sódio. */
+  sodiumSaturation?: string | null
+  sodiumSaturationClass?: string | null
+  sodiumSaturationDescription?: string | null
   method: ReferenciaMetodo
 }
 
