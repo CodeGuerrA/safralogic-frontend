@@ -23,7 +23,7 @@ export function AbaCalagem({ talhaoId, amostraInicial, aoMudarAmostra }: AbaCala
     defaultValues: {
       ...amostraInicial,
       targetBaseSaturation: 50,
-      limestonePrnt: 85,
+      limestonePrnt: undefined,
       areaHectares: undefined,
     },
   })

@@ -41,6 +41,8 @@ async function preencherAmostra(usuario: ReturnType<typeof userEvent.setup>) {
   await usuario.type(screen.getByLabelText('Magnésio (Mg²⁺)'), '1.2')
   await usuario.type(screen.getByLabelText('Potássio (K⁺)'), '0.3')
   await usuario.type(screen.getByLabelText('Acidez potencial (H+Al)'), '6')
+  // O PRNT é do calcário comprado, não tem valor padrão: o agrônomo digita.
+  await usuario.type(screen.getByLabelText('PRNT do calcário (%)'), '85')
 }
 
 describe('AbaCalagem', () => {
@@ -94,6 +96,28 @@ describe('AbaCalagem', () => {
       String(url).includes('/agro-calculations/liming'),
     )
     expect(chamouCalagem).toBe(false)
+  })
+
+  /*
+   * PRNT pré-preenchido com 85 fazia a dose sair errada quando o agrônomo não
+   * trocava: com calcário de PRNT 70 a dose ficava ~18% abaixo.
+   */
+  it('semPrntDigitado_pedeOPrntENaoCalcula', async () => {
+    const usuario = userEvent.setup()
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(respondeSempre({}))
+
+    renderComProviders(
+      <AbaCalagem talhaoId={7} amostraInicial={AMOSTRA_PADRAO} aoMudarAmostra={vi.fn()} />,
+    )
+
+    expect(screen.getByLabelText('PRNT do calcário (%)')).toHaveValue(null)
+    await usuario.type(screen.getByLabelText('Cálcio (Ca²⁺)'), '2.5')
+    await usuario.click(screen.getByRole('button', { name: 'Calcular' }))
+
+    expect(await screen.findByText('Informe o PRNT do calcário')).toBeInTheDocument()
+    expect(
+      fetchMock.mock.calls.some(([url]) => String(url).includes('/agro-calculations/liming')),
+    ).toBe(false)
   })
 
   it('salvar no talhao grava pelo endpoint do historico do campo', async () => {
