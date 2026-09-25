@@ -81,7 +81,7 @@ export function AbaCalagemSmp({ ufFazenda, smpDoLaudo }: AbaCalagemSmpProps) {
             placeholder="5,7"
           />
           <p className="text-muted-foreground text-xs">
-            Consta no laudo dos laboratórios do RS e de SC. Faixa da tabela: 4,4 a 6,9.
+            Consta no laudo dos laboratórios do RS e de SC. A tabela vai de 4,4 ou menos até 7,1.
           </p>
         </div>
 
@@ -100,7 +100,8 @@ export function AbaCalagemSmp({ ufFazenda, smpDoLaudo }: AbaCalagemSmpProps) {
             ))}
           </select>
           <p className="text-muted-foreground text-xs">
-            6,0 para a maioria dos grãos; 5,5 em plantio direto consolidado.
+            6,0 para soja, milho, trigo e feijão. Em plantio direto consolidado, o manual indica ¼
+            da dose indicada para pH 6,0, em superfície.
           </p>
         </div>
 
@@ -148,6 +149,16 @@ export function AbaCalagemSmp({ ufFazenda, smpDoLaudo }: AbaCalagemSmpProps) {
             >
               <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span>{resultado.regionWarning}</span>
+            </p>
+          )}
+
+          {resultado.lowBufferWarning && (
+            <p
+              role="status"
+              className="bg-warning-subtle text-warning-strong ring-warning/30 flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm ring-1"
+            >
+              <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span>{resultado.lowBufferWarning}</span>
             </p>
           )}
 

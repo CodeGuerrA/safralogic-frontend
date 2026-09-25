@@ -49,10 +49,15 @@ export const calagemSchema = amostraSchema.extend({
     .number({ invalid_type_error: 'Informe a saturação desejada' })
     .min(0, 'A saturação desejada vai de 0 a 100')
     .max(100, 'A saturação desejada vai de 0 a 100'),
-  limestonePrnt: z.coerce
-    .number({ invalid_type_error: 'Informe o PRNT' })
-    .gt(0, 'O PRNT deve ser maior que zero')
-    .max(200, 'O PRNT deve ser no máximo 200'),
+  // Sem valor padrão: o PRNT é garantia do calcário comprado (rótulo ou nota),
+  // e um número pré-preenchido que o agrônomo esquece de trocar erra a dose.
+  limestonePrnt: z.preprocess(
+    vazioParaIndefinido,
+    z.coerce
+      .number({ invalid_type_error: 'Informe o PRNT do calcário' })
+      .gt(0, 'O PRNT deve ser maior que zero')
+      .max(200, 'O PRNT deve ser no máximo 200'),
+  ),
   areaHectares: areaOpcional,
 })
 

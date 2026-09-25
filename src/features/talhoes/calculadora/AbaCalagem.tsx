@@ -23,7 +23,7 @@ export function AbaCalagem({ talhaoId, amostraInicial, aoMudarAmostra }: AbaCala
     defaultValues: {
       ...amostraInicial,
       targetBaseSaturation: 50,
-      limestonePrnt: 85,
+      limestonePrnt: undefined,
       areaHectares: undefined,
     },
   })
@@ -87,7 +87,8 @@ export function AbaCalagem({ talhaoId, amostraInicial, aoMudarAmostra }: AbaCala
             {...form.register('targetBaseSaturation')}
           />
           <p id="calagem-v2-ajuda" className="text-muted-foreground text-xs">
-            {erros.targetBaseSaturation?.message ?? '50% no Cerrado, 70% no Sul/Sudeste.'}
+            {erros.targetBaseSaturation?.message ??
+              '50% para grãos no Cerrado. No RS e em SC, 65, 75 ou 85% conforme o pH de referência da cultura.'}
           </p>
         </div>
 
