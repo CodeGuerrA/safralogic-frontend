@@ -209,4 +209,95 @@ describe('SeletorAnaliseExtraida', () => {
     expect(itens[1]).toHaveTextContent(/soma de bases/i)
     expect(itens[1]).toHaveTextContent(/Releia Ca, Mg e K/)
   })
+
+  async function abrirLaudoCom(camadas: CamadaAnalise[]) {
+    vi.spyOn(recursos, 'listarAnalisesSolo').mockResolvedValue([ANALISE_EXTRAIDA])
+    vi.spyOn(recursos, 'listarCamadasAnalise').mockResolvedValue(camadas)
+    renderComProviders(
+      <SeletorAnaliseExtraida idPrefixo="t" talhaoId={1} aoEscolherCamada={vi.fn()} />,
+    )
+    await userEvent.selectOptions(
+      await screen.findByLabelText(/Preencher a partir de um laudo/i), '7')
+    return screen.findByRole('alert')
+  }
+
+  /* Critério do EXT-02: K 117 mg/dm³ lido como cmolc/dm³. */
+  it('valorForaDaFaixa_mostraValorLimiteEUnidadeProvavel', async () => {
+    const aviso = await abrirLaudoCom([
+      {
+        ...CAMADA,
+        potassium: 117,
+        consistencyStatus: 'OUT_OF_RANGE',
+        outOfRangeValues: [
+          { attribute: 'POTASSIUM', value: 117, minimum: 0, maximum: 3, suspectedUnits: ['MG_DM3'] },
+        ],
+      },
+    ])
+
+    expect(aviso).toHaveTextContent(/fora da faixa/i)
+    expect(aviso).toHaveTextContent(
+      /0–20 cm: potássio \(K\) lido como 117 cmolc\/dm³, acima do máximo plausível de 3 cmolc\/dm³/,
+    )
+    expect(aviso).toHaveTextContent(/O laudo pode estar em mg\/dm³/)
+    // Não é erro garantido: solo extremo real também passa dos limites.
+    expect(aviso).toHaveTextContent(/solos orgânicos, calcários ou sódicos/i)
+  })
+
+  it('valorForaDaFaixa_duasUnidadesProvaveis_citaAsDuas', async () => {
+    const aviso = await abrirLaudoCom([
+      {
+        ...CAMADA,
+        consistencyStatus: 'OUT_OF_RANGE',
+        outOfRangeValues: [
+          {
+            attribute: 'POTASSIUM', value: 4.5, minimum: 0, maximum: 3,
+            suspectedUnits: ['MMOLC_DM3', 'MG_DM3'],
+          },
+        ],
+      },
+    ])
+
+    expect(aviso).toHaveTextContent(/O laudo pode estar em mmolc\/dm³ ou mg\/dm³/)
+  })
+
+  /* Vírgula perdida: nenhuma unidade explica, então o texto manda reler o valor. */
+  it('valorForaDaFaixa_semUnidadeProvavel_pedeParaRelerOValor', async () => {
+    const aviso = await abrirLaudoCom([
+      {
+        ...CAMADA,
+        consistencyStatus: 'OUT_OF_RANGE',
+        outOfRangeValues: [
+          { attribute: 'PH_WATER', value: 54, minimum: 3, maximum: 10, suspectedUnits: [] },
+          { attribute: 'SMP_INDEX', value: 2.5, minimum: 3, maximum: 7.5, suspectedUnits: [] },
+        ],
+      },
+    ])
+
+    expect(aviso).toHaveTextContent(/pH em água lido como 54, acima do máximo plausível de 10\./)
+    expect(aviso).toHaveTextContent(/índice SMP lido como 2,5, abaixo do mínimo plausível de 3\./)
+    expect(aviso).toHaveTextContent(/Releia o valor no laudo/)
+    expect(aviso).not.toHaveTextContent(/pode estar em/)
+  })
+
+  /* Um aviso só, com o valor impossível antes da divergência que ele explica. */
+  it('foraDaFaixaEDivergente_umAvisoComAFaixaPrimeiro', async () => {
+    const aviso = await abrirLaudoCom([
+      {
+        ...CAMADA,
+        consistencyStatus: 'OUT_OF_RANGE',
+        outOfRangeValues: [
+          { attribute: 'POTASSIUM', value: 117, minimum: 0, maximum: 3, suspectedUnits: ['MG_DM3'] },
+        ],
+        indexChecks: [
+          { index: 'SUM_OF_BASES', calculated: 120.7, declared: 4.0, status: 'DIVERGENT' },
+        ],
+      },
+    ])
+
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    const itens = within(aviso).getAllByRole('listitem')
+    expect(itens).toHaveLength(2)
+    expect(itens[0]).toHaveTextContent(/potássio \(K\)/)
+    expect(itens[1]).toHaveTextContent(/soma de bases/i)
+  })
 })
