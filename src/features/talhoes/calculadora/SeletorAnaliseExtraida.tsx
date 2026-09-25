@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { TriangleAlert, FileCheck2 } from 'lucide-react'
 import { listarAnalisesSolo, listarCamadasAnalise } from '@/api/recursos'
-import type { AnaliseSolo, CamadaAnalise } from '@/api/tipos'
+import type { AnaliseSolo, CamadaAnalise, IndiceConferido } from '@/api/tipos'
 import { Label } from '@/components/ui/label'
+import { formatarDecimal } from '@/lib/formatadores'
 
 interface SeletorAnaliseExtraidaProps {
   readonly idPrefixo: string
@@ -11,6 +12,37 @@ interface SeletorAnaliseExtraidaProps {
 }
 
 const SEM_SELECAO = ''
+
+/**
+ * O que o agrônomo relê no laudo quando um índice não bate. SB sai de Ca, Mg e
+ * K; T soma o H+Al; V% depende dos dois; o m% é o único que usa o Al — com SB
+ * conferida, m% divergente aponta para o alumínio lido errado.
+ */
+const INDICE: Record<
+  IndiceConferido,
+  { rotulo: string; unidade: string; releia: string }
+> = {
+  SUM_OF_BASES: {
+    rotulo: 'soma de bases (SB)',
+    unidade: ' cmolc/dm³',
+    releia: 'Releia Ca, Mg e K.',
+  },
+  TOTAL_CEC: {
+    rotulo: 'CTC a pH 7 (T)',
+    unidade: ' cmolc/dm³',
+    releia: 'Releia o H+Al e as bases.',
+  },
+  BASE_SATURATION: {
+    rotulo: 'saturação por bases (V%)',
+    unidade: '%',
+    releia: 'Releia as bases e o H+Al.',
+  },
+  ALUMINUM_SATURATION: {
+    rotulo: 'saturação por alumínio (m%)',
+    unidade: '%',
+    releia: 'Releia o alumínio trocável.',
+  },
+}
 
 /**
  * O laudo pode organizar os resultados por profundidade (padrão do Cerrado) ou
@@ -89,7 +121,15 @@ export function SeletorAnaliseExtraida({
 
   if (analises.length === 0) return null
 
-  const camadaDivergente = camadas.find((c) => c.consistencyStatus === 'DIVERGENT')
+  const indicesDivergentes = camadas.flatMap((camada) =>
+    (camada.indexChecks ?? [])
+      .filter((check) => check.status === 'DIVERGENT')
+      .map((check) => ({ camada, check })),
+  )
+  // Camadas extraídas antes da conferência por índice só têm o resumo.
+  const camadaDivergenteSemDetalhe = camadas.find(
+    (c) => c.consistencyStatus === 'DIVERGENT' && !c.indexChecks,
+  )
 
   return (
     <div className="border-border bg-muted/40 space-y-3 rounded-lg border p-4">
@@ -147,20 +187,55 @@ export function SeletorAnaliseExtraida({
         </p>
       )}
 
-      {camadaDivergente && (
-        <p
+      {indicesDivergentes.length > 0 ? (
+        <div
           role="alert"
           className="text-destructive-strong flex items-start gap-2 text-xs"
         >
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <span>
-            Os índices que o sistema recalculou não batem com os que o laudo declara
-            {camadaDivergente.maxDivergencePct != null
-              ? ` (diferença de até ${camadaDivergente.maxDivergencePct}%)`
-              : ''}
-            . Confira os teores antes de usar o resultado.
-          </span>
-        </p>
+          <div className="space-y-1">
+            <p>
+              Os índices que o sistema recalculou não batem com os que o laudo imprime.
+              Confira estas colunas antes de usar o resultado:
+            </p>
+            <ul className="list-disc space-y-0.5 pl-4">
+              {indicesDivergentes.map(({ camada, check }) => {
+                const indice = INDICE[check.index]
+                return (
+                  <li key={`${camada.rowIndex}-${check.index}`}>
+                    {rotuloLinha(camada)}: {indice.rotulo} recalculada em{' '}
+                    <span className="tabular-nums">
+                      {formatarDecimal(check.calculated)}
+                      {indice.unidade}
+                    </span>
+                    , o laudo imprime{' '}
+                    <span className="tabular-nums">
+                      {formatarDecimal(check.declared)}
+                      {indice.unidade}
+                    </span>
+                    . {indice.releia}
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        </div>
+      ) : (
+        camadaDivergenteSemDetalhe && (
+          <p
+            role="alert"
+            className="text-destructive-strong flex items-start gap-2 text-xs"
+          >
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>
+              Os índices que o sistema recalculou não batem com os que o laudo declara
+              {camadaDivergenteSemDetalhe.maxDivergencePct != null
+                ? ` (diferença de até ${camadaDivergenteSemDetalhe.maxDivergencePct}%)`
+                : ''}
+              . Confira os teores antes de usar o resultado.
+            </span>
+          </p>
+        )
       )}
     </div>
   )
