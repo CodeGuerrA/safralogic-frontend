@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderComProviders } from '@/test/render'
 import { SeletorAnaliseExtraida } from './SeletorAnaliseExtraida'
@@ -131,5 +131,82 @@ describe('SeletorAnaliseExtraida', () => {
     const aviso = await screen.findByRole('alert')
     expect(aviso).toHaveTextContent(/não batem com os que o laudo declara/i)
     expect(aviso).toHaveTextContent(/12.5%/)
+  })
+
+  /*
+   * Caso do critério do EXT-01: Al lido com o valor da coluna vizinha. SB, T e
+   * V% batem; só o m% diverge, e é ele que aponta a coluna a reler.
+   */
+  it('camadaComDetalhe_apontaOIndiceSuspeitoComRecalculadoELaudo', async () => {
+    vi.spyOn(recursos, 'listarAnalisesSolo').mockResolvedValue([ANALISE_EXTRAIDA])
+    vi.spyOn(recursos, 'listarCamadasAnalise').mockResolvedValue([
+      {
+        ...CAMADA,
+        consistencyStatus: 'DIVERGENT',
+        maxDivergencePct: 23.539,
+        indexChecks: [
+          { index: 'SUM_OF_BASES', calculated: 0.55, declared: 0.55, divergencePct: 0, status: 'OK' },
+          { index: 'TOTAL_CEC', calculated: 5.75, declared: 5.75, divergencePct: 0, status: 'OK' },
+          { index: 'BASE_SATURATION', calculated: 9.57, declared: 9.6, divergencePct: 0.36, status: 'OK' },
+          {
+            index: 'ALUMINUM_SATURATION',
+            calculated: 90.43,
+            declared: 73.2,
+            divergencePct: 23.539,
+            status: 'DIVERGENT',
+          },
+        ],
+      },
+    ])
+
+    renderComProviders(
+      <SeletorAnaliseExtraida idPrefixo="t" talhaoId={1} aoEscolherCamada={vi.fn()} />,
+    )
+    await userEvent.selectOptions(
+      await screen.findByLabelText(/Preencher a partir de um laudo/i), '7')
+
+    const aviso = await screen.findByRole('alert')
+    expect(aviso).toHaveTextContent(/0–20 cm/)
+    expect(aviso).toHaveTextContent(/saturação por alumínio \(m%\)/i)
+    expect(aviso).toHaveTextContent(/90,43%/)
+    expect(aviso).toHaveTextContent(/73,2%/)
+    expect(aviso).toHaveTextContent(/Releia o alumínio trocável/)
+    expect(aviso).not.toHaveTextContent(/soma de bases/i)
+  })
+
+  it('duasCamadasDivergentes_listaCadaUmaComSeuIndice', async () => {
+    vi.spyOn(recursos, 'listarAnalisesSolo').mockResolvedValue([ANALISE_EXTRAIDA])
+    vi.spyOn(recursos, 'listarCamadasAnalise').mockResolvedValue([
+      {
+        ...CAMADA,
+        consistencyStatus: 'DIVERGENT',
+        indexChecks: [
+          { index: 'ALUMINUM_SATURATION', calculated: 90.43, declared: 73.2, status: 'DIVERGENT' },
+        ],
+      },
+      {
+        ...CAMADA,
+        rowIndex: 1,
+        depthFromCm: 20,
+        depthToCm: 40,
+        consistencyStatus: 'DIVERGENT',
+        indexChecks: [
+          { index: 'SUM_OF_BASES', calculated: 4.0, declared: 9.9, status: 'DIVERGENT' },
+        ],
+      },
+    ])
+
+    renderComProviders(
+      <SeletorAnaliseExtraida idPrefixo="t" talhaoId={1} aoEscolherCamada={vi.fn()} />,
+    )
+    await userEvent.selectOptions(
+      await screen.findByLabelText(/Preencher a partir de um laudo/i), '7')
+
+    const itens = within(await screen.findByRole('alert')).getAllByRole('listitem')
+    expect(itens).toHaveLength(2)
+    expect(itens[0]).toHaveTextContent(/0–20 cm/)
+    expect(itens[1]).toHaveTextContent(/20–40 cm/)
+    expect(itens[1]).toHaveTextContent(/soma de bases/i)
+    expect(itens[1]).toHaveTextContent(/Releia Ca, Mg e K/)
   })
 })

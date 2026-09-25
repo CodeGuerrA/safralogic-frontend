@@ -95,6 +95,24 @@ export type StatusExtracao = 'PENDING' | 'EXTRACTED' | 'FAILED' | 'REVIEWED'
 /** Reconferência dos teores lidos contra os índices que o próprio laudo declara. */
 export type StatusConferencia = 'OK' | 'DIVERGENT' | 'NOT_POSSIBLE'
 
+export type IndiceConferido =
+  | 'SUM_OF_BASES'
+  | 'TOTAL_CEC'
+  | 'BASE_SATURATION'
+  | 'ALUMINUM_SATURATION'
+
+/**
+ * Conferência de um índice impresso no laudo contra o recalculado dos teores
+ * lidos. Valores ausentes quando o laudo não imprime o índice ou faltam teores.
+ */
+export interface ConferenciaIndice {
+  index: IndiceConferido
+  calculated?: number | null
+  declared?: number | null
+  divergencePct?: number | null
+  status: StatusConferencia
+}
+
 export interface AnaliseSolo {
   id: number
   fieldId: number
@@ -134,6 +152,8 @@ export interface CamadaAnalise {
   phosphorus?: number
   consistencyStatus?: StatusConferencia
   maxDivergencePct?: number
+  /** Detalhe por índice; ausente nas camadas extraídas antes desta conferência. */
+  indexChecks?: ConferenciaIndice[]
 }
 
 export type TipoItemBiblioteca = 'PEST' | 'DISEASE' | 'DEFICIENCY'
