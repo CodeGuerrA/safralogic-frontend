@@ -37,8 +37,10 @@ manual, e salva no histórico para a recomendação.
 
 FIRST VIEWPORT: Desktop, 8/12 à esquerda: visor com a dose do talhão em ~48px, t/ha e área;
 fileira de teclas; grade de registradores; bloco calcário e aplicação. 4/12 à direita: fita
-fixa ao rolar, com "Salvar no histórico" no rodapé (ação primária). Celular: o visor vira
-barra fixa no rodapé com o número principal; a fita abre abaixo.
+lida como recibo (resultado à direita; fórmula, números, origem das letras, valor exato e
+manual por passo), sem ficar fixa ao rolar; "Salvar no histórico" logo abaixo do resultado
+(ação primária). O histórico fica em página própria (/talhoes/:id/calculadora/historico).
+Celular: o visor vira barra fixa no rodapé com o número principal; a fita abre abaixo.
 
 FORM: Instrumento com fita de cálculo — posição 6 da lista ordenada; seed 7cddcf71.
 
