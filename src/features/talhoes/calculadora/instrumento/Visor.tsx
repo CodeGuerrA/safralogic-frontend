@@ -1,0 +1,195 @@
+import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { formatarDecimal } from '@/lib/formatadores'
+
+export interface LeituraVisor {
+  readonly rotulo: string
+  /** Como o backend devolve: a escala do número faz parte da recomendação. */
+  readonly valor: string | number | null | undefined
+  readonly unidade?: string
+}
+
+interface VisorProps {
+  readonly metodo: string
+  readonly principal: LeituraVisor | null
+  readonly secundarias: readonly LeituraVisor[]
+  /** Campos que faltam para calcular, em linguagem do laudo. */
+  readonly pendencias: readonly string[]
+  /** Há um cálculo novo a caminho: o número atual está velho. */
+  readonly desatualizado: boolean
+  readonly erro: string | null
+}
+
+/** Curva assinatura do instrumento (Corporate): decisiva, sem rebote. */
+const CURVA = [0.2, 0, 0, 1] as const
+
+function numero(valor: LeituraVisor['valor']): number | null {
+  if (valor === null || valor === undefined || valor === '') return null
+  const convertido = Number(valor)
+  return Number.isNaN(convertido) ? null : convertido
+}
+
+function casasDecimais(valor: LeituraVisor['valor']): number {
+  return String(valor ?? '').split('.')[1]?.length ?? 0
+}
+
+/**
+ * Chip de variação: quanto o número principal mudou desde o último cálculo.
+ * Some sozinho depois de 1,5 s; é a resposta ao que o agrônomo acabou de mexer.
+ */
+function useVariacao(valor: LeituraVisor['valor']) {
+  const anterior = useRef<number | null>(null)
+  const [variacao, setVariacao] = useState<{ texto: string; subiu: boolean } | null>(null)
+
+  useEffect(() => {
+    const atual = numero(valor)
+    const antes = anterior.current
+    anterior.current = atual
+    if (atual === null || antes === null || atual === antes) return
+    const casas = casasDecimais(valor)
+    const diferenca = atual - antes
+    const texto = `${diferenca > 0 ? '+' : '−'}${formatarDecimal(Math.abs(diferenca).toFixed(casas))}`
+    setVariacao({ texto, subiu: diferenca > 0 })
+    const temporizador = setTimeout(() => setVariacao(null), 1500)
+    return () => clearTimeout(temporizador)
+  }, [valor])
+
+  return variacao
+}
+
+/**
+ * O visor do instrumento: o número que o agrônomo leva para a recomendação,
+ * grande e ao vivo. É o único bloco escuro da tela, de propósito.
+ *
+ * O número nunca "conta" até o valor novo (odômetro atrapalha a leitura exata):
+ * troca de uma vez, deslizando 4 px na direção da mudança. Enquanto o backend
+ * recalcula, o número atual esmaece e uma linha fina corre no topo.
+ */
+export function Visor({
+  metodo,
+  principal,
+  secundarias,
+  pendencias,
+  desatualizado,
+  erro,
+}: VisorProps) {
+  const semMovimento = useReducedMotion()
+  const variacao = useVariacao(principal?.valor)
+  const deslocamento = semMovimento ? 0 : variacao?.subiu === false ? -4 : 4
+
+  return (
+    <section
+      aria-label={metodo}
+      aria-busy={desatualizado}
+      className="bg-visor text-visor-foreground relative overflow-hidden rounded-2xl px-5 pt-5 pb-4 shadow-[0_12px_32px_-12px_rgb(11_46_34/0.55)] sm:px-7 sm:pt-6"
+    >
+      {desatualizado && (
+        <span
+          aria-hidden
+          className={`bg-visor-accent absolute inset-x-0 top-0 h-0.5 ${semMovimento ? 'opacity-60' : 'origin-left animate-[visor-recalculo_1.1s_cubic-bezier(0.2,0,0,1)_infinite]'}`}
+        />
+      )}
+
+      <p className="text-visor-muted text-sm font-medium">{metodo}</p>
+
+      {erro ? (
+        <p role="alert" className="text-visor-warning mt-4 text-base leading-relaxed">
+          {erro}
+        </p>
+      ) : principal ? (
+        <div className="mt-3">
+          <p className="text-visor-muted text-sm">{principal.rotulo}</p>
+          <div className="mt-1 flex items-baseline gap-2">
+            <span
+              aria-live="polite"
+              className={`relative inline-flex text-5xl font-semibold tracking-tight tabular-nums transition-opacity duration-200 sm:text-6xl ${desatualizado ? 'opacity-60' : 'opacity-100'}`}
+            >
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span
+                  key={String(principal.valor)}
+                  initial={{ opacity: 0, y: deslocamento }}
+                  animate={{
+                    opacity: 1,
+                    y: 0,
+                    transition: { duration: 0.18, ease: CURVA },
+                  }}
+                  exit={{
+                    opacity: 0,
+                    y: -deslocamento,
+                    transition: { duration: 0.12, ease: 'easeIn' },
+                  }}
+                >
+                  {formatarDecimal(principal.valor)}
+                </motion.span>
+              </AnimatePresence>
+            </span>
+            {principal.unidade && (
+              <span data-principal-unidade className="text-visor-muted text-lg">
+                {principal.unidade}
+              </span>
+            )}
+            <AnimatePresence>
+              {variacao && (
+                <motion.span
+                  key={variacao.texto}
+                  initial={{ opacity: 0, scale: semMovimento ? 1 : 0.96 }}
+                  animate={{
+                    opacity: 1,
+                    scale: 1,
+                    transition: { duration: 0.18, ease: CURVA },
+                  }}
+                  exit={{ opacity: 0, transition: { duration: 0.12 } }}
+                  className="border-visor-line text-visor-accent ml-1 rounded-full border px-2 py-0.5 text-xs font-medium tabular-nums"
+                >
+                  {variacao.texto}
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-3">
+          <p
+            className="text-visor-foreground/90 text-5xl font-semibold sm:text-6xl"
+            aria-hidden
+          >
+            —
+          </p>
+          {pendencias.length > 0 && (
+            <p className="text-visor-muted mt-2 text-sm leading-relaxed">
+              Falta informar: {pendencias.join(', ')}
+            </p>
+          )}
+        </div>
+      )}
+
+      {principal && !erro && secundarias.length > 0 && (
+        <dl className="border-visor-line mt-5 grid grid-cols-2 gap-x-6 gap-y-3 border-t pt-4 sm:grid-cols-3">
+          {secundarias.map((leitura) => (
+            <div key={leitura.rotulo} className="min-w-0">
+              <dt className="text-visor-muted text-xs">{leitura.rotulo}</dt>
+              <dd
+                className={`mt-0.5 text-lg font-medium tabular-nums transition-opacity duration-200 ${desatualizado ? 'opacity-60' : ''}`}
+              >
+                {leitura.valor === null || leitura.valor === undefined ? (
+                  <span className="text-visor-muted text-sm font-normal">
+                    não calculado
+                  </span>
+                ) : (
+                  <>
+                    {formatarDecimal(leitura.valor)}
+                    {leitura.unidade && (
+                      <span className="text-visor-muted ml-1 text-xs font-normal">
+                        {leitura.unidade}
+                      </span>
+                    )}
+                  </>
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </section>
+  )
+}

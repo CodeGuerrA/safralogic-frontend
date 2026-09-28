@@ -529,3 +529,10 @@ export interface CalagemSmp {
   steps?: PassoCalculo[]
   method: ReferenciaMetodo
 }
+
+/** Região de manual da UF (SoilRegion do backend) e o método de calagem que ela indica. */
+export interface RegiaoManual {
+  region: 'SOUTH' | 'CERRADO' | 'SAO_PAULO' | 'UNDEFINED'
+  /** Ausente quando a região é indefinida. */
+  limingMethod?: MetodoAgronomico | null
+}

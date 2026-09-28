@@ -1,6 +1,7 @@
 import { api, getBlob } from './client'
 import type {
   AmostraSolo,
+  RegiaoManual,
   AnaliseSolo,
   BalancoCations,
   CalculoAgronomico,
@@ -691,3 +692,8 @@ export async function excluirCalculoAgronomico(id: number): Promise<void> {
   await api.del(`/agro-calculations/${id}`)
 }
 
+
+/** Região de manual da UF e o método de calagem que ela indica (regra do backend). */
+export async function obterRegiaoManual(uf: string): Promise<RegiaoManual> {
+  return api.get<RegiaoManual>(`/agro-calculations/regions/${encodeURIComponent(uf)}`)
+}

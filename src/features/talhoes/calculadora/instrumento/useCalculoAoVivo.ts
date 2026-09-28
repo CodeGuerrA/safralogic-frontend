@@ -59,7 +59,8 @@ export function useCalculoAoVivo<TEntrada, TResultado>({
 
   return {
     resultado: entrada === null ? null : (consulta.data ?? null),
-    desatualizado: entrada !== null && (aguardandoDigitacao || consulta.isPlaceholderData),
+    desatualizado:
+      entrada !== null && (aguardandoDigitacao || consulta.isPlaceholderData),
     erro: entrada === null ? null : erro,
   }
 }
