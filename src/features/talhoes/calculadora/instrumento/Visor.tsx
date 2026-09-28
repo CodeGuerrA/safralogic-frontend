@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { TriangleAlert } from 'lucide-react'
 import { formatarDecimal } from '@/lib/formatadores'
 
 export interface LeituraVisor {
@@ -7,6 +8,8 @@ export interface LeituraVisor {
   /** Como o backend devolve: a escala do número faz parte da recomendação. */
   readonly valor: string | number | null | undefined
   readonly unidade?: string
+  /** O que o número significa ("adequado, faixa 2 a 5") ou por que não há número. */
+  readonly nota?: string
 }
 
 interface VisorProps {
@@ -15,6 +18,10 @@ interface VisorProps {
   readonly secundarias: readonly LeituraVisor[]
   /** Campos que faltam para calcular, em linguagem do laudo. */
   readonly pendencias: readonly string[]
+  /** Campos preenchidos com valor que não serve (fora do limite, mal digitado). */
+  readonly corrigir: readonly string[]
+  /** Avisos do backend que mudam a leitura da recomendação. */
+  readonly avisos: readonly string[]
   /** Há um cálculo novo a caminho: o número atual está velho. */
   readonly desatualizado: boolean
   readonly erro: string | null
@@ -70,6 +77,8 @@ export function Visor({
   principal,
   secundarias,
   pendencias,
+  corrigir,
+  avisos,
   desatualizado,
   erro,
 }: VisorProps) {
@@ -105,7 +114,7 @@ export function Visor({
            * o que entra coexistem por ~120 ms e seriam lidos juntos.
            */}
           <span aria-live="polite" className="sr-only">
-            {`${principal.rotulo}: ${formatarDecimal(principal.valor)}${principal.unidade ? ` ${principal.unidade}` : ''}`}
+            {`${principal.rotulo}: ${formatarDecimal(principal.valor)}${principal.unidade ? ` ${principal.unidade}` : ''}${principal.nota ? `. ${principal.nota}` : ''}`}
           </span>
           <div className="mt-1 flex items-baseline gap-2" aria-hidden>
             <span
@@ -153,6 +162,14 @@ export function Visor({
               )}
             </AnimatePresence>
           </div>
+          {principal.nota && (
+            <p
+              aria-hidden
+              className="text-visor-muted mt-2 max-w-prose text-sm leading-relaxed"
+            >
+              {principal.nota}
+            </p>
+          )}
         </div>
       ) : (
         <div className="mt-3">
@@ -167,6 +184,30 @@ export function Visor({
               Falta informar: {pendencias.join(', ')}
             </p>
           )}
+          {corrigir.length > 0 && (
+            <p className="text-visor-warning mt-1 text-sm leading-relaxed">
+              Corrija: {corrigir.join(', ')}
+            </p>
+          )}
+        </div>
+      )}
+
+      {!erro && avisos.length > 0 && (
+        <div aria-live="polite">
+          <ul
+            aria-label="Avisos do cálculo"
+            className="border-visor-line mt-4 space-y-2 border-t pt-3"
+          >
+            {avisos.map((aviso) => (
+              <li
+                key={aviso}
+                className="text-visor-warning flex items-start gap-2 text-sm leading-relaxed"
+              >
+                <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                <span>{aviso}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
@@ -193,6 +234,11 @@ export function Visor({
                   </>
                 )}
               </dd>
+              {leitura.nota && (
+                <dd className="text-visor-muted mt-0.5 text-xs leading-snug">
+                  {leitura.nota}
+                </dd>
+              )}
             </div>
           ))}
         </dl>

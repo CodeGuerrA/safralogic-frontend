@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { renderComProviders } from '@/test/render'
-import { AbaHistorico } from './AbaHistorico'
+import { HistoricoCalculos } from './HistoricoCalculos'
 
 const REGISTRO_BALANCO = {
   id: 5,
@@ -20,7 +20,7 @@ const REGISTRO_BALANCO = {
   createdAt: '2026-09-18T09:29:02',
 }
 
-describe('AbaHistorico', () => {
+describe('HistoricoCalculos', () => {
   afterEach(() => {
     vi.restoreAllMocks()
   })
@@ -35,7 +35,7 @@ describe('AbaHistorico', () => {
       ),
     )
 
-    renderComProviders(<AbaHistorico talhaoId={7} />)
+    renderComProviders(<HistoricoCalculos talhaoId={7} />)
 
     expect(await screen.findByText('Balanço de cátions')).toBeInTheDocument()
     expect(screen.getByText('4,0')).toBeInTheDocument()

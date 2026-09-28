@@ -1,0 +1,193 @@
+import { describe, expect, it } from 'vitest'
+import {
+  entradasIniciais,
+  montarAmostra,
+  montarCalagem,
+  montarCalagemSmp,
+  montarGessagem,
+  type EntradasCalculadora,
+} from './entradas'
+
+const LAUDO: EntradasCalculadora = {
+  ...entradasIniciais(12.5),
+  calcium: '2,5',
+  magnesium: '1,2',
+  potassium: '0,30',
+  potentialAcidity: '6,0',
+}
+
+describe('entradasIniciais', () => {
+  /* A área vem do cadastro do talhão, já em pt-BR, e pode ser editada. */
+  it('preenche a área do talhão com vírgula e a aplicação de referência', () => {
+    const entradas = entradasIniciais(12.5)
+    expect(entradas.areaHectares).toBe('12,5')
+    expect(entradas.incorporationDepthCm).toBe('20')
+    expect(entradas.coveredSurfacePercent).toBe('100')
+  })
+
+  /* PRNT, V2, teores, SMP e argila nunca nascem preenchidos: são do laudo e do calcário. */
+  it('não inventa PRNT, V2 nem teores', () => {
+    const entradas = entradasIniciais(null)
+    expect(entradas.areaHectares).toBe('')
+    expect(entradas.limestonePrnt).toBe('')
+    expect(entradas.targetBaseSaturation).toBe('')
+    expect(entradas.calcium).toBe('')
+    expect(entradas.smpIndex).toBe('')
+    expect(entradas.clayContent).toBe('')
+  })
+})
+
+describe('montarAmostra', () => {
+  it('sem teores, lista o que falta e não monta entrada', () => {
+    const montagem = montarAmostra(entradasIniciais(null))
+
+    expect(montagem.entrada).toBeNull()
+    expect(montagem.pendencias).toEqual([
+      'calcium',
+      'magnesium',
+      'potassium',
+      'potentialAcidity',
+    ])
+    expect(montagem.erros).toEqual({})
+  })
+
+  it('lê a vírgula do laudo e manda os números ao backend', () => {
+    expect(montarAmostra(LAUDO).entrada).toEqual({
+      calcium: 2.5,
+      magnesium: 1.2,
+      potassium: 0.3,
+      sodium: null,
+      aluminum: null,
+      potentialAcidity: 6,
+      unit: 'CMOLC_DM3',
+    })
+  })
+
+  /*
+   * Al em branco é "não informado", nunca zero: com zero o backend calcularia
+   * m% = 0% para um laudo que simplesmente não separa o alumínio (padrão IAC).
+   */
+  it('alumínio em branco vai como null, não como zero', () => {
+    const entrada = montarAmostra({ ...LAUDO, aluminum: '' }).entrada
+    expect(entrada?.aluminum).toBeNull()
+
+    const comZero = montarAmostra({ ...LAUDO, aluminum: '0' }).entrada
+    expect(comZero?.aluminum).toBe(0)
+  })
+
+  it('número mal digitado vira erro no campo e bloqueia o cálculo', () => {
+    const montagem = montarAmostra({ ...LAUDO, calcium: '2,5,1' })
+
+    expect(montagem.entrada).toBeNull()
+    expect(montagem.erros.calcium).toBe('Use só números, com vírgula nos decimais')
+  })
+
+  it('teor negativo usa a mensagem da validação', () => {
+    const montagem = montarAmostra({ ...LAUDO, potassium: '-0,1' })
+
+    expect(montagem.entrada).toBeNull()
+    expect(montagem.erros.potassium).toBe('O potássio não pode ser negativo')
+  })
+})
+
+describe('montarCalagem', () => {
+  const CALAGEM = { ...LAUDO, targetBaseSaturation: '60', limestonePrnt: '85' }
+
+  it('PRNT em branco é pendência: nunca há PRNT padrão', () => {
+    const montagem = montarCalagem({ ...CALAGEM, limestonePrnt: '' }, 'GO')
+
+    expect(montagem.entrada).toBeNull()
+    expect(montagem.pendencias).toEqual(['limestonePrnt'])
+  })
+
+  it('PRNT zero é erro com a mensagem do backend', () => {
+    const montagem = montarCalagem({ ...CALAGEM, limestonePrnt: '0' }, 'GO')
+    expect(montagem.erros.limestonePrnt).toBe('O PRNT deve ser maior que zero')
+  })
+
+  it('profundidade fora de 5 a 40 cm é erro; apagada é pendência', () => {
+    expect(
+      montarCalagem({ ...CALAGEM, incorporationDepthCm: '45' }, 'GO').erros
+        .incorporationDepthCm,
+    ).toBe('A profundidade de incorporação deve estar entre 5 e 40 cm')
+    expect(
+      montarCalagem({ ...CALAGEM, incorporationDepthCm: '' }, 'GO').pendencias,
+    ).toEqual(['incorporationDepthCm'])
+  })
+
+  it('monta a entrada com a aplicação, a área do talhão e a UF', () => {
+    expect(
+      montarCalagem({ ...CALAGEM, incorporationDepthCm: '30' }, 'GO').entrada,
+    ).toEqual({
+      sample: {
+        calcium: 2.5,
+        magnesium: 1.2,
+        potassium: 0.3,
+        sodium: null,
+        aluminum: null,
+        potentialAcidity: 6,
+        unit: 'CMOLC_DM3',
+      },
+      targetBaseSaturation: 60,
+      limestonePrnt: 85,
+      areaHectares: 12.5,
+      application: { incorporationDepthCm: 30, coveredSurfacePercent: 100 },
+      stateUf: 'GO',
+    })
+  })
+
+  it('área em branco vai como null e não bloqueia', () => {
+    const entrada = montarCalagem({ ...CALAGEM, areaHectares: '' }, null).entrada
+    expect(entrada?.areaHectares).toBeNull()
+    expect(entrada?.stateUf).toBeUndefined()
+  })
+})
+
+describe('montarCalagemSmp', () => {
+  const SMP = { ...entradasIniciais(10), smpIndex: '5,7', limestonePrnt: '80' }
+
+  it('índice SMP fora da faixa possível é erro', () => {
+    expect(montarCalagemSmp({ ...SMP, smpIndex: '2,5' }, 'RS').erros.smpIndex).toBe(
+      'Índice SMP fora da faixa possível (3,0 a 8,0)',
+    )
+  })
+
+  it('só pede SMP, PRNT e aplicação — não os teores', () => {
+    const montagem = montarCalagemSmp({ ...SMP, smpIndex: '', limestonePrnt: '' }, 'RS')
+    expect(montagem.pendencias).toEqual(['smpIndex', 'limestonePrnt'])
+  })
+
+  it('monta o pedido com o pH desejado e a aplicação', () => {
+    expect(montarCalagemSmp({ ...SMP, targetPh: 'PH_6_5' }, 'RS').entrada).toEqual({
+      smpIndex: 5.7,
+      targetPh: 'PH_6_5',
+      limestonePrnt: 80,
+      areaHectares: 10,
+      application: { incorporationDepthCm: 20, coveredSurfacePercent: 100 },
+      stateUf: 'RS',
+    })
+  })
+})
+
+describe('montarGessagem', () => {
+  it('argila em branco é pendência', () => {
+    expect(montarGessagem(entradasIniciais(null), 'GO').pendencias).toEqual([
+      'clayContent',
+    ])
+  })
+
+  it('subsuperfície em branco vai como null: a indicação fica indefinida, não "não precisa"', () => {
+    expect(
+      montarGessagem({ ...entradasIniciais(8), clayContent: '35' }, 'GO').entrada,
+    ).toEqual({
+      clayContent: 35,
+      clayUnit: 'PERCENT',
+      cropCycleType: 'ANNUAL',
+      subsurfaceAluminumSaturation: null,
+      subsurfaceCalcium: null,
+      calciumUnit: 'CMOLC_DM3',
+      areaHectares: 8,
+      stateUf: 'GO',
+    })
+  })
+})

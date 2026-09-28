@@ -1,0 +1,95 @@
+import { useCallback, useState } from 'react'
+import type { CamadaAnalise } from '@/api/tipos'
+import { SeletorAnaliseExtraida } from '../SeletorAnaliseExtraida'
+import { Instrumento } from './Instrumento'
+import { PainelBalanco, PainelIndices } from './PaineisAmostra'
+import { PainelCalagem } from './PainelCalagem'
+import { PainelCalagemSmp } from './PainelCalagemSmp'
+import { PainelGessagem } from './PainelGessagem'
+import { entradasIniciais, type EntradasCalculadora } from './entradas'
+import type { MetodoId } from './metodos'
+import type { PropsPainel } from './painel'
+
+interface CalculadoraTalhaoProps {
+  readonly talhaoId: number
+  readonly areaTalhao: number | null
+  readonly uf: string | null
+  readonly metodoDaRegiao: MetodoId | null
+}
+
+const PAINEIS: Record<MetodoId, (props: PropsPainel) => React.ReactNode> = {
+  indices: PainelIndices,
+  balanco: PainelBalanco,
+  calagem: PainelCalagem,
+  'calagem-smp': PainelCalagemSmp,
+  gessagem: PainelGessagem,
+}
+
+/** Número do laudo como o agrônomo digitaria: "2,5"; ausente fica em branco, nunca zero. */
+function comoDigitado(valor: number | null | undefined): string {
+  return valor == null ? '' : String(valor).replace('.', ',')
+}
+
+/**
+ * Os teores de uma camada do laudo extraído. Todos os campos do laudo são
+ * reescritos, inclusive os ausentes (em branco): escolher outro laudo não pode
+ * deixar o alumínio do anterior misturado com o cálcio do novo. O backend já
+ * entrega em cmolc/dm³ e argila em %, então aqui nada é convertido.
+ */
+function teoresDaCamada(camada: CamadaAnalise): Partial<EntradasCalculadora> {
+  return {
+    unit: 'CMOLC_DM3',
+    calcium: comoDigitado(camada.calcium),
+    magnesium: comoDigitado(camada.magnesium),
+    potassium: comoDigitado(camada.potassium),
+    sodium: comoDigitado(camada.sodium),
+    aluminum: comoDigitado(camada.aluminum),
+    potentialAcidity: comoDigitado(camada.potentialAcidity),
+    smpIndex: comoDigitado(camada.smpIndex),
+    clayContent: comoDigitado(camada.clayPercent),
+    clayUnit: 'PERCENT',
+  }
+}
+
+/**
+ * A calculadora do talhão: um estado só para as entradas dos cinco métodos, o
+ * laudo extraído no alto (fixo ao trocar de tecla) e o painel do método ativo.
+ */
+export function CalculadoraTalhao({
+  talhaoId,
+  areaTalhao,
+  uf,
+  metodoDaRegiao,
+}: CalculadoraTalhaoProps) {
+  const [entradas, setEntradas] = useState(() => entradasIniciais(areaTalhao))
+  const alterar = useCallback(
+    (mudanca: Partial<EntradasCalculadora>) =>
+      setEntradas((atuais) => ({ ...atuais, ...mudanca })),
+    [],
+  )
+
+  return (
+    <Instrumento
+      metodoDaRegiao={metodoDaRegiao}
+      laudo={
+        <SeletorAnaliseExtraida
+          idPrefixo="calculadora"
+          talhaoId={talhaoId}
+          aoEscolherCamada={(camada) => alterar(teoresDaCamada(camada))}
+        />
+      }
+      painel={(metodo, aoLer) => {
+        const Painel = PAINEIS[metodo]
+        return (
+          <Painel
+            talhaoId={talhaoId}
+            uf={uf}
+            entradas={entradas}
+            alterar={alterar}
+            aoLer={aoLer}
+          />
+        )
+      }}
+    />
+  )
+}

@@ -10,6 +10,8 @@ const PRONTO = {
     { rotulo: 'NC do manual', valor: '3.75', unidade: 't/ha' },
   ],
   pendencias: [],
+  corrigir: [],
+  avisos: [],
   desatualizado: false,
   erro: null,
 }
@@ -74,5 +76,59 @@ describe('Visor', () => {
 
     const anunciado = document.querySelector('[aria-live="polite"]')
     expect(anunciado).toHaveTextContent(/^Dose a aplicar: 3,53 t\/ha$/)
+  })
+
+  /* A nota diz o que o número significa: "não há calagem a fazer", "adequado, faixa 8 a 16". */
+  it('nota da leitura aparece junto do número e entra no anúncio', () => {
+    render(
+      <Visor
+        {...PRONTO}
+        principal={{
+          rotulo: 'Dose a aplicar',
+          valor: '0.00',
+          unidade: 't/ha',
+          nota: 'A saturação atual já alcança a desejada: não há calagem a fazer.',
+        }}
+        secundarias={[
+          { rotulo: 'Relação Ca/K', valor: '12.0', nota: 'adequado, faixa 8 a 16' },
+        ]}
+      />,
+    )
+
+    expect(
+      screen.getByText(/não há calagem a fazer/, { selector: 'p' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('adequado, faixa 8 a 16')).toBeInTheDocument()
+    expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent(
+      /^Dose a aplicar: 0,00 t\/ha\. A saturação atual já alcança a desejada/,
+    )
+  })
+
+  /* Aviso que muda a recomendação (método de outra região, solo pouco tamponado) vem no visor, em texto. */
+  it('avisos do backend aparecem no visor', () => {
+    render(<Visor {...PRONTO} avisos={['O método SMP é o oficial do RS e de SC.']} />)
+
+    expect(screen.getByRole('list', { name: 'Avisos do cálculo' })).toHaveTextContent(
+      'O método SMP é o oficial do RS e de SC.',
+    )
+  })
+
+  it('campo inválido pede correção em vez de mostrar número', () => {
+    render(
+      <Visor
+        {...PRONTO}
+        principal={null}
+        secundarias={[]}
+        pendencias={['PRNT do calcário']}
+        corrigir={['profundidade de incorporação']}
+      />,
+    )
+
+    expect(screen.getByText(/Falta informar/)).toHaveTextContent(
+      'Falta informar: PRNT do calcário',
+    )
+    expect(screen.getByText(/Corrija/)).toHaveTextContent(
+      'Corrija: profundidade de incorporação',
+    )
   })
 })

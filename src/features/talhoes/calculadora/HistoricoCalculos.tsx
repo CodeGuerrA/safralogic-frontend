@@ -31,7 +31,7 @@ function resumo(calculo: CalculoAgronomico): { valor: string; unidade: string } 
   return { valor: String(resultado.baseSaturation ?? ''), unidade: '% de saturação por bases' }
 }
 
-export function AbaHistorico({ talhaoId }: { readonly talhaoId: number }) {
+export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
   const queryClient = useQueryClient()
   const calculos = useQuery({
     queryKey: ['calculos-agronomicos', talhaoId],
@@ -75,7 +75,7 @@ export function AbaHistorico({ talhaoId }: { readonly talhaoId: number }) {
       <Empty>
         <EmptyTitle>Nenhum cálculo salvo</EmptyTitle>
         <EmptyDescription>
-          Calcule em uma das abas e use &quot;Salvar no talhão&quot; para manter o
+          Calcule acima e use &quot;Salvar no histórico&quot; para manter o
           histórico com a metodologia usada.
         </EmptyDescription>
       </Empty>

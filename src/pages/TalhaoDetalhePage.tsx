@@ -155,7 +155,7 @@ export function TalhaoDetalhePage() {
         <>
           <PainelCiclo talhaoId={talhao.id} culturaAtual={talhao.crop} />
           <PainelOperacoes talhaoId={talhao.id} />
-          <PainelAnaliseSolo talhaoId={talhao.id} ufFazenda={fazenda?.state} />
+          <PainelAnaliseSolo talhaoId={talhao.id} />
           <PainelVisitas talhaoId={talhao.id} />
         </>
       )}
