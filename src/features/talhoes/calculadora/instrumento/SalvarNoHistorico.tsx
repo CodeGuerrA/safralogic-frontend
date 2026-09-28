@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Check, Save, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
@@ -10,6 +11,8 @@ interface SalvarNoHistoricoProps {
   readonly salvo: boolean
   readonly erro: string | null
   readonly aoSalvar: () => void
+  /** Página do histórico, oferecida depois de salvar. */
+  readonly linkHistorico?: string
 }
 
 /**
@@ -24,6 +27,7 @@ export function SalvarNoHistorico({
   salvo,
   erro,
   aoSalvar,
+  linkHistorico,
 }: SalvarNoHistoricoProps) {
   if (indisponivel) {
     return <p className="text-muted-foreground text-xs leading-relaxed">{indisponivel}</p>
@@ -42,9 +46,22 @@ export function SalvarNoHistorico({
         {salvando ? 'Salvando...' : salvo ? 'Salvo no histórico' : 'Salvar no histórico'}
       </Button>
       <p aria-live="polite" className="text-muted-foreground text-xs leading-relaxed">
-        {salvo
-          ? 'Este cenário está no histórico do talhão. Mude um valor para salvar outro.'
-          : ''}
+        {salvo && (
+          <>
+            Este cenário está no histórico do talhão. Mude um valor para salvar outro.
+            {linkHistorico && (
+              <>
+                {' '}
+                <Link
+                  to={linkHistorico}
+                  className="text-primary font-medium underline underline-offset-2"
+                >
+                  Ver no histórico
+                </Link>
+              </>
+            )}
+          </>
+        )}
       </p>
       {erro && (
         <p

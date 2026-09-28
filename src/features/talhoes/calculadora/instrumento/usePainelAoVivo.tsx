@@ -88,6 +88,7 @@ export function usePainelAoVivo<TEntrada, TResultado>({
           aoSalvar={() => {
             if (montagem.entrada !== null) mutate(montagem.entrada)
           }}
+          linkHistorico={`/talhoes/${talhaoId}/calculadora/historico`}
         />
       ),
     }
@@ -104,6 +105,7 @@ export function usePainelAoVivo<TEntrada, TResultado>({
     salvar,
     erroGravacao,
     mutate,
+    talhaoId,
   ])
 
   useEffect(() => aoLer(leitura), [leitura, aoLer])

@@ -75,7 +75,7 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
       <Empty>
         <EmptyTitle>Nenhum cálculo salvo</EmptyTitle>
         <EmptyDescription>
-          Calcule acima e use &quot;Salvar no histórico&quot; para manter o
+          Calcule na calculadora do talhão e use &quot;Salvar no histórico&quot; para manter o
           histórico com a metodologia usada.
         </EmptyDescription>
       </Empty>
