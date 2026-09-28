@@ -143,7 +143,11 @@ describe('AbaCalagemSmp', () => {
     renderComProviders(<AbaCalagemSmp ufFazenda="RS" />)
 
     expect(screen.getByText(/de 4,4 ou menos até 7,1/)).toBeInTheDocument()
-    expect(screen.getByText(/¼ da dose indicada para pH 6,0/)).toBeInTheDocument()
+    // Tabela 5.3 (p. 75), sinais conferidos no PDF: V ≥ 65% não aplica; teto de 5 t/ha.
+    const dicaPlantioDireto = screen.getByText(/¼ da dose indicada para pH 6,0/)
+    expect(dicaPlantioDireto).toHaveTextContent(/sem restrição na camada de 10–20 cm/)
+    expect(dicaPlantioDireto).toHaveTextContent(/limitada a 5 t\/ha \(PRNT 100%\)/)
+    expect(dicaPlantioDireto).toHaveTextContent(/V de 65% ou mais/)
     expect(screen.queryByText(/5,5 em plantio direto/)).not.toBeInTheDocument()
   })
 

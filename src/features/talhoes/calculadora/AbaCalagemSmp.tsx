@@ -100,8 +100,10 @@ export function AbaCalagemSmp({ ufFazenda, smpDoLaudo }: AbaCalagemSmpProps) {
             ))}
           </select>
           <p className="text-muted-foreground text-xs">
-            6,0 para soja, milho, trigo e feijão. Em plantio direto consolidado, o manual indica ¼
-            da dose indicada para pH 6,0, em superfície.
+            6,0 para soja, milho, trigo e feijão. Em plantio direto consolidado sem restrição na
+            camada de 10–20 cm, o manual indica ¼ da dose indicada para pH 6,0, em superfície e
+            limitada a 5 t/ha (PRNT 100%); não aplicar com V de 65% ou mais e saturação por Al
+            abaixo de 10% (Tabela 5.3).
           </p>
         </div>
 
