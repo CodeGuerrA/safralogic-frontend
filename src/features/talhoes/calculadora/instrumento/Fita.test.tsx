@@ -41,7 +41,9 @@ describe('Fita', () => {
     expect(linhas[1]).toHaveTextContent('2')
     expect(linhas[1]).toHaveTextContent('Necessidade de calagem (NC)')
     expect(linhas[1]).toHaveTextContent('NC = T × (V2 − V1) / 100 × f')
-    expect(linhas[1]).toHaveTextContent('10 × (70 − 40) / 100 × 1,25 = 3,75')
+    expect(linhas[1]).toHaveTextContent('Com os números10 × (70 − 40) / 100 × 1,25')
+    expect(linhas[1]).toHaveTextContent('3,75')
+    expect(linhas[1]).toHaveTextContent('De onde vêmT do passo 1; V2 informado')
     expect(linhas[1]).toHaveTextContent('t/ha')
     expect(linhas[1]).toHaveTextContent('Circular Técnica 33 (Embrapa Cerrados)')
   })
@@ -79,5 +81,56 @@ describe('Fita', () => {
     ).getAllByRole('listitem')
     expect(linhas[0]).not.toHaveAttribute('data-alterado')
     expect(linhas[1]).toHaveAttribute('data-alterado')
+  })
+
+  /* Arredondou: o número da direita é o arredondado, e "Valor exato" diz de onde veio. */
+  it('arredondamento aparece explicado, com o arredondado na coluna do resultado', () => {
+    render(
+      <Fita
+        passos={[
+          {
+            ...PASSOS[1]!,
+            substitution: '10 × (70 − 40) / 100 × 1,1765 = 3,5295 → 3,53',
+          },
+        ]}
+        metodo={METODO}
+        desatualizado={false}
+      />,
+    )
+
+    const linha = within(
+      screen.getByRole('list', { name: /Passo a passo/ }),
+    ).getByRole('listitem')
+    expect(linha).toHaveTextContent('3,53t/ha')
+    expect(linha).toHaveTextContent('Valor exato3,5295, arredondado para 3,53 (NBR 5891)')
+  })
+
+  /* Como o total de um recibo: o número que vale, separado no pé da fita. */
+  it('resultado final fica destacado no pé, com a nota', () => {
+    render(
+      <Fita
+        passos={PASSOS}
+        metodo={METODO}
+        desatualizado={false}
+        total={{
+          rotulo: 'Dose a aplicar',
+          valor: '3.75',
+          unidade: 't/ha',
+          nota: 'Aplicar em área total.',
+        }}
+      />,
+    )
+
+    expect(screen.getByText('Resultado')).toBeInTheDocument()
+    expect(screen.getByText('Dose a aplicar')).toBeInTheDocument()
+    expect(screen.getByText('Aplicar em área total.')).toBeInTheDocument()
+  })
+
+  it('legenda explica as letras usadas nas fórmulas', () => {
+    render(<Fita passos={PASSOS} metodo={METODO} desatualizado={false} />)
+
+    expect(screen.getByText('O que significa cada letra')).toBeInTheDocument()
+    expect(screen.getByText('CTC a pH 7,0')).toBeInTheDocument()
+    expect(screen.getByText('Saturação desejada')).toBeInTheDocument()
   })
 })

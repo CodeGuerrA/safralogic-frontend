@@ -117,7 +117,7 @@ describe('CalculadoraTalhao', () => {
     )
     expect(
       screen.getByRole('list', { name: 'Passo a passo do cálculo' }),
-    ).toHaveTextContent('10 × (60 − 40) / 66,6667 = 3,00')
+    ).toHaveTextContent('10 × (60 − 40) / 66,6667')
   })
 
   /* Grava exatamente o cenário do visor, pelo endpoint do histórico do talhão. */
@@ -129,9 +129,12 @@ describe('CalculadoraTalhao', () => {
     await digitarAmostra(usuario)
     await usuario.type(screen.getByRole('textbox', { name: /^Saturação desejada/ }), '60')
     await usuario.type(screen.getByRole('textbox', { name: /^PRNT do calcário/ }), '85')
-    const botao = await screen.findByRole('button', { name: 'Salvar no histórico' })
-    await waitFor(() => expect(botao).toBeEnabled())
-    await usuario.click(botao)
+    // O botão muda de lugar quando o resultado chega (vai para baixo do Resultado):
+    // busca de novo a cada tentativa em vez de guardar o elemento antigo.
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Salvar no histórico' })).toBeEnabled(),
+    )
+    await usuario.click(screen.getByRole('button', { name: 'Salvar no histórico' }))
 
     await waitFor(() =>
       expect(api.salvarCalagem).toHaveBeenCalledWith(

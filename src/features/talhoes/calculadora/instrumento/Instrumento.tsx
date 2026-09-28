@@ -50,7 +50,8 @@ const CURVA = [0.2, 0, 0, 1] as const
 
 /**
  * O instrumento: visor e teclas no alto, o laudo e o painel de entradas do método
- * ativo abaixo, e a fita ao lado, fixa ao rolar no desktop. No celular tudo
+ * ativo abaixo, e a fita ao lado (sem ficar fixa: ela é longa e o pé dela, com o
+ * resultado e o salvar, precisa ser alcançável). No celular tudo
  * empilha, a fita vem depois das entradas, e quando o visor sai da tela o número
  * principal sobe numa barra fixa no rodapé — quem digita o PRNT lá embaixo vê a
  * dose mudar sem rolar de volta.
@@ -93,11 +94,12 @@ export function Instrumento({ metodoDaRegiao, laudo, painel }: InstrumentoProps)
           {painel(ativo, setLeitura)}
         </div>
       </div>
-      <div className="lg:sticky lg:top-6 lg:col-span-5 xl:col-span-4">
+      <div className="lg:col-span-5 xl:col-span-4">
         <Fita
           passos={leitura.passos}
           metodo={leitura.metodo}
           desatualizado={leitura.desatualizado}
+          total={leitura.principal}
           acao={leitura.acao}
         />
       </div>
