@@ -99,9 +99,16 @@ export function Visor({
       ) : principal ? (
         <div className="mt-3">
           <p className="text-visor-muted text-sm">{principal.rotulo}</p>
-          <div className="mt-1 flex items-baseline gap-2">
+          {/*
+           * O leitor de tela ouve só esta frase, com o valor atual e a unidade. Os
+           * números animados abaixo ficam ocultos para ele: na troca, o que sai e
+           * o que entra coexistem por ~120 ms e seriam lidos juntos.
+           */}
+          <span aria-live="polite" className="sr-only">
+            {`${principal.rotulo}: ${formatarDecimal(principal.valor)}${principal.unidade ? ` ${principal.unidade}` : ''}`}
+          </span>
+          <div className="mt-1 flex items-baseline gap-2" aria-hidden>
             <span
-              aria-live="polite"
               className={`relative inline-flex text-5xl font-semibold tracking-tight tabular-nums transition-opacity duration-200 sm:text-6xl ${desatualizado ? 'opacity-60' : 'opacity-100'}`}
             >
               <AnimatePresence mode="popLayout" initial={false}>

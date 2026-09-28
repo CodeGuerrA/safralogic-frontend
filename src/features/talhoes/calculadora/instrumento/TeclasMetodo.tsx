@@ -61,9 +61,9 @@ export function TeclasMetodo({ ativo, sugerido, aoEscolher }: TeclasMetodoProps)
             onKeyDown={(evento) => aoTeclar(evento, indice)}
             whileTap={semMovimento ? undefined : { scale: 0.97 }}
             transition={{ duration: 0.12 }}
-            className={`focus-visible:ring-primary/30 relative flex min-h-14 cursor-pointer flex-col items-start justify-center rounded-xl border px-3.5 py-2 text-left transition-[box-shadow,transform,color] duration-150 focus-visible:ring-4 focus-visible:outline-none ${
+            className={`focus-visible:ring-primary/30 relative flex min-h-14 cursor-pointer flex-col items-start justify-center rounded-xl border px-3.5 py-2 text-left transition-[box-shadow,border-color,color] duration-150 focus-visible:ring-4 focus-visible:outline-none ${
               selecionado
-                ? 'border-primary text-primary-foreground translate-y-px shadow-none'
+                ? 'border-primary text-primary-foreground shadow-none'
                 : 'border-border bg-card text-foreground hover:border-primary/40 shadow-[0_2px_0_0_var(--border)]'
             } ${indice === METODOS.length - 1 ? 'col-span-2 sm:col-span-1' : ''}`}
           >

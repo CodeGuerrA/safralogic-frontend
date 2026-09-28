@@ -58,4 +58,21 @@ describe('Visor', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('O PRNT deve ser maior que zero')
   })
+
+  /*
+   * Na troca de número o valor que sai e o que entra coexistem por ~120 ms. O
+   * leitor de tela só pode ouvir o atual, com a unidade — nunca "5,62 3,53".
+   */
+  it('regiaoAnunciada_contemSoOValorAtualComUnidade', () => {
+    const { rerender } = render(<Visor {...PRONTO} />)
+    rerender(
+      <Visor
+        {...PRONTO}
+        principal={{ rotulo: 'Dose a aplicar', valor: '3.53', unidade: 't/ha' }}
+      />,
+    )
+
+    const anunciado = document.querySelector('[aria-live="polite"]')
+    expect(anunciado).toHaveTextContent(/^Dose a aplicar: 3,53 t\/ha$/)
+  })
 })
