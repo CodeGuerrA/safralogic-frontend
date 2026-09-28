@@ -92,8 +92,42 @@ export interface Operacao {
 /** Estado da leitura automática do laudo pelo backend. */
 export type StatusExtracao = 'PENDING' | 'EXTRACTED' | 'FAILED' | 'REVIEWED'
 
-/** Reconferência dos teores lidos contra os índices que o próprio laudo declara. */
-export type StatusConferencia = 'OK' | 'DIVERGENT' | 'NOT_POSSIBLE'
+/**
+ * Conferência da camada lida do laudo. Na camada vale o mais grave:
+ * OUT_OF_RANGE (valor fora da faixa plausível) > DIVERGENT (índice recalculado
+ * não bate com o impresso) > OK > NOT_POSSIBLE.
+ */
+export type StatusConferencia = 'OK' | 'DIVERGENT' | 'NOT_POSSIBLE' | 'OUT_OF_RANGE'
+
+/** Atributos com faixa plausível no backend (PlausibleRange), na ordem de exibição. */
+export type AtributoComFaixa =
+  | 'PH_WATER'
+  | 'SMP_INDEX'
+  | 'CALCIUM'
+  | 'MAGNESIUM'
+  | 'POTASSIUM'
+  | 'SODIUM'
+  | 'ALUMINUM'
+  | 'POTENTIAL_ACIDITY'
+  | 'CLAY'
+  | 'ORGANIC_MATTER'
+  | 'BASE_SATURATION'
+  | 'ALUMINUM_SATURATION'
+
+/** Unidade em que o número impresso cairia dentro da faixa: pista de unidade lida errada. */
+export type UnidadeSuspeita = 'MMOLC_DM3' | 'MG_DM3' | 'G_KG'
+
+/**
+ * Valor lido do laudo fora da faixa plausível. value, minimum e maximum vêm na
+ * unidade canônica (cmolc/dm³, %, g/dm³).
+ */
+export interface ValorForaDaFaixa {
+  attribute: AtributoComFaixa
+  value: number
+  minimum: number
+  maximum: number
+  suspectedUnits: UnidadeSuspeita[]
+}
 
 export type IndiceConferido =
   | 'SUM_OF_BASES'
@@ -154,6 +188,8 @@ export interface CamadaAnalise {
   maxDivergencePct?: number
   /** Detalhe por índice; ausente nas camadas extraídas antes desta conferência. */
   indexChecks?: ConferenciaIndice[]
+  /** Valores fora da faixa plausível; vazio quando todos estão na faixa, ausente em camadas antigas. */
+  outOfRangeValues?: ValorForaDaFaixa[]
 }
 
 export type TipoItemBiblioteca = 'PEST' | 'DISEASE' | 'DEFICIENCY'

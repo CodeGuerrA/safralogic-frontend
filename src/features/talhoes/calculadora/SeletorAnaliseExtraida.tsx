@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react'
 import { TriangleAlert, FileCheck2 } from 'lucide-react'
 import { listarAnalisesSolo, listarCamadasAnalise } from '@/api/recursos'
-import type { AnaliseSolo, CamadaAnalise, IndiceConferido } from '@/api/tipos'
+import type {
+  AnaliseSolo,
+  AtributoComFaixa,
+  CamadaAnalise,
+  IndiceConferido,
+  UnidadeSuspeita,
+  ValorForaDaFaixa,
+} from '@/api/tipos'
 import { Label } from '@/components/ui/label'
 import { formatarDecimal } from '@/lib/formatadores'
 
@@ -42,6 +49,66 @@ const INDICE: Record<
     unidade: '%',
     releia: 'Releia o alumínio trocável.',
   },
+}
+
+/**
+ * Como cada atributo com faixa plausível aparece no aviso. A unidade é a
+ * canônica, a mesma em que o backend grava o valor e a faixa.
+ */
+const ATRIBUTO: Record<
+  AtributoComFaixa,
+  { rotulo: string; lido: 'lido' | 'lida'; unidade: string }
+> = {
+  PH_WATER: { rotulo: 'pH em água', lido: 'lido', unidade: '' },
+  SMP_INDEX: { rotulo: 'índice SMP', lido: 'lido', unidade: '' },
+  CALCIUM: { rotulo: 'cálcio (Ca)', lido: 'lido', unidade: ' cmolc/dm³' },
+  MAGNESIUM: { rotulo: 'magnésio (Mg)', lido: 'lido', unidade: ' cmolc/dm³' },
+  POTASSIUM: { rotulo: 'potássio (K)', lido: 'lido', unidade: ' cmolc/dm³' },
+  SODIUM: { rotulo: 'sódio (Na)', lido: 'lido', unidade: ' cmolc/dm³' },
+  ALUMINUM: { rotulo: 'alumínio (Al)', lido: 'lido', unidade: ' cmolc/dm³' },
+  POTENTIAL_ACIDITY: {
+    rotulo: 'acidez potencial (H+Al)',
+    lido: 'lida',
+    unidade: ' cmolc/dm³',
+  },
+  CLAY: { rotulo: 'argila', lido: 'lida', unidade: '%' },
+  ORGANIC_MATTER: { rotulo: 'matéria orgânica', lido: 'lida', unidade: ' g/dm³' },
+  BASE_SATURATION: {
+    rotulo: 'saturação por bases (V%) impressa',
+    lido: 'lida',
+    unidade: '%',
+  },
+  ALUMINUM_SATURATION: {
+    rotulo: 'saturação por alumínio (m%) impressa',
+    lido: 'lida',
+    unidade: '%',
+  },
+}
+
+const UNIDADE_SUSPEITA: Record<UnidadeSuspeita, string> = {
+  MMOLC_DM3: 'mmolc/dm³',
+  MG_DM3: 'mg/dm³',
+  G_KG: 'g/kg',
+}
+
+const ou = new Intl.ListFormat('pt-BR', { type: 'disjunction' })
+
+/**
+ * "potássio (K) lido como 117 cmolc/dm³, acima do máximo plausível de 3
+ * cmolc/dm³. O laudo pode estar em mg/dm³." Sem unidade que explique o número
+ * (vírgula perdida, coluna vizinha), o conselho é reler o valor.
+ */
+function descreverForaDaFaixa(valor: ValorForaDaFaixa): string {
+  const { rotulo, lido, unidade } = ATRIBUTO[valor.attribute]
+  const acima = valor.value > valor.maximum
+  const limite = acima
+    ? `acima do máximo plausível de ${formatarDecimal(valor.maximum)}${unidade}`
+    : `abaixo do mínimo plausível de ${formatarDecimal(valor.minimum)}${unidade}`
+  const conselho =
+    valor.suspectedUnits.length > 0
+      ? `O laudo pode estar em ${ou.format(valor.suspectedUnits.map((u) => UNIDADE_SUSPEITA[u]))}.`
+      : 'Releia o valor no laudo.'
+  return `${rotulo} ${lido} como ${formatarDecimal(valor.value)}${unidade}, ${limite}. ${conselho}`
 }
 
 /**
@@ -121,6 +188,9 @@ export function SeletorAnaliseExtraida({
 
   if (analises.length === 0) return null
 
+  const valoresForaDaFaixa = camadas.flatMap((camada) =>
+    (camada.outOfRangeValues ?? []).map((valor) => ({ camada, valor })),
+  )
   const indicesDivergentes = camadas.flatMap((camada) =>
     (camada.indexChecks ?? [])
       .filter((check) => check.status === 'DIVERGENT')
@@ -187,37 +257,59 @@ export function SeletorAnaliseExtraida({
         </p>
       )}
 
-      {indicesDivergentes.length > 0 ? (
+      {valoresForaDaFaixa.length > 0 || indicesDivergentes.length > 0 ? (
+        // Um aviso só: o valor impossível vem primeiro porque costuma explicar
+        // a divergência dos índices logo abaixo.
         <div
           role="alert"
           className="text-destructive-strong flex items-start gap-2 text-xs"
         >
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <div className="space-y-1">
-            <p>
-              Os índices que o sistema recalculou não batem com os que o laudo imprime.
-              Confira estas colunas antes de usar o resultado:
-            </p>
-            <ul className="list-disc space-y-0.5 pl-4">
-              {indicesDivergentes.map(({ camada, check }) => {
-                const indice = INDICE[check.index]
-                return (
-                  <li key={`${camada.rowIndex}-${check.index}`}>
-                    {rotuloLinha(camada)}: {indice.rotulo} recalculada em{' '}
-                    <span className="tabular-nums">
-                      {formatarDecimal(check.calculated)}
-                      {indice.unidade}
-                    </span>
-                    , o laudo imprime{' '}
-                    <span className="tabular-nums">
-                      {formatarDecimal(check.declared)}
-                      {indice.unidade}
-                    </span>
-                    . {indice.releia}
-                  </li>
-                )
-              })}
-            </ul>
+          <div className="space-y-3">
+            {valoresForaDaFaixa.length > 0 && (
+              <div className="space-y-1">
+                <p>
+                  Alguns valores lidos estão fora da faixa plausível para solos. Confira
+                  no laudo antes de usar o resultado. Solos orgânicos, calcários ou
+                  sódicos podem passar desses limites.
+                </p>
+                <ul className="list-disc space-y-0.5 pl-4 tabular-nums">
+                  {valoresForaDaFaixa.map(({ camada, valor }) => (
+                    <li key={`${camada.rowIndex}-${valor.attribute}`}>
+                      {rotuloLinha(camada)}: {descreverForaDaFaixa(valor)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {indicesDivergentes.length > 0 && (
+              <div className="space-y-1">
+                <p>
+                  Os índices que o sistema recalculou não batem com os que o laudo
+                  imprime. Confira estas colunas antes de usar o resultado:
+                </p>
+                <ul className="list-disc space-y-0.5 pl-4">
+                  {indicesDivergentes.map(({ camada, check }) => {
+                    const indice = INDICE[check.index]
+                    return (
+                      <li key={`${camada.rowIndex}-${check.index}`}>
+                        {rotuloLinha(camada)}: {indice.rotulo} recalculada em{' '}
+                        <span className="tabular-nums">
+                          {formatarDecimal(check.calculated)}
+                          {indice.unidade}
+                        </span>
+                        , o laudo imprime{' '}
+                        <span className="tabular-nums">
+                          {formatarDecimal(check.declared)}
+                          {indice.unidade}
+                        </span>
+                        . {indice.releia}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            )}
           </div>
         </div>
       ) : (
