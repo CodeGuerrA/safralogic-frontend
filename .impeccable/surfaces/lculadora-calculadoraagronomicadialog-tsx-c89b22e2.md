@@ -1,8 +1,8 @@
 ---
 version: 1
 slug: "lculadora-calculadoraagronomicadialog-tsx-c89b22e2"
-primary_target: "src/features/talhoes/calculadora/CalculadoraAgronomicaDialog.tsx"
-related_targets: []
+primary_target: "src/pages/CalculadoraTalhaoPage.tsx"
+related_targets: ["src/features/talhoes/calculadora/instrumento"]
 ---
 
 # Surface brief — Calculadora agronômica do talhão

@@ -37,7 +37,7 @@ const areaOpcional = z.preprocess(
     .optional(),
 )
 
-export const unidadeCation = z.enum(['CMOLC_DM3', 'MMOLC_DM3'])
+const unidadeCation = z.enum(['CMOLC_DM3', 'MMOLC_DM3'])
 
 export const amostraSchema = z.object({
   calcium: teorObrigatorio('o cálcio'),
@@ -112,7 +112,3 @@ export const gessagemSchema = z.object({
   calciumUnit: unidadeCation,
   areaHectares: areaOpcional,
 })
-
-export type AmostraFormData = z.infer<typeof amostraSchema>
-export type CalagemFormData = z.infer<typeof calagemSchema>
-export type GessagemFormData = z.infer<typeof gessagemSchema>
