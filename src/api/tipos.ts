@@ -321,6 +321,36 @@ export const ROTULO_INDICACAO_GESSAGEM: Record<IndicacaoGessagem, string> = {
   UNDETERMINED: 'Indicação indefinida',
 }
 
+/**
+ * Passo da fita de cálculo: fórmula, números do laudo substituídos, resultado e
+ * fonte. Vem pronto do backend, em pt-BR, com o valor exato antes da seta quando
+ * há arredondamento ("0,375 → 0,38"); o frontend só exibe, nunca recalcula.
+ */
+export interface PassoCalculo {
+  label: string
+  formula: string
+  substitution: string
+  /** Ausente em passo sem número (indicação do gesso, conversão de unidades). */
+  result?: number | string | null
+  unit?: string | null
+  /** Ausente quando o passo é só aritmética, como o total da área. */
+  reference?: string | null
+}
+
+/** Como o calcário será aplicado (CALC-04); ausente = 0-20 cm em área total. */
+export interface AplicacaoCalcario {
+  incorporationDepthCm?: number
+  coveredSurfacePercent?: number
+}
+
+/** Aplicação usada no cálculo e os fatores de QC = NC × SC/100 × PF/20. */
+export interface AplicacaoCalcarioResultado {
+  incorporationDepthCm: number | string
+  coveredSurfacePercent: number | string
+  depthFactor: number | string
+  surfaceFactor: number | string
+}
+
 /** Manual que sustenta o cálculo — vem junto de todo resultado. */
 export interface ReferenciaMetodo {
   code: MetodoAgronomico
@@ -357,6 +387,7 @@ export interface IndicesFertilidade {
   sodiumSaturation?: string | null
   sodiumSaturationClass?: string | null
   sodiumSaturationDescription?: string | null
+  steps?: PassoCalculo[]
   method: ReferenciaMetodo
 }
 
@@ -381,6 +412,8 @@ export interface IndicadorBalancoCations {
   adequateLowerBound: number | string
   adequateUpperBound: number | string
   reason?: string | null
+  /** Fonte da faixa que classificou o valor (Tabela 5A ou balanço teórico ideal). */
+  reference?: string | null
 }
 
 export interface BalancoCations {
@@ -391,6 +424,9 @@ export interface BalancoCations {
   calciumSaturation: IndicadorBalancoCations
   magnesiumSaturation: IndicadorBalancoCations
   potassiumSaturation: IndicadorBalancoCations
+  /** Participação do K pela Tabela 5A do Cerrado (2 a 3%), além do balanço ideal (2 a 5%). */
+  potassiumSaturationCerrado?: IndicadorBalancoCations
+  steps?: PassoCalculo[]
   method: ReferenciaMetodo
 }
 
@@ -399,9 +435,15 @@ export interface RecomendacaoCalagem {
   targetBaseSaturation: string
   totalCec: string
   correctionFactor: string
+  /** NC do manual: 0-20 cm, área total, já corrigida pelo PRNT. */
+  referenceDosePerHectareTons?: string
+  application?: AplicacaoCalcarioResultado
+  /** Quantidade a aplicar, depois do ajuste de profundidade e superfície. */
   dosePerHectareTons: string
   /** Ausente quando a área não é informada (campo omitido pelo backend). */
   totalTons?: string | null
+  regionWarning?: string | null
+  steps?: PassoCalculo[]
   method: ReferenciaMetodo
 }
 
@@ -411,6 +453,8 @@ export interface RecomendacaoGessagem {
   totalKg?: string | null
   recommendation: IndicacaoGessagem
   recommendationReason: string
+  regionWarning?: string | null
+  steps?: PassoCalculo[]
   method: ReferenciaMetodo
 }
 
@@ -419,6 +463,8 @@ export interface EntradaCalagem {
   targetBaseSaturation: number
   limestonePrnt: number
   areaHectares?: number | null
+  application?: AplicacaoCalcario
+  stateUf?: string
 }
 
 export interface EntradaGessagem {
@@ -446,7 +492,7 @@ export interface CalculoAgronomico {
   createdAt: string
 }
 
-/** pH em água de referência, conforme a cultura (Tabela 6.1 do manual RS/SC). */
+/** pH em água de referência, conforme a cultura (Tabela 5.1 do manual RS/SC, 2016). */
 export type PhAlvo = 'PH_5_5' | 'PH_6_0' | 'PH_6_5'
 
 export const ROTULO_PH_ALVO: Record<PhAlvo, string> = {
@@ -462,6 +508,7 @@ export interface CalagemSmpRequest {
   areaHectares?: number
   /** UF da propriedade, para o aviso quando o método não é o da região. */
   stateUf?: string
+  application?: AplicacaoCalcario
 }
 
 export interface CalagemSmp {
@@ -470,10 +517,15 @@ export interface CalagemSmp {
   tabulatedDoseTons: number
   limestonePrnt: number
   correctionFactor: number
+  referenceDosePerHectareTons?: number
+  application?: AplicacaoCalcarioResultado
   dosePerHectareTons: number
   totalTons: number | null
   regionWarning: string | null
   /** Solo pouco tamponado (SMP acima de 6,3): a tabela pode subestimar a dose. Ausente quando não se aplica. */
   lowBufferWarning?: string | null
+  /** Profundidade menor que 20 cm: lembra a regra do plantio direto (Tabela 5.3). */
+  noTillWarning?: string | null
+  steps?: PassoCalculo[]
   method: ReferenciaMetodo
 }
