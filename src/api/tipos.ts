@@ -475,6 +475,8 @@ export interface EntradaGessagem {
   subsurfaceCalcium?: number | null
   calciumUnit?: UnidadeCation | null
   areaHectares?: number | null
+  /** UF da propriedade, para o aviso quando o método não é o da região. */
+  stateUf?: string
 }
 
 /** Registro do histórico: entrada, resultado e a metodologia do dia do cálculo. */
@@ -511,17 +513,18 @@ export interface CalagemSmpRequest {
   application?: AplicacaoCalcario
 }
 
+/** Números em texto, na escala que o backend decidiu ("5.00", não 5). */
 export interface CalagemSmp {
-  smpIndex: number
+  smpIndex: string
   targetPh: string
-  tabulatedDoseTons: number
-  limestonePrnt: number
-  correctionFactor: number
-  referenceDosePerHectareTons?: number
+  tabulatedDoseTons: string
+  limestonePrnt: string
+  correctionFactor: string
+  referenceDosePerHectareTons?: string
   application?: AplicacaoCalcarioResultado
-  dosePerHectareTons: number
-  totalTons: number | null
-  regionWarning: string | null
+  dosePerHectareTons: string
+  totalTons?: string | null
+  regionWarning?: string | null
   /** Solo pouco tamponado (SMP acima de 6,3): a tabela pode subestimar a dose. Ausente quando não se aplica. */
   lowBufferWarning?: string | null
   /** Profundidade menor que 20 cm: lembra a regra do plantio direto (Tabela 5.3). */
@@ -535,4 +538,15 @@ export interface RegiaoManual {
   region: 'SOUTH' | 'CERRADO' | 'SAO_PAULO' | 'UNDEFINED'
   /** Ausente quando a região é indefinida. */
   limingMethod?: MetodoAgronomico | null
+}
+
+/**
+ * Faixa plausível de um atributo do laudo (PlausibleRange do backend), na unidade
+ * pedida para os teores de carga. Fora dela o valor é atípico e merece conferência;
+ * não é erro garantido e não bloqueia o cálculo.
+ */
+export interface FaixaPlausivel {
+  attribute: AtributoComFaixa
+  minimum: string
+  maximum: string
 }

@@ -26,6 +26,8 @@ import type {
   CamadaAnalise,
   CalagemSmp,
   CalagemSmpRequest,
+  FaixaPlausivel,
+  UnidadeCation,
 } from './tipos'
 
 /*
@@ -376,6 +378,16 @@ export async function listarCamadasAnalise(analiseId: number): Promise<CamadaAna
   return dados ?? []
 }
 
+/** Faixas plausíveis dos atributos do laudo; cátions e H+Al na unidade pedida. */
+export async function listarFaixasPlausiveis(
+  unidade: UnidadeCation,
+): Promise<FaixaPlausivel[]> {
+  const dados = await api.get<FaixaPlausivel[]>(
+    `/soil-analyses/plausible-ranges?unit=${unidade}`,
+  )
+  return dados ?? []
+}
+
 /** Reprocessa a leitura do laudo. Usado quando a extração automática falhou. */
 export async function reextrairAnaliseSolo(analiseId: number): Promise<void> {
   await api.post(`/soil-analyses/${analiseId}/extract`, {})
@@ -635,7 +647,7 @@ export async function calcularCalagem(
 
 /**
  * Calagem pelo índice SMP — método oficial do RS e de SC. A dose vem da
- * Tabela 6.2 do Manual de Adubação e de Calagem RS/SC, não de fórmula.
+ * Tabela 5.2 do Manual de Calagem e Adubação RS/SC (2016), não de fórmula.
  */
 export async function calcularCalagemSmp(dados: CalagemSmpRequest): Promise<CalagemSmp> {
   return api.post<CalagemSmp>('/agro-calculations/liming-smp', dados)
