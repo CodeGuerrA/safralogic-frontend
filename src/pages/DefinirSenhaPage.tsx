@@ -7,7 +7,11 @@ import { campoConfirmacaoSenha, campoSenhaForte, SENHAS_DIFERENTES, senhasConfer
 import { CheckCircle2, TriangleAlert } from 'lucide-react'
 import { definirSenhaPermanente } from '@/api/auth'
 import { ApiError } from '@/api/client'
-import { obterUserIdTrocaSenha, limparUserIdTrocaSenha } from '@/features/auth/trocaSenha'
+import {
+  limparTrocaSenha,
+  obterSenhaTemporaria,
+  obterUserIdTrocaSenha,
+} from '@/features/auth/trocaSenha'
 import { PaginaPublica } from '@/components/layout/PaginaPublica'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -15,6 +19,8 @@ import { Label } from '@/components/ui/label'
 
 const schema = z
   .object({
+    // Prova de posse da conta (SEC-03): o backend recusa a troca sem ela.
+    temporaryPassword: z.string().min(1, 'Digite a senha temporária que chegou por e-mail.'),
     newPassword: campoSenhaForte(),
     confirmarSenha: campoConfirmacaoSenha(),
   })
@@ -27,9 +33,14 @@ export function DefinirSenhaPage() {
   const [userId] = useState(() => obterUserIdTrocaSenha())
   const [concluido, setConcluido] = useState(false)
   const [erroApi, setErroApi] = useState<string | null>(null)
+  // Vinda do login, a senha temporária já é conhecida (só em memória) e o campo fica oculto.
+  const [pedirSenhaTemporaria, setPedirSenhaTemporaria] = useState(
+    () => !obterSenhaTemporaria(),
+  )
 
-  const { register, handleSubmit, formState } = useForm<FormData>({
+  const { register, handleSubmit, formState, setValue } = useForm<FormData>({
     resolver: zodResolver(schema),
+    defaultValues: { temporaryPassword: obterSenhaTemporaria() ?? '' },
   })
 
   useEffect(() => {
@@ -43,10 +54,18 @@ export function DefinirSenhaPage() {
   const onSubmit = handleSubmit(async (dados) => {
     setErroApi(null)
     try {
-      await definirSenhaPermanente(userId, dados.newPassword)
-      limparUserIdTrocaSenha()
+      await definirSenhaPermanente(userId, dados.temporaryPassword, dados.newPassword)
+      limparTrocaSenha()
       setConcluido(true)
     } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        setValue('temporaryPassword', '')
+        setPedirSenhaTemporaria(true)
+        setErroApi(
+          'A senha temporária não confere. Digite a senha que chegou por e-mail ou entre de novo pelo login.',
+        )
+        return
+      }
       setErroApi(
         error instanceof ApiError
           ? error.message
@@ -82,6 +101,30 @@ export function DefinirSenhaPage() {
       )}
 
       <form onSubmit={onSubmit} noValidate className="space-y-5">
+        {pedirSenhaTemporaria && (
+          <div className="space-y-2">
+            <Label htmlFor="temporaryPassword">Senha temporária (a do e-mail)</Label>
+            <Input
+              id="temporaryPassword"
+              type="password"
+              autoComplete="current-password"
+              invalid={!!formState.errors.temporaryPassword}
+              aria-describedby={
+                formState.errors.temporaryPassword ? 'erro-temporaryPassword' : undefined
+              }
+              {...register('temporaryPassword')}
+            />
+            {formState.errors.temporaryPassword && (
+              <p
+                id="erro-temporaryPassword"
+                className="text-meta text-destructive-strong font-medium"
+              >
+                {formState.errors.temporaryPassword.message}
+              </p>
+            )}
+          </div>
+        )}
+
         <div className="space-y-2">
           <Label htmlFor="newPassword">Nova senha</Label>
           <Input

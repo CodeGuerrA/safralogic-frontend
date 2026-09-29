@@ -44,7 +44,15 @@ export function resetPassword(email: string, code: string, newPassword: string) 
   return api.post('/auth/reset-password', { email, code, newPassword })
 }
 
-/** Troca a senha temporária pela definitiva — fluxo de primeiro acesso (login responde 428). */
-export function definirSenhaPermanente(userId: string, newPassword: string) {
-  return api.put(`/users/${userId}/set-password`, { newPassword })
+/**
+ * Troca a senha temporária pela definitiva — fluxo de primeiro acesso (login
+ * responde 428). A rota é pública, então a senha temporária vai junto como
+ * prova de posse da conta.
+ */
+export function definirSenhaPermanente(
+  userId: string,
+  temporaryPassword: string,
+  newPassword: string,
+) {
+  return api.put(`/users/${userId}/set-password`, { temporaryPassword, newPassword })
 }
