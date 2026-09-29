@@ -238,6 +238,7 @@ describe('CalculadoraTalhao', () => {
 
     await usuario.click(screen.getByRole('tab', { name: /Calagem SMP/ }))
     await usuario.type(screen.getByRole('textbox', { name: 'Índice SMP' }), '6,5')
+    await usuario.selectOptions(screen.getByLabelText('pH em água desejado'), 'PH_6_0')
     await usuario.type(screen.getByRole('textbox', { name: /^PRNT do calcário/ }), '100')
     const salvar = await screen.findByRole('button', { name: 'Salvar no histórico' })
     await waitFor(() => expect(salvar).toBeEnabled())
@@ -281,6 +282,7 @@ describe('CalculadoraTalhao', () => {
     expect(screen.getByRole('textbox', { name: /^Alumínio/ })).toHaveValue('0,4')
     await usuario.type(screen.getByRole('textbox', { name: 'Índice SMP' }), '6,5')
     await usuario.type(screen.getByRole('textbox', { name: /^Matéria orgânica/ }), '1,5')
+    await usuario.selectOptions(screen.getByLabelText('pH em água desejado'), 'PH_6_0')
     await usuario.type(screen.getByRole('textbox', { name: /^PRNT do calcário/ }), '100')
 
     await waitFor(() =>
@@ -326,5 +328,46 @@ describe('CalculadoraTalhao', () => {
     )
     expect(await screen.findByText('Custo por hectare')).toBeInTheDocument()
     expect(screen.getByText('600,00')).toBeInTheDocument()
+  })
+  /* CALC-09: a cultura do talhão preenche o pH com a fonte; trocar mostra o que ela pedia. */
+  it('cultura do talhão preenche o pH do SMP com a fonte', async () => {
+    const usuario = userEvent.setup()
+    renderComProviders(
+      <CalculadoraTalhao
+        talhaoId={7}
+        areaTalhao={12.5}
+        uf="RS"
+        metodosDaRegiao={['calagem-smp']}
+        padroesDaCultura={{
+          crop: 'SOYBEAN',
+          cropLabel: 'Soja',
+          liming: { targetPh: 'PH_6_0', source: 'Manual RS/SC, 2016, Tabela 5.1' },
+        }}
+      />,
+    )
+
+    const ph = screen.getByLabelText('pH em água desejado')
+    expect(ph).toHaveValue('PH_6_0')
+    expect(ph).toHaveAccessibleDescription(
+      /Pela cultura do talhão \(Soja\): Manual RS\/SC, 2016, Tabela 5\.1\./,
+    )
+    expect(screen.getByRole('textbox', { name: /^PRNT do calcário/ })).toHaveValue('')
+
+    await usuario.selectOptions(ph, 'PH_6_5')
+    expect(ph).toHaveAccessibleDescription(
+      /Você alterou: a cultura do talhão \(Soja\) pede pH 6,0/,
+    )
+  })
+
+  it('sem cultura, o pH fica por escolher e o visor pede', async () => {
+    const usuario = userEvent.setup()
+    renderizar()
+    await usuario.click(screen.getByRole('tab', { name: /Calagem SMP/ }))
+    await usuario.type(screen.getByRole('textbox', { name: 'Índice SMP' }), '6,5')
+    await usuario.type(screen.getByRole('textbox', { name: /^PRNT do calcário/ }), '100')
+
+    expect(screen.getByLabelText('pH em água desejado')).toHaveValue('')
+    expect(await screen.findByText(/Falta informar: pH desejado/)).toBeInTheDocument()
+    expect(api.calcularCalagemSmp).not.toHaveBeenCalled()
   })
 })

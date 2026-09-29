@@ -8,15 +8,12 @@ import { CamposAmostra } from './CamposAmostra'
 import { CamposCalcario } from './CamposCalcario'
 import { CLASSE_SUPERFICIE_PAINEL } from './PaineisAmostra'
 import { Registrador } from './Registrador'
-import { montarCalagemMg } from './entradas'
+import { OrigemDaCultura } from './OrigemDaCultura'
+import { comoDigitado, montarCalagemMg } from './entradas'
 import { leituraCalagemMg } from './leituras'
+import { origemPelaCultura } from './origemPelaCultura'
 import { CLASSE_GRUPO, CLASSE_LEGENDA, CLASSE_SELECT, type PropsPainel } from './painel'
 import { usePainelAoVivo } from './usePainelAoVivo'
-
-/** "3.5" do backend vira "3,5" no campo, como o agrônomo digitaria. */
-function comoDigitado(valor: number | string): string {
-  return String(valor).replace('.', ',')
-}
 
 /** As culturas por grupo, na ordem do Quadro 8.1. */
 function porGrupo(culturas: readonly CulturaCalagem[]): [string, CulturaCalagem[]][] {
@@ -32,7 +29,14 @@ function porGrupo(culturas: readonly CulturaCalagem[]): [string, CulturaCalagem[
  * NC = Y [Al − (mt × t/100)] + [X − (Ca + Mg)]. A cultura do Quadro 8.1 preenche
  * mt e X, que continuam editáveis (o manual admite que faltam calibrações).
  */
-export function PainelCalagemMg({ talhaoId, uf, entradas, alterar, aoLer }: PropsPainel) {
+export function PainelCalagemMg({
+  talhaoId,
+  uf,
+  entradas,
+  alterar,
+  aoLer,
+  padroesDaCultura,
+}: PropsPainel) {
   const montagem = useMemo(() => montarCalagemMg(entradas, uf), [entradas, uf])
   const culturas = useQuery({
     queryKey: ['culturas-calagem'],
@@ -40,6 +44,11 @@ export function PainelCalagemMg({ talhaoId, uf, entradas, alterar, aoLer }: Prop
     staleTime: Infinity,
   })
   const cultura = culturas.data?.find((c) => c.code === entradas.limingCrop)
+  const origemCultura = origemPelaCultura(
+    padroesDaCultura,
+    'limingCrop',
+    entradas.limingCrop,
+  )
 
   usePainelAoVivo({
     chave: 'calagem-mg',
@@ -133,8 +142,9 @@ export function PainelCalagemMg({ talhaoId, uf, entradas, alterar, aoLer }: Prop
           </select>
           <p
             id="mg-cultura-ajuda"
-            className="text-muted-foreground text-xs leading-relaxed"
+            className="text-muted-foreground space-y-1 text-xs leading-relaxed"
           >
+            <OrigemDaCultura origem={origemCultura} />
             {cultura
               ? `${cultura.label}: mt ${cultura.maxAluminumSaturation}% e X ${comoDigitado(cultura.requiredCalciumMagnesium)} cmolc/dm³.${cultura.maxDosePerApplicationTons != null ? ` O manual limita a ${comoDigitado(cultura.maxDosePerApplicationTons)} t/ha de calcário por aplicação.` : ''}${cultura.note ? ` ${cultura.note}.` : ''}`
               : 'Os valores do quadro preenchem os campos abaixo; você pode ajustá-los.'}

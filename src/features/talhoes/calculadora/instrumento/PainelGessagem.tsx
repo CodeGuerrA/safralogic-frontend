@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label'
 import { CLASSE_SUPERFICIE_PAINEL } from './PaineisAmostra'
 import { CampoArgila } from './CampoArgila'
 import { CamposPreco } from './CamposPreco'
+import { OrigemDaCultura } from './OrigemDaCultura'
 import { Registrador } from './Registrador'
 import {
   montarGessagem,
@@ -21,6 +22,7 @@ import {
 } from './entradas'
 import { avisoAtipico, textoFaixa, useFaixasPlausiveis } from './faixas'
 import { leituraGessagem } from './leituras'
+import { origemPelaCultura } from './origemPelaCultura'
 import {
   CLASSE_GRUPO,
   CLASSE_LEGENDA,
@@ -97,8 +99,20 @@ export function PainelGessagem(props: PropsPainel) {
 }
 
 /** CT 32: DG = 50 (anuais) ou 75 (perenes) × argila (%). */
-function GessoCircular32({ talhaoId, uf, entradas, alterar, aoLer }: PropsPainel) {
+function GessoCircular32({
+  talhaoId,
+  uf,
+  entradas,
+  alterar,
+  aoLer,
+  padroesDaCultura,
+}: PropsPainel) {
   const montagem = useMemo(() => montarGessagem(entradas, uf), [entradas, uf])
+  const origemCiclo = origemPelaCultura(
+    padroesDaCultura,
+    'cropCycleType',
+    entradas.cropCycleType,
+  )
   usePainelAoVivo({
     chave: 'gessagem',
     talhaoId,
@@ -122,19 +136,21 @@ function GessoCircular32({ talhaoId, uf, entradas, alterar, aoLer }: PropsPainel
             id="gesso-ciclo"
             value={entradas.cropCycleType}
             onChange={(evento) =>
-              alterar({ cropCycleType: evento.target.value as CicloCultura })
+              alterar({ cropCycleType: evento.target.value as CicloCultura | '' })
             }
             aria-describedby="gesso-ciclo-ajuda"
             className={CLASSE_SELECT}
           >
+            <option value="">Escolha pela cultura</option>
             <option value="ANNUAL">Anual (50 × argila)</option>
             <option value="PERENNIAL">Perene (75 × argila)</option>
           </select>
           <p
             id="gesso-ciclo-ajuda"
-            className="text-muted-foreground text-xs leading-relaxed"
+            className="text-muted-foreground space-y-1 text-xs leading-relaxed"
           >
-            Anuais corrigem 20–60 cm; perenes, 20–80 cm.
+            <OrigemDaCultura origem={origemCiclo} />
+            <span className="block">Anuais corrigem 20–60 cm; perenes, 20–80 cm.</span>
           </p>
         </div>
       }
@@ -143,7 +159,14 @@ function GessoCircular32({ talhaoId, uf, entradas, alterar, aoLer }: PropsPainel
 }
 
 /** Boletim 100: NG = 6 × argila (g/kg); a cultura só muda o limite de alumínio. */
-function GessoBoletim100({ talhaoId, uf, entradas, alterar, aoLer }: PropsPainel) {
+function GessoBoletim100({
+  talhaoId,
+  uf,
+  entradas,
+  alterar,
+  aoLer,
+  padroesDaCultura,
+}: PropsPainel) {
   const montagem = useMemo(() => montarGessagemBoletim100(entradas, uf), [entradas, uf])
   const culturas = useQuery({
     queryKey: ['culturas-gesso-boletim-100'],
@@ -153,6 +176,12 @@ function GessoBoletim100({ talhaoId, uf, entradas, alterar, aoLer }: PropsPainel
   // Sem escolha, vale o critério geral, que o backend lista primeiro.
   const codigoCultura = entradas.gypsumCrop || (culturas.data?.[0]?.code ?? '')
   const cultura = culturas.data?.find((c) => c.code === codigoCultura)
+  const origemCultura = origemPelaCultura(
+    padroesDaCultura,
+    'gypsumCrop',
+    codigoCultura,
+    (codigo) => culturas.data?.find((c) => c.code === codigo)?.label ?? codigo,
+  )
 
   usePainelAoVivo({
     chave: 'gessagem-boletim-100',
@@ -196,8 +225,9 @@ function GessoBoletim100({ talhaoId, uf, entradas, alterar, aoLer }: PropsPainel
           </select>
           <p
             id="gesso-cultura-ajuda"
-            className="text-muted-foreground text-xs leading-relaxed"
+            className="text-muted-foreground space-y-1 text-xs leading-relaxed"
           >
+            <OrigemDaCultura origem={origemCultura} />
             {cultura
               ? `${cultura.label}: o gesso é indicado com saturação por alumínio acima de ${cultura.maxAluminumSaturation}%.`
               : 'Café e alfafa toleram mais alumínio; as demais seguem o critério geral.'}

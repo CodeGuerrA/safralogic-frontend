@@ -8,6 +8,7 @@ import type {
   EntradaGessagem,
   EntradaGessagemBoletim100,
   MetodoGesso,
+  PadroesDaCultura,
   PrecoProduto,
   PhAlvo,
   UnidadeArgila,
@@ -60,9 +61,11 @@ export type CampoNumerico = (typeof CAMPOS_NUMERICOS)[number]
  */
 export type EntradasCalculadora = Readonly<Record<CampoNumerico, string>> & {
   readonly unit: UnidadeCation
-  readonly targetPh: PhAlvo
+  /** Vazio até a cultura do talhão ou o agrônomo escolher: não há pH "de fábrica". */
+  readonly targetPh: PhAlvo | ''
   readonly clayUnit: UnidadeArgila
-  readonly cropCycleType: CicloCultura
+  /** Vazio até a cultura do talhão ou o agrônomo escolher. */
+  readonly cropCycleType: CicloCultura | ''
   readonly calciumUnit: UnidadeCation
   /** Argila de 0–20 cm da calagem de MG — não é a de 20–40 cm do gesso. */
   readonly limingClayUnit: UnidadeArgila
@@ -102,16 +105,37 @@ export const ROTULO_CAMPO: Record<CampoNumerico, string> = {
   gypsumFreight: 'frete do gesso',
 }
 
+/** Escolhas (não digitadas) que também podem faltar. */
+type CampoEscolha = 'targetPh' | 'cropCycleType'
+export type CampoPendente = CampoNumerico | CampoEscolha
+
+/** Como cada pendência aparece no visor; os campos digitados usam o ROTULO_CAMPO. */
+export const ROTULO_PENDENCIA: Record<CampoPendente, string> = {
+  ...ROTULO_CAMPO,
+  targetPh: 'pH desejado',
+  cropCycleType: 'ciclo da cultura',
+}
+
+/** Número como o agrônomo digitaria: "2,5"; ausente fica em branco, nunca zero. */
+export function comoDigitado(valor: number | string | null | undefined): string {
+  return valor == null ? '' : String(valor).replace('.', ',')
+}
+
 /**
  * Estado inicial. Só nasce preenchido o que não depende do laudo nem do calcário:
- * a área do cadastro do talhão e a aplicação de referência dos manuais (0–20 cm,
- * área total). PRNT, V2, teores, SMP e argila começam em branco — um número
- * pré-preenchido que o agrônomo esquece de trocar erra a dose.
+ * a área do cadastro do talhão, a aplicação de referência dos manuais (0–20 cm,
+ * área total) e o que o manual da região afirma para a cultura do talhão (pH, V2,
+ * linha do Quadro 8.1, ciclo e cultura do gesso), cada um com a fonte na tela.
+ * PRNT, teores, SMP e argila começam em branco — um número pré-preenchido que o
+ * agrônomo esquece de trocar erra a dose.
  */
 export function entradasIniciais(
   areaTalhao: number | null | undefined,
   gessoDaRegiao?: MetodoGesso | null,
+  padroes?: PadroesDaCultura | null,
 ): EntradasCalculadora {
+  const alvo = padroes?.liming
+  const linhaMg = alvo?.limingCrop
   const vazio = Object.fromEntries(
     CAMPOS_NUMERICOS.map((campo) => [campo, '']),
   ) as Record<CampoNumerico, string>
@@ -120,15 +144,18 @@ export function entradasIniciais(
     areaHectares: areaTalhao == null ? '' : String(areaTalhao).replace('.', ','),
     incorporationDepthCm: '20',
     coveredSurfacePercent: '100',
+    targetBaseSaturation: comoDigitado(alvo?.targetBaseSaturation),
+    maxAluminumSaturation: comoDigitado(linhaMg?.maxAluminumSaturation),
+    requiredCalciumMagnesium: comoDigitado(linhaMg?.requiredCalciumMagnesium),
     unit: 'CMOLC_DM3',
-    targetPh: 'PH_6_0',
+    targetPh: alvo?.targetPh ?? '',
     clayUnit: 'PERCENT',
-    cropCycleType: 'ANNUAL',
+    cropCycleType: padroes?.gypsum?.cropCycleType ?? '',
     calciumUnit: 'CMOLC_DM3',
     limingClayUnit: 'PERCENT',
-    limingCrop: '',
+    limingCrop: linhaMg?.code ?? '',
     gypsumMethod: gessoDaRegiao ?? 'GYPSUM_CLAY_CONTENT',
-    gypsumCrop: '',
+    gypsumCrop: padroes?.gypsum?.boletim100Crop ?? '',
   }
 }
 
@@ -139,7 +166,7 @@ export function entradasIniciais(
  */
 export interface Montagem<T> {
   readonly entrada: T | null
-  readonly pendencias: readonly CampoNumerico[]
+  readonly pendencias: readonly CampoPendente[]
   readonly erros: Readonly<Partial<Record<CampoNumerico, string>>>
 }
 
@@ -157,9 +184,16 @@ function montar<S extends z.ZodTypeAny, T>(
   escolhas: Record<string, unknown>,
   construir: (dados: z.infer<S>) => T,
 ): Montagem<T> {
-  const pendencias: CampoNumerico[] = []
+  const pendencias: CampoPendente[] = []
   const erros: Partial<Record<CampoNumerico, string>> = {}
-  const valores: Record<string, unknown> = { ...escolhas }
+  const valores: Record<string, unknown> = {}
+  const escolhasPendentes: CampoEscolha[] = []
+
+  // Escolha em branco (pH, ciclo) é pendência, como um campo obrigatório vazio.
+  for (const [campo, valor] of Object.entries(escolhas)) {
+    if (valor === '') escolhasPendentes.push(campo as CampoEscolha)
+    else valores[campo] = valor
+  }
 
   for (const campo of campos) {
     const lido = lerDecimal(entradas[campo])
@@ -172,11 +206,14 @@ function montar<S extends z.ZodTypeAny, T>(
     }
   }
 
+  pendencias.push(...escolhasPendentes)
+
   const validacao = schema.safeParse(valores)
   if (!validacao.success) {
     for (const problema of validacao.error.issues) {
       const campo = problema.path[0] as CampoNumerico
-      if (!pendencias.includes(campo) && !erros[campo]) erros[campo] = problema.message
+      if (!(pendencias as readonly string[]).includes(campo) && !erros[campo])
+        erros[campo] = problema.message
     }
   }
 

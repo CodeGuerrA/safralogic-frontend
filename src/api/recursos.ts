@@ -35,6 +35,7 @@ import type {
   EntradaCalagemMg,
   CulturaGessoBoletim100,
   EntradaGessagemBoletim100,
+  PadroesDaCultura,
 } from './tipos'
 
 /*
@@ -785,6 +786,17 @@ export async function listarCulturasGessoBoletim100(): Promise<CulturaGessoBolet
     '/agro-calculations/gypsum-boletim-100-crops',
   )
   return dados ?? []
+}
+
+/** Alvo da calagem e cultura do gesso pela cultura do talhão (regra do backend, CALC-09). */
+export async function obterPadroesDaCultura(
+  uf: string | null,
+  cultura: string | null,
+): Promise<PadroesDaCultura> {
+  const params = new URLSearchParams()
+  if (uf) params.set('uf', uf)
+  if (cultura) params.set('crop', cultura)
+  return api.get<PadroesDaCultura>(`/agro-calculations/crop-defaults?${params}`)
 }
 
 /** Região de manual da UF e o método de calagem que ela indica (regra do backend). */

@@ -3,11 +3,13 @@ import { calcularCalagemSmp, salvarCalagemSmp } from '@/api/recursos'
 import { ROTULO_PH_ALVO, type PhAlvo } from '@/api/tipos'
 import { Label } from '@/components/ui/label'
 import { CamposCalcario } from './CamposCalcario'
+import { OrigemDaCultura } from './OrigemDaCultura'
 import { CLASSE_SUPERFICIE_PAINEL } from './PaineisAmostra'
 import { Registrador } from './Registrador'
 import { montarCalagemSmp } from './entradas'
 import { avisoAtipico, textoFaixa, useFaixasPlausiveis } from './faixas'
 import { leituraCalagemSmp } from './leituras'
+import { origemPelaCultura } from './origemPelaCultura'
 import {
   CLASSE_GRUPO,
   CLASSE_LEGENDA,
@@ -30,8 +32,10 @@ export function PainelCalagemSmp({
   entradas,
   alterar,
   aoLer,
+  padroesDaCultura,
 }: PropsPainel) {
   const montagem = useMemo(() => montarCalagemSmp(entradas, uf), [entradas, uf])
+  const origemPh = origemPelaCultura(padroesDaCultura, 'targetPh', entradas.targetPh)
   const faixas = useFaixasPlausiveis(entradas.unit)
   const faixaSmp = faixas.get('SMP_INDEX')
   const faixaAluminio = faixas.get('ALUMINUM')
@@ -66,10 +70,13 @@ export function PainelCalagemSmp({
             <select
               id="smp-ph"
               value={entradas.targetPh}
-              onChange={(evento) => alterar({ targetPh: evento.target.value as PhAlvo })}
+              onChange={(evento) =>
+                alterar({ targetPh: evento.target.value as PhAlvo | '' })
+              }
               aria-describedby="smp-ph-ajuda"
               className={CLASSE_SELECT}
             >
+              <option value="">Escolha pela cultura (Tabela 5.1)</option>
               {PH_ALVOS.map((ph) => (
                 <option key={ph} value={ph}>
                   {ROTULO_PH_ALVO[ph]}
@@ -78,12 +85,16 @@ export function PainelCalagemSmp({
             </select>
             <p
               id="smp-ph-ajuda"
-              className="text-muted-foreground text-xs leading-relaxed"
+              className="text-muted-foreground space-y-1 text-xs leading-relaxed"
             >
-              6,0 para soja, milho, trigo e feijão. Em plantio direto consolidado sem
-              restrição na camada de 10–20 cm, o manual indica ¼ da dose indicada para pH
-              6,0, em superfície e limitada a 5 t/ha (PRNT 100%); não aplicar com V de 65%
-              ou mais e saturação por Al abaixo de 10% (Tabela 5.3).
+              <OrigemDaCultura origem={origemPh} />
+              <span className="block">
+                {origemPh ? '' : '6,0 para soja, milho, trigo e feijão. '}Em plantio
+                direto consolidado sem restrição na camada de 10–20 cm, o manual indica ¼
+                da dose indicada para pH 6,0, em superfície e limitada a 5 t/ha (PRNT
+                100%); não aplicar com V de 65% ou mais e saturação por Al abaixo de 10%
+                (Tabela 5.3).
+              </span>
             </p>
           </div>
         </div>

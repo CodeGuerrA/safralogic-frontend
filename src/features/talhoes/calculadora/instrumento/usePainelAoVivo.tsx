@@ -3,7 +3,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '@/api/client'
 import type { LeituraMetodo } from './Instrumento'
 import type { LeituraResultado } from './leituras'
-import { ROTULO_CAMPO, type CampoNumerico, type Montagem } from './entradas'
+import {
+  ROTULO_CAMPO,
+  ROTULO_PENDENCIA,
+  type CampoNumerico,
+  type Montagem,
+} from './entradas'
 import { SalvarNoHistorico } from './SalvarNoHistorico'
 import { useCalculoAoVivo } from './useCalculoAoVivo'
 
@@ -69,7 +74,7 @@ export function usePainelAoVivo<TEntrada, TResultado>({
       avisos: lido?.avisos ?? [],
       passos: lido?.passos ?? [],
       metodo: lido?.metodo ?? null,
-      pendencias: montagem.pendencias.map((campo) => ROTULO_CAMPO[campo]),
+      pendencias: montagem.pendencias.map((campo) => ROTULO_PENDENCIA[campo]),
       corrigir: (Object.keys(montagem.erros) as CampoNumerico[]).map(
         (campo) => ROTULO_CAMPO[campo],
       ),

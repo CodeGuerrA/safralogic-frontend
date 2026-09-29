@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { History } from 'lucide-react'
-import { obterRegiaoManual } from '@/api/recursos'
+import { obterPadroesDaCultura, obterRegiaoManual } from '@/api/recursos'
 import { formatarArea } from '@/lib/formatadores'
 import { EstadoErro } from '@/components/EstadoErro'
 import { buttonVariants } from '@/components/ui/button-variants'
@@ -19,7 +19,8 @@ import { useTalhaoComFazenda } from '@/features/talhoes/useTalhaoComFazenda'
  * o trabalho é longo, vai do laudo à dose, e merece a tela inteira e um link. O
  * histórico fica na página dele, para a calculadora ocupar o espaço só com a
  * conta. A UF da fazenda escolhe a tecla do método da região (regra no backend,
- * /agro-calculations/regions/{uf}).
+ * /agro-calculations/regions/{uf}), e a cultura do talhão preenche o alvo da
+ * calagem e o ciclo do gesso pelo manual da região (/agro-calculations/crop-defaults).
  */
 export function CalculadoraTalhaoPage() {
   const { id } = useParams<{ id: string }>()
@@ -36,6 +37,16 @@ export function CalculadoraTalhaoPage() {
     retry: false,
   })
 
+  const cultura = talhao?.crop ?? null
+  const padroes = useQuery({
+    queryKey: ['padroes-da-cultura', uf, cultura],
+    queryFn: () => obterPadroesDaCultura(uf, cultura),
+    // Espera a fazenda também: sem ela a UF sai nula e a consulta erraria a região.
+    enabled: !!talhao && !carregando,
+    staleTime: Infinity,
+    retry: false,
+  })
+
   if (erro) {
     return (
       <EstadoErro
@@ -48,8 +59,10 @@ export function CalculadoraTalhaoPage() {
 
   if (naoEncontrado) return <TalhaoNaoEncontrado />
 
-  // O instrumento abre na tecla da região: espera a região para não abrir em outra e pular.
-  const esperandoRegiao = carregando || (!!uf && regiao.isPending)
+  // O instrumento abre na tecla da região e com o alvo da cultura: espera os dois para
+  // não abrir vazio e pular. Se a consulta da cultura falhar, abre sem preencher.
+  const esperandoRegiao =
+    carregando || (!!uf && regiao.isPending) || (!!talhao && padroes.isPending)
 
   return (
     <div className="space-y-6 pb-24 lg:pb-0">
@@ -96,6 +109,7 @@ export function CalculadoraTalhaoPage() {
           uf={uf}
           metodosDaRegiao={teclasDaRegiao(regiao.data)}
           gessoDaRegiao={regiao.data?.gypsumMethod}
+          padroesDaCultura={padroes.data}
         />
       )}
     </div>

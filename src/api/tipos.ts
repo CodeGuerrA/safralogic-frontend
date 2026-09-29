@@ -667,6 +667,34 @@ export interface RegiaoManual {
   gypsumMethod?: MetodoGesso | null
 }
 
+/**
+ * O que a cultura do talhão preenche na calculadora, pelo manual da região (CALC-09).
+ * Cada valor vem com a fonte; sem valor, vem o motivo. O PRNT nunca vem daqui.
+ */
+export interface PadroesDaCultura {
+  /** Cultura reconhecida; ausente quando o texto do cadastro não é uma da tabela. */
+  crop?: string | null
+  cropLabel?: string | null
+  liming?: {
+    /** RS/SC: pH de referência da Tabela 5.1. */
+    targetPh?: PhAlvo | null
+    /** Cerrado, SP e MG: V2 em %. */
+    targetBaseSaturation?: number | null
+    /** MG: a linha do Quadro 8.1, que dá também o mt e o X. */
+    limingCrop?: CulturaCalagem | null
+    source: string
+    note?: string | null
+  } | null
+  limingReason?: string | null
+  gypsum?: {
+    cropCycleType?: CicloCultura | null
+    cycleSource?: string | null
+    cycleReason?: string | null
+    boletim100Crop: string
+    boletim100Source: string
+  } | null
+}
+
 /** Uma linha do Quadro 8.1 da 5ª Aproximação (CFSEMG, 1999). */
 export interface CulturaCalagem {
   code: string

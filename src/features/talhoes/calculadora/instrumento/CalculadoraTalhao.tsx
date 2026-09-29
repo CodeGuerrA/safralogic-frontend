@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import type { CamadaAnalise, MetodoGesso } from '@/api/tipos'
+import type { CamadaAnalise, MetodoGesso, PadroesDaCultura } from '@/api/tipos'
 import { SeletorAnaliseExtraida } from '../SeletorAnaliseExtraida'
 import { Instrumento } from './Instrumento'
 import { PainelBalanco, PainelIndices } from './PaineisAmostra'
@@ -7,7 +7,7 @@ import { PainelCalagem } from './PainelCalagem'
 import { PainelCalagemMg } from './PainelCalagemMg'
 import { PainelCalagemSmp } from './PainelCalagemSmp'
 import { PainelGessagem } from './PainelGessagem'
-import { entradasIniciais, type EntradasCalculadora } from './entradas'
+import { comoDigitado, entradasIniciais, type EntradasCalculadora } from './entradas'
 import type { MetodoId } from './metodos'
 import type { PropsPainel } from './painel'
 
@@ -18,6 +18,8 @@ interface CalculadoraTalhaoProps {
   readonly metodosDaRegiao: readonly MetodoId[]
   /** O manual de gesso da região (SP: Boletim 100); nulo quando a região não tem um. */
   readonly gessoDaRegiao?: MetodoGesso | null
+  /** O que a cultura do talhão preenche (CALC-09); nulo quando a consulta falhou. */
+  readonly padroesDaCultura?: PadroesDaCultura | null
 }
 
 const PAINEIS: Record<MetodoId, (props: PropsPainel) => React.ReactNode> = {
@@ -27,11 +29,6 @@ const PAINEIS: Record<MetodoId, (props: PropsPainel) => React.ReactNode> = {
   'calagem-smp': PainelCalagemSmp,
   'calagem-mg': PainelCalagemMg,
   gessagem: PainelGessagem,
-}
-
-/** Número do laudo como o agrônomo digitaria: "2,5"; ausente fica em branco, nunca zero. */
-function comoDigitado(valor: number | null | undefined): string {
-  return valor == null ? '' : String(valor).replace('.', ',')
 }
 
 /**
@@ -68,9 +65,10 @@ export function CalculadoraTalhao({
   uf,
   metodosDaRegiao,
   gessoDaRegiao = null,
+  padroesDaCultura = null,
 }: CalculadoraTalhaoProps) {
   const [entradas, setEntradas] = useState(() =>
-    entradasIniciais(areaTalhao, gessoDaRegiao),
+    entradasIniciais(areaTalhao, gessoDaRegiao, padroesDaCultura),
   )
   const alterar = useCallback(
     (mudanca: Partial<EntradasCalculadora>) =>
@@ -98,6 +96,7 @@ export function CalculadoraTalhao({
             alterar={alterar}
             aoLer={aoLer}
             gessoDaRegiao={gessoDaRegiao}
+            padroesDaCultura={padroesDaCultura}
           />
         )
       }}

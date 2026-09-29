@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { PadroesDaCultura } from '@/api/tipos'
 import {
   entradasIniciais,
   montarAmostra,
@@ -6,6 +7,7 @@ import {
   montarCalagemSmp,
   montarGessagem,
   montarGessagemBoletim100,
+  ROTULO_PENDENCIA,
   type EntradasCalculadora,
 } from './entradas'
 
@@ -161,7 +163,12 @@ describe('montarCalagem', () => {
 })
 
 describe('montarCalagemSmp', () => {
-  const SMP = { ...entradasIniciais(10), smpIndex: '5,7', limestonePrnt: '80' }
+  const SMP = {
+    ...entradasIniciais(10),
+    smpIndex: '5,7',
+    limestonePrnt: '80',
+    targetPh: 'PH_6_0' as const,
+  }
 
   it('índice SMP fora da faixa possível é erro', () => {
     expect(montarCalagemSmp({ ...SMP, smpIndex: '2,5' }, 'RS').erros.smpIndex).toBe(
@@ -210,14 +217,17 @@ describe('montarCalagemSmp', () => {
 
 describe('montarGessagem', () => {
   it('argila em branco é pendência', () => {
-    expect(montarGessagem(entradasIniciais(null), 'GO').pendencias).toEqual([
-      'clayContent',
-    ])
+    expect(
+      montarGessagem({ ...entradasIniciais(null), cropCycleType: 'ANNUAL' }, 'GO').pendencias,
+    ).toEqual(['clayContent'])
   })
 
   it('subsuperfície em branco vai como null: a indicação fica indefinida, não "não precisa"', () => {
     expect(
-      montarGessagem({ ...entradasIniciais(8), clayContent: '35' }, 'GO').entrada,
+      montarGessagem(
+        { ...entradasIniciais(8), clayContent: '35', cropCycleType: 'ANNUAL' },
+        'GO',
+      ).entrada,
     ).toEqual({
       clayContent: 35,
       clayUnit: 'PERCENT',
@@ -275,6 +285,7 @@ describe('preço do gesso', () => {
       ...entradasIniciais(8),
       clayContent: '35',
       gypsumPrice: '150',
+      cropCycleType: 'ANNUAL' as const,
     }
     expect(montarGessagem(entradas, 'GO').entrada?.price).toEqual({
       pricePerTon: 150,
@@ -291,5 +302,64 @@ describe('preço do gesso', () => {
       montarGessagem({ ...entradasIniciais(8), clayContent: '35', gypsumPrice: '0' }, 'GO')
         .erros.gypsumPrice,
     ).toBe('O preço deve ser maior que zero')
+  })
+})
+
+/* CALC-09: o alvo vem da cultura do talhão, pelo manual da região, ou não vem. */
+describe('entradasIniciais pela cultura do talhão', () => {
+  const SOJA_RS: PadroesDaCultura = {
+    crop: 'SOYBEAN',
+    cropLabel: 'Soja',
+    liming: { targetPh: 'PH_6_0', source: 'Manual RS/SC, 2016, Tabela 5.1' },
+    gypsum: {
+      cropCycleType: 'ANNUAL',
+      cycleSource: 'Circular Técnica 32, Embrapa Cerrados, 2005',
+      boletim100Crop: 'GENERAL',
+      boletim100Source: 'Boletim 100, IAC, 2. ed., 1996, item 6.4',
+    },
+  }
+
+  it('preenche o pH, o ciclo e a cultura do Boletim 100 pela cultura', () => {
+    const entradas = entradasIniciais(10, null, SOJA_RS)
+    expect(entradas.targetPh).toBe('PH_6_0')
+    expect(entradas.cropCycleType).toBe('ANNUAL')
+    expect(entradas.gypsumCrop).toBe('GENERAL')
+    expect(entradas.limestonePrnt).toBe('')
+  })
+
+  /* MG: a linha do Quadro 8.1 dá o Ve (V2), o mt e o X. */
+  it('em MG preenche o V2, a cultura do quadro, o mt e o X', () => {
+    const entradas = entradasIniciais(10, null, {
+      crop: 'COFFEE',
+      cropLabel: 'Café',
+      liming: {
+        targetBaseSaturation: 60,
+        limingCrop: {
+          code: 'COFFEE',
+          label: 'Café',
+          group: 'Plantas industriais',
+          maxAluminumSaturation: 25,
+          requiredCalciumMagnesium: '3.5',
+          targetBaseSaturation: 60,
+        },
+        source: '5ª Aproximação, CFSEMG, 1999, Quadro 8.1',
+      },
+    })
+    expect(entradas.targetBaseSaturation).toBe('60')
+    expect(entradas.limingCrop).toBe('COFFEE')
+    expect(entradas.maxAluminumSaturation).toBe('25')
+    expect(entradas.requiredCalciumMagnesium).toBe('3,5')
+  })
+
+  /* Sem cultura reconhecida, nada de pH 6,0 ou ciclo anual "de fábrica": pendência. */
+  it('sem cultura, o pH e o ciclo ficam por escolher e viram pendência', () => {
+    const entradas = { ...entradasIniciais(10), smpIndex: '5,7', limestonePrnt: '80' }
+    expect(entradas.targetPh).toBe('')
+    expect(entradas.cropCycleType).toBe('')
+    expect(montarCalagemSmp(entradas, 'RS').pendencias).toEqual(['targetPh'])
+    expect(montarGessagem({ ...entradas, clayContent: '35' }, 'GO').pendencias).toEqual([
+      'cropCycleType',
+    ])
+    expect(ROTULO_PENDENCIA.targetPh).toBe('pH desejado')
   })
 })

@@ -127,6 +127,7 @@ describe('gesso pela CT 32 ou pelo Boletim 100', () => {
     await usuario.click(screen.getByRole('radio', { name: /Circular Técnica 32/ }))
 
     expect(screen.getByLabelText('Ciclo da cultura')).toBeInTheDocument()
+    await usuario.selectOptions(screen.getByLabelText('Ciclo da cultura'), 'ANNUAL')
     expect(screen.queryByLabelText('Cultura')).not.toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: /^Teor de argila/ })).toHaveValue('35')
     await waitFor(() =>
