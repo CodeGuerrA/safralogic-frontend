@@ -7,7 +7,7 @@ import { EstadoErro } from '@/components/EstadoErro'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { Skeleton } from '@/components/ui/skeleton'
 import { CalculadoraTalhao } from '@/features/talhoes/calculadora/instrumento/CalculadoraTalhao'
-import { teclaDoMetodoDaRegiao } from '@/features/talhoes/calculadora/instrumento/metodos'
+import { teclasDaRegiao } from '@/features/talhoes/calculadora/instrumento/metodos'
 import {
   CabecalhoDoTalhao,
   TalhaoNaoEncontrado,
@@ -94,7 +94,7 @@ export function CalculadoraTalhaoPage() {
           talhaoId={talhao.id}
           areaTalhao={talhao.area}
           uf={uf}
-          metodoDaRegiao={teclaDoMetodoDaRegiao(regiao.data?.limingMethod)}
+          metodosDaRegiao={teclasDaRegiao(regiao.data)}
         />
       )}
     </div>

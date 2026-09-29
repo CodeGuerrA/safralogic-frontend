@@ -4,8 +4,8 @@ import { METODOS, type MetodoId } from './metodos'
 
 interface TeclasMetodoProps {
   readonly ativo: MetodoId
-  /** Tecla do método de calagem que o manual da região indica; nula fora das regiões. */
-  readonly sugerido: MetodoId | null
+  /** Teclas dos métodos de calagem que o manual da região indica; vazia fora das regiões. */
+  readonly sugeridos: readonly MetodoId[]
   readonly aoEscolher: (metodo: MetodoId) => void
 }
 
@@ -14,7 +14,7 @@ interface TeclasMetodoProps {
  * (setas, Home e End). A tecla do método da região diz isso em texto — nunca só
  * por cor —, e a ativa fica "afundada": o indicador desliza até ela.
  */
-export function TeclasMetodo({ ativo, sugerido, aoEscolher }: TeclasMetodoProps) {
+export function TeclasMetodo({ ativo, sugeridos, aoEscolher }: TeclasMetodoProps) {
   const semMovimento = useReducedMotion()
   const referencias = useRef<(HTMLButtonElement | null)[]>([])
 
@@ -40,11 +40,11 @@ export function TeclasMetodo({ ativo, sugerido, aoEscolher }: TeclasMetodoProps)
     <div
       role="tablist"
       aria-label="Método de cálculo"
-      className="grid grid-cols-2 gap-2 sm:grid-cols-5"
+      className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6"
     >
       {METODOS.map((metodo, indice) => {
         const selecionado = metodo.id === ativo
-        const daRegiao = metodo.id === sugerido
+        const daRegiao = sugeridos.includes(metodo.id)
         return (
           <motion.button
             key={metodo.id}

@@ -2,6 +2,7 @@ import {
   ROTULO_CLASSE_BALANCO,
   ROTULO_INDICACAO_GESSAGEM,
   type BalancoCations,
+  type CalagemMg,
   type CalagemSmp,
   type IndicadorBalancoCations,
   type IndicesFertilidade,
@@ -196,6 +197,51 @@ export function leituraCalagemSmp(resultado: CalagemSmp): LeituraResultado {
       resultado.lowBufferWarning,
       resultado.noTillWarning,
     ),
+    passos: resultado.steps ?? [],
+    metodo: resultado.method,
+  }
+}
+
+const FONTE_DO_Y: Record<CalagemMg['bufferCapacitySource'], string> = {
+  REMAINING_PHOSPHORUS: 'pelo P-rem',
+  CLAY: 'pela argila',
+}
+
+export function leituraCalagemMg(resultado: CalagemMg): LeituraResultado {
+  const semCalagem = Number(resultado.dosePerHectareTons) === 0
+  return {
+    principal: {
+      rotulo: 'Dose a aplicar',
+      valor: resultado.dosePerHectareTons,
+      unidade: 't/ha',
+      nota: semCalagem
+        ? 'O Al já está dentro do tolerado pela cultura e o Ca+Mg atende o X: não há calagem a fazer.'
+        : undefined,
+    },
+    secundarias: [
+      totalDoTalhao(resultado.totalTons),
+      {
+        rotulo: NC_DO_MANUAL,
+        valor: resultado.referenceDosePerHectareTons,
+        unidade: 't/ha',
+      },
+      {
+        rotulo: 'Correção da acidez (CA)',
+        valor: resultado.acidityCorrectionTons,
+        unidade: 't/ha',
+      },
+      {
+        rotulo: 'Correção de Ca+Mg (CD)',
+        valor: resultado.deficiencyCorrectionTons,
+        unidade: 't/ha',
+      },
+      {
+        rotulo: `Y ${FONTE_DO_Y[resultado.bufferCapacitySource]}`,
+        valor: resultado.bufferCapacity,
+        unidade: '',
+      },
+    ],
+    avisos: avisosDe(resultado.regionWarning, ...(resultado.cropWarnings ?? [])),
     passos: resultado.steps ?? [],
     metodo: resultado.method,
   }

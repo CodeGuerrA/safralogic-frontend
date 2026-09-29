@@ -30,6 +30,9 @@ import type {
   CalagemSmpRequest,
   FaixaPlausivel,
   UnidadeCation,
+  CalagemMg,
+  CulturaCalagem,
+  EntradaCalagemMg,
 } from './tipos'
 
 /*
@@ -727,6 +730,27 @@ export async function excluirCalculoAgronomico(id: number): Promise<void> {
   await api.del(`/agro-calculations/${id}`)
 }
 
+
+/** Calagem pela neutralização do Al e elevação de Ca+Mg (5ª Aproximação, MG). */
+export async function calcularCalagemMg(dados: EntradaCalagemMg): Promise<CalagemMg> {
+  return api.post<CalagemMg>('/agro-calculations/liming-aluminum-calcium-magnesium', dados)
+}
+
+export async function salvarCalagemMg(
+  fieldId: number,
+  dados: EntradaCalagemMg,
+): Promise<CalculoAgronomico> {
+  return api.post<CalculoAgronomico>(
+    `/fields/${fieldId}/agro-calculations/liming-aluminum-calcium-magnesium`,
+    dados,
+  )
+}
+
+/** Quadro 8.1 da 5ª Aproximação: mt, X e Ve por cultura, na ordem do manual. */
+export async function listarCulturasCalagem(): Promise<CulturaCalagem[]> {
+  const dados = await api.get<CulturaCalagem[]>('/agro-calculations/liming-crops')
+  return dados ?? []
+}
 
 /** Região de manual da UF e o método de calagem que ela indica (regra do backend). */
 export async function obterRegiaoManual(uf: string): Promise<RegiaoManual> {

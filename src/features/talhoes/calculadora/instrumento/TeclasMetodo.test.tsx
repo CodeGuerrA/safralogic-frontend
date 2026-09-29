@@ -6,7 +6,7 @@ import { METODOS } from './metodos'
 
 describe('TeclasMetodo', () => {
   it('umaTeclaPorMetodo_comAAtivaMarcada', () => {
-    render(<TeclasMetodo ativo="calagem" sugerido={null} aoEscolher={vi.fn()} />)
+    render(<TeclasMetodo ativo="calagem" sugeridos={[]} aoEscolher={vi.fn()} />)
 
     const teclas = screen.getAllByRole('tab')
     expect(teclas).toHaveLength(METODOS.length)
@@ -19,7 +19,9 @@ describe('TeclasMetodo', () => {
 
   /* O método da região vem dito em texto na própria tecla, não só por cor. */
   it('metodoDaRegiao_indicadoEmTextoNaTecla', () => {
-    render(<TeclasMetodo ativo="indices" sugerido="calagem-smp" aoEscolher={vi.fn()} />)
+    render(
+      <TeclasMetodo ativo="indices" sugeridos={['calagem-smp']} aoEscolher={vi.fn()} />,
+    )
 
     expect(
       screen.getByRole('tab', { name: /Calagem SMP.*método da região/ }),
@@ -28,7 +30,7 @@ describe('TeclasMetodo', () => {
 
   it('setas_navegamEntreAsTeclasComoUmTablist', async () => {
     const aoEscolher = vi.fn()
-    render(<TeclasMetodo ativo="indices" sugerido={null} aoEscolher={aoEscolher} />)
+    render(<TeclasMetodo ativo="indices" sugeridos={[]} aoEscolher={aoEscolher} />)
 
     screen.getByRole('tab', { name: /Índices/ }).focus()
     await userEvent.keyboard('{ArrowRight}')
@@ -40,7 +42,7 @@ describe('TeclasMetodo', () => {
 
   it('clique_escolheOMetodo', async () => {
     const aoEscolher = vi.fn()
-    render(<TeclasMetodo ativo="indices" sugerido={null} aoEscolher={aoEscolher} />)
+    render(<TeclasMetodo ativo="indices" sugeridos={[]} aoEscolher={aoEscolher} />)
 
     await userEvent.click(screen.getByRole('tab', { name: /Gesso/ }))
 

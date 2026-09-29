@@ -96,6 +96,36 @@ export const calagemSmpSchema = z.object({
   ...aplicacaoDoCalcario,
 })
 
+/**
+ * Calagem pela neutralização do Al e elevação de Ca+Mg (5ª Aproximação), com os
+ * limites do AluminumCalciumMagnesiumLimingRequest: P-rem de 0 a 60 mg/L (o
+ * quadro de Y do manual), mt de 0 a 100% e X até 5 cmolc/dm³. A argila vai na
+ * unidade do laudo; o limite de 100% é conferido no backend, depois da conversão.
+ */
+export const calagemMgSchema = amostraSchema.extend({
+  remainingPhosphorus: z.preprocess(
+    vazioParaIndefinido,
+    z.coerce
+      .number({ invalid_type_error: 'Informe o P-remanescente em número' })
+      .min(0, 'O P-remanescente vai de 0 a 60 mg/L')
+      .max(60, 'O P-remanescente vai de 0 a 60 mg/L')
+      .optional(),
+  ),
+  limingClayContent: teorOpcional('o teor de argila'),
+  limingClayUnit: z.enum(['PERCENT', 'G_KG']),
+  maxAluminumSaturation: z.coerce
+    .number({ invalid_type_error: 'Informe o mt da cultura' })
+    .min(0, 'O mt vai de 0 a 100%')
+    .max(100, 'O mt vai de 0 a 100%'),
+  requiredCalciumMagnesium: z.coerce
+    .number({ invalid_type_error: 'Informe o X da cultura' })
+    .gt(0, 'O X deve ser maior que zero')
+    .max(5, 'O X vai até 5 cmolc/dm³'),
+  limestonePrnt: prntDoCalcario,
+  areaHectares: areaOpcional,
+  ...aplicacaoDoCalcario,
+})
+
 export const gessagemSchema = z.object({
   clayContent: teorObrigatorio('o teor de argila'),
   clayUnit: z.enum(['PERCENT', 'G_KG']),

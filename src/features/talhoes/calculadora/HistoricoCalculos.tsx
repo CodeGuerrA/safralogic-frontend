@@ -15,7 +15,10 @@ import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 /** Número que resume cada método — é o que o agrônomo procura na lista. */
 function resumo(calculo: CalculoAgronomico): { valor: string; unidade: string } {
   const resultado = calculo.result
-  if (calculo.method === 'LIMING_BASE_SATURATION') {
+  if (
+    calculo.method === 'LIMING_BASE_SATURATION' ||
+    calculo.method === 'LIMING_ALUMINUM_CALCIUM_MAGNESIUM'
+  ) {
     return { valor: String(resultado.dosePerHectareTons ?? ''), unidade: 't/ha de calcário' }
   }
   if (calculo.method === 'GYPSUM_CLAY_CONTENT') {

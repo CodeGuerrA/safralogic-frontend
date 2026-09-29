@@ -40,7 +40,12 @@ const CALAGEM: RecomendacaoCalagem = {
 
 function renderizar() {
   return renderComProviders(
-    <CalculadoraTalhao talhaoId={7} areaTalhao={12.5} uf="GO" metodoDaRegiao="calagem" />,
+    <CalculadoraTalhao
+      talhaoId={7}
+      areaTalhao={12.5}
+      uf="GO"
+      metodosDaRegiao={['calagem']}
+    />,
   )
 }
 

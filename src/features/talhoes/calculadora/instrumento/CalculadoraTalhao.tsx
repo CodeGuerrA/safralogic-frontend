@@ -4,6 +4,7 @@ import { SeletorAnaliseExtraida } from '../SeletorAnaliseExtraida'
 import { Instrumento } from './Instrumento'
 import { PainelBalanco, PainelIndices } from './PaineisAmostra'
 import { PainelCalagem } from './PainelCalagem'
+import { PainelCalagemMg } from './PainelCalagemMg'
 import { PainelCalagemSmp } from './PainelCalagemSmp'
 import { PainelGessagem } from './PainelGessagem'
 import { entradasIniciais, type EntradasCalculadora } from './entradas'
@@ -14,7 +15,7 @@ interface CalculadoraTalhaoProps {
   readonly talhaoId: number
   readonly areaTalhao: number | null
   readonly uf: string | null
-  readonly metodoDaRegiao: MetodoId | null
+  readonly metodosDaRegiao: readonly MetodoId[]
 }
 
 const PAINEIS: Record<MetodoId, (props: PropsPainel) => React.ReactNode> = {
@@ -22,6 +23,7 @@ const PAINEIS: Record<MetodoId, (props: PropsPainel) => React.ReactNode> = {
   balanco: PainelBalanco,
   calagem: PainelCalagem,
   'calagem-smp': PainelCalagemSmp,
+  'calagem-mg': PainelCalagemMg,
   gessagem: PainelGessagem,
 }
 
@@ -48,6 +50,9 @@ function teoresDaCamada(camada: CamadaAnalise): Partial<EntradasCalculadora> {
     smpIndex: comoDigitado(camada.smpIndex),
     clayContent: comoDigitado(camada.clayPercent),
     clayUnit: 'PERCENT',
+    // A calagem de MG usa a argila da mesma camada dos teores (0–20 cm em geral).
+    limingClayContent: comoDigitado(camada.clayPercent),
+    limingClayUnit: 'PERCENT',
   }
 }
 
@@ -59,7 +64,7 @@ export function CalculadoraTalhao({
   talhaoId,
   areaTalhao,
   uf,
-  metodoDaRegiao,
+  metodosDaRegiao,
 }: CalculadoraTalhaoProps) {
   const [entradas, setEntradas] = useState(() => entradasIniciais(areaTalhao))
   const alterar = useCallback(
@@ -70,7 +75,7 @@ export function CalculadoraTalhao({
 
   return (
     <Instrumento
-      metodoDaRegiao={metodoDaRegiao}
+      metodosDaRegiao={metodosDaRegiao}
       laudo={
         <SeletorAnaliseExtraida
           idPrefixo="calculadora"

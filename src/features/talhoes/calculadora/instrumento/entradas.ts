@@ -4,6 +4,7 @@ import type {
   CalagemSmpRequest,
   CicloCultura,
   EntradaCalagem,
+  EntradaCalagemMg,
   EntradaGessagem,
   PhAlvo,
   UnidadeArgila,
@@ -12,6 +13,7 @@ import type {
 import { lerDecimal } from '@/lib/formatadores'
 import {
   amostraSchema,
+  calagemMgSchema,
   calagemSchema,
   calagemSmpSchema,
   gessagemSchema,
@@ -34,6 +36,10 @@ export const CAMPOS_NUMERICOS = [
   'clayContent',
   'subsurfaceAluminumSaturation',
   'subsurfaceCalcium',
+  'remainingPhosphorus',
+  'limingClayContent',
+  'maxAluminumSaturation',
+  'requiredCalciumMagnesium',
 ] as const
 
 export type CampoNumerico = (typeof CAMPOS_NUMERICOS)[number]
@@ -49,6 +55,10 @@ export type EntradasCalculadora = Readonly<Record<CampoNumerico, string>> & {
   readonly clayUnit: UnidadeArgila
   readonly cropCycleType: CicloCultura
   readonly calciumUnit: UnidadeCation
+  /** Argila de 0–20 cm da calagem de MG — não é a de 20–40 cm do gesso. */
+  readonly limingClayUnit: UnidadeArgila
+  /** Código da cultura do Quadro 8.1; vazio quando nenhuma foi escolhida. */
+  readonly limingCrop: string
 }
 
 /** Como cada campo aparece no visor quando falta ("Falta informar: PRNT do calcário"). */
@@ -68,6 +78,10 @@ export const ROTULO_CAMPO: Record<CampoNumerico, string> = {
   clayContent: 'teor de argila',
   subsurfaceAluminumSaturation: 'saturação por alumínio em 20–40 cm',
   subsurfaceCalcium: 'cálcio em 20–40 cm',
+  remainingPhosphorus: 'P-remanescente (ou a argila de 0–20 cm)',
+  limingClayContent: 'argila de 0–20 cm',
+  maxAluminumSaturation: 'saturação por Al tolerada (mt)',
+  requiredCalciumMagnesium: 'Ca+Mg exigido (X)',
 }
 
 /**
@@ -92,6 +106,8 @@ export function entradasIniciais(
     clayUnit: 'PERCENT',
     cropCycleType: 'ANNUAL',
     calciumUnit: 'CMOLC_DM3',
+    limingClayUnit: 'PERCENT',
+    limingCrop: '',
   }
 }
 
@@ -223,6 +239,57 @@ export function montarCalagem(
         incorporationDepthCm: dados.incorporationDepthCm,
         coveredSurfacePercent: dados.coveredSurfacePercent,
       },
+      stateUf: uf ?? undefined,
+    }),
+  )
+}
+
+/**
+ * Calagem pela neutralização do Al e elevação de Ca+Mg (5ª Aproximação). Exige o
+ * Al trocável separado e o P-remanescente ou a argila de 0–20 cm para o Y; mt e X
+ * vêm da cultura do Quadro 8.1 (preenchidos ao escolhê-la) ou do agrônomo.
+ */
+export function montarCalagemMg(
+  entradas: EntradasCalculadora,
+  uf: string | null | undefined,
+): Montagem<EntradaCalagemMg> {
+  const semY =
+    lerDecimal(entradas.remainingPhosphorus).tipo === 'vazio' &&
+    lerDecimal(entradas.limingClayContent).tipo === 'vazio'
+  return montar(
+    entradas,
+    [
+      ...CAMPOS_AMOSTRA,
+      'remainingPhosphorus',
+      'limingClayContent',
+      'maxAluminumSaturation',
+      'requiredCalciumMagnesium',
+      ...CAMPOS_CALCARIO,
+    ],
+    [
+      ...OBRIGATORIOS_AMOSTRA,
+      'aluminum',
+      ...(semY ? (['remainingPhosphorus'] as const) : []),
+      'maxAluminumSaturation',
+      'requiredCalciumMagnesium',
+      ...OBRIGATORIOS_CALCARIO,
+    ],
+    calagemMgSchema,
+    { unit: entradas.unit, limingClayUnit: entradas.limingClayUnit },
+    (dados) => ({
+      sample: amostraDe(dados),
+      remainingPhosphorus: dados.remainingPhosphorus ?? null,
+      clayContent: dados.limingClayContent ?? null,
+      clayUnit: dados.limingClayUnit,
+      maxAluminumSaturation: dados.maxAluminumSaturation,
+      requiredCalciumMagnesium: dados.requiredCalciumMagnesium,
+      limestonePrnt: dados.limestonePrnt,
+      areaHectares: dados.areaHectares ?? null,
+      application: {
+        incorporationDepthCm: dados.incorporationDepthCm,
+        coveredSurfacePercent: dados.coveredSurfacePercent,
+      },
+      crop: entradas.limingCrop || null,
       stateUf: uf ?? undefined,
     }),
   )

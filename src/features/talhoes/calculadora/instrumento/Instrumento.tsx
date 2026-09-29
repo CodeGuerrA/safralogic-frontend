@@ -34,8 +34,8 @@ const LEITURA_VAZIA: LeituraMetodo = {
 }
 
 interface InstrumentoProps {
-  /** Tecla do método de calagem da região; a calculadora abre nela quando existe. */
-  readonly metodoDaRegiao: MetodoId | null
+  /** Teclas dos métodos de calagem da região, o padrão primeiro; a calculadora abre nele. */
+  readonly metodosDaRegiao: readonly MetodoId[]
   /** Entrada comum a todos os métodos (o laudo extraído), fixa ao trocar de tecla. */
   readonly laudo?: ReactNode
   /** Painel de entradas de cada método; devolve a leitura para o visor e a fita. */
@@ -56,8 +56,8 @@ const CURVA = [0.2, 0, 0, 1] as const
  * principal sobe numa barra fixa no rodapé — quem digita o PRNT lá embaixo vê a
  * dose mudar sem rolar de volta.
  */
-export function Instrumento({ metodoDaRegiao, laudo, painel }: InstrumentoProps) {
-  const [ativo, setAtivo] = useState<MetodoId>(metodoDaRegiao ?? 'indices')
+export function Instrumento({ metodosDaRegiao, laudo, painel }: InstrumentoProps) {
+  const [ativo, setAtivo] = useState<MetodoId>(metodosDaRegiao[0] ?? 'indices')
   const [leitura, setLeitura] = useState<LeituraMetodo>(LEITURA_VAZIA)
   const nomeDoMetodo = METODOS.find((m) => m.id === ativo)!
   const semMovimento = useReducedMotion()
@@ -88,7 +88,7 @@ export function Instrumento({ metodoDaRegiao, laudo, painel }: InstrumentoProps)
             erro={leitura.erro}
           />
         </div>
-        <TeclasMetodo ativo={ativo} sugerido={metodoDaRegiao} aoEscolher={escolher} />
+        <TeclasMetodo ativo={ativo} sugeridos={metodosDaRegiao} aoEscolher={escolher} />
         {laudo}
         <div role="tabpanel" id={`painel-${ativo}`} aria-labelledby={`tecla-${ativo}`}>
           {painel(ativo, setLeitura)}

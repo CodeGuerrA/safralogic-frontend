@@ -348,6 +348,7 @@ export type MetodoAgronomico =
   | 'LIMING_SMP_INDEX'
   | 'GYPSUM_CLAY_CONTENT'
   | 'CATION_BALANCE'
+  | 'LIMING_ALUMINUM_CALCIUM_MAGNESIUM'
 
 export const ROTULO_METODO: Record<MetodoAgronomico, string> = {
   SOIL_FERTILITY_INDICES: 'Índices do solo',
@@ -355,6 +356,7 @@ export const ROTULO_METODO: Record<MetodoAgronomico, string> = {
   LIMING_SMP_INDEX: 'Calagem (índice SMP)',
   GYPSUM_CLAY_CONTENT: 'Gessagem',
   CATION_BALANCE: 'Balanço de cátions',
+  LIMING_ALUMINUM_CALCIUM_MAGNESIUM: 'Calagem (Al e Ca+Mg, 5ª Aproximação)',
 }
 
 export const ROTULO_INDICACAO_GESSAGEM: Record<IndicacaoGessagem, string> = {
@@ -575,11 +577,71 @@ export interface CalagemSmp {
   method: ReferenciaMetodo
 }
 
-/** Região de manual da UF (SoilRegion do backend) e o método de calagem que ela indica. */
+/** Região de manual da UF (SoilRegion do backend) e os métodos de calagem que ela indica. */
 export interface RegiaoManual {
-  region: 'SOUTH' | 'CERRADO' | 'SAO_PAULO' | 'UNDEFINED'
-  /** Ausente quando a região é indefinida. */
+  region: 'SOUTH' | 'CERRADO' | 'MINAS_GERAIS' | 'SAO_PAULO' | 'UNDEFINED'
+  /** O método padrão da região; ausente quando a região é indefinida. */
   limingMethod?: MetodoAgronomico | null
+  /** Todos os métodos que o manual da região indica, o padrão primeiro (MG tem dois). */
+  acceptedLimingMethods?: MetodoAgronomico[]
+}
+
+/** Uma linha do Quadro 8.1 da 5ª Aproximação (CFSEMG, 1999). */
+export interface CulturaCalagem {
+  code: string
+  label: string
+  group: string
+  /** mt: saturação por Al máxima tolerada, %. */
+  maxAluminumSaturation: number
+  /** X: Ca+Mg exigido, cmolc/dm³. */
+  requiredCalciumMagnesium: number | string
+  /** Ve: saturação por bases esperada, %. */
+  targetBaseSaturation: number
+  /** Limite de calcário por aplicação; ausente quando o manual não limita. */
+  maxDosePerApplicationTons?: number | string | null
+  note?: string | null
+}
+
+/** Calagem pela neutralização do Al e elevação de Ca+Mg (5ª Aproximação, MG). */
+export interface EntradaCalagemMg {
+  sample: AmostraSolo
+  /** Argila da camada de 0–20 cm, na unidade do laudo (o backend converte). */
+  clayContent?: number | null
+  clayUnit?: UnidadeArgila
+  remainingPhosphorus?: number | null
+  maxAluminumSaturation: number
+  requiredCalciumMagnesium: number
+  limestonePrnt: number
+  areaHectares?: number | null
+  application?: AplicacaoCalcario
+  crop?: string | null
+  stateUf?: string
+}
+
+/** Números em texto, na escala que o backend decidiu. */
+export interface CalagemMg {
+  bufferCapacity: string
+  bufferCapacitySource: 'REMAINING_PHOSPHORUS' | 'CLAY'
+  effectiveCec: string
+  maxAluminumSaturation: string
+  requiredCalciumMagnesium: string
+  /** CA: correção da acidez, no mínimo zero. */
+  acidityCorrectionTons: string
+  /** CD: correção da deficiência de Ca e Mg, no mínimo zero. */
+  deficiencyCorrectionTons: string
+  /** NC = CA + CD, PRNT 100%. */
+  requirementTons: string
+  limestonePrnt: string
+  correctionFactor: string
+  referenceDosePerHectareTons?: string
+  application?: AplicacaoCalcarioResultado
+  dosePerHectareTons: string
+  totalTons?: string | null
+  crop?: CulturaCalagem | null
+  cropWarnings?: string[]
+  regionWarning?: string | null
+  steps?: PassoCalculo[]
+  method: ReferenciaMetodo
 }
 
 /**
