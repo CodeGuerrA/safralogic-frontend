@@ -7,18 +7,30 @@ import {
   excluirAnaliseSolo,
   baixarPdfAnaliseSolo,
 } from '@/api/recursos'
-import type { AnaliseSolo } from '@/api/tipos'
+import type { AnaliseSolo, StatusExtracao } from '@/api/tipos'
 import { ApiError } from '@/api/client'
 import { formatarData } from '@/lib/formatadores'
 import { TabelaDados } from '@/components/TabelaDados'
 import { AcoesLinha } from '@/components/AcoesLinha'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { Link } from 'react-router-dom'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { UploadAnaliseSoloDialog } from './UploadAnaliseSoloDialog'
 import { PreviewPdfDialog } from './PreviewPdfDialog'
+
+/** Situação da leitura automática, em texto — a cor só reforça. */
+const LEITURA: Record<
+  StatusExtracao,
+  { rotulo: string; variante: 'default' | 'success' | 'warning' | 'destructive' }
+> = {
+  PENDING: { rotulo: 'Lendo', variante: 'default' },
+  EXTRACTED: { rotulo: 'A revisar', variante: 'warning' },
+  REVIEWED: { rotulo: 'Revisada', variante: 'success' },
+  FAILED: { rotulo: 'Não lida', variante: 'destructive' },
+}
 
 interface PainelAnaliseSoloProps {
   readonly talhaoId: number
@@ -90,8 +102,33 @@ export function PainelAnaliseSolo({ talhaoId }: PainelAnaliseSoloProps) {
           </span>
         ),
       },
+      {
+        accessorKey: 'extractionStatus',
+        header: 'Leitura',
+        cell: ({ row }) => {
+          const status = row.original.extractionStatus
+          if (!status) return <span className="text-muted-foreground">—</span>
+          const leitura = LEITURA[status]
+          const revisavel = status === 'EXTRACTED' || status === 'REVIEWED'
+          return (
+            <span className="inline-flex items-center gap-2">
+              <Badge variant={leitura.variante}>{leitura.rotulo}</Badge>
+              {revisavel && (
+                <Link
+                  to={`/talhoes/${talhaoId}/laudos/${row.original.id}/revisar`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="text-primary hover:text-primary-hover text-sm font-medium underline-offset-4 hover:underline"
+                >
+                  {status === 'REVIEWED' ? 'Rever' : 'Revisar'}
+                  <span className="sr-only"> a leitura de {row.original.fileName}</span>
+                </Link>
+              )}
+            </span>
+          )
+        },
+      },
     ],
-    [],
+    [talhaoId],
   )
 
   return (

@@ -65,6 +65,9 @@ const PerfilPage = lazy(() =>
 const ConfiguracoesPage = lazy(() =>
   import('@/pages/ConfiguracoesPage').then((m) => ({ default: m.ConfiguracoesPage })),
 )
+const RevisarLaudoPage = lazy(() =>
+  import('@/pages/RevisarLaudoPage').then((m) => ({ default: m.RevisarLaudoPage })),
+)
 const RelatoriosPage = lazy(() =>
   import('@/pages/RelatoriosPage').then((m) => ({ default: m.RelatoriosPage })),
 )
@@ -126,6 +129,10 @@ export default function App() {
                     <Route
                       path="/talhoes/:id/calculadora/historico"
                       element={<HistoricoCalculosPage />}
+                    />
+                    <Route
+                      path="/talhoes/:id/laudos/:laudoId/revisar"
+                      element={<RevisarLaudoPage />}
                     />
                     <Route path="/biblioteca" element={<BibliotecaAgricolaPage />} />
                     <Route path="/relatorios" element={<RelatoriosPage />} />

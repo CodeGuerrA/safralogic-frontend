@@ -1,0 +1,143 @@
+import { describe, expect, it } from 'vitest'
+import type { CamadaAnalise } from '@/api/tipos'
+import { camposDaCamada, montarRevisao, situacaoDaCamada } from './revisao'
+
+/** K impresso em mg/dm³ (78), gravado pelo backend em cmolc (78 / 391,0 = 0,1995). */
+const camada: CamadaAnalise = {
+  id: 10,
+  rowIndex: 0,
+  depthFromCm: 0,
+  depthToCm: 20,
+  calcium: 2.5,
+  potassium: 0.1995,
+  aluminum: 1.5,
+  phWater: 5.4,
+  consistencyStatus: 'OK',
+  readings: [
+    { field: 'POTASSIUM', value: 78, unit: 'MG_DM3' },
+    { field: 'CALCIUM', value: 2.5, unit: 'CMOLC_DM3' },
+    { field: 'ALUMINUM', value: 15, unit: 'MMOLC_DM3' },
+  ],
+  editedFields: [
+    {
+      field: 'ALUMINUM',
+      originalValue: 15,
+      originalReadingValue: 150,
+      originalReadingUnit: 'MMOLC_DM3',
+    },
+  ],
+}
+
+const campo = (nome: string) => camposDaCamada(camada).find((c) => c.campo === nome)!
+
+describe('camposDaCamada', () => {
+  it('mostra o número como impresso e o gravado em cmolc como equivalente', () => {
+    const k = campo('POTASSIUM')
+    expect(k.atual).toEqual({ valor: 78, unidade: 'MG_DM3' })
+    expect(k.comoImpresso).toBe(true)
+    expect(k.equivalente).toBe(0.1995)
+  })
+
+  it('sem equivalente quando o laudo já imprime na canônica', () => {
+    expect(campo('CALCIUM').equivalente).toBeNull()
+  })
+
+  it('o "lido" de um campo corrigido é o que a IA leu, na unidade do laudo', () => {
+    expect(campo('ALUMINUM').lido).toEqual({ valor: 150, unidade: 'MMOLC_DM3' })
+  })
+
+  it('camada lida antes das leituras mostra o canônico, sem inventar unidade do laudo', () => {
+    const antiga = camposDaCamada({
+      ...camada,
+      readings: undefined,
+      editedFields: undefined,
+    })
+    const k = antiga.find((c) => c.campo === 'POTASSIUM')!
+    expect(k.atual).toEqual({ valor: 0.1995, unidade: 'CMOLC_DM3' })
+    expect(k.comoImpresso).toBe(false)
+    expect(k.equivalente).toBeNull()
+    expect(antiga.find((c) => c.campo === 'PH_WATER')!.atual).toEqual({
+      valor: 5.4,
+      unidade: null,
+    })
+  })
+})
+
+describe('montarRevisao', () => {
+  const campos = camposDaCamada(camada)
+
+  it('sem mudança não manda nada (confirmar a leitura como está)', () => {
+    expect(
+      montarRevisao(campos, {
+        POTASSIUM: { texto: '78', unidade: 'MG_DM3' },
+        PH_WATER: { texto: '5,40', unidade: null },
+      }),
+    ).toEqual({ tipo: 'pronto', valores: {}, unidades: {} })
+  })
+
+  it('manda o número digitado como texto com ponto, na unidade do laudo', () => {
+    expect(
+      montarRevisao(campos, { POTASSIUM: { texto: '7,8', unidade: 'MG_DM3' } }),
+    ).toEqual({
+      tipo: 'pronto',
+      valores: { POTASSIUM: '7.8' },
+      unidades: { POTASSIUM: 'MG_DM3' },
+    })
+  })
+
+  /* A IA leu a unidade errada: trocar só a unidade é uma correção. */
+  it('trocar só a unidade também é correção', () => {
+    expect(
+      montarRevisao(campos, { POTASSIUM: { texto: '78', unidade: 'MMOLC_DM3' } }),
+    ).toEqual({
+      tipo: 'pronto',
+      valores: { POTASSIUM: '78' },
+      unidades: { POTASSIUM: 'MMOLC_DM3' },
+    })
+  })
+
+  it('em branco apaga o teor, sem unidade', () => {
+    expect(
+      montarRevisao(campos, { POTASSIUM: { texto: '', unidade: 'MG_DM3' } }),
+    ).toEqual({
+      tipo: 'pronto',
+      valores: { POTASSIUM: null },
+      unidades: {},
+    })
+  })
+
+  it('pH vai sem unidade', () => {
+    expect(montarRevisao(campos, { PH_WATER: { texto: '5,6', unidade: null } })).toEqual({
+      tipo: 'pronto',
+      valores: { PH_WATER: '5.6' },
+      unidades: {},
+    })
+  })
+
+  it('recusa texto que não é número e teor negativo, sem mandar nada', () => {
+    const resultado = montarRevisao(campos, {
+      POTASSIUM: { texto: '1.200,5', unidade: 'MG_DM3' },
+      CALCIUM: { texto: '-1', unidade: 'CMOLC_DM3' },
+    })
+    expect(resultado.tipo).toBe('invalido')
+    expect(resultado.tipo === 'invalido' && Object.keys(resultado.erros).sort()).toEqual([
+      'CALCIUM',
+      'POTASSIUM',
+    ])
+  })
+})
+
+describe('situacaoDaCamada', () => {
+  it('divergência ou valor fora da faixa pedem atenção', () => {
+    expect(situacaoDaCamada({ ...camada, consistencyStatus: 'DIVERGENT' })).toBe(
+      'atencao',
+    )
+    expect(situacaoDaCamada({ ...camada, consistencyStatus: 'OUT_OF_RANGE' })).toBe(
+      'atencao',
+    )
+    expect(situacaoDaCamada(camada)).toBe('confere')
+    expect(situacaoDaCamada({ ...camada, consistencyStatus: undefined })).toBe(
+      'sem-conferencia',
+    )
+  })
+})

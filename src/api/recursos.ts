@@ -24,6 +24,8 @@ import type {
   TipoRelatorio,
   Visita,
   CamadaAnalise,
+  CampoRevisavel,
+  UnidadeDoLaudo,
   CalagemSmp,
   CalagemSmpRequest,
   FaixaPlausivel,
@@ -386,6 +388,27 @@ export async function listarFaixasPlausiveis(
     `/soil-analyses/plausible-ranges?unit=${unidade}`,
   )
   return dados ?? []
+}
+
+export async function buscarAnaliseSolo(id: number): Promise<AnaliseSolo> {
+  return api.get<AnaliseSolo>(`/soil-analyses/${id}`)
+}
+
+/**
+ * Corrige (ou confirma, sem valores) uma camada lida do laudo. Cada valor vai
+ * como texto, com a escala digitada ("5.20"), na unidade indicada em `unidades`;
+ * campo sem unidade já está na canônica. A conversão é do backend.
+ */
+export async function revisarCamada(
+  analiseId: number,
+  camadaId: number,
+  valores: Partial<Record<CampoRevisavel, string | null>>,
+  unidades: Partial<Record<CampoRevisavel, UnidadeDoLaudo>>,
+): Promise<CamadaAnalise> {
+  return api.patch<CamadaAnalise>(`/soil-analyses/${analiseId}/layers/${camadaId}`, {
+    values: valores,
+    units: unidades,
+  })
 }
 
 /** Reprocessa a leitura do laudo. Usado quando a extração automática falhou. */

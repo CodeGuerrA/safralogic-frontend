@@ -17,7 +17,7 @@ const ANALISE_PENDENTE: AnaliseSolo = {
 }
 
 const CAMADA: CamadaAnalise = {
-  rowIndex: 0, depthFromCm: 0, depthToCm: 20,
+  id: 1, rowIndex: 0, depthFromCm: 0, depthToCm: 20,
   calcium: 2.5, magnesium: 1.2, potassium: 0.2992,
   aluminum: 0.4, potentialAcidity: 6, clayPercent: 35,
   consistencyStatus: 'OK', maxDivergencePct: 0,
@@ -34,6 +34,22 @@ describe('SeletorAnaliseExtraida', () => {
     )
 
     await waitFor(() => expect(container.querySelector('select')).toBeNull())
+  })
+
+  /* Laudo revisado é a leitura conferida pelo agrônomo: continua disponível na calculadora. */
+  it('laudoRevisado_apareceNoSeletor', async () => {
+    vi.spyOn(recursos, 'listarAnalisesSolo').mockResolvedValue([
+      { ...ANALISE_EXTRAIDA, extractionStatus: 'REVIEWED', reviewedAt: '2026-09-28T10:00:00' },
+      ANALISE_PENDENTE,
+    ])
+
+    renderComProviders(
+      <SeletorAnaliseExtraida idPrefixo="t" talhaoId={1} aoEscolherCamada={vi.fn()} />,
+    )
+
+    const seletor = await screen.findByLabelText(/Preencher a partir de um laudo/i)
+    expect(within(seletor).getByRole('option', { name: /laudo\.pdf/ })).toBeInTheDocument()
+    expect(within(seletor).queryByRole('option', { name: /pendente\.pdf/ })).toBeNull()
   })
 
   it('escolherAnalise_camadaUnica_preencheSemPedirProfundidade', async () => {
@@ -82,8 +98,8 @@ describe('SeletorAnaliseExtraida', () => {
   it('linhaSemProfundidade_mostraORotuloDaAmostra', async () => {
     vi.spyOn(recursos, 'listarAnalisesSolo').mockResolvedValue([ANALISE_EXTRAIDA])
     vi.spyOn(recursos, 'listarCamadasAnalise').mockResolvedValue([
-      { rowIndex: 0, sampleLabel: '122913/19', calcium: 11.8, potassium: 0.6036 },
-      { rowIndex: 1, sampleLabel: '122914/19', calcium: 15.0, potassium: 1.0486 },
+      { id: 100, rowIndex: 0, sampleLabel: '122913/19', calcium: 11.8, potassium: 0.6036 },
+      { id: 101, rowIndex: 1, sampleLabel: '122914/19', calcium: 15.0, potassium: 1.0486 },
     ])
 
     renderComProviders(
@@ -101,7 +117,7 @@ describe('SeletorAnaliseExtraida', () => {
   it('linhaSemProfundidadeNemRotulo_usaAOrdemDaLinha', async () => {
     vi.spyOn(recursos, 'listarAnalisesSolo').mockResolvedValue([ANALISE_EXTRAIDA])
     vi.spyOn(recursos, 'listarCamadasAnalise').mockResolvedValue([
-      { rowIndex: 0, calcium: 1 }, { rowIndex: 1, calcium: 2 },
+      { id: 102, rowIndex: 0, calcium: 1 }, { id: 103, rowIndex: 1, calcium: 2 },
     ])
 
     renderComProviders(

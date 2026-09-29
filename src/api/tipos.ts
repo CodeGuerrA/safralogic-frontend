@@ -117,6 +117,40 @@ export type AtributoComFaixa =
 /** Unidade em que o número impresso cairia dentro da faixa: pista de unidade lida errada. */
 export type UnidadeSuspeita = 'MMOLC_DM3' | 'MG_DM3' | 'G_KG'
 
+/** Teor que o agrônomo pode corrigir na revisão (EditableLayerField no backend). */
+export type CampoRevisavel =
+  | 'CALCIUM'
+  | 'MAGNESIUM'
+  | 'POTASSIUM'
+  | 'SODIUM'
+  | 'ALUMINUM'
+  | 'POTENTIAL_ACIDITY'
+  | 'CLAY_PERCENT'
+  | 'PH_WATER'
+  | 'SMP_INDEX'
+  | 'ORGANIC_MATTER'
+  | 'PHOSPHORUS'
+
+/** Unidade em que o laudo imprime um teor (LayerReadingUnit no backend). */
+export type UnidadeDoLaudo = 'CMOLC_DM3' | 'MMOLC_DM3' | 'MG_DM3' | 'PERCENT' | 'G_KG'
+
+/** Um teor como o laudo imprime: o número exato e a unidade, sem reconversão. */
+export interface LeituraDoLaudo {
+  field: CampoRevisavel
+  value: number
+  unit: UnidadeDoLaudo
+}
+
+/** Campo corrigido na revisão, com o que tinha sido lido. */
+export interface CampoCorrigido {
+  field: CampoRevisavel
+  /** Na unidade canônica; ausente quando o laudo não trazia o teor. */
+  originalValue?: number
+  /** O que a IA leu, como impresso; ausente em laudos lidos antes disso. */
+  originalReadingValue?: number
+  originalReadingUnit?: UnidadeDoLaudo
+}
+
 /**
  * Valor lido do laudo fora da faixa plausível. value, minimum e maximum vêm na
  * unidade canônica (cmolc/dm³, %, g/dm³).
@@ -158,6 +192,8 @@ export interface AnaliseSolo {
   labName?: string
   /** ISO datetime */
   createdAt: string
+  /** ISO datetime; ausente enquanto ninguém revisou a leitura. */
+  reviewedAt?: string
 }
 
 /**
@@ -165,6 +201,8 @@ export interface AnaliseSolo {
  * cátions em cmolc/dm³ e argila em %. O frontend não converte nada.
  */
 export interface CamadaAnalise {
+  /** Id da camada: é por ele que a revisão corrige a linha. */
+  id: number
   /** Ordem da linha no laudo — sempre existe. */
   rowIndex: number
   /** Identificação da amostra, quando o laudo trabalha por amostra e não por profundidade. */
@@ -190,6 +228,10 @@ export interface CamadaAnalise {
   indexChecks?: ConferenciaIndice[]
   /** Valores fora da faixa plausível; vazio quando todos estão na faixa, ausente em camadas antigas. */
   outOfRangeValues?: ValorForaDaFaixa[]
+  /** Campos corrigidos na revisão; vazio se nada foi corrigido. */
+  editedFields?: CampoCorrigido[]
+  /** Teores como impressos no laudo; vazio nas camadas lidas antes disso. */
+  readings?: LeituraDoLaudo[]
 }
 
 export type TipoItemBiblioteca = 'PEST' | 'DISEASE' | 'DEFICIENCY'

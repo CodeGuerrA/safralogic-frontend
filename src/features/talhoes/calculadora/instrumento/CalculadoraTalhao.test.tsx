@@ -181,6 +181,7 @@ describe('CalculadoraTalhao', () => {
   it('preencher pelo laudo deixa em branco o que o laudo não traz', async () => {
     const usuario = userEvent.setup()
     const camada: CamadaAnalise = {
+      id: 1,
       rowIndex: 0,
       calcium: 2.5,
       magnesium: 1.2,
