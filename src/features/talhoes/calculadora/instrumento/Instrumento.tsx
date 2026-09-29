@@ -122,7 +122,7 @@ export function Instrumento({ metodosDaRegiao, laudo, painel }: InstrumentoProps
               y: semMovimento ? 0 : 24,
               transition: { duration: 0.15, ease: 'easeIn' },
             }}
-            className="bg-visor text-visor-foreground focus-visible:ring-primary/40 fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-left shadow-[0_12px_32px_-8px_rgb(11_46_34/0.6)] focus-visible:ring-4 focus-visible:outline-none lg:hidden"
+            className="bg-visor text-visor-foreground focus-visible:ring-primary/40 fixed right-[5.5rem] bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-30 flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-left shadow-[0_12px_32px_-8px_rgb(11_46_34/0.6)] focus-visible:ring-4 focus-visible:outline-none sm:right-[6.25rem] sm:bottom-7 sm:left-7 lg:hidden"
           >
             <span className="text-visor-muted text-sm">{principal.rotulo}</span>
             <span
