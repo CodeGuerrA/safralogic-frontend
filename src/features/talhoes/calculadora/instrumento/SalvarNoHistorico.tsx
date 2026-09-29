@@ -3,8 +3,6 @@ import { Check, Save, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 interface SalvarNoHistoricoProps {
-  /** Método sem gravação no histórico ainda (calagem SMP). */
-  readonly indisponivel?: string
   readonly podeSalvar: boolean
   readonly salvando: boolean
   /** O cenário na tela é exatamente o que foi salvo. */
@@ -21,7 +19,6 @@ interface SalvarNoHistoricoProps {
  * entrada: o que vai para o histórico é o que o agrônomo leu.
  */
 export function SalvarNoHistorico({
-  indisponivel,
   podeSalvar,
   salvando,
   salvo,
@@ -29,10 +26,6 @@ export function SalvarNoHistorico({
   aoSalvar,
   linkHistorico,
 }: SalvarNoHistoricoProps) {
-  if (indisponivel) {
-    return <p className="text-muted-foreground text-xs leading-relaxed">{indisponivel}</p>
-  }
-
   return (
     <div className="space-y-2">
       <Button

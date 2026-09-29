@@ -12,9 +12,7 @@ interface UsePainelAoVivoParams<TEntrada, TResultado> {
   readonly talhaoId: number
   readonly montagem: Montagem<TEntrada>
   readonly calcular: (entrada: TEntrada) => Promise<TResultado>
-  /** Ausente quando o método ainda não grava no histórico. */
-  readonly salvar?: (talhaoId: number, entrada: TEntrada) => Promise<unknown>
-  readonly indisponivel?: string
+  readonly salvar: (talhaoId: number, entrada: TEntrada) => Promise<unknown>
   readonly ler: (resultado: TResultado) => LeituraResultado
   readonly aoLer: (leitura: LeituraMetodo) => void
 }
@@ -22,7 +20,7 @@ interface UsePainelAoVivoParams<TEntrada, TResultado> {
 /**
  * O ciclo de todo painel do instrumento: montar a entrada, calcular ao vivo,
  * salvar no histórico e entregar a leitura ao visor e à fita. Cada método só
- * diz como montar, como calcular e como ler — o resto é igual para os cinco.
+ * diz como montar, como calcular e como ler — o resto é igual para todos.
  */
 export function usePainelAoVivo<TEntrada, TResultado>({
   chave,
@@ -30,7 +28,6 @@ export function usePainelAoVivo<TEntrada, TResultado>({
   montagem,
   calcular,
   salvar,
-  indisponivel,
   ler,
   aoLer,
 }: UsePainelAoVivoParams<TEntrada, TResultado>) {
@@ -45,7 +42,7 @@ export function usePainelAoVivo<TEntrada, TResultado>({
   const cenario = montagem.entrada === null ? null : JSON.stringify(montagem.entrada)
   const [cenarioSalvo, setCenarioSalvo] = useState<string | null>(null)
   const gravacao = useMutation({
-    mutationFn: (entrada: TEntrada) => salvar!(talhaoId, entrada),
+    mutationFn: (entrada: TEntrada) => salvar(talhaoId, entrada),
     onSuccess: (_, entrada) => {
       setCenarioSalvo(JSON.stringify(entrada))
       void queryClient.invalidateQueries({ queryKey: ['calculos-agronomicos', talhaoId] })
@@ -80,8 +77,7 @@ export function usePainelAoVivo<TEntrada, TResultado>({
       erro,
       acao: (
         <SalvarNoHistorico
-          indisponivel={indisponivel}
-          podeSalvar={pronto && !salvo && !isPending && !!salvar}
+          podeSalvar={pronto && !salvo && !isPending}
           salvando={isPending}
           salvo={salvo}
           erro={erroGravacao}
@@ -98,11 +94,9 @@ export function usePainelAoVivo<TEntrada, TResultado>({
     montagem,
     desatualizado,
     erro,
-    indisponivel,
     pronto,
     salvo,
     isPending,
-    salvar,
     erroGravacao,
     mutate,
     talhaoId,
