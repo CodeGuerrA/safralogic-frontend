@@ -40,7 +40,7 @@ export function TeclasMetodo({ ativo, sugeridos, aoEscolher }: TeclasMetodoProps
     <div
       role="tablist"
       aria-label="Método de cálculo"
-      className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6"
+      className="grid grid-cols-2 gap-2 sm:grid-cols-3"
     >
       {METODOS.map((metodo, indice) => {
         const selecionado = metodo.id === ativo
@@ -65,7 +65,7 @@ export function TeclasMetodo({ ativo, sugeridos, aoEscolher }: TeclasMetodoProps
               selecionado
                 ? 'border-primary text-primary-foreground shadow-none'
                 : 'border-border bg-card text-foreground hover:border-primary/40 shadow-[0_2px_0_0_var(--border)]'
-            } ${indice === METODOS.length - 1 ? 'col-span-2 sm:col-span-1' : ''}`}
+            }`}
           >
             {selecionado && (
               <motion.span
