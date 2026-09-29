@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
 import { calcularGessagem, salvarGessagem } from '@/api/recursos'
-import type { CicloCultura, UnidadeArgila, UnidadeCation } from '@/api/tipos'
+import type { CicloCultura, UnidadeCation } from '@/api/tipos'
 import { Label } from '@/components/ui/label'
 import { CLASSE_SUPERFICIE_PAINEL } from './PaineisAmostra'
+import { CampoArgila } from './CampoArgila'
 import { Registrador } from './Registrador'
 import { montarGessagem } from './entradas'
 import { avisoAtipico, textoFaixa, useFaixasPlausiveis } from './faixas'
@@ -24,11 +25,8 @@ import { usePainelAoVivo } from './usePainelAoVivo'
 export function PainelGessagem({ talhaoId, uf, entradas, alterar, aoLer }: PropsPainel) {
   const montagem = useMemo(() => montarGessagem(entradas, uf), [entradas, uf])
   const faixasCalcio = useFaixasPlausiveis(entradas.calciumUnit)
-  const faixaArgila = useFaixasPlausiveis('CMOLC_DM3').get('CLAY')
   const faixaCalcio = faixasCalcio.get('CALCIUM')
   const unidadeCalcio = ROTULO_UNIDADE_CATION[entradas.calciumUnit]
-  // A faixa da argila está em %; em g/kg ela não se aplica ao número digitado.
-  const argilaEmPercentual = entradas.clayUnit === 'PERCENT'
 
   usePainelAoVivo({
     chave: 'gessagem',
@@ -45,36 +43,16 @@ export function PainelGessagem({ talhaoId, uf, entradas, alterar, aoLer }: Props
       <fieldset className={CLASSE_GRUPO}>
         <legend className={CLASSE_LEGENDA}>Argila e cultura</legend>
         <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
-          <Registrador
+          <CampoArgila
             id="gesso-argila"
             rotulo="Teor de argila"
-            unidade={argilaEmPercentual ? '%' : 'g/kg'}
-            exemplo="35"
             valor={entradas.clayContent}
-            aoMudar={(valor) => alterar({ clayContent: valor })}
-            faixa={argilaEmPercentual ? textoFaixa(faixaArgila) : undefined}
+            unidade={entradas.clayUnit}
+            aoMudarValor={(valor) => alterar({ clayContent: valor })}
+            aoMudarUnidade={(clayUnit) => alterar({ clayUnit })}
             erro={montagem.erros.clayContent}
-            atipico={
-              argilaEmPercentual
-                ? avisoAtipico(entradas.clayContent, faixaArgila, '%')
-                : undefined
-            }
             ajuda="A Circular Técnica 32 pede a argila junto das amostras de 20–40 cm."
           />
-          <div className="space-y-1.5">
-            <Label htmlFor="gesso-unidade-argila">Unidade da argila</Label>
-            <select
-              id="gesso-unidade-argila"
-              value={entradas.clayUnit}
-              onChange={(evento) =>
-                alterar({ clayUnit: evento.target.value as UnidadeArgila })
-              }
-              className={CLASSE_SELECT}
-            >
-              <option value="PERCENT">%</option>
-              <option value="G_KG">g/kg</option>
-            </select>
-          </div>
           <div className="space-y-1.5">
             <Label htmlFor="gesso-ciclo">Ciclo da cultura</Label>
             <select
