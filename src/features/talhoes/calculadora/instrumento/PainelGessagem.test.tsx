@@ -168,4 +168,25 @@ describe('gesso pela CT 32 ou pelo Boletim 100', () => {
     )
     expect(api.salvarGessagem).not.toHaveBeenCalled()
   })
+
+  /* Sem a lista de culturas o cálculo não trava: vai sem cultura, que é o critério geral. */
+  it('lista de culturas indisponível: avisa e calcula pelo critério geral', async () => {
+    const usuario = userEvent.setup()
+    api.listarCulturasGessoBoletim100.mockRejectedValue(new Error('fora do ar'))
+    renderizar('SP', 'GYPSUM_BOLETIM_100')
+    await usuario.click(screen.getByRole('tab', { name: /Gesso/ }))
+    await usuario.type(screen.getByRole('textbox', { name: /^Teor de argila/ }), '60')
+
+    expect(
+      await screen.findByRole('option', {
+        name: 'Lista indisponível: vale o critério geral',
+      }),
+    ).toBeInTheDocument()
+    expect(screen.getByLabelText('Cultura')).toBeDisabled()
+    await waitFor(() =>
+      expect(api.calcularGessagemBoletim100).toHaveBeenLastCalledWith(
+        expect.objectContaining({ clayContent: 60, crop: null }),
+      ),
+    )
+  })
 })
