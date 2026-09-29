@@ -20,7 +20,11 @@ function resumo(calculo: CalculoAgronomico): { valor: string; unidade: string } 
     calculo.method === 'LIMING_SMP_INDEX' ||
     calculo.method === 'LIMING_ALUMINUM_CALCIUM_MAGNESIUM'
   ) {
-    return { valor: String(resultado.dosePerHectareTons ?? ''), unidade: 't/ha de calcário' }
+    // Duas casas, como no visor: a tabela do SMP grava 1.1, e o agrônomo leu 1,10.
+    return {
+      valor: fixarCasas(resultado.dosePerHectareTons as number | string | null, 2) ?? '',
+      unidade: 't/ha de calcário',
+    }
   }
   if (calculo.method === 'GYPSUM_CLAY_CONTENT' || calculo.method === 'GYPSUM_BOLETIM_100') {
     return { valor: String(resultado.dosePerHectareKg ?? ''), unidade: 'kg/ha de gesso' }

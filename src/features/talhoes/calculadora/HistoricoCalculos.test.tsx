@@ -51,7 +51,7 @@ describe('HistoricoCalculos', () => {
     expect(screen.getByText(/relação Ca\/Mg/)).toBeInTheDocument()
   })
 
-  /* CALC-12: o SMP resume pela dose de calcário, como a calagem por V%. */
+  /* CALC-12: o SMP resume pela dose de calcário com duas casas, como o visor mostrou. */
   it('resume a calagem pelo SMP pela dose em t/ha', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
       Promise.resolve(
@@ -65,7 +65,7 @@ describe('HistoricoCalculos', () => {
     renderComProviders(<HistoricoCalculos talhaoId={7} />)
 
     expect(await screen.findByText('Calagem (índice SMP)')).toBeInTheDocument()
-    expect(screen.getByText('1,1')).toBeInTheDocument()
+    expect(screen.getByText('1,10')).toBeInTheDocument()
     expect(screen.getByText(/t\/ha de calcário/)).toBeInTheDocument()
   })
 })
