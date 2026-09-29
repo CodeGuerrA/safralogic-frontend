@@ -15,7 +15,8 @@ interface Teor {
   readonly atributo: AtributoComFaixa
   readonly rotulo: string
   readonly exemplo: string
-  readonly ajuda?: string
+  /** O que se perde sem o teor, quando o método o dispensa. */
+  readonly seOpcional?: string
 }
 
 const TEORES: readonly Teor[] = [
@@ -31,15 +32,15 @@ const TEORES: readonly Teor[] = [
     campo: 'sodium',
     atributo: 'SODIUM',
     rotulo: 'Sódio (Na⁺)',
-    exemplo: 'opcional',
-    ajuda: 'Opcional. Entra na soma de bases e na PST.',
+    exemplo: '0,1',
+    seOpcional: 'Entra na soma de bases e na PST.',
   },
   {
     campo: 'aluminum',
     atributo: 'ALUMINUM',
     rotulo: 'Alumínio (Al³⁺)',
-    exemplo: 'opcional',
-    ajuda: 'Opcional. Sem ele não há CTC efetiva nem m%.',
+    exemplo: '0,5',
+    seOpcional: 'Sem ele não há CTC efetiva nem m%.',
   },
   {
     campo: 'potentialAcidity',
@@ -53,14 +54,21 @@ interface CamposAmostraProps {
   readonly entradas: EntradasCalculadora
   readonly alterar: (mudanca: Partial<EntradasCalculadora>) => void
   readonly erros: Montagem<unknown>['erros']
+  /** Teores que o método exige mesmo sendo opcionais nos outros (o Al na calagem de MG). */
+  readonly exigidos?: readonly CampoNumerico[]
 }
 
 /**
- * Os registradores da amostra (0–20 cm), compartilhados por índices, balanço e
- * calagem V%: o laudo digitado em um método vale nos outros. A faixa plausível
+ * Os registradores da amostra (0–20 cm), compartilhados pelos métodos (índices,
+ * balanço e calagens): o laudo digitado em um método vale nos outros. A faixa plausível
  * acompanha a unidade escolhida — o que pega o erro de unidade antes da dose.
  */
-export function CamposAmostra({ entradas, alterar, erros }: CamposAmostraProps) {
+export function CamposAmostra({
+  entradas,
+  alterar,
+  erros,
+  exigidos = [],
+}: CamposAmostraProps) {
   const faixas = useFaixasPlausiveis(entradas.unit)
   const unidade = ROTULO_UNIDADE_CATION[entradas.unit]
 
@@ -91,19 +99,20 @@ export function CamposAmostra({ entradas, alterar, erros }: CamposAmostraProps) 
       <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
         {TEORES.map((teor) => {
           const faixa = faixas.get(teor.atributo)
+          const opcional = teor.seOpcional !== undefined && !exigidos.includes(teor.campo)
           return (
             <Registrador
               key={teor.campo}
               id={`amostra-${teor.campo}`}
               rotulo={teor.rotulo}
               unidade={unidade}
-              exemplo={teor.exemplo}
+              exemplo={opcional ? 'opcional' : teor.exemplo}
               valor={entradas[teor.campo]}
               aoMudar={(valor) => alterar({ [teor.campo]: valor })}
               faixa={textoFaixa(faixa)}
               erro={erros[teor.campo]}
               atipico={avisoAtipico(entradas[teor.campo], faixa, unidade)}
-              ajuda={teor.ajuda}
+              ajuda={opcional ? `Opcional. ${teor.seOpcional}` : undefined}
             />
           )
         })}

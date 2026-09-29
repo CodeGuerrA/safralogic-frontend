@@ -50,7 +50,7 @@ const RESULTADO: CalagemMg = {
   steps: [],
   method: {
     code: 'LIMING_ALUMINUM_CALCIUM_MAGNESIUM',
-    name: 'Necessidade de calagem pela neutralização do Al3+ e elevação dos teores de Ca2+ + Mg2+',
+    name: 'Necessidade de calagem pela neutralização do Al³⁺ e elevação dos teores de Ca²⁺ + Mg²⁺',
     formula: 'NC = CA + CD',
     source: '5ª Aproximação',
     assumptions: [],
@@ -164,6 +164,12 @@ describe('calagem pelo método do Al e do Ca+Mg (MG)', () => {
       screen.getByText(/P-remanescente \(ou a argila de 0–20 cm\)/),
     ).toBeInTheDocument()
     expect(api.calcularCalagemMg).not.toHaveBeenCalled()
+    // Aqui o Al entra na CA: o campo não pode se apresentar como opcional
+    expect(screen.getByRole('textbox', { name: /^Alumínio/ })).not.toHaveAttribute(
+      'placeholder',
+      'opcional',
+    )
+    expect(screen.queryByText(/Sem ele não há CTC efetiva/)).not.toBeInTheDocument()
   })
 
   it('a cultura com limite por aplicação avisa na ajuda', async () => {

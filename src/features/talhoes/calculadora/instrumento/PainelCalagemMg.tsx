@@ -66,7 +66,12 @@ export function PainelCalagemMg({ talhaoId, uf, entradas, alterar, aoLer }: Prop
 
   return (
     <div className={CLASSE_SUPERFICIE_PAINEL}>
-      <CamposAmostra entradas={entradas} alterar={alterar} erros={montagem.erros} />
+      <CamposAmostra
+        entradas={entradas}
+        alterar={alterar}
+        erros={montagem.erros}
+        exigidos={['aluminum']}
+      />
 
       <fieldset className={CLASSE_GRUPO}>
         <legend className={CLASSE_LEGENDA}>
