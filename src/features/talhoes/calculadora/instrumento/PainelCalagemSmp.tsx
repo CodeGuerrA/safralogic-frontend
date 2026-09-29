@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { calcularCalagemSmp } from '@/api/recursos'
+import { calcularCalagemSmp, salvarCalagemSmp } from '@/api/recursos'
 import { ROTULO_PH_ALVO, type PhAlvo } from '@/api/tipos'
 import { Label } from '@/components/ui/label'
 import { CamposCalcario } from './CamposCalcario'
@@ -32,7 +32,7 @@ export function PainelCalagemSmp({
     talhaoId,
     montagem,
     calcular: calcularCalagemSmp,
-    indisponivel: 'O histórico do talhão ainda não guarda a calagem pelo índice SMP.',
+    salvar: salvarCalagemSmp,
     ler: leituraCalagemSmp,
     aoLer,
   })

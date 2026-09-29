@@ -681,6 +681,14 @@ export async function calcularCalagemSmp(dados: CalagemSmpRequest): Promise<Cala
   return api.post<CalagemSmp>('/agro-calculations/liming-smp', dados)
 }
 
+/** Grava a calagem pelo SMP no histórico; o backend recalcula a partir da entrada. */
+export async function salvarCalagemSmp(
+  fieldId: number,
+  dados: CalagemSmpRequest,
+): Promise<CalculoAgronomico> {
+  return api.post<CalculoAgronomico>(`/fields/${fieldId}/agro-calculations/liming-smp`, dados)
+}
+
 export async function calcularGessagem(
   dados: EntradaGessagem,
 ): Promise<RecomendacaoGessagem> {

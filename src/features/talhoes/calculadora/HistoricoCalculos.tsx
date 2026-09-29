@@ -17,6 +17,7 @@ function resumo(calculo: CalculoAgronomico): { valor: string; unidade: string } 
   const resultado = calculo.result
   if (
     calculo.method === 'LIMING_BASE_SATURATION' ||
+    calculo.method === 'LIMING_SMP_INDEX' ||
     calculo.method === 'LIMING_ALUMINUM_CALCIUM_MAGNESIUM'
   ) {
     return { valor: String(resultado.dosePerHectareTons ?? ''), unidade: 't/ha de calcário' }

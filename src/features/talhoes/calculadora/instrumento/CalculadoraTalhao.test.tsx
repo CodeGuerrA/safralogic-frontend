@@ -220,16 +220,41 @@ describe('CalculadoraTalhao', () => {
     expect(screen.getByRole('textbox', { name: 'Índice SMP' })).toHaveValue('5,7')
   })
 
-  it('calagem SMP avisa que ainda não vai para o histórico', async () => {
+  /* CALC-12: no RS e em SC o SMP é o método oficial; ele grava no histórico como os outros. */
+  it('calagem SMP grava no histórico pelo endpoint dele', async () => {
     const usuario = userEvent.setup()
+    api.calcularCalagemSmp.mockResolvedValue({
+      smpIndex: '6.5',
+      targetPh: 'PH_6_0',
+      tabulatedDoseTons: '1.1',
+      limestonePrnt: '100',
+      correctionFactor: '1',
+      dosePerHectareTons: '1.1',
+      steps: [],
+      method: { ...METODO, code: 'LIMING_SMP_INDEX', name: 'Calagem pelo índice SMP' },
+    })
+    api.salvarCalagemSmp.mockResolvedValue({} as never)
     renderizar()
 
     await usuario.click(screen.getByRole('tab', { name: /Calagem SMP/ }))
+    await usuario.type(screen.getByRole('textbox', { name: 'Índice SMP' }), '6,5')
+    await usuario.type(screen.getByRole('textbox', { name: /^PRNT do calcário/ }), '100')
+    const salvar = await screen.findByRole('button', { name: 'Salvar no histórico' })
+    await waitFor(() => expect(salvar).toBeEnabled())
+    await usuario.click(salvar)
 
+    await waitFor(() =>
+      expect(api.salvarCalagemSmp).toHaveBeenCalledWith(7, {
+        smpIndex: 6.5,
+        targetPh: 'PH_6_0',
+        limestonePrnt: 100,
+        areaHectares: 12.5,
+        application: { incorporationDepthCm: 20, coveredSurfacePercent: 100 },
+        stateUf: 'GO',
+      }),
+    )
     expect(
-      screen.getByText(
-        'O histórico do talhão ainda não guarda a calagem pelo índice SMP.',
-      ),
-    ).toBeInTheDocument()
+      screen.queryByText(/ainda não guarda a calagem pelo índice SMP/),
+    ).not.toBeInTheDocument()
   })
 })

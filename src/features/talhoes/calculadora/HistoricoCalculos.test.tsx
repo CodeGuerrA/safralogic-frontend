@@ -20,6 +20,15 @@ const REGISTRO_BALANCO = {
   createdAt: '2026-09-18T09:29:02',
 }
 
+const REGISTRO_SMP = {
+  ...REGISTRO_BALANCO,
+  id: 6,
+  method: 'LIMING_SMP_INDEX',
+  methodName: 'Calagem pelo índice SMP',
+  input: { smpIndex: 6.5, targetPh: 'PH_6_0', limestonePrnt: 100 },
+  result: { tabulatedDoseTons: 1.1, dosePerHectareTons: 1.1 },
+}
+
 describe('HistoricoCalculos', () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -40,5 +49,23 @@ describe('HistoricoCalculos', () => {
     expect(await screen.findByText('Balanço de cátions')).toBeInTheDocument()
     expect(screen.getByText('4,0')).toBeInTheDocument()
     expect(screen.getByText(/relação Ca\/Mg/)).toBeInTheDocument()
+  })
+
+  /* CALC-12: o SMP resume pela dose de calcário, como a calagem por V%. */
+  it('resume a calagem pelo SMP pela dose em t/ha', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+      Promise.resolve(
+        new Response(JSON.stringify([REGISTRO_SMP]), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
+    )
+
+    renderComProviders(<HistoricoCalculos talhaoId={7} />)
+
+    expect(await screen.findByText('Calagem (índice SMP)')).toBeInTheDocument()
+    expect(screen.getByText('1,1')).toBeInTheDocument()
+    expect(screen.getByText(/t\/ha de calcário/)).toBeInTheDocument()
   })
 })
