@@ -37,7 +37,7 @@ export function CampoArgila({
         id={id}
         rotulo={rotulo}
         unidade={emPercentual ? '%' : 'g/kg'}
-        exemplo="35"
+        exemplo={emPercentual ? '35' : '350'}
         valor={valor}
         aoMudar={aoMudarValor}
         faixa={emPercentual ? textoFaixa(faixaArgila) : undefined}
