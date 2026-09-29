@@ -583,6 +583,22 @@ export interface CalagemSmpRequest {
   /** UF da propriedade, para o aviso quando o método não é o da região. */
   stateUf?: string
   application?: AplicacaoCalcario
+  /** MO em %: com o Al e SMP acima de 6,3, dá a dose de solo pouco tamponado. */
+  organicMatterPercent?: number | null
+  /** Al trocável, na unidade dos teores. */
+  aluminum?: number | null
+  aluminumUnit?: UnidadeCation
+}
+
+/** Dose de solo pouco tamponado pelas equações de MO e Al (manual RS/SC, item 5.2.1). */
+export interface CalagemSoloPoucoTamponado {
+  organicMatterPercent: string
+  aluminumCmolc: string
+  /** NC da equação (PRNT 100%, 0–20 cm); zero quando a conta dá negativa. */
+  requirementTons: string
+  referenceDosePerHectareTons: string
+  dosePerHectareTons: string
+  totalTons?: string | null
 }
 
 /** Números em texto, na escala que o backend decidiu ("5.00", não 5). */
@@ -601,6 +617,8 @@ export interface CalagemSmp {
   lowBufferWarning?: string | null
   /** Profundidade menor que 20 cm: lembra a regra do plantio direto (Tabela 5.3). */
   noTillWarning?: string | null
+  /** Ausente sem SMP acima de 6,3 ou sem MO e Al. */
+  lowBuffer?: CalagemSoloPoucoTamponado | null
   steps?: PassoCalculo[]
   method: ReferenciaMetodo
 }

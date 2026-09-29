@@ -251,10 +251,47 @@ describe('CalculadoraTalhao', () => {
         areaHectares: 12.5,
         application: { incorporationDepthCm: 20, coveredSurfacePercent: 100 },
         stateUf: 'GO',
+        organicMatterPercent: null,
+        aluminum: null,
+        aluminumUnit: 'CMOLC_DM3',
       }),
     )
     expect(
       screen.queryByText(/ainda não guarda a calagem pelo índice SMP/),
     ).not.toBeInTheDocument()
+  })
+
+  /* CALC-08: a tecla SMP pede MO e Al para a dose de solo pouco tamponado; o Al é o da amostra. */
+  it('calagem SMP leva a MO e o Al da amostra para o cálculo', async () => {
+    const usuario = userEvent.setup()
+    api.calcularCalagemSmp.mockResolvedValue({
+      smpIndex: '6.5',
+      targetPh: 'PH_6_0',
+      tabulatedDoseTons: '1.1',
+      limestonePrnt: '100',
+      correctionFactor: '1',
+      dosePerHectareTons: '1.10',
+      steps: [],
+      method: { ...METODO, code: 'LIMING_SMP_INDEX', name: 'Calagem pelo índice SMP' },
+    })
+    renderizar()
+    await usuario.type(screen.getByRole('textbox', { name: /^Alumínio/ }), '0,4')
+
+    await usuario.click(screen.getByRole('tab', { name: /Calagem SMP/ }))
+    expect(screen.getByRole('textbox', { name: /^Alumínio/ })).toHaveValue('0,4')
+    await usuario.type(screen.getByRole('textbox', { name: 'Índice SMP' }), '6,5')
+    await usuario.type(screen.getByRole('textbox', { name: /^Matéria orgânica/ }), '1,5')
+    await usuario.type(screen.getByRole('textbox', { name: /^PRNT do calcário/ }), '100')
+
+    await waitFor(() =>
+      expect(api.calcularCalagemSmp).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          smpIndex: 6.5,
+          organicMatterPercent: 1.5,
+          aluminum: 0.4,
+          aluminumUnit: 'CMOLC_DM3',
+        }),
+      ),
+    )
   })
 })

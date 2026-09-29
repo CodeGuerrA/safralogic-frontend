@@ -8,7 +8,13 @@ import { Registrador } from './Registrador'
 import { montarCalagemSmp } from './entradas'
 import { avisoAtipico, textoFaixa, useFaixasPlausiveis } from './faixas'
 import { leituraCalagemSmp } from './leituras'
-import { CLASSE_GRUPO, CLASSE_LEGENDA, CLASSE_SELECT, type PropsPainel } from './painel'
+import {
+  CLASSE_GRUPO,
+  CLASSE_LEGENDA,
+  CLASSE_SELECT,
+  ROTULO_UNIDADE_CATION,
+  type PropsPainel,
+} from './painel'
 import { usePainelAoVivo } from './usePainelAoVivo'
 
 const PH_ALVOS: readonly PhAlvo[] = ['PH_5_5', 'PH_6_0', 'PH_6_5']
@@ -26,7 +32,10 @@ export function PainelCalagemSmp({
   aoLer,
 }: PropsPainel) {
   const montagem = useMemo(() => montarCalagemSmp(entradas, uf), [entradas, uf])
-  const faixaSmp = useFaixasPlausiveis(entradas.unit).get('SMP_INDEX')
+  const faixas = useFaixasPlausiveis(entradas.unit)
+  const faixaSmp = faixas.get('SMP_INDEX')
+  const faixaAluminio = faixas.get('ALUMINUM')
+  const unidadeTeores = ROTULO_UNIDADE_CATION[entradas.unit]
   usePainelAoVivo({
     chave: 'calagem-smp',
     talhaoId,
@@ -77,6 +86,39 @@ export function PainelCalagemSmp({
               ou mais e saturação por Al abaixo de 10% (Tabela 5.3).
             </p>
           </div>
+        </div>
+      </fieldset>
+      <fieldset className={CLASSE_GRUPO}>
+        <legend className={CLASSE_LEGENDA}>Solo pouco tamponado</legend>
+        <p className="text-muted-foreground text-xs leading-relaxed">
+          Opcionais. Com SMP acima de 6,3, em solo arenoso ou pobre em matéria orgânica, a
+          tabela pode subestimar a dose; com a MO e o Al, sai também a dose pelas equações
+          do manual (item 5.2.1), ao lado da tabela, para você decidir.
+        </p>
+        <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+          <Registrador
+            id="smp-mo"
+            rotulo="Matéria orgânica (MO)"
+            unidade="%"
+            faixa="de 0 a 100"
+            exemplo="opcional"
+            valor={entradas.organicMatter}
+            aoMudar={(valor) => alterar({ organicMatter: valor })}
+            erro={montagem.erros.organicMatter}
+            ajuda="Em %, como no laudo do RS e de SC. Em g/dm³, divida por 10."
+          />
+          <Registrador
+            id="smp-al"
+            rotulo="Alumínio (Al³⁺)"
+            unidade={unidadeTeores}
+            exemplo="opcional"
+            valor={entradas.aluminum}
+            aoMudar={(valor) => alterar({ aluminum: valor })}
+            faixa={textoFaixa(faixaAluminio)}
+            erro={montagem.erros.aluminum}
+            atipico={avisoAtipico(entradas.aluminum, faixaAluminio, unidadeTeores)}
+            ajuda="O mesmo Al dos teores do laudo, na unidade deles."
+          />
         </div>
       </fieldset>
       <CamposCalcario entradas={entradas} alterar={alterar} erros={montagem.erros} />

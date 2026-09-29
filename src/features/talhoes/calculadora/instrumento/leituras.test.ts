@@ -98,6 +98,31 @@ describe('leituraCalagemSmp', () => {
     ])
   })
 
+  /* CALC-08: com MO e Al em solo pouco tamponado, a dose da equação aparece ao lado da tabela. */
+  it('mostra a dose pela MO e pelo Al quando o backend a calcula', () => {
+    const comEquacao: CalagemSmp = {
+      ...SMP,
+      lowBuffer: {
+        organicMatterPercent: '1.5',
+        aluminumCmolc: '0.4',
+        requirementTons: '1.67',
+        referenceDosePerHectareTons: '1.67',
+        dosePerHectareTons: '1.67',
+        totalTons: null,
+      },
+    }
+    expect(
+      leituraCalagemSmp(comEquacao).secundarias.find(
+        (l) => l.rotulo === 'Dose pela MO e pelo Al',
+      ),
+    ).toMatchObject({ valor: '1.67', unidade: 't/ha' })
+    expect(
+      leituraCalagemSmp(SMP).secundarias.some(
+        (l) => l.rotulo === 'Dose pela MO e pelo Al',
+      ),
+    ).toBe(false)
+  })
+
   it('mostra a dose da tabela para conferir no manual impresso', () => {
     expect(
       leituraCalagemSmp(SMP).secundarias.find(

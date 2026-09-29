@@ -180,6 +180,16 @@ export function leituraCalagemSmp(resultado: CalagemSmp): LeituraResultado {
         : undefined,
     },
     secundarias: [
+      ...(resultado.lowBuffer
+        ? [
+            {
+              rotulo: 'Dose pela MO e pelo Al',
+              valor: resultado.lowBuffer.dosePerHectareTons,
+              unidade: 't/ha',
+              nota: 'a do manual para solo arenoso ou pobre em MO',
+            },
+          ]
+        : []),
       totalDoTalhao(resultado.totalTons),
       {
         rotulo: 'Dose da tabela (PRNT 100%)',

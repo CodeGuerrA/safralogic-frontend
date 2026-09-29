@@ -94,6 +94,16 @@ export const calagemSmpSchema = z.object({
   limestonePrnt: prntDoCalcario,
   areaHectares: areaOpcional,
   ...aplicacaoDoCalcario,
+  // Solo pouco tamponado (manual RS/SC, item 5.2.1): MO em % e o Al da amostra, opcionais.
+  organicMatter: z.preprocess(
+    vazioParaIndefinido,
+    z.coerce
+      .number({ invalid_type_error: 'Informe a matéria orgânica em número' })
+      .min(0, 'A matéria orgânica vai de 0 a 100%')
+      .max(100, 'A matéria orgânica vai de 0 a 100%')
+      .optional(),
+  ),
+  aluminum: teorOpcional('o alumínio'),
 })
 
 /**

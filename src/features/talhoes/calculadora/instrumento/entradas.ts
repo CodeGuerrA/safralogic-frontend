@@ -43,6 +43,7 @@ export const CAMPOS_NUMERICOS = [
   'limingClayContent',
   'maxAluminumSaturation',
   'requiredCalciumMagnesium',
+  'organicMatter',
 ] as const
 
 export type CampoNumerico = (typeof CAMPOS_NUMERICOS)[number]
@@ -89,6 +90,7 @@ export const ROTULO_CAMPO: Record<CampoNumerico, string> = {
   limingClayContent: 'argila de 0–20 cm',
   maxAluminumSaturation: 'saturação por Al tolerada (mt)',
   requiredCalciumMagnesium: 'Ca+Mg exigido (X)',
+  organicMatter: 'matéria orgânica (MO)',
 }
 
 /**
@@ -311,7 +313,7 @@ export function montarCalagemSmp(
 ): Montagem<CalagemSmpRequest> {
   return montar(
     entradas,
-    ['smpIndex', ...CAMPOS_CALCARIO],
+    ['smpIndex', 'organicMatter', 'aluminum', ...CAMPOS_CALCARIO],
     ['smpIndex', ...OBRIGATORIOS_CALCARIO],
     calagemSmpSchema,
     { targetPh: entradas.targetPh },
@@ -325,6 +327,9 @@ export function montarCalagemSmp(
         coveredSurfacePercent: dados.coveredSurfacePercent,
       },
       stateUf: uf ?? undefined,
+      organicMatterPercent: dados.organicMatter ?? null,
+      aluminum: dados.aluminum ?? null,
+      aluminumUnit: entradas.unit,
     }),
   )
 }

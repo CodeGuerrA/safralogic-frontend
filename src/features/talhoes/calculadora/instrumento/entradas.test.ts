@@ -166,7 +166,29 @@ describe('montarCalagemSmp', () => {
       areaHectares: 10,
       application: { incorporationDepthCm: 20, coveredSurfacePercent: 100 },
       stateUf: 'RS',
+      organicMatterPercent: null,
+      aluminum: null,
+      aluminumUnit: 'CMOLC_DM3',
     })
+  })
+
+  /* CALC-08: MO e Al são opcionais; vão para a dose de solo pouco tamponado. */
+  it('leva a MO e o Al, na unidade dos teores, quando informados', () => {
+    const entrada = montarCalagemSmp(
+      { ...SMP, organicMatter: '1,5', aluminum: '4', unit: 'MMOLC_DM3' },
+      'RS',
+    ).entrada
+    expect(entrada).toMatchObject({
+      organicMatterPercent: 1.5,
+      aluminum: 4,
+      aluminumUnit: 'MMOLC_DM3',
+    })
+  })
+
+  it('MO acima de 100% é erro', () => {
+    expect(
+      montarCalagemSmp({ ...SMP, organicMatter: '120' }, 'RS').erros.organicMatter,
+    ).toBe('A matéria orgânica vai de 0 a 100%')
   })
 })
 
