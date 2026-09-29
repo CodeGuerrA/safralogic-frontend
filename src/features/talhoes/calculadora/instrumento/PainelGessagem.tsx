@@ -11,6 +11,7 @@ import type { CicloCultura, MetodoGesso, UnidadeCation } from '@/api/tipos'
 import { Label } from '@/components/ui/label'
 import { CLASSE_SUPERFICIE_PAINEL } from './PaineisAmostra'
 import { CampoArgila } from './CampoArgila'
+import { CamposPreco } from './CamposPreco'
 import { Registrador } from './Registrador'
 import {
   montarGessagem,
@@ -302,6 +303,16 @@ function CamposGesso({
           </div>
         </div>
       </fieldset>
+
+      <CamposPreco
+        idPrefixo="gesso"
+        produto="gesso"
+        campoPreco="gypsumPrice"
+        campoFrete="gypsumFreight"
+        entradas={entradas}
+        alterar={alterar}
+        erros={erros}
+      />
     </>
   )
 }

@@ -63,6 +63,26 @@ const prntDoCalcario = z.preprocess(
  * Como o calcário será aplicado (CALC-04), com os limites do LimeApplicationRequest:
  * 5 a 40 cm de incorporação e 1 a 100% da superfície coberta.
  */
+/**
+ * Preço e frete do corretivo (CALC-10), opcionais e sem valor padrão, com os limites
+ * do ProductPriceRequest: preço maior que zero, frete de zero para cima.
+ */
+const precoOpcional = z.preprocess(
+  vazioParaIndefinido,
+  z.coerce
+    .number({ invalid_type_error: 'Informe o preço em número' })
+    .gt(0, 'O preço deve ser maior que zero')
+    .optional(),
+)
+const freteOpcional = z.preprocess(
+  vazioParaIndefinido,
+  z.coerce
+    .number({ invalid_type_error: 'Informe o frete em número' })
+    .min(0, 'O frete não pode ser negativo')
+    .optional(),
+)
+const precoDoCalcario = { limestonePrice: precoOpcional, limestoneFreight: freteOpcional }
+
 const aplicacaoDoCalcario = {
   incorporationDepthCm: z.coerce
     .number({ invalid_type_error: 'Informe a profundidade de incorporação' })
@@ -82,6 +102,7 @@ export const calagemSchema = amostraSchema.extend({
   limestonePrnt: prntDoCalcario,
   areaHectares: areaOpcional,
   ...aplicacaoDoCalcario,
+  ...precoDoCalcario,
 })
 
 /** Mesmos limites do SmpLimingRequest; a Tabela 5.2 cobre de 4,4 ou menos até 7,1. */
@@ -94,6 +115,7 @@ export const calagemSmpSchema = z.object({
   limestonePrnt: prntDoCalcario,
   areaHectares: areaOpcional,
   ...aplicacaoDoCalcario,
+  ...precoDoCalcario,
   // Solo pouco tamponado (manual RS/SC, item 5.2.1): MO em % e o Al da amostra, opcionais.
   organicMatter: z.preprocess(
     vazioParaIndefinido,
@@ -134,6 +156,7 @@ export const calagemMgSchema = amostraSchema.extend({
   limestonePrnt: prntDoCalcario,
   areaHectares: areaOpcional,
   ...aplicacaoDoCalcario,
+  ...precoDoCalcario,
 })
 
 export const gessagemSchema = z.object({
@@ -151,6 +174,8 @@ export const gessagemSchema = z.object({
   subsurfaceCalcium: teorOpcional('o cálcio da subsuperfície'),
   calciumUnit: unidadeCation,
   areaHectares: areaOpcional,
+  gypsumPrice: precoOpcional,
+  gypsumFreight: freteOpcional,
 })
 
 /** Boletim 100: os mesmos dados da CT 32, sem o ciclo; a cultura só muda o limite de Al. */

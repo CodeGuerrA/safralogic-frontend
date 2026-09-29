@@ -4,6 +4,7 @@ import {
   type BalancoCations,
   type CalagemMg,
   type CalagemSmp,
+  type CustoCorrecao,
   type IndicadorBalancoCations,
   type IndicesFertilidade,
   type PassoCalculo,
@@ -128,6 +129,30 @@ export function leituraBalanco(resultado: BalancoCations): LeituraResultado {
 
 const NC_DO_MANUAL = 'NC do manual (0–20 cm, área total)'
 
+/** CALC-10: o custo em reais ao lado da dose; a tonelada efetiva só existe no calcário. */
+function custosDe(custo: CustoCorrecao | null | undefined): LeituraVisor[] {
+  if (!custo) return []
+  return [
+    { rotulo: 'Custo por hectare', valor: custo.costPerHectare, unidade: 'R$/ha' },
+    {
+      rotulo: 'Custo do talhão',
+      valor: custo.totalCost ?? undefined,
+      unidade: 'R$',
+      nota: custo.totalCost == null ? 'informe a área' : undefined,
+    },
+    ...(custo.effectiveTonCost
+      ? [
+          {
+            rotulo: 'Custo da tonelada efetiva',
+            valor: custo.effectiveTonCost,
+            unidade: 'R$/t',
+            nota: 'compara calcários de PRNT diferentes',
+          },
+        ]
+      : []),
+  ]
+}
+
 function totalDoTalhao(total: string | null | undefined): LeituraVisor {
   return {
     rotulo: 'Total do talhão',
@@ -161,6 +186,7 @@ export function leituraCalagem(resultado: RecomendacaoCalagem): LeituraResultado
         unidade: '%',
       },
       { rotulo: 'CTC a pH 7 (T)', valor: resultado.totalCec, unidade: CMOLC },
+      ...custosDe(resultado.cost),
     ],
     avisos: avisosDe(resultado.regionWarning),
     passos: resultado.steps ?? [],
@@ -201,6 +227,7 @@ export function leituraCalagemSmp(resultado: CalagemSmp): LeituraResultado {
         valor: resultado.referenceDosePerHectareTons,
         unidade: 't/ha',
       },
+      ...custosDe(resultado.cost),
     ],
     avisos: avisosDe(
       resultado.regionWarning,
@@ -250,6 +277,7 @@ export function leituraCalagemMg(resultado: CalagemMg): LeituraResultado {
         valor: resultado.bufferCapacity,
         unidade: '',
       },
+      ...custosDe(resultado.cost),
     ],
     avisos: avisosDe(resultado.regionWarning, ...(resultado.cropWarnings ?? [])),
     passos: resultado.steps ?? [],
@@ -274,6 +302,7 @@ export function leituraGessagem(resultado: RecomendacaoGessagem): LeituraResulta
         unidade: 'kg',
         nota: resultado.totalKg == null ? 'informe a área' : undefined,
       },
+      ...custosDe(resultado.cost),
     ],
     avisos: avisosDe(resultado.regionWarning),
     passos: resultado.steps ?? [],

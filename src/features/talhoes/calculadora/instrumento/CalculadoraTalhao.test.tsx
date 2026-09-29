@@ -294,4 +294,37 @@ describe('CalculadoraTalhao', () => {
       ),
     )
   })
+
+  /* CALC-10: com preço, o pedido leva price e o visor mostra o custo em reais. */
+  it('preço do calcário vai no pedido e o custo aparece no visor', async () => {
+    const usuario = userEvent.setup()
+    api.calcularCalagem.mockResolvedValue({
+      ...CALAGEM,
+      cost: {
+        pricePerTon: '180',
+        freightPerTon: '20',
+        deliveredPricePerTon: '200.00',
+        effectiveTonCost: '235.29',
+        costPerHectare: '600.00',
+        totalCost: '7500.00',
+      },
+    })
+    renderizar()
+    await digitarAmostra(usuario)
+    await usuario.type(screen.getByRole('textbox', { name: /^Saturação desejada/ }), '60')
+    await usuario.type(screen.getByRole('textbox', { name: /^PRNT do calcário/ }), '85')
+    await usuario.type(screen.getByRole('textbox', { name: /^Preço do calcário/ }), '180')
+    await usuario.type(
+      screen.getByRole('textbox', { name: /^Frete até a propriedade/ }),
+      '20',
+    )
+
+    await waitFor(() =>
+      expect(api.calcularCalagem).toHaveBeenLastCalledWith(
+        expect.objectContaining({ price: { pricePerTon: 180, freightPerTon: 20 } }),
+      ),
+    )
+    expect(await screen.findByText('Custo por hectare')).toBeInTheDocument()
+    expect(screen.getByText('600,00')).toBeInTheDocument()
+  })
 })

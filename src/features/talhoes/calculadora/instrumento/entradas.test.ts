@@ -101,6 +101,22 @@ describe('montarCalagem', () => {
     expect(montagem.pendencias).toEqual(['limestonePrnt'])
   })
 
+  /* CALC-10: preço e frete opcionais, nunca pré-preenchidos; vão no pedido como price. */
+  it('leva o preço e o frete do calcário quando informados', () => {
+    expect(
+      montarCalagem({ ...CALAGEM, limestonePrice: '180', limestoneFreight: '20' }, 'GO')
+        .entrada?.price,
+    ).toEqual({ pricePerTon: 180, freightPerTon: 20 })
+    expect(montarCalagem(CALAGEM, 'GO').entrada?.price).toBeUndefined()
+    expect(entradasIniciais(10).limestonePrice).toBe('')
+  })
+
+  it('frete sem preço é erro no preço', () => {
+    const montagem = montarCalagem({ ...CALAGEM, limestoneFreight: '20' }, 'GO')
+    expect(montagem.entrada).toBeNull()
+    expect(montagem.erros.limestonePrice).toBe('Informe o preço junto com o frete')
+  })
+
   it('PRNT zero é erro com a mensagem do backend', () => {
     const montagem = montarCalagem({ ...CALAGEM, limestonePrnt: '0' }, 'GO')
     expect(montagem.erros.limestonePrnt).toBe('O PRNT deve ser maior que zero')
@@ -250,5 +266,30 @@ describe('entradasIniciais do gesso', () => {
     )
     expect(entradasIniciais(null).gypsumMethod).toBe('GYPSUM_CLAY_CONTENT')
     expect(entradasIniciais(null, null).gypsumCrop).toBe('')
+  })
+})
+
+describe('preço do gesso', () => {
+  it('vai nos dois manuais de gesso', () => {
+    const entradas = {
+      ...entradasIniciais(8),
+      clayContent: '35',
+      gypsumPrice: '150',
+    }
+    expect(montarGessagem(entradas, 'GO').entrada?.price).toEqual({
+      pricePerTon: 150,
+      freightPerTon: null,
+    })
+    expect(montarGessagemBoletim100(entradas, 'SP').entrada?.price).toEqual({
+      pricePerTon: 150,
+      freightPerTon: null,
+    })
+  })
+
+  it('preço zero é erro', () => {
+    expect(
+      montarGessagem({ ...entradasIniciais(8), clayContent: '35', gypsumPrice: '0' }, 'GO')
+        .erros.gypsumPrice,
+    ).toBe('O preço deve ser maior que zero')
   })
 })

@@ -8,6 +8,7 @@ import type {
   EntradaGessagem,
   EntradaGessagemBoletim100,
   MetodoGesso,
+  PrecoProduto,
   PhAlvo,
   UnidadeArgila,
   UnidadeCation,
@@ -44,6 +45,10 @@ export const CAMPOS_NUMERICOS = [
   'maxAluminumSaturation',
   'requiredCalciumMagnesium',
   'organicMatter',
+  'limestonePrice',
+  'limestoneFreight',
+  'gypsumPrice',
+  'gypsumFreight',
 ] as const
 
 export type CampoNumerico = (typeof CAMPOS_NUMERICOS)[number]
@@ -91,6 +96,10 @@ export const ROTULO_CAMPO: Record<CampoNumerico, string> = {
   maxAluminumSaturation: 'saturação por Al tolerada (mt)',
   requiredCalciumMagnesium: 'Ca+Mg exigido (X)',
   organicMatter: 'matéria orgânica (MO)',
+  limestonePrice: 'preço do calcário',
+  limestoneFreight: 'frete do calcário',
+  gypsumPrice: 'preço do gesso',
+  gypsumFreight: 'frete do gesso',
 }
 
 /**
@@ -197,6 +206,8 @@ const CAMPOS_CALCARIO = [
   'incorporationDepthCm',
   'coveredSurfacePercent',
   'areaHectares',
+  'limestonePrice',
+  'limestoneFreight',
 ] as const satisfies readonly CampoNumerico[]
 
 const OBRIGATORIOS_CALCARIO = [
@@ -204,6 +215,33 @@ const OBRIGATORIOS_CALCARIO = [
   'incorporationDepthCm',
   'coveredSurfacePercent',
 ] as const satisfies readonly CampoNumerico[]
+
+/** Preço do corretivo (CALC-10): ausente sem preço; frete sozinho é barrado em exigirPrecoComFrete. */
+function precoDe(
+  preco: number | undefined,
+  frete: number | undefined,
+): PrecoProduto | undefined {
+  return preco === undefined
+    ? undefined
+    : { pricePerTon: preco, freightPerTon: frete ?? null }
+}
+
+/** Frete sem preço não tem custo a calcular: marca o preço e segura o pedido. */
+function exigirPrecoComFrete<T>(
+  montagem: Montagem<T>,
+  entradas: EntradasCalculadora,
+  preco: CampoNumerico,
+  frete: CampoNumerico,
+): Montagem<T> {
+  const semPreco = lerDecimal(entradas[preco]).tipo === 'vazio'
+  const comFrete = lerDecimal(entradas[frete]).tipo !== 'vazio'
+  if (!semPreco || !comFrete || montagem.erros[preco]) return montagem
+  return {
+    entrada: null,
+    pendencias: montagem.pendencias,
+    erros: { ...montagem.erros, [preco]: 'Informe o preço junto com o frete' },
+  }
+}
 
 type DadosAmostra = z.infer<typeof amostraSchema>
 
@@ -236,23 +274,29 @@ export function montarCalagem(
   entradas: EntradasCalculadora,
   uf: string | null | undefined,
 ): Montagem<EntradaCalagem> {
-  return montar(
+  return exigirPrecoComFrete(
+    montar(
+      entradas,
+      [...CAMPOS_AMOSTRA, 'targetBaseSaturation', ...CAMPOS_CALCARIO],
+      [...OBRIGATORIOS_AMOSTRA, 'targetBaseSaturation', ...OBRIGATORIOS_CALCARIO],
+      calagemSchema,
+      { unit: entradas.unit },
+      (dados) => ({
+        sample: amostraDe(dados),
+        targetBaseSaturation: dados.targetBaseSaturation,
+        limestonePrnt: dados.limestonePrnt,
+        areaHectares: dados.areaHectares ?? null,
+        application: {
+          incorporationDepthCm: dados.incorporationDepthCm,
+          coveredSurfacePercent: dados.coveredSurfacePercent,
+        },
+        stateUf: uf ?? undefined,
+        price: precoDe(dados.limestonePrice, dados.limestoneFreight),
+      }),
+    ),
     entradas,
-    [...CAMPOS_AMOSTRA, 'targetBaseSaturation', ...CAMPOS_CALCARIO],
-    [...OBRIGATORIOS_AMOSTRA, 'targetBaseSaturation', ...OBRIGATORIOS_CALCARIO],
-    calagemSchema,
-    { unit: entradas.unit },
-    (dados) => ({
-      sample: amostraDe(dados),
-      targetBaseSaturation: dados.targetBaseSaturation,
-      limestonePrnt: dados.limestonePrnt,
-      areaHectares: dados.areaHectares ?? null,
-      application: {
-        incorporationDepthCm: dados.incorporationDepthCm,
-        coveredSurfacePercent: dados.coveredSurfacePercent,
-      },
-      stateUf: uf ?? undefined,
-    }),
+    'limestonePrice',
+    'limestoneFreight',
   )
 }
 
@@ -268,42 +312,48 @@ export function montarCalagemMg(
   const semY =
     lerDecimal(entradas.remainingPhosphorus).tipo === 'vazio' &&
     lerDecimal(entradas.limingClayContent).tipo === 'vazio'
-  return montar(
+  return exigirPrecoComFrete(
+    montar(
+      entradas,
+      [
+        ...CAMPOS_AMOSTRA,
+        'remainingPhosphorus',
+        'limingClayContent',
+        'maxAluminumSaturation',
+        'requiredCalciumMagnesium',
+        ...CAMPOS_CALCARIO,
+      ],
+      [
+        ...OBRIGATORIOS_AMOSTRA,
+        'aluminum',
+        ...(semY ? (['remainingPhosphorus'] as const) : []),
+        'maxAluminumSaturation',
+        'requiredCalciumMagnesium',
+        ...OBRIGATORIOS_CALCARIO,
+      ],
+      calagemMgSchema,
+      { unit: entradas.unit, limingClayUnit: entradas.limingClayUnit },
+      (dados) => ({
+        sample: amostraDe(dados),
+        remainingPhosphorus: dados.remainingPhosphorus ?? null,
+        clayContent: dados.limingClayContent ?? null,
+        clayUnit: dados.limingClayUnit,
+        maxAluminumSaturation: dados.maxAluminumSaturation,
+        requiredCalciumMagnesium: dados.requiredCalciumMagnesium,
+        limestonePrnt: dados.limestonePrnt,
+        areaHectares: dados.areaHectares ?? null,
+        application: {
+          incorporationDepthCm: dados.incorporationDepthCm,
+          coveredSurfacePercent: dados.coveredSurfacePercent,
+        },
+        crop: entradas.limingCrop || null,
+        stateUf: uf ?? undefined,
+        price: precoDe(dados.limestonePrice, dados.limestoneFreight),
+      }),
+    ),
     entradas,
-    [
-      ...CAMPOS_AMOSTRA,
-      'remainingPhosphorus',
-      'limingClayContent',
-      'maxAluminumSaturation',
-      'requiredCalciumMagnesium',
-      ...CAMPOS_CALCARIO,
-    ],
-    [
-      ...OBRIGATORIOS_AMOSTRA,
-      'aluminum',
-      ...(semY ? (['remainingPhosphorus'] as const) : []),
-      'maxAluminumSaturation',
-      'requiredCalciumMagnesium',
-      ...OBRIGATORIOS_CALCARIO,
-    ],
-    calagemMgSchema,
-    { unit: entradas.unit, limingClayUnit: entradas.limingClayUnit },
-    (dados) => ({
-      sample: amostraDe(dados),
-      remainingPhosphorus: dados.remainingPhosphorus ?? null,
-      clayContent: dados.limingClayContent ?? null,
-      clayUnit: dados.limingClayUnit,
-      maxAluminumSaturation: dados.maxAluminumSaturation,
-      requiredCalciumMagnesium: dados.requiredCalciumMagnesium,
-      limestonePrnt: dados.limestonePrnt,
-      areaHectares: dados.areaHectares ?? null,
-      application: {
-        incorporationDepthCm: dados.incorporationDepthCm,
-        coveredSurfacePercent: dados.coveredSurfacePercent,
-      },
-      crop: entradas.limingCrop || null,
-      stateUf: uf ?? undefined,
-    }),
+    'limestonePrice',
+    'limestoneFreight',
   )
 }
 
@@ -311,26 +361,32 @@ export function montarCalagemSmp(
   entradas: EntradasCalculadora,
   uf: string | null | undefined,
 ): Montagem<CalagemSmpRequest> {
-  return montar(
+  return exigirPrecoComFrete(
+    montar(
+      entradas,
+      ['smpIndex', 'organicMatter', 'aluminum', ...CAMPOS_CALCARIO],
+      ['smpIndex', ...OBRIGATORIOS_CALCARIO],
+      calagemSmpSchema,
+      { targetPh: entradas.targetPh },
+      (dados) => ({
+        smpIndex: dados.smpIndex,
+        targetPh: dados.targetPh,
+        limestonePrnt: dados.limestonePrnt,
+        areaHectares: dados.areaHectares ?? undefined,
+        application: {
+          incorporationDepthCm: dados.incorporationDepthCm,
+          coveredSurfacePercent: dados.coveredSurfacePercent,
+        },
+        stateUf: uf ?? undefined,
+        price: precoDe(dados.limestonePrice, dados.limestoneFreight),
+        organicMatterPercent: dados.organicMatter ?? null,
+        aluminum: dados.aluminum ?? null,
+        aluminumUnit: entradas.unit,
+      }),
+    ),
     entradas,
-    ['smpIndex', 'organicMatter', 'aluminum', ...CAMPOS_CALCARIO],
-    ['smpIndex', ...OBRIGATORIOS_CALCARIO],
-    calagemSmpSchema,
-    { targetPh: entradas.targetPh },
-    (dados) => ({
-      smpIndex: dados.smpIndex,
-      targetPh: dados.targetPh,
-      limestonePrnt: dados.limestonePrnt,
-      areaHectares: dados.areaHectares ?? undefined,
-      application: {
-        incorporationDepthCm: dados.incorporationDepthCm,
-        coveredSurfacePercent: dados.coveredSurfacePercent,
-      },
-      stateUf: uf ?? undefined,
-      organicMatterPercent: dados.organicMatter ?? null,
-      aluminum: dados.aluminum ?? null,
-      aluminumUnit: entradas.unit,
-    }),
+    'limestonePrice',
+    'limestoneFreight',
   )
 }
 
@@ -338,26 +394,39 @@ export function montarGessagem(
   entradas: EntradasCalculadora,
   uf: string | null | undefined,
 ): Montagem<EntradaGessagem> {
-  return montar(
+  return exigirPrecoComFrete(
+    montar(
+      entradas,
+      [
+        'clayContent',
+        'subsurfaceAluminumSaturation',
+        'subsurfaceCalcium',
+        'areaHectares',
+        'gypsumPrice',
+        'gypsumFreight',
+      ],
+      ['clayContent'],
+      gessagemSchema,
+      {
+        clayUnit: entradas.clayUnit,
+        cropCycleType: entradas.cropCycleType,
+        calciumUnit: entradas.calciumUnit,
+      },
+      (dados) => ({
+        clayContent: dados.clayContent,
+        clayUnit: dados.clayUnit,
+        cropCycleType: dados.cropCycleType,
+        subsurfaceAluminumSaturation: dados.subsurfaceAluminumSaturation ?? null,
+        subsurfaceCalcium: dados.subsurfaceCalcium ?? null,
+        calciumUnit: dados.calciumUnit,
+        areaHectares: dados.areaHectares ?? null,
+        stateUf: uf ?? undefined,
+        price: precoDe(dados.gypsumPrice, dados.gypsumFreight),
+      }),
+    ),
     entradas,
-    ['clayContent', 'subsurfaceAluminumSaturation', 'subsurfaceCalcium', 'areaHectares'],
-    ['clayContent'],
-    gessagemSchema,
-    {
-      clayUnit: entradas.clayUnit,
-      cropCycleType: entradas.cropCycleType,
-      calciumUnit: entradas.calciumUnit,
-    },
-    (dados) => ({
-      clayContent: dados.clayContent,
-      clayUnit: dados.clayUnit,
-      cropCycleType: dados.cropCycleType,
-      subsurfaceAluminumSaturation: dados.subsurfaceAluminumSaturation ?? null,
-      subsurfaceCalcium: dados.subsurfaceCalcium ?? null,
-      calciumUnit: dados.calciumUnit,
-      areaHectares: dados.areaHectares ?? null,
-      stateUf: uf ?? undefined,
-    }),
+    'gypsumPrice',
+    'gypsumFreight',
   )
 }
 
@@ -366,21 +435,34 @@ export function montarGessagemBoletim100(
   entradas: EntradasCalculadora,
   uf: string | null | undefined,
 ): Montagem<EntradaGessagemBoletim100> {
-  return montar(
+  return exigirPrecoComFrete(
+    montar(
+      entradas,
+      [
+        'clayContent',
+        'subsurfaceAluminumSaturation',
+        'subsurfaceCalcium',
+        'areaHectares',
+        'gypsumPrice',
+        'gypsumFreight',
+      ],
+      ['clayContent'],
+      gessagemBoletim100Schema,
+      { clayUnit: entradas.clayUnit, calciumUnit: entradas.calciumUnit },
+      (dados) => ({
+        clayContent: dados.clayContent,
+        clayUnit: dados.clayUnit,
+        crop: entradas.gypsumCrop || null,
+        subsurfaceAluminumSaturation: dados.subsurfaceAluminumSaturation ?? null,
+        subsurfaceCalcium: dados.subsurfaceCalcium ?? null,
+        calciumUnit: dados.calciumUnit,
+        areaHectares: dados.areaHectares ?? null,
+        stateUf: uf ?? undefined,
+        price: precoDe(dados.gypsumPrice, dados.gypsumFreight),
+      }),
+    ),
     entradas,
-    ['clayContent', 'subsurfaceAluminumSaturation', 'subsurfaceCalcium', 'areaHectares'],
-    ['clayContent'],
-    gessagemBoletim100Schema,
-    { clayUnit: entradas.clayUnit, calciumUnit: entradas.calciumUnit },
-    (dados) => ({
-      clayContent: dados.clayContent,
-      clayUnit: dados.clayUnit,
-      crop: entradas.gypsumCrop || null,
-      subsurfaceAluminumSaturation: dados.subsurfaceAluminumSaturation ?? null,
-      subsurfaceCalcium: dados.subsurfaceCalcium ?? null,
-      calciumUnit: dados.calciumUnit,
-      areaHectares: dados.areaHectares ?? null,
-      stateUf: uf ?? undefined,
-    }),
+    'gypsumPrice',
+    'gypsumFreight',
   )
 }

@@ -479,6 +479,25 @@ export interface BalancoCations {
   method: ReferenciaMetodo
 }
 
+/** Preço do corretivo (CALC-10), em R$ por tonelada; o frete é opcional. */
+export interface PrecoProduto {
+  pricePerTon: number
+  freightPerTon?: number | null
+}
+
+/** Custo da correção em reais, na escala do backend ("1011.60"). */
+export interface CustoCorrecao {
+  pricePerTon: string
+  freightPerTon?: string | null
+  /** Preço posto na propriedade: produto + frete. */
+  deliveredPricePerTon: string
+  /** (preço posto) × 100 / PRNT; só no calcário. */
+  effectiveTonCost?: string | null
+  costPerHectare: string
+  /** Ausente sem área. */
+  totalCost?: string | null
+}
+
 export interface RecomendacaoCalagem {
   currentBaseSaturation: string
   targetBaseSaturation: string
@@ -492,6 +511,8 @@ export interface RecomendacaoCalagem {
   /** Ausente quando a área não é informada (campo omitido pelo backend). */
   totalTons?: string | null
   regionWarning?: string | null
+  /** Ausente sem preço informado. */
+  cost?: CustoCorrecao | null
   steps?: PassoCalculo[]
   method: ReferenciaMetodo
 }
@@ -503,6 +524,8 @@ export interface RecomendacaoGessagem {
   recommendation: IndicacaoGessagem
   recommendationReason: string
   regionWarning?: string | null
+  /** Ausente sem preço informado. */
+  cost?: CustoCorrecao | null
   steps?: PassoCalculo[]
   method: ReferenciaMetodo
 }
@@ -514,6 +537,8 @@ export interface EntradaCalagem {
   areaHectares?: number | null
   application?: AplicacaoCalcario
   stateUf?: string
+  /** Preço do produto para o custo; ausente sem preço. */
+  price?: PrecoProduto
 }
 
 export interface EntradaGessagem {
@@ -526,6 +551,8 @@ export interface EntradaGessagem {
   areaHectares?: number | null
   /** UF da propriedade, para o aviso quando o método não é o da região. */
   stateUf?: string
+  /** Preço do produto para o custo; ausente sem preço. */
+  price?: PrecoProduto
 }
 
 /**
@@ -541,6 +568,8 @@ export interface EntradaGessagemBoletim100 {
   calciumUnit?: UnidadeCation | null
   areaHectares?: number | null
   stateUf?: string
+  /** Preço do produto para o custo; ausente sem preço. */
+  price?: PrecoProduto
 }
 
 /** Cultura que o Boletim 100 trata à parte na indicação do gesso. */
@@ -588,6 +617,8 @@ export interface CalagemSmpRequest {
   /** Al trocável, na unidade dos teores. */
   aluminum?: number | null
   aluminumUnit?: UnidadeCation
+  /** Preço do produto para o custo; ausente sem preço. */
+  price?: PrecoProduto
 }
 
 /** Dose de solo pouco tamponado pelas equações de MO e Al (manual RS/SC, item 5.2.1). */
@@ -619,6 +650,8 @@ export interface CalagemSmp {
   noTillWarning?: string | null
   /** Ausente sem SMP acima de 6,3 ou sem MO e Al. */
   lowBuffer?: CalagemSoloPoucoTamponado | null
+  /** Ausente sem preço informado. */
+  cost?: CustoCorrecao | null
   steps?: PassoCalculo[]
   method: ReferenciaMetodo
 }
@@ -664,6 +697,8 @@ export interface EntradaCalagemMg {
   application?: AplicacaoCalcario
   crop?: string | null
   stateUf?: string
+  /** Preço do produto para o custo; ausente sem preço. */
+  price?: PrecoProduto
 }
 
 /** Números em texto, na escala que o backend decidiu. */
@@ -688,6 +723,8 @@ export interface CalagemMg {
   crop?: CulturaCalagem | null
   cropWarnings?: string[]
   regionWarning?: string | null
+  /** Ausente sem preço informado. */
+  cost?: CustoCorrecao | null
   steps?: PassoCalculo[]
   method: ReferenciaMetodo
 }

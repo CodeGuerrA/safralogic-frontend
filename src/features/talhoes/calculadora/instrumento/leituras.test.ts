@@ -56,6 +56,28 @@ describe('leituraCalagem', () => {
     )
   })
 
+  /* CALC-10: o custo aparece em reais ao lado da dose, com a tonelada efetiva no calcário. */
+  it('mostra o custo por hectare, do talhão e da tonelada efetiva quando há preço', () => {
+    const leitura = leituraCalagem({
+      ...CALAGEM,
+      cost: {
+        pricePerTon: '180',
+        freightPerTon: '20',
+        deliveredPricePerTon: '200.00',
+        effectiveTonCost: '250.00',
+        costPerHectare: '706.00',
+        totalCost: '8826.00',
+      },
+    })
+    const rotulos = leitura.secundarias.map((l) => [l.rotulo, l.valor, l.unidade])
+    expect(rotulos).toContainEqual(['Custo por hectare', '706.00', 'R$/ha'])
+    expect(rotulos).toContainEqual(['Custo do talhão', '8826.00', 'R$'])
+    expect(rotulos).toContainEqual(['Custo da tonelada efetiva', '250.00', 'R$/t'])
+    expect(
+      leituraCalagem(CALAGEM).secundarias.some((l) => l.rotulo === 'Custo por hectare'),
+    ).toBe(false)
+  })
+
   it('sem área, o total diz o que falta', () => {
     const leitura = leituraCalagem({ ...CALAGEM, totalTons: undefined })
     expect(leitura.secundarias.find((l) => l.rotulo === 'Total do talhão')).toMatchObject(
