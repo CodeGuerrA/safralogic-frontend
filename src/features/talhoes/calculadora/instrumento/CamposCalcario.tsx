@@ -10,9 +10,9 @@ interface CamposCalcarioProps {
 }
 
 /**
- * O calcário comprado e como ele vai para o solo (CALC-04), comuns à calagem
- * pelos dois métodos: é o mesmo produto e o mesmo talhão. Os limites ao lado são
- * os que o backend aceita (LimeApplicationRequest).
+ * O calcário comprado, como ele vai para o solo (CALC-04) e quanto custa (CALC-10),
+ * comuns aos três métodos de calagem (V%, SMP e Al/Ca+Mg): é o mesmo produto e o
+ * mesmo talhão. Os limites ao lado são os que o backend aceita.
  */
 export function CamposCalcario({ entradas, alterar, erros }: CamposCalcarioProps) {
   return (
