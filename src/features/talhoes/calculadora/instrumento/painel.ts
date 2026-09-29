@@ -1,4 +1,4 @@
-import type { UnidadeCation } from '@/api/tipos'
+import type { MetodoGesso, UnidadeCation } from '@/api/tipos'
 import type { LeituraMetodo } from './Instrumento'
 import type { EntradasCalculadora } from './entradas'
 
@@ -10,6 +10,8 @@ export interface PropsPainel {
   readonly entradas: EntradasCalculadora
   readonly alterar: (mudanca: Partial<EntradasCalculadora>) => void
   readonly aoLer: (leitura: LeituraMetodo) => void
+  /** O manual de gesso da região, para o painel do gesso dizer qual é; nulo fora das listas. */
+  readonly gessoDaRegiao?: MetodoGesso | null
 }
 
 export const ROTULO_UNIDADE_CATION: Record<UnidadeCation, string> = {

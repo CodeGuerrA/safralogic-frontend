@@ -142,3 +142,6 @@ export const gessagemSchema = z.object({
   calciumUnit: unidadeCation,
   areaHectares: areaOpcional,
 })
+
+/** Boletim 100: os mesmos dados da CT 32, sem o ciclo; a cultura só muda o limite de Al. */
+export const gessagemBoletim100Schema = gessagemSchema.omit({ cropCycleType: true })

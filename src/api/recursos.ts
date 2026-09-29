@@ -33,6 +33,8 @@ import type {
   CalagemMg,
   CulturaCalagem,
   EntradaCalagemMg,
+  CulturaGessoBoletim100,
+  EntradaGessagemBoletim100,
 } from './tipos'
 
 /*
@@ -749,6 +751,31 @@ export async function salvarCalagemMg(
 /** Quadro 8.1 da 5ª Aproximação: mt, X e Ve por cultura, na ordem do manual. */
 export async function listarCulturasCalagem(): Promise<CulturaCalagem[]> {
   const dados = await api.get<CulturaCalagem[]>('/agro-calculations/liming-crops')
+  return dados ?? []
+}
+
+/** Gesso pelo Boletim 100 (IAC), a alternativa paulista à CT 32. */
+export async function calcularGessagemBoletim100(
+  dados: EntradaGessagemBoletim100,
+): Promise<RecomendacaoGessagem> {
+  return api.post<RecomendacaoGessagem>('/agro-calculations/gypsum-boletim-100', dados)
+}
+
+export async function salvarGessagemBoletim100(
+  fieldId: number,
+  dados: EntradaGessagemBoletim100,
+): Promise<CalculoAgronomico> {
+  return api.post<CalculoAgronomico>(
+    `/fields/${fieldId}/agro-calculations/gypsum-boletim-100`,
+    dados,
+  )
+}
+
+/** Culturas com limite próprio de alumínio para o gesso no Boletim 100. */
+export async function listarCulturasGessoBoletim100(): Promise<CulturaGessoBoletim100[]> {
+  const dados = await api.get<CulturaGessoBoletim100[]>(
+    '/agro-calculations/gypsum-boletim-100-crops',
+  )
   return dados ?? []
 }
 

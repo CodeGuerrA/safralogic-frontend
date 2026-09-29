@@ -6,6 +6,8 @@ import type {
   EntradaCalagem,
   EntradaCalagemMg,
   EntradaGessagem,
+  EntradaGessagemBoletim100,
+  MetodoGesso,
   PhAlvo,
   UnidadeArgila,
   UnidadeCation,
@@ -16,6 +18,7 @@ import {
   calagemMgSchema,
   calagemSchema,
   calagemSmpSchema,
+  gessagemBoletim100Schema,
   gessagemSchema,
 } from '../schemas'
 
@@ -59,6 +62,10 @@ export type EntradasCalculadora = Readonly<Record<CampoNumerico, string>> & {
   readonly limingClayUnit: UnidadeArgila
   /** Código da cultura do Quadro 8.1; vazio quando nenhuma foi escolhida. */
   readonly limingCrop: string
+  /** Manual do gesso: abre no da região (SP: Boletim 100) e o agrônomo pode trocar. */
+  readonly gypsumMethod: MetodoGesso
+  /** Cultura do Boletim 100 para o limite de Al; vazio vale o critério geral. */
+  readonly gypsumCrop: string
 }
 
 /** Como cada campo aparece no visor quando falta ("Falta informar: PRNT do calcário"). */
@@ -92,6 +99,7 @@ export const ROTULO_CAMPO: Record<CampoNumerico, string> = {
  */
 export function entradasIniciais(
   areaTalhao: number | null | undefined,
+  gessoDaRegiao?: MetodoGesso | null,
 ): EntradasCalculadora {
   const vazio = Object.fromEntries(
     CAMPOS_NUMERICOS.map((campo) => [campo, '']),
@@ -108,6 +116,8 @@ export function entradasIniciais(
     calciumUnit: 'CMOLC_DM3',
     limingClayUnit: 'PERCENT',
     limingCrop: '',
+    gypsumMethod: gessoDaRegiao ?? 'GYPSUM_CLAY_CONTENT',
+    gypsumCrop: '',
   }
 }
 
@@ -337,6 +347,30 @@ export function montarGessagem(
       clayContent: dados.clayContent,
       clayUnit: dados.clayUnit,
       cropCycleType: dados.cropCycleType,
+      subsurfaceAluminumSaturation: dados.subsurfaceAluminumSaturation ?? null,
+      subsurfaceCalcium: dados.subsurfaceCalcium ?? null,
+      calciumUnit: dados.calciumUnit,
+      areaHectares: dados.areaHectares ?? null,
+      stateUf: uf ?? undefined,
+    }),
+  )
+}
+
+/** Gesso pelo Boletim 100: os campos do gesso da CT 32 menos o ciclo, mais a cultura. */
+export function montarGessagemBoletim100(
+  entradas: EntradasCalculadora,
+  uf: string | null | undefined,
+): Montagem<EntradaGessagemBoletim100> {
+  return montar(
+    entradas,
+    ['clayContent', 'subsurfaceAluminumSaturation', 'subsurfaceCalcium', 'areaHectares'],
+    ['clayContent'],
+    gessagemBoletim100Schema,
+    { clayUnit: entradas.clayUnit, calciumUnit: entradas.calciumUnit },
+    (dados) => ({
+      clayContent: dados.clayContent,
+      clayUnit: dados.clayUnit,
+      crop: entradas.gypsumCrop || null,
       subsurfaceAluminumSaturation: dados.subsurfaceAluminumSaturation ?? null,
       subsurfaceCalcium: dados.subsurfaceCalcium ?? null,
       calciumUnit: dados.calciumUnit,

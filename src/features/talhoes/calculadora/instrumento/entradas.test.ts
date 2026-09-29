@@ -5,6 +5,7 @@ import {
   montarCalagem,
   montarCalagemSmp,
   montarGessagem,
+  montarGessagemBoletim100,
   type EntradasCalculadora,
 } from './entradas'
 
@@ -189,5 +190,43 @@ describe('montarGessagem', () => {
       areaHectares: 8,
       stateUf: 'GO',
     })
+  })
+})
+
+describe('montarGessagemBoletim100', () => {
+  /* O Boletim 100 não tem ciclo anual/perene; a cultura em branco vale o critério geral. */
+  it('vai sem o ciclo e com a cultura, que em branco segue como null', () => {
+    expect(
+      montarGessagemBoletim100(
+        { ...entradasIniciais(8), clayContent: '600', clayUnit: 'G_KG' },
+        'SP',
+      ).entrada,
+    ).toEqual({
+      clayContent: 600,
+      clayUnit: 'G_KG',
+      crop: null,
+      subsurfaceAluminumSaturation: null,
+      subsurfaceCalcium: null,
+      calciumUnit: 'CMOLC_DM3',
+      areaHectares: 8,
+      stateUf: 'SP',
+    })
+  })
+
+  it('argila em branco é pendência', () => {
+    expect(montarGessagemBoletim100(entradasIniciais(null), 'SP').pendencias).toEqual([
+      'clayContent',
+    ])
+  })
+})
+
+describe('entradasIniciais do gesso', () => {
+  /* O manual do gesso abre no da região (SP: Boletim 100); sem região, a CT 32 de sempre. */
+  it('abre no manual de gesso da região', () => {
+    expect(entradasIniciais(null, 'GYPSUM_BOLETIM_100').gypsumMethod).toBe(
+      'GYPSUM_BOLETIM_100',
+    )
+    expect(entradasIniciais(null).gypsumMethod).toBe('GYPSUM_CLAY_CONTENT')
+    expect(entradasIniciais(null, null).gypsumCrop).toBe('')
   })
 })

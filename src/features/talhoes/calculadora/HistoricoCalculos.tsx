@@ -21,7 +21,7 @@ function resumo(calculo: CalculoAgronomico): { valor: string; unidade: string } 
   ) {
     return { valor: String(resultado.dosePerHectareTons ?? ''), unidade: 't/ha de calcário' }
   }
-  if (calculo.method === 'GYPSUM_CLAY_CONTENT') {
+  if (calculo.method === 'GYPSUM_CLAY_CONTENT' || calculo.method === 'GYPSUM_BOLETIM_100') {
     return { valor: String(resultado.dosePerHectareKg ?? ''), unidade: 'kg/ha de gesso' }
   }
   if (calculo.method === 'CATION_BALANCE') {

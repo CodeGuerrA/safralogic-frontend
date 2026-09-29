@@ -95,6 +95,7 @@ export function CalculadoraTalhaoPage() {
           areaTalhao={talhao.area}
           uf={uf}
           metodosDaRegiao={teclasDaRegiao(regiao.data)}
+          gessoDaRegiao={regiao.data?.gypsumMethod}
         />
       )}
     </div>

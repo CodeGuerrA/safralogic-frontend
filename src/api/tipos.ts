@@ -349,14 +349,19 @@ export type MetodoAgronomico =
   | 'GYPSUM_CLAY_CONTENT'
   | 'CATION_BALANCE'
   | 'LIMING_ALUMINUM_CALCIUM_MAGNESIUM'
+  | 'GYPSUM_BOLETIM_100'
+
+/** Os dois manuais de gesso: a CT 32 (Cerrado) e o Boletim 100 (SP). */
+export type MetodoGesso = Extract<MetodoAgronomico, 'GYPSUM_CLAY_CONTENT' | 'GYPSUM_BOLETIM_100'>
 
 export const ROTULO_METODO: Record<MetodoAgronomico, string> = {
   SOIL_FERTILITY_INDICES: 'Índices do solo',
   LIMING_BASE_SATURATION: 'Calagem (saturação por bases)',
   LIMING_SMP_INDEX: 'Calagem (índice SMP)',
-  GYPSUM_CLAY_CONTENT: 'Gessagem',
+  GYPSUM_CLAY_CONTENT: 'Gessagem (Circular Técnica 32)',
   CATION_BALANCE: 'Balanço de cátions',
   LIMING_ALUMINUM_CALCIUM_MAGNESIUM: 'Calagem (Al e Ca+Mg, 5ª Aproximação)',
+  GYPSUM_BOLETIM_100: 'Gessagem (Boletim 100, SP)',
 }
 
 export const ROTULO_INDICACAO_GESSAGEM: Record<IndicacaoGessagem, string> = {
@@ -523,6 +528,29 @@ export interface EntradaGessagem {
   stateUf?: string
 }
 
+/**
+ * Gesso pelo Boletim 100 (IAC): a mesma argila e a mesma camada de 20–40 cm da CT 32,
+ * sem o ciclo anual/perene; a cultura só muda o limite de alumínio (nula: critério geral).
+ */
+export interface EntradaGessagemBoletim100 {
+  clayContent: number
+  clayUnit: UnidadeArgila
+  crop?: string | null
+  subsurfaceAluminumSaturation?: number | null
+  subsurfaceCalcium?: number | null
+  calciumUnit?: UnidadeCation | null
+  areaHectares?: number | null
+  stateUf?: string
+}
+
+/** Cultura que o Boletim 100 trata à parte na indicação do gesso. */
+export interface CulturaGessoBoletim100 {
+  code: string
+  label: string
+  /** Saturação por Al de 20–40 cm acima da qual o gesso é indicado, em %. */
+  maxAluminumSaturation: string
+}
+
 /** Registro do histórico: entrada, resultado e a metodologia do dia do cálculo. */
 export interface CalculoAgronomico {
   id: number
@@ -584,6 +612,8 @@ export interface RegiaoManual {
   limingMethod?: MetodoAgronomico | null
   /** Todos os métodos que o manual da região indica, o padrão primeiro (MG tem dois). */
   acceptedLimingMethods?: MetodoAgronomico[]
+  /** O manual de gesso calibrado para a região; ausente no Sul e fora das listas. */
+  gypsumMethod?: MetodoGesso | null
 }
 
 /** Uma linha do Quadro 8.1 da 5ª Aproximação (CFSEMG, 1999). */

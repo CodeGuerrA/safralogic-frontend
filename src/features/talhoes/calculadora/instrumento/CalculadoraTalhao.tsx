@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import type { CamadaAnalise } from '@/api/tipos'
+import type { CamadaAnalise, MetodoGesso } from '@/api/tipos'
 import { SeletorAnaliseExtraida } from '../SeletorAnaliseExtraida'
 import { Instrumento } from './Instrumento'
 import { PainelBalanco, PainelIndices } from './PaineisAmostra'
@@ -16,6 +16,8 @@ interface CalculadoraTalhaoProps {
   readonly areaTalhao: number | null
   readonly uf: string | null
   readonly metodosDaRegiao: readonly MetodoId[]
+  /** O manual de gesso da região (SP: Boletim 100); nulo quando a região não tem um. */
+  readonly gessoDaRegiao?: MetodoGesso | null
 }
 
 const PAINEIS: Record<MetodoId, (props: PropsPainel) => React.ReactNode> = {
@@ -65,8 +67,11 @@ export function CalculadoraTalhao({
   areaTalhao,
   uf,
   metodosDaRegiao,
+  gessoDaRegiao = null,
 }: CalculadoraTalhaoProps) {
-  const [entradas, setEntradas] = useState(() => entradasIniciais(areaTalhao))
+  const [entradas, setEntradas] = useState(() =>
+    entradasIniciais(areaTalhao, gessoDaRegiao),
+  )
   const alterar = useCallback(
     (mudanca: Partial<EntradasCalculadora>) =>
       setEntradas((atuais) => ({ ...atuais, ...mudanca })),
@@ -92,6 +97,7 @@ export function CalculadoraTalhao({
             entradas={entradas}
             alterar={alterar}
             aoLer={aoLer}
+            gessoDaRegiao={gessoDaRegiao}
           />
         )
       }}
