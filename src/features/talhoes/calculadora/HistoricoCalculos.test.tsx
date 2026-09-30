@@ -7,6 +7,10 @@ import { HistoricoCalculos } from './HistoricoCalculos'
 
 vi.mock('@/lib/arquivo', () => ({ salvarBlobComoArquivo: vi.fn() }))
 
+// jsdom não cria URL de Blob; o visor só precisa de uma.
+URL.createObjectURL = vi.fn(() => 'blob:pdf')
+URL.revokeObjectURL = vi.fn()
+
 /** Responde a lista do histórico em JSON e os downloads como arquivo. */
 function servidor(registros: unknown[], download: Response | null = null) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation((entrada) => {
@@ -103,6 +107,16 @@ describe('HistoricoCalculos', () => {
     expect(
       await screen.findByText(/Teores de laudo\.pdf, Lab X, camada de 0 a 20 cm/),
     ).toBeInTheDocument()
+    // Padrão dos relatórios: o PDF abre no visor, por Blob.
+    await usuario.click(
+      screen.getByRole('button', { name: 'Ver PDF do cálculo de Calagem (índice SMP)' }),
+    )
+    expect(
+      await screen.findByRole('dialog', { name: 'recomendacao-calculo-6.pdf' }),
+    ).toBeInTheDocument()
+    expect(await screen.findByTitle('recomendacao-calculo-6.pdf')).toBeInTheDocument()
+    await usuario.keyboard('{Escape}')
+
     await usuario.click(
       screen.getByRole('button', {
         name: 'Baixar PDF do cálculo de Calagem (índice SMP)',

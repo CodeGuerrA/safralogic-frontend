@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookOpen, FileDown, FileSpreadsheet, Loader2, Trash2 } from 'lucide-react'
+import { BookOpen, Download, Eye, FileSpreadsheet, Loader2, Trash2 } from 'lucide-react'
 import {
   baixarCsvCalculos,
   baixarPdfCalculo,
@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Empty, EmptyDescription, EmptyTitle } from '@/components/ui/empty'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
+import { PreviewPdfDialog } from '../PreviewPdfDialog'
 
 /** Número que resume cada método — é o que o agrônomo procura na lista. */
 function resumo(calculo: CalculoAgronomico): { valor: string; unidade: string } {
@@ -45,6 +46,11 @@ function resumo(calculo: CalculoAgronomico): { valor: string; unidade: string } 
   return { valor: String(resultado.baseSaturation ?? ''), unidade: '% de saturação por bases' }
 }
 
+/** O mesmo nome que o backend dá ao anexo: só o id, nunca texto digitado. */
+function nomePdf(calculo: CalculoAgronomico): string {
+  return `recomendacao-calculo-${calculo.id}.pdf`
+}
+
 export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
   const queryClient = useQueryClient()
   const calculos = useQuery({
@@ -58,6 +64,8 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
   // CALC-11: um download por vez; a chave diz qual botão mostra o carregando.
   const [baixando, setBaixando] = useState<string | null>(null)
   const [erroDownload, setErroDownload] = useState<string | null>(null)
+  // Mesmo padrão dos relatórios e laudos: o PDF vem como Blob e abre no visor.
+  const [previewAlvo, setPreviewAlvo] = useState<CalculoAgronomico | null>(null)
 
   async function baixar(
     chave: string,
@@ -176,12 +184,21 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
                   <Button
                     variant="secondary"
                     size="sm"
+                    aria-label={`Ver PDF do cálculo de ${ROTULO_METODO[calculo.method]}`}
+                    onClick={() => setPreviewAlvo(calculo)}
+                  >
+                    <Eye aria-hidden />
+                    Ver PDF
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
                     aria-label={`Baixar PDF do cálculo de ${ROTULO_METODO[calculo.method]}`}
                     disabled={baixando !== null}
                     onClick={() =>
                       void baixar(
                         `pdf-${calculo.id}`,
-                        `recomendacao-calculo-${calculo.id}.pdf`,
+                        nomePdf(calculo),
                         () => baixarPdfCalculo(calculo.id),
                         'PDF',
                       )
@@ -190,9 +207,8 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
                     {baixando === `pdf-${calculo.id}` ? (
                       <Loader2 className="animate-spin" aria-hidden />
                     ) : (
-                      <FileDown aria-hidden />
+                      <Download aria-hidden />
                     )}
-                    PDF
                   </Button>
                   <Button
                     variant="ghost"
@@ -221,6 +237,13 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
           )
         })}
       </ul>
+
+      <PreviewPdfDialog
+        aberto={!!previewAlvo}
+        aoMudarAberto={(aberto) => !aberto && setPreviewAlvo(null)}
+        titulo={previewAlvo ? nomePdf(previewAlvo) : ''}
+        aoBuscarBlob={() => baixarPdfCalculo(previewAlvo!.id)}
+      />
 
       <ConfirmacaoExclusao
         aberto={!!alvoExclusao}
