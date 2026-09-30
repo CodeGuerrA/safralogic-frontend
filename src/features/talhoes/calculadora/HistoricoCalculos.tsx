@@ -1,10 +1,16 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookOpen, Trash2 } from 'lucide-react'
-import { excluirCalculoAgronomico, listarCalculosAgronomicos } from '@/api/recursos'
+import { BookOpen, FileDown, FileSpreadsheet, Loader2, Trash2 } from 'lucide-react'
+import {
+  baixarCsvCalculos,
+  baixarPdfCalculo,
+  excluirCalculoAgronomico,
+  listarCalculosAgronomicos,
+} from '@/api/recursos'
 import { ROTULO_METODO } from '@/api/tipos'
 import type { CalculoAgronomico } from '@/api/tipos'
 import { ApiError } from '@/api/client'
+import { salvarBlobComoArquivo } from '@/lib/arquivo'
 import { fixarCasas, formatarDataHora, formatarDecimal } from '@/lib/formatadores'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -49,6 +55,26 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
   const [alvoExclusao, setAlvoExclusao] = useState<CalculoAgronomico | null>(null)
   const [excluindo, setExcluindo] = useState(false)
   const [erroExclusao, setErroExclusao] = useState<string | null>(null)
+  // CALC-11: um download por vez; a chave diz qual botão mostra o carregando.
+  const [baixando, setBaixando] = useState<string | null>(null)
+  const [erroDownload, setErroDownload] = useState<string | null>(null)
+
+  async function baixar(
+    chave: string,
+    arquivo: string,
+    buscar: () => Promise<Blob>,
+    oque: string,
+  ) {
+    setBaixando(chave)
+    setErroDownload(null)
+    try {
+      salvarBlobComoArquivo(await buscar(), arquivo)
+    } catch {
+      setErroDownload(`Não foi possível baixar o ${oque}. Tente de novo.`)
+    } finally {
+      setBaixando(null)
+    }
+  }
 
   async function confirmarExclusao() {
     if (!alvoExclusao) return
@@ -92,6 +118,37 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
 
   return (
     <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-muted-foreground text-sm">
+          {lista.length === 1 ? '1 cálculo salvo' : `${lista.length} cálculos salvos`}. O
+          PDF leva a fita completa e o espaço para a sua assinatura e o CREA.
+        </p>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={baixando !== null}
+          onClick={() =>
+            void baixar(
+              'csv',
+              `calculos-talhao-${talhaoId}.csv`,
+              () => baixarCsvCalculos(talhaoId),
+              'CSV',
+            )
+          }
+        >
+          {baixando === 'csv' ? (
+            <Loader2 className="animate-spin" aria-hidden />
+          ) : (
+            <FileSpreadsheet aria-hidden />
+          )}
+          Exportar CSV
+        </Button>
+      </div>
+      {erroDownload && (
+        <p role="alert" className="text-destructive text-sm">
+          {erroDownload}
+        </p>
+      )}
       <ul className="space-y-3">
         {lista.map((calculo) => {
           const { valor, unidade } = resumo(calculo)
@@ -109,15 +166,43 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
                   <p className="text-muted-foreground mt-1 text-xs">
                     {formatarDataHora(calculo.createdAt)}
                   </p>
+                  {calculo.reportOrigin && (
+                    <p className="text-muted-foreground mt-0.5 text-xs">
+                      Teores de {calculo.reportOrigin}
+                    </p>
+                  )}
                 </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Excluir cálculo de ${ROTULO_METODO[calculo.method]}`}
-                  onClick={() => setAlvoExclusao(calculo)}
-                >
-                  <Trash2 aria-hidden />
-                </Button>
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    aria-label={`Baixar PDF do cálculo de ${ROTULO_METODO[calculo.method]}`}
+                    disabled={baixando !== null}
+                    onClick={() =>
+                      void baixar(
+                        `pdf-${calculo.id}`,
+                        `recomendacao-calculo-${calculo.id}.pdf`,
+                        () => baixarPdfCalculo(calculo.id),
+                        'PDF',
+                      )
+                    }
+                  >
+                    {baixando === `pdf-${calculo.id}` ? (
+                      <Loader2 className="animate-spin" aria-hidden />
+                    ) : (
+                      <FileDown aria-hidden />
+                    )}
+                    PDF
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Excluir cálculo de ${ROTULO_METODO[calculo.method]}`}
+                    onClick={() => setAlvoExclusao(calculo)}
+                  >
+                    <Trash2 aria-hidden />
+                  </Button>
+                </div>
               </div>
 
               <details className="mt-3">

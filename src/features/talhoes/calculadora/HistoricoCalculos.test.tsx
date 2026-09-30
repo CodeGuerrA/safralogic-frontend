@@ -1,7 +1,29 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { renderComProviders } from '@/test/render'
+import { salvarBlobComoArquivo } from '@/lib/arquivo'
 import { HistoricoCalculos } from './HistoricoCalculos'
+
+vi.mock('@/lib/arquivo', () => ({ salvarBlobComoArquivo: vi.fn() }))
+
+/** Responde a lista do histórico em JSON e os downloads como arquivo. */
+function servidor(registros: unknown[], download: Response | null = null) {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation((entrada) => {
+    const url = String(entrada instanceof Request ? entrada.url : entrada)
+    if (url.includes('/reports/')) {
+      return Promise.resolve(
+        download ?? new Response(new Blob(['%PDF']), { status: 200 }),
+      )
+    }
+    return Promise.resolve(
+      new Response(JSON.stringify(registros), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+  })
+}
 
 const REGISTRO_BALANCO = {
   id: 5,
@@ -67,5 +89,60 @@ describe('HistoricoCalculos', () => {
     expect(await screen.findByText('Calagem (índice SMP)')).toBeInTheDocument()
     expect(screen.getByText('1,10')).toBeInTheDocument()
     expect(screen.getByText(/t\/ha de calcário/)).toBeInTheDocument()
+  })
+
+  /* CALC-11: cada cálculo baixa o PDF da recomendação; o histórico inteiro sai em CSV. */
+  it('baixa o PDF do cálculo e o CSV do talhão', async () => {
+    const usuario = userEvent.setup()
+    const fetch = servidor([
+      { ...REGISTRO_SMP, reportOrigin: 'laudo.pdf, Lab X, camada de 0 a 20 cm' },
+    ])
+
+    renderComProviders(<HistoricoCalculos talhaoId={7} />)
+
+    expect(
+      await screen.findByText(/Teores de laudo\.pdf, Lab X, camada de 0 a 20 cm/),
+    ).toBeInTheDocument()
+    await usuario.click(
+      screen.getByRole('button', {
+        name: 'Baixar PDF do cálculo de Calagem (índice SMP)',
+      }),
+    )
+    await waitFor(() =>
+      expect(salvarBlobComoArquivo).toHaveBeenCalledWith(
+        expect.any(Blob),
+        'recomendacao-calculo-6.pdf',
+      ),
+    )
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/reports/soil-calculations/6/pdf'),
+      expect.anything(),
+    )
+
+    await usuario.click(screen.getByRole('button', { name: 'Exportar CSV' }))
+    await waitFor(() =>
+      expect(salvarBlobComoArquivo).toHaveBeenCalledWith(
+        expect.any(Blob),
+        'calculos-talhao-7.csv',
+      ),
+    )
+  })
+
+  it('download que falha avisa sem sumir com a lista', async () => {
+    const usuario = userEvent.setup()
+    servidor([REGISTRO_SMP], new Response('erro', { status: 500 }))
+
+    renderComProviders(<HistoricoCalculos talhaoId={7} />)
+
+    await usuario.click(
+      await screen.findByRole('button', {
+        name: 'Baixar PDF do cálculo de Calagem (índice SMP)',
+      }),
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível baixar o PDF. Tente de novo.',
+    )
+    expect(screen.getByText('1,10')).toBeInTheDocument()
   })
 })
