@@ -141,3 +141,36 @@ describe('situacaoDaCamada', () => {
     )
   })
 })
+
+/* EXT-07: a MO mostra a unidade que o laudo imprime; antes a tela afirmava g/dm³ para todas. */
+describe('unidade da MO e do P na revisão', () => {
+  const unidadeDe = (camada: CamadaAnalise, campo: 'ORGANIC_MATTER' | 'PHOSPHORUS') =>
+    camposDaCamada(camada).find((c) => c.campo === campo)!.descricao.rotuloCanonica
+
+  it('MO na unidade impressa e P em mg/dm³ quando a leitura registrou', () => {
+    const camada: CamadaAnalise = {
+      id: 1,
+      rowIndex: 0,
+      organicMatter: 4.5,
+      organicMatterUnit: 'PERCENT',
+      phosphorus: 7.8,
+      phosphorusMethod: 'MEHLICH_1',
+    }
+    expect(unidadeDe(camada, 'ORGANIC_MATTER')).toBe('%')
+    expect(unidadeDe({ ...camada, organicMatterUnit: 'G_KG' }, 'ORGANIC_MATTER')).toBe(
+      'g/kg',
+    )
+    expect(unidadeDe(camada, 'PHOSPHORUS')).toBe('mg/dm³')
+  })
+
+  it('camada lida antes da EXT-07 fica sem unidade, em vez de afirmar uma', () => {
+    const antiga: CamadaAnalise = {
+      id: 2,
+      rowIndex: 0,
+      organicMatter: 24,
+      phosphorus: 8.6,
+    }
+    expect(unidadeDe(antiga, 'ORGANIC_MATTER')).toBe('')
+    expect(unidadeDe(antiga, 'PHOSPHORUS')).toBe('')
+  })
+})

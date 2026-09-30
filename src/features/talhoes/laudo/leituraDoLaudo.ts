@@ -65,6 +65,7 @@ const ATRIBUTO: Record<
     unidade: ' cmolc/dm³',
   },
   CLAY: { rotulo: 'argila', lido: 'lida', unidade: '%' },
+  TEXTURE_SUM: { rotulo: 'soma de areia, silte e argila', lido: 'lida', unidade: '%' },
   ORGANIC_MATTER: { rotulo: 'matéria orgânica', lido: 'lida', unidade: ' g/dm³' },
   BASE_SATURATION: {
     rotulo: 'saturação por bases (V%) impressa',
@@ -285,7 +286,8 @@ export const CAMPO: Record<CampoRevisavel, DescricaoCampo> = {
     sigla: 'MO',
     chave: 'organicMatter',
     canonica: null,
-    rotuloCanonica: 'g/dm³',
+    // A unidade é a que o laudo imprime (EXT-07), posta por camada em camposDaCamada.
+    rotuloCanonica: '',
     unidades: [],
     faixa: 'ORGANIC_MATTER',
     grupo: 'outros',
@@ -295,7 +297,7 @@ export const CAMPO: Record<CampoRevisavel, DescricaoCampo> = {
     sigla: 'P',
     chave: 'phosphorus',
     canonica: null,
-    // A leitura ainda não registra a unidade nem o extrator do P (EXT-07): não afirmar mg/dm³.
+    // mg/dm³ só nas camadas lidas com o extrator (EXT-07), posto em camposDaCamada.
     rotuloCanonica: '',
     unidades: [],
     grupo: 'outros',

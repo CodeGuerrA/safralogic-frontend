@@ -110,6 +110,7 @@ export type AtributoComFaixa =
   | 'ALUMINUM'
   | 'POTENTIAL_ACIDITY'
   | 'CLAY'
+  | 'TEXTURE_SUM'
   | 'ORGANIC_MATTER'
   | 'BASE_SATURATION'
   | 'ALUMINUM_SATURATION'
@@ -130,6 +131,12 @@ export type CampoRevisavel =
   | 'SMP_INDEX'
   | 'ORGANIC_MATTER'
   | 'PHOSPHORUS'
+
+/** Extrator do P ou do K como o laudo diz (NutrientExtractor): OTHER é dito e fora da lista. */
+export type ExtratorDoLaudo = 'RESIN' | 'MEHLICH_1' | 'MEHLICH_3' | 'BRAY_1' | 'OTHER' | 'UNKNOWN'
+
+/** Unidade da MO como impressa (OrganicMatterUnit no backend). */
+export type UnidadeMateriaOrganica = 'G_DM3' | 'PERCENT' | 'G_KG' | 'DAG_KG'
 
 /** Unidade em que o laudo imprime um teor (LayerReadingUnit no backend). */
 export type UnidadeDoLaudo = 'CMOLC_DM3' | 'MMOLC_DM3' | 'MG_DM3' | 'PERCENT' | 'G_KG'
@@ -224,8 +231,23 @@ export interface CamadaAnalise {
   phWater?: number
   /** Índice SMP — só laudos do RS e de SC trazem. */
   smpIndex?: number
+  /** MO como impressa; a unidade vem em organicMatterUnit (ausente nas camadas lidas antes da EXT-07). */
   organicMatter?: number
+  organicMatterUnit?: UnidadeMateriaOrganica | null
+  /** P em mg/dm³ nas camadas lidas depois da EXT-07 (com phosphorusMethod). */
   phosphorus?: number
+  phosphorusMethod?: ExtratorDoLaudo | null
+  potassiumMethod?: ExtratorDoLaudo | null
+  phCacl2?: number | null
+  /** S e micronutrientes em mg/dm³; nulos quando o laudo imprime em outra unidade. */
+  sulfur?: number | null
+  boron?: number | null
+  copper?: number | null
+  iron?: number | null
+  manganese?: number | null
+  zinc?: number | null
+  sandPercent?: number | null
+  siltPercent?: number | null
   consistencyStatus?: StatusConferencia
   maxDivergencePct?: number
   /** Detalhe por índice; ausente nas camadas extraídas antes desta conferência. */

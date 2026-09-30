@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { plural } from '@/lib/formatadores'
 import { CampoDaRevisao } from './CampoDaRevisao'
 import { ClassesDaCamada } from './ClassesDaCamada'
+import { DemaisResultados } from './DemaisResultados'
 import { ConferenciaDosIndices } from './ConferenciaDosIndices'
 import {
   camposDaCamada,
@@ -130,6 +131,8 @@ export function RevisaoDaCamada({
           {lista(outros)}
         </section>
       )}
+
+      <DemaisResultados camada={camada} />
 
       {ausentes.length > 0 && (
         <details className="group rounded-lg border border-dashed px-4 py-2">

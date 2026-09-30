@@ -2,6 +2,7 @@ import type {
   CamadaAnalise,
   CampoRevisavel,
   UnidadeDoLaudo,
+  UnidadeMateriaOrganica,
   ValorForaDaFaixa,
 } from '@/api/tipos'
 import { lerDecimal } from '@/lib/formatadores'
@@ -34,7 +35,7 @@ export interface CampoNaTela {
  */
 export function camposDaCamada(camada: CamadaAnalise): CampoNaTela[] {
   return CAMPOS_EM_ORDEM.map((campo) => {
-    const descricao = CAMPO[campo]
+    const descricao = descricaoNaCamada(campo, camada)
     const gravado = camada[descricao.chave] ?? null
     const leitura = camada.readings?.find((l) => l.field === campo)
     const corrigido = camada.editedFields?.find((e) => e.field === campo)
@@ -66,6 +67,28 @@ export function camposDaCamada(camada: CamadaAnalise): CampoNaTela[] {
       ),
     }
   })
+}
+
+const UNIDADE_MO: Record<UnidadeMateriaOrganica, string> = {
+  G_DM3: 'g/dm³',
+  PERCENT: '%',
+  G_KG: 'g/kg',
+  DAG_KG: 'dag/kg',
+}
+
+/**
+ * MO e P com a unidade que a leitura registrou (EXT-07): a MO na do laudo, o P em mg/dm³.
+ * Camada lida antes disso fica sem unidade — melhor que afirmar uma que o laudo não disse.
+ */
+function descricaoNaCamada(campo: CampoRevisavel, camada: CamadaAnalise): DescricaoCampo {
+  const descricao = CAMPO[campo]
+  if (campo === 'ORGANIC_MATTER' && camada.organicMatterUnit) {
+    return { ...descricao, rotuloCanonica: UNIDADE_MO[camada.organicMatterUnit] }
+  }
+  if (campo === 'PHOSPHORUS' && camada.phosphorusMethod) {
+    return { ...descricao, rotuloCanonica: 'mg/dm³' }
+  }
+  return descricao
 }
 
 /** O que o agrônomo digitou num campo: o texto e a unidade escolhida. */
