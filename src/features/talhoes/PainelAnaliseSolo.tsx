@@ -20,6 +20,7 @@ import { buttonVariants } from '@/components/ui/button-variants'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { UploadAnaliseSoloDialog } from './UploadAnaliseSoloDialog'
 import { PreviewPdfDialog } from './PreviewPdfDialog'
+import { salvarBlobComoArquivo } from '@/lib/arquivo'
 
 /** Situação da leitura automática, em texto — a cor só reforça. */
 const LEITURA: Record<
@@ -34,16 +35,6 @@ const LEITURA: Record<
 
 interface PainelAnaliseSoloProps {
   readonly talhaoId: number
-}
-
-/** Baixa um Blob já obtido como arquivo, sem reabrir a requisição. */
-function salvarBlobComoArquivo(blob: Blob, nomeArquivo: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = nomeArquivo
-  a.click()
-  URL.revokeObjectURL(url)
 }
 
 export function PainelAnaliseSolo({ talhaoId }: PainelAnaliseSoloProps) {
