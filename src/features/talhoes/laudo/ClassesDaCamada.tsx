@@ -4,6 +4,12 @@ import { obterInterpretacaoCamada } from '@/api/recursos'
 import type { ClasseDoAtributo } from '@/api/tipos'
 import { Button } from '@/components/ui/button'
 
+const INDICES = new Set<ClasseDoAtributo['attribute']>([
+  'BASE_SATURATION',
+  'ALUMINUM_SATURATION',
+])
+const lista = new Intl.ListFormat('pt-BR', { style: 'long', type: 'conjunction' })
+
 interface ClassesDaCamadaProps {
   readonly analiseId: number
   readonly camadaId: number
@@ -88,14 +94,25 @@ export function ClassesDaCamada({
   const dados = consulta.data
   const manual = dados?.manual ?? null
   const premissas = [...new Set(dados?.attributes.flatMap((a) => a.assumptions) ?? [])]
+  // O que o laudo não traz vira uma frase só; V% e m% ficam, porque o motivo (falta um teor) importa.
+  const semValor = (dados?.attributes ?? []).filter(
+    (a) => a.status === 'NOT_AVAILABLE' && a.value == null && !INDICES.has(a.attribute),
+  )
+  const naLista = (dados?.attributes ?? []).filter((a) => !semValor.includes(a))
   // Camada sem nenhuma classe pelo mesmo motivo (subsolo): uma frase, não cinco iguais.
-  const motivos = new Set(dados?.attributes.map((a) => a.reason) ?? [])
+  const motivos = new Set(naLista.map((a) => a.reason))
   const motivoUnico =
-    dados &&
-    dados.attributes.every((a) => a.status === 'NOT_AVAILABLE') &&
+    naLista.length > 0 &&
+    naLista.every((a) => a.status === 'NOT_AVAILABLE') &&
     motivos.size === 1
       ? [...motivos][0]
       : null
+  const naoTraz =
+    semValor.length > 0 ? (
+      <p className="text-muted-foreground text-xs">
+        O laudo não traz {lista.format(semValor.map((a) => a.label))}.
+      </p>
+    ) : null
 
   return (
     <section aria-labelledby={tituloId} className="space-y-3">
@@ -129,16 +146,20 @@ export function ClassesDaCamada({
           </Button>
         </div>
       ) : motivoUnico ? (
-        <p className="text-muted-foreground text-sm">
-          Sem classe nesta camada. {motivoUnico}
-        </p>
+        <>
+          <p className="text-muted-foreground text-sm">
+            Sem classe nesta camada. {motivoUnico}
+          </p>
+          {naoTraz}
+        </>
       ) : (
         <>
           <ul className="divide-border divide-y">
-            {consulta.data.attributes.map((classe) => (
+            {naLista.map((classe) => (
               <LinhaDaClasse key={classe.attribute} classe={classe} />
             ))}
           </ul>
+          {naoTraz}
           {premissas.length > 0 && (
             <div className="bg-muted/50 rounded-lg px-3 py-2.5">
               <p

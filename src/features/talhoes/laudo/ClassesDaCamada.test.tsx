@@ -169,6 +169,40 @@ describe('ClassesDaCamada', () => {
     expect(await screen.findByText('33,6%')).toBeInTheDocument()
   })
 
+  /* INT-01 resto: S e micros que o laudo não traz viram uma frase, não seis linhas "sem classe". */
+  it('junta numa frase o que o laudo não traz', async () => {
+    const semValor = (attribute: 'SULFUR' | 'ZINC', label: string) => ({
+      attribute,
+      label,
+      status: 'NOT_AVAILABLE' as const,
+      value: null,
+      scale: [],
+      assumptions: [],
+      reason: 'O laudo não traz este micronutriente em mg/dm³.',
+    })
+    api.obterInterpretacaoCamada.mockResolvedValue({
+      ...CERRADO,
+      attributes: [
+        ...CERRADO.attributes,
+        semValor('SULFUR', 'Enxofre (S)'),
+        semValor('ZINC', 'Zinco (Zn)'),
+      ],
+    } as InterpretacaoCamada)
+
+    renderComProviders(
+      <ClassesDaCamada analiseId={14} camadaId={11} desatualizada={false} />,
+    )
+
+    expect(
+      await screen.findByText('O laudo não traz Enxofre (S) e Zinco (Zn).'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('listitem', { name: 'Zinco (Zn)' })).not.toBeInTheDocument()
+    // O m% sem Al continua na lista, com o motivo.
+    expect(
+      screen.getByRole('listitem', { name: /Saturação por alumínio/ }),
+    ).toBeInTheDocument()
+  })
+
   it('falha na busca oferece tentar de novo', async () => {
     api.obterInterpretacaoCamada
       .mockRejectedValueOnce(new Error('rede'))
