@@ -1,16 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { Info } from 'lucide-react'
 import { obterInterpretacaoCamada } from '@/api/recursos'
-import type { ClasseDoAtributo, InterpretacaoCamada } from '@/api/tipos'
+import type { ClasseDoAtributo } from '@/api/tipos'
 import { Button } from '@/components/ui/button'
-
-const MANUAL_DA_REGIAO: Record<InterpretacaoCamada['region'], string | null> = {
-  CERRADO: 'do Cerrado',
-  MINAS_GERAIS: 'de Minas Gerais',
-  SAO_PAULO: 'de São Paulo',
-  SOUTH: 'do RS e de SC',
-  UNDEFINED: null,
-}
 
 interface ClassesDaCamadaProps {
   readonly analiseId: number
@@ -94,7 +86,7 @@ export function ClassesDaCamada({
   const tituloId = `classes-${camadaId}`
   const premissasId = `premissas-${camadaId}`
   const dados = consulta.data
-  const manual = dados ? MANUAL_DA_REGIAO[dados.region] : null
+  const manual = dados?.manual ?? null
   const premissas = [...new Set(dados?.attributes.flatMap((a) => a.assumptions) ?? [])]
   // Camada sem nenhuma classe pelo mesmo motivo (subsolo): uma frase, não cinco iguais.
   const motivos = new Set(dados?.attributes.map((a) => a.reason) ?? [])
@@ -111,12 +103,15 @@ export function ClassesDaCamada({
         <h3 id={tituloId} className="text-sm font-semibold">
           Classes pelo manual da região
         </h3>
+        {manual && (
+          <p className="mt-0.5 text-xs">
+            Manual: <cite>{manual}</cite>
+          </p>
+        )}
         <p className="text-muted-foreground mt-0.5 text-xs">
           {desatualizada
             ? 'Mostra os valores salvos. Salve para classificar de novo com o que você alterou.'
-            : manual
-              ? `Pelo manual ${manual}, com os teores salvos desta camada.`
-              : 'Pelos teores salvos desta camada.'}
+            : 'Com os teores salvos desta camada.'}
         </p>
       </div>
 

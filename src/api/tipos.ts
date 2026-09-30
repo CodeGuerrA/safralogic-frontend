@@ -735,6 +735,8 @@ export interface ClasseDoAtributo {
 
 export interface InterpretacaoCamada {
   region: RegiaoManual['region']
+  /** Nome completo do manual da região (título, edição, editores, editora e ano). */
+  manual?: string | null
   attributes: ClasseDoAtributo[]
 }
 

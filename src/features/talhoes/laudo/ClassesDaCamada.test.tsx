@@ -13,8 +13,12 @@ const PREMISSA_PROFUNDIDADE =
   'Profundidade não informada: usada a tabela da camada de 0 a 20 cm.'
 
 /* Resposta real do endpoint para o laudo AGROLAB (Cerrado), com o m% sem Al lido. */
+const MANUAL_CERRADO =
+  'Cerrado: correção do solo e adubação, 2ª ed. (Sousa & Lobato, eds.; Embrapa Informação Tecnológica, 2004)'
+
 const CERRADO: InterpretacaoCamada = {
   region: 'CERRADO',
+  manual: MANUAL_CERRADO,
   attributes: [
     {
       attribute: 'POTASSIUM',
@@ -74,7 +78,7 @@ describe('ClassesDaCamada', () => {
     expect(within(potassio).getByText('94 mg/dm³')).toBeInTheDocument()
     expect(within(potassio).getByText(/4ª de 4 classes/)).toBeInTheDocument()
     expect(within(potassio).getByText(/Tabela 12/)).toBeInTheDocument()
-    expect(screen.getByText(/manual do Cerrado/)).toBeInTheDocument()
+    expect(screen.getByText(MANUAL_CERRADO)).toBeInTheDocument()
     expect(api.obterInterpretacaoCamada).toHaveBeenCalledWith(14, 11)
   })
 
