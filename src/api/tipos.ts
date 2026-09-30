@@ -591,6 +591,10 @@ export interface CalculoAgronomico {
   source: string
   input: Record<string, unknown>
   result: Record<string, unknown>
+  /** Premissas do método no dia; ausentes nos cálculos gravados antes da CALC-11. */
+  assumptions?: string[] | null
+  /** Laudo e camada de onde vieram os teores; ausente com teores digitados. */
+  reportOrigin?: string | null
   createdBy: string
   createdAt: string
 }

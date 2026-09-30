@@ -5,6 +5,8 @@ import type { EntradasCalculadora } from './entradas'
 /** O que todo painel de método recebe da calculadora do talhão. */
 export interface PropsPainel {
   readonly talhaoId: number
+  /** Camada do laudo escolhida no seletor; nula com teores digitados (CALC-11). */
+  readonly camadaLaudoId?: number | null
   /** UF da fazenda: o backend avisa quando o método não é o da região. */
   readonly uf: string | null
   readonly entradas: EntradasCalculadora

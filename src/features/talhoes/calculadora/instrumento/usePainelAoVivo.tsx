@@ -15,9 +15,15 @@ import { useCalculoAoVivo } from './useCalculoAoVivo'
 interface UsePainelAoVivoParams<TEntrada, TResultado> {
   readonly chave: string
   readonly talhaoId: number
+  /** Camada do laudo de onde vieram os teores; vai junto ao salvar (CALC-11). */
+  readonly camadaLaudoId?: number | null
   readonly montagem: Montagem<TEntrada>
   readonly calcular: (entrada: TEntrada) => Promise<TResultado>
-  readonly salvar: (talhaoId: number, entrada: TEntrada) => Promise<unknown>
+  readonly salvar: (
+    talhaoId: number,
+    entrada: TEntrada,
+    camadaLaudoId?: number | null,
+  ) => Promise<unknown>
   readonly ler: (resultado: TResultado) => LeituraResultado
   readonly aoLer: (leitura: LeituraMetodo) => void
 }
@@ -30,6 +36,7 @@ interface UsePainelAoVivoParams<TEntrada, TResultado> {
 export function usePainelAoVivo<TEntrada, TResultado>({
   chave,
   talhaoId,
+  camadaLaudoId = null,
   montagem,
   calcular,
   salvar,
@@ -47,7 +54,7 @@ export function usePainelAoVivo<TEntrada, TResultado>({
   const cenario = montagem.entrada === null ? null : JSON.stringify(montagem.entrada)
   const [cenarioSalvo, setCenarioSalvo] = useState<string | null>(null)
   const gravacao = useMutation({
-    mutationFn: (entrada: TEntrada) => salvar(talhaoId, entrada),
+    mutationFn: (entrada: TEntrada) => salvar(talhaoId, entrada, camadaLaudoId),
     onSuccess: (_, entrada) => {
       setCenarioSalvo(JSON.stringify(entrada))
       void queryClient.invalidateQueries({ queryKey: ['calculos-agronomicos', talhaoId] })

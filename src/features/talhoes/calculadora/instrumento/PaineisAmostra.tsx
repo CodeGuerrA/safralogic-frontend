@@ -15,11 +15,18 @@ export const CLASSE_SUPERFICIE_PAINEL =
   'bg-card border-border space-y-5 rounded-2xl border p-5 sm:p-6'
 
 /** Índices do complexo sortivo: só a amostra, sem calcário nem cultura. */
-export function PainelIndices({ talhaoId, entradas, alterar, aoLer }: PropsPainel) {
+export function PainelIndices({
+  talhaoId,
+  camadaLaudoId,
+  entradas,
+  alterar,
+  aoLer,
+}: PropsPainel) {
   const montagem = useMemo(() => montarAmostra(entradas), [entradas])
   usePainelAoVivo({
     chave: 'indices',
     talhaoId,
+    camadaLaudoId,
     montagem,
     calcular: calcularIndicesFertilidade,
     salvar: salvarIndicesFertilidade,
@@ -34,11 +41,18 @@ export function PainelIndices({ talhaoId, entradas, alterar, aoLer }: PropsPaine
 }
 
 /** Balanço de cátions: a mesma amostra, lida como relações e participação na CTC. */
-export function PainelBalanco({ talhaoId, entradas, alterar, aoLer }: PropsPainel) {
+export function PainelBalanco({
+  talhaoId,
+  camadaLaudoId,
+  entradas,
+  alterar,
+  aoLer,
+}: PropsPainel) {
   const montagem = useMemo(() => montarAmostra(entradas), [entradas])
   usePainelAoVivo({
     chave: 'balanco',
     talhaoId,
+    camadaLaudoId,
     montagem,
     calcular: calcularBalancoCations,
     salvar: salvarBalancoCations,

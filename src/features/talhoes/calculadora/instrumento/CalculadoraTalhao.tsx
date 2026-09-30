@@ -70,6 +70,8 @@ export function CalculadoraTalhao({
   const [entradas, setEntradas] = useState(() =>
     entradasIniciais(areaTalhao, gessoDaRegiao, padroesDaCultura),
   )
+  // A camada do laudo carregada: o histórico registra de onde vieram os teores (CALC-11).
+  const [camadaLaudoId, setCamadaLaudoId] = useState<number | null>(null)
   const alterar = useCallback(
     (mudanca: Partial<EntradasCalculadora>) =>
       setEntradas((atuais) => ({ ...atuais, ...mudanca })),
@@ -83,7 +85,10 @@ export function CalculadoraTalhao({
         <SeletorAnaliseExtraida
           idPrefixo="calculadora"
           talhaoId={talhaoId}
-          aoEscolherCamada={(camada) => alterar(teoresDaCamada(camada))}
+          aoEscolherCamada={(camada) => {
+            setCamadaLaudoId(camada.id)
+            alterar(teoresDaCamada(camada))
+          }}
         />
       }
       painel={(metodo, aoLer) => {
@@ -91,6 +96,7 @@ export function CalculadoraTalhao({
         return (
           <Painel
             talhaoId={talhaoId}
+            camadaLaudoId={camadaLaudoId}
             uf={uf}
             entradas={entradas}
             alterar={alterar}

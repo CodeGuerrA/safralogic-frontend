@@ -31,6 +31,7 @@ function porGrupo(culturas: readonly CulturaCalagem[]): [string, CulturaCalagem[
  */
 export function PainelCalagemMg({
   talhaoId,
+  camadaLaudoId,
   uf,
   entradas,
   alterar,
@@ -53,6 +54,7 @@ export function PainelCalagemMg({
   usePainelAoVivo({
     chave: 'calagem-mg',
     talhaoId,
+    camadaLaudoId,
     montagem,
     calcular: calcularCalagemMg,
     salvar: salvarCalagemMg,

@@ -683,11 +683,20 @@ export async function calcularCalagemSmp(dados: CalagemSmpRequest): Promise<Cala
 }
 
 /** Grava a calagem pelo SMP no histórico; o backend recalcula a partir da entrada. */
+/**
+ * CALC-11: a camada do laudo de onde vieram os teores vai junto ao salvar, para o
+ * documento do cálculo dizer a origem; teores digitados salvam sem ela.
+ */
+function comOrigemDoLaudo(url: string, camadaLaudoId?: number | null): string {
+  return camadaLaudoId == null ? url : `${url}?soilAnalysisLayerId=${camadaLaudoId}`
+}
+
 export async function salvarCalagemSmp(
   fieldId: number,
   dados: CalagemSmpRequest,
+  camadaLaudoId?: number | null,
 ): Promise<CalculoAgronomico> {
-  return api.post<CalculoAgronomico>(`/fields/${fieldId}/agro-calculations/liming-smp`, dados)
+  return api.post<CalculoAgronomico>(comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/liming-smp`, camadaLaudoId), dados)
 }
 
 export async function calcularGessagem(
@@ -699,35 +708,43 @@ export async function calcularGessagem(
 export async function salvarIndicesFertilidade(
   fieldId: number,
   amostra: AmostraSolo,
+  camadaLaudoId?: number | null,
 ): Promise<CalculoAgronomico> {
-  return api.post<CalculoAgronomico>(
-    `/fields/${fieldId}/agro-calculations/soil-fertility-indices`,
-    amostra,
-  )
+  return api.post<CalculoAgronomico>(comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/soil-fertility-indices`, camadaLaudoId), amostra)
 }
 
 export async function salvarBalancoCations(
   fieldId: number,
   amostra: AmostraSolo,
+  camadaLaudoId?: number | null,
 ): Promise<CalculoAgronomico> {
-  return api.post<CalculoAgronomico>(
-    `/fields/${fieldId}/agro-calculations/cation-balance`,
-    amostra,
-  )
+  return api.post<CalculoAgronomico>(comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/cation-balance`, camadaLaudoId), amostra)
 }
 
 export async function salvarCalagem(
   fieldId: number,
   dados: EntradaCalagem,
+  camadaLaudoId?: number | null,
 ): Promise<CalculoAgronomico> {
-  return api.post<CalculoAgronomico>(`/fields/${fieldId}/agro-calculations/liming`, dados)
+  return api.post<CalculoAgronomico>(comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/liming`, camadaLaudoId), dados)
 }
 
 export async function salvarGessagem(
   fieldId: number,
   dados: EntradaGessagem,
+  camadaLaudoId?: number | null,
 ): Promise<CalculoAgronomico> {
-  return api.post<CalculoAgronomico>(`/fields/${fieldId}/agro-calculations/gypsum`, dados)
+  return api.post<CalculoAgronomico>(comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/gypsum`, camadaLaudoId), dados)
+}
+
+/** PDF da recomendação de um cálculo gravado, com a fita e o bloco de assinatura (CALC-11). */
+export async function baixarPdfCalculo(id: number): Promise<Blob> {
+  return getBlob(`/reports/soil-calculations/${id}/pdf`)
+}
+
+/** CSV de todos os cálculos gravados do talhão, uma linha por valor (CALC-11). */
+export async function baixarCsvCalculos(fieldId: number): Promise<Blob> {
+  return getBlob(`/reports/fields/${fieldId}/soil-calculations/csv`)
 }
 
 export async function listarCalculosAgronomicos(
@@ -750,11 +767,9 @@ export async function calcularCalagemMg(dados: EntradaCalagemMg): Promise<Calage
 export async function salvarCalagemMg(
   fieldId: number,
   dados: EntradaCalagemMg,
+  camadaLaudoId?: number | null,
 ): Promise<CalculoAgronomico> {
-  return api.post<CalculoAgronomico>(
-    `/fields/${fieldId}/agro-calculations/liming-aluminum-calcium-magnesium`,
-    dados,
-  )
+  return api.post<CalculoAgronomico>(comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/liming-aluminum-calcium-magnesium`, camadaLaudoId), dados)
 }
 
 /** Quadro 8.1 da 5ª Aproximação: mt, X e Ve por cultura, na ordem do manual. */
@@ -773,11 +788,9 @@ export async function calcularGessagemBoletim100(
 export async function salvarGessagemBoletim100(
   fieldId: number,
   dados: EntradaGessagemBoletim100,
+  camadaLaudoId?: number | null,
 ): Promise<CalculoAgronomico> {
-  return api.post<CalculoAgronomico>(
-    `/fields/${fieldId}/agro-calculations/gypsum-boletim-100`,
-    dados,
-  )
+  return api.post<CalculoAgronomico>(comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/gypsum-boletim-100`, camadaLaudoId), dados)
 }
 
 /** Culturas com limite próprio de alumínio para o gesso no Boletim 100. */

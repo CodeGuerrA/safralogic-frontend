@@ -28,6 +28,7 @@ const PH_ALVOS: readonly PhAlvo[] = ['PH_5_5', 'PH_6_0', 'PH_6_5']
  */
 export function PainelCalagemSmp({
   talhaoId,
+  camadaLaudoId,
   uf,
   entradas,
   alterar,
@@ -43,6 +44,7 @@ export function PainelCalagemSmp({
   usePainelAoVivo({
     chave: 'calagem-smp',
     talhaoId,
+    camadaLaudoId,
     montagem,
     calcular: calcularCalagemSmp,
     salvar: salvarCalagemSmp,

@@ -101,6 +101,7 @@ export function PainelGessagem(props: PropsPainel) {
 /** CT 32: DG = 50 (anuais) ou 75 (perenes) × argila (%). */
 function GessoCircular32({
   talhaoId,
+  camadaLaudoId,
   uf,
   entradas,
   alterar,
@@ -116,6 +117,7 @@ function GessoCircular32({
   usePainelAoVivo({
     chave: 'gessagem',
     talhaoId,
+    camadaLaudoId,
     montagem,
     calcular: calcularGessagem,
     salvar: salvarGessagem,
@@ -161,6 +163,7 @@ function GessoCircular32({
 /** Boletim 100: NG = 6 × argila (g/kg); a cultura só muda o limite de alumínio. */
 function GessoBoletim100({
   talhaoId,
+  camadaLaudoId,
   uf,
   entradas,
   alterar,
@@ -186,6 +189,7 @@ function GessoBoletim100({
   usePainelAoVivo({
     chave: 'gessagem-boletim-100',
     talhaoId,
+    camadaLaudoId,
     montagem,
     calcular: calcularGessagemBoletim100,
     salvar: salvarGessagemBoletim100,

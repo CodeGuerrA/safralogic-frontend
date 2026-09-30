@@ -14,6 +14,7 @@ import { usePainelAoVivo } from './usePainelAoVivo'
 /** Calagem pela saturação por bases: amostra, V2 da cultura, calcário e aplicação. */
 export function PainelCalagem({
   talhaoId,
+  camadaLaudoId,
   uf,
   entradas,
   alterar,
@@ -29,6 +30,7 @@ export function PainelCalagem({
   usePainelAoVivo({
     chave: 'calagem',
     talhaoId,
+    camadaLaudoId,
     montagem,
     calcular: calcularCalagem,
     salvar: salvarCalagem,

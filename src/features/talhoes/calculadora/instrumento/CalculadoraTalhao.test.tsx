@@ -145,6 +145,8 @@ describe('CalculadoraTalhao', () => {
       expect(api.salvarCalagem).toHaveBeenCalledWith(
         7,
         expect.objectContaining({ limestonePrnt: 85, targetBaseSaturation: 60 }),
+        // Teores digitados: sem camada de laudo (CALC-11).
+        null,
       ),
     )
     expect(
@@ -220,6 +222,51 @@ describe('CalculadoraTalhao', () => {
     expect(screen.getByRole('textbox', { name: 'Índice SMP' })).toHaveValue('5,7')
   })
 
+  /* CALC-11: o cálculo gravado registra de qual camada do laudo vieram os teores. */
+  it('salvar depois de preencher pelo laudo manda a camada junto', async () => {
+    const usuario = userEvent.setup()
+    api.listarAnalisesSolo.mockResolvedValue([
+      {
+        id: 3,
+        fieldId: 7,
+        fileName: 'laudo.pdf',
+        objectKey: 'k',
+        extractionStatus: 'EXTRACTED',
+        createdAt: '2026-09-01T10:00:00',
+      },
+    ])
+    api.listarCamadasAnalise.mockResolvedValue([
+      {
+        id: 31,
+        rowIndex: 0,
+        calcium: 2.5,
+        magnesium: 1.2,
+        potassium: 0.3,
+        potentialAcidity: 6,
+      },
+    ])
+    api.salvarCalagem.mockResolvedValue({} as never)
+    renderizar()
+
+    await usuario.selectOptions(
+      await screen.findByLabelText('Preencher a partir de um laudo'),
+      '3',
+    )
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: /^Cálcio/ })).toHaveValue('2,5'),
+    )
+    await usuario.type(screen.getByRole('textbox', { name: /^Saturação desejada/ }), '60')
+    await usuario.type(screen.getByRole('textbox', { name: /^PRNT do calcário/ }), '85')
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Salvar no histórico' })).toBeEnabled(),
+    )
+    await usuario.click(screen.getByRole('button', { name: 'Salvar no histórico' }))
+
+    await waitFor(() =>
+      expect(api.salvarCalagem).toHaveBeenCalledWith(7, expect.anything(), 31),
+    )
+  })
+
   /* CALC-12: no RS e em SC o SMP é o método oficial; ele grava no histórico como os outros. */
   it('calagem SMP grava no histórico pelo endpoint dele', async () => {
     const usuario = userEvent.setup()
@@ -245,17 +292,21 @@ describe('CalculadoraTalhao', () => {
     await usuario.click(salvar)
 
     await waitFor(() =>
-      expect(api.salvarCalagemSmp).toHaveBeenCalledWith(7, {
-        smpIndex: 6.5,
-        targetPh: 'PH_6_0',
-        limestonePrnt: 100,
-        areaHectares: 12.5,
-        application: { incorporationDepthCm: 20, coveredSurfacePercent: 100 },
-        stateUf: 'GO',
-        organicMatterPercent: null,
-        aluminum: null,
-        aluminumUnit: 'CMOLC_DM3',
-      }),
+      expect(api.salvarCalagemSmp).toHaveBeenCalledWith(
+        7,
+        {
+          smpIndex: 6.5,
+          targetPh: 'PH_6_0',
+          limestonePrnt: 100,
+          areaHectares: 12.5,
+          application: { incorporationDepthCm: 20, coveredSurfacePercent: 100 },
+          stateUf: 'GO',
+          organicMatterPercent: null,
+          aluminum: null,
+          aluminumUnit: 'CMOLC_DM3',
+        },
+        null,
+      ),
     )
     expect(
       screen.queryByText(/ainda não guarda a calagem pelo índice SMP/),

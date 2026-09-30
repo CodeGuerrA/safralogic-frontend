@@ -165,6 +165,7 @@ describe('gesso pela CT 32 ou pelo Boletim 100', () => {
       expect(api.salvarGessagemBoletim100).toHaveBeenCalledWith(
         7,
         expect.objectContaining({ clayContent: 60, clayUnit: 'PERCENT', crop: null }),
+        null,
       ),
     )
     expect(api.salvarGessagem).not.toHaveBeenCalled()
