@@ -92,6 +92,7 @@ export function AdubacaoDaCamada({ analiseId, camadaId }: AdubacaoDaCamadaProps)
             <option value="">1º cultivo</option>
             <option value="SECOND">2º cultivo</option>
           </select>
+          <p className="text-muted-foreground text-xs">Só o manual do RS e de SC usa.</p>
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={id('antecedente')}>Cultura antecedente (milho)</Label>
