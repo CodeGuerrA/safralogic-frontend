@@ -755,6 +755,34 @@ export interface ClasseDoAtributo {
   reason?: string | null
 }
 
+/** Uma dose de adubação (INT-03): mínimo = máximo quando o manual dá um número. */
+export interface DoseAdubacao {
+  nutrient: 'N' | 'P2O5' | 'K2O' | 'S'
+  nutrientLabel: string
+  stage: string
+  minimum?: number | null
+  maximum?: number | null
+  source?: string | null
+  note?: string | null
+  /** Por que não há dose. */
+  reason?: string | null
+}
+
+export interface AdubacaoCamada {
+  region?: string | null
+  manual?: string | null
+  crop?: string | null
+  cropLabel?: string | null
+  doses: DoseAdubacao[]
+  assumptions: string[]
+}
+
+export interface PedidoAdubacao {
+  expectedYield: number
+  croppingOrder?: 'FIRST' | 'SECOND' | null
+  previousCrop?: 'LEGUME' | 'MIXED_OR_FALLOW' | 'GRASS' | null
+}
+
 export interface InterpretacaoCamada {
   region: RegiaoManual['region']
   /** Nome completo do manual da região (título, edição, editores, editora e ano). */

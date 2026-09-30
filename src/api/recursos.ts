@@ -38,6 +38,8 @@ import type {
   PadroesDaCultura,
   DiagnosticoLaudo,
   InterpretacaoCamada,
+  AdubacaoCamada,
+  PedidoAdubacao,
 } from './tipos'
 
 /*
@@ -763,6 +765,18 @@ export async function obterInterpretacaoCamada(
 ): Promise<InterpretacaoCamada> {
   return api.get<InterpretacaoCamada>(
     `/soil-analyses/${analiseId}/layers/${camadaId}/interpretation`,
+  )
+}
+
+/** Adubação de soja ou milho da camada pelo manual da região (INT-03). */
+export async function calcularAdubacaoCamada(
+  analiseId: number,
+  camadaId: number,
+  pedido: PedidoAdubacao,
+): Promise<AdubacaoCamada> {
+  return api.post<AdubacaoCamada>(
+    `/soil-analyses/${analiseId}/layers/${camadaId}/fertilization`,
+    pedido,
   )
 }
 

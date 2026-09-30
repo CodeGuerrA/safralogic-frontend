@@ -4,6 +4,7 @@ import type { CamadaAnalise, CampoRevisavel, UnidadeDoLaudo } from '@/api/tipos'
 import { ApiError } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { plural } from '@/lib/formatadores'
+import { AdubacaoDaCamada } from './AdubacaoDaCamada'
 import { CampoDaRevisao } from './CampoDaRevisao'
 import { ClassesDaCamada } from './ClassesDaCamada'
 import { DemaisResultados } from './DemaisResultados'
@@ -154,6 +155,10 @@ export function RevisaoDaCamada({
         camadaId={camada.id}
         desatualizada={alterados > 0}
       />
+
+      {(camada.depthFromCm == null || camada.depthFromCm < 20) && (
+        <AdubacaoDaCamada analiseId={analiseId} camadaId={camada.id} />
+      )}
 
       <div className="bg-card border-border sticky -bottom-4 -mx-5 -mb-5 flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t py-3 pr-20 pl-5 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:pl-6">
         <div aria-live="polite" className="min-w-0 text-sm">
