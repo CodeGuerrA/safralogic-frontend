@@ -114,12 +114,18 @@ async function buildError(response: Response): Promise<ApiError> {
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
+/**
+ * Page<T> como o backend serializa: @EnableSpringDataWebSupport(VIA_DTO) põe os
+ * totais dentro de "page", não na raiz.
+ */
 interface SpringPage<T> {
   content: T[]
-  totalElements: number
-  totalPages: number
-  number: number
-  size: number
+  page?: {
+    size: number
+    number: number
+    totalElements: number
+    totalPages: number
+  }
 }
 
 function isSpringPage(value: unknown): value is SpringPage<unknown> {
@@ -201,9 +207,9 @@ export async function getPagina<T>(endpoint: string): Promise<Pagina<T>> {
   const page = await request<SpringPage<T>>('GET', endpoint, undefined, false, true)
   return {
     itens: page?.content ?? [],
-    pagina: page?.number ?? 0,
-    totalPaginas: page?.totalPages ?? 0,
-    totalItens: page?.totalElements ?? 0,
+    pagina: page?.page?.number ?? 0,
+    totalPaginas: page?.page?.totalPages ?? 0,
+    totalItens: page?.page?.totalElements ?? 0,
   }
 }
 

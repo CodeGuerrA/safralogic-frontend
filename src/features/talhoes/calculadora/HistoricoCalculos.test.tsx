@@ -11,7 +11,7 @@ vi.mock('@/lib/arquivo', () => ({ salvarBlobComoArquivo: vi.fn() }))
 URL.createObjectURL = vi.fn(() => 'blob:pdf')
 URL.revokeObjectURL = vi.fn()
 
-/** A listagem do Spring: uma página de conteúdo com os totais. */
+/** A listagem como o backend manda (VIA_DTO): os totais dentro de "page". */
 function pagina(
   registros: unknown[],
   numero = 0,
@@ -20,10 +20,12 @@ function pagina(
 ) {
   return {
     content: registros,
-    number: numero,
-    size: 10,
-    totalPages: totalPaginas,
-    totalElements: totalItens,
+    page: {
+      size: 10,
+      number: numero,
+      totalElements: totalItens,
+      totalPages: totalPaginas,
+    },
   }
 }
 
