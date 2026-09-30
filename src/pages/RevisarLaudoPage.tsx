@@ -34,6 +34,7 @@ import {
   ehLaudoDeVariasAmostras,
   rotuloDoSeletor,
   rotuloLinha,
+  origemDaLinha,
   tituloDaLinha,
 } from '@/features/talhoes/laudo/leituraDoLaudo'
 import { LigacaoDaAmostra } from '@/features/talhoes/laudo/LigacaoDaAmostra'
@@ -340,7 +341,14 @@ export function RevisarLaudoPage() {
           )}
 
           <Card>
-            <h2 className="mb-4 text-base font-semibold">{tituloDaLinha(camada)}</h2>
+            <div className="mb-4">
+              <h2 className="text-base font-semibold">{tituloDaLinha(camada)}</h2>
+              {origemDaLinha(camada) && (
+                <p className="text-muted-foreground mt-0.5 text-xs">
+                  No PDF: {origemDaLinha(camada)}
+                </p>
+              )}
+            </div>
             {variasAmostras && (
               <LigacaoDaAmostra
                 key={`ligacao-${camada.id}`}

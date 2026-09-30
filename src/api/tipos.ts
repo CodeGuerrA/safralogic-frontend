@@ -248,6 +248,10 @@ export interface CamadaAnalise {
   zinc?: number | null
   sandPercent?: number | null
   siltPercent?: number | null
+  /** Página do PDF em que a linha está (EXT-05); ausente nas camadas lidas antes. */
+  pageNumber?: number | null
+  /** Rótulo da linha como impresso ("0-20 cm", "122913/19"). */
+  sourceRowLabel?: string | null
   consistencyStatus?: StatusConferencia
   maxDivergencePct?: number
   /** Detalhe por índice; ausente nas camadas extraídas antes desta conferência. */

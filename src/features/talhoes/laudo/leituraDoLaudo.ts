@@ -106,6 +106,18 @@ export function descreverForaDaFaixa(valor: ValorForaDaFaixa): string {
 }
 
 /**
+ * Onde, no PDF, está a linha (EXT-05): "Página 1, linha \"0-20 cm\"". Nulo nas camadas lidas
+ * antes de a leitura guardar a origem.
+ */
+export function origemDaLinha(camada: CamadaAnalise): string | null {
+  if (camada.pageNumber == null && !camada.sourceRowLabel) return null
+  const pagina = camada.pageNumber != null ? `Página ${camada.pageNumber}` : null
+  const linha = camada.sourceRowLabel ? `linha "${camada.sourceRowLabel}"` : null
+  const texto = [pagina, linha].filter(Boolean).join(', ')
+  return texto.charAt(0).toUpperCase() + texto.slice(1)
+}
+
+/**
  * O laudo pode organizar os resultados por profundidade (padrão do Cerrado) ou
  * por amostra numerada (padrão do Sul). Só a ordem da linha existe sempre.
  */

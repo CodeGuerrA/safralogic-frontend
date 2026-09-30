@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CamadaAnalise } from '@/api/tipos'
+import { origemDaLinha } from './leituraDoLaudo'
 import { camposDaCamada, montarRevisao, situacaoDaCamada } from './revisao'
 
 /** K impresso em mg/dm³ (78), gravado pelo backend em cmolc (78 / 391,0 = 0,1995). */
@@ -172,5 +173,21 @@ describe('unidade da MO e do P na revisão', () => {
     }
     expect(unidadeDe(antiga, 'ORGANIC_MATTER')).toBe('')
     expect(unidadeDe(antiga, 'PHOSPHORUS')).toBe('')
+  })
+})
+
+/* EXT-05: de onde, no PDF, veio a linha. */
+describe('origemDaLinha', () => {
+  it('diz a página e o rótulo da linha como impresso', () => {
+    expect(
+      origemDaLinha({ id: 1, rowIndex: 0, pageNumber: 1, sourceRowLabel: '0-20 cm' }),
+    ).toBe('Página 1, linha "0-20 cm"')
+    expect(origemDaLinha({ id: 2, rowIndex: 0, sourceRowLabel: '122913/19' })).toBe(
+      'Linha "122913/19"',
+    )
+  })
+
+  it('camada lida antes da EXT-05 não tem origem', () => {
+    expect(origemDaLinha({ id: 3, rowIndex: 0 })).toBeNull()
   })
 })
