@@ -113,6 +113,58 @@ describe('ClassesDaCamada', () => {
     expect(await screen.findByText(/Salve para classificar de novo/)).toBeInTheDocument()
   })
 
+  it('camada toda sem classe pelo mesmo motivo diz o motivo uma vez', async () => {
+    const motivo =
+      'O manual da região só classifica a camada de 0 a 20 cm, e esta começa em 20 cm ou mais.'
+    api.obterInterpretacaoCamada.mockResolvedValue({
+      region: 'MINAS_GERAIS',
+      attributes: CERRADO.attributes.map((a) => ({
+        ...a,
+        status: 'NOT_AVAILABLE' as const,
+        className: null,
+        position: null,
+        scale: [],
+        assumptions: [],
+        reason: motivo,
+      })),
+    })
+
+    renderComProviders(
+      <ClassesDaCamada analiseId={14} camadaId={12} desatualizada={false} />,
+    )
+
+    expect(
+      await screen.findByText(`Sem classe nesta camada. ${motivo}`),
+    ).toBeInTheDocument()
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0)
+  })
+
+  it('porcentagem junto do número, como na conferência', async () => {
+    api.obterInterpretacaoCamada.mockResolvedValue({
+      region: 'MINAS_GERAIS',
+      attributes: [
+        {
+          attribute: 'BASE_SATURATION',
+          label: 'Saturação por bases (V%)',
+          status: 'AVAILABLE',
+          value: 33.6,
+          unitSymbol: '%',
+          className: 'Baixo',
+          position: 2,
+          scale: ['Muito baixo', 'Baixo', 'Médio', 'Bom', 'Muito bom'],
+          source: 'Quadro 5.2',
+          assumptions: [],
+        },
+      ],
+    })
+
+    renderComProviders(
+      <ClassesDaCamada analiseId={14} camadaId={11} desatualizada={false} />,
+    )
+
+    expect(await screen.findByText('33,6%')).toBeInTheDocument()
+  })
+
   it('falha na busca oferece tentar de novo', async () => {
     api.obterInterpretacaoCamada
       .mockRejectedValueOnce(new Error('rede'))

@@ -22,7 +22,9 @@ interface ClassesDaCamadaProps {
 function valorNaUnidade(classe: ClasseDoAtributo): string {
   if (classe.value == null) return 'Sem valor no laudo'
   const numero = classe.value.toLocaleString('pt-BR', { maximumFractionDigits: 2 })
-  return classe.unitSymbol ? `${numero} ${classe.unitSymbol}` : numero
+  if (!classe.unitSymbol) return numero
+  // "33,6%" junto, como a conferência dos índices; unidade de teor com espaço.
+  return classe.unitSymbol === '%' ? `${numero}%` : `${numero} ${classe.unitSymbol}`
 }
 
 /**
@@ -94,6 +96,14 @@ export function ClassesDaCamada({
   const dados = consulta.data
   const manual = dados ? MANUAL_DA_REGIAO[dados.region] : null
   const premissas = [...new Set(dados?.attributes.flatMap((a) => a.assumptions) ?? [])]
+  // Camada sem nenhuma classe pelo mesmo motivo (subsolo): uma frase, não cinco iguais.
+  const motivos = new Set(dados?.attributes.map((a) => a.reason) ?? [])
+  const motivoUnico =
+    dados &&
+    dados.attributes.every((a) => a.status === 'NOT_AVAILABLE') &&
+    motivos.size === 1
+      ? [...motivos][0]
+      : null
 
   return (
     <section aria-labelledby={tituloId} className="space-y-3">
@@ -123,6 +133,10 @@ export function ClassesDaCamada({
             Tentar de novo
           </Button>
         </div>
+      ) : motivoUnico ? (
+        <p className="text-muted-foreground text-sm">
+          Sem classe nesta camada. {motivoUnico}
+        </p>
       ) : (
         <>
           <ul className="divide-border divide-y">
