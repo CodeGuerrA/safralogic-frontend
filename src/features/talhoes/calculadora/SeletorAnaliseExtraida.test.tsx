@@ -98,8 +98,9 @@ describe('SeletorAnaliseExtraida', () => {
   it('linhaSemProfundidade_mostraORotuloDaAmostra', async () => {
     vi.spyOn(recursos, 'listarAnalisesSolo').mockResolvedValue([ANALISE_EXTRAIDA])
     vi.spyOn(recursos, 'listarCamadasAnalise').mockResolvedValue([
-      { id: 100, rowIndex: 0, sampleLabel: '122913/19', calcium: 11.8, potassium: 0.6036 },
-      { id: 101, rowIndex: 1, sampleLabel: '122914/19', calcium: 15.0, potassium: 1.0486 },
+      // Ligadas a este talhão (EXT-09): no laudo de várias amostras, só elas aparecem.
+      { id: 100, rowIndex: 0, sampleLabel: '122913/19', calcium: 11.8, potassium: 0.6036, fieldId: 1 },
+      { id: 101, rowIndex: 1, sampleLabel: '122914/19', calcium: 15.0, potassium: 1.0486, fieldId: 1 },
     ])
 
     renderComProviders(
@@ -117,7 +118,8 @@ describe('SeletorAnaliseExtraida', () => {
   it('linhaSemProfundidadeNemRotulo_usaAOrdemDaLinha', async () => {
     vi.spyOn(recursos, 'listarAnalisesSolo').mockResolvedValue([ANALISE_EXTRAIDA])
     vi.spyOn(recursos, 'listarCamadasAnalise').mockResolvedValue([
-      { id: 102, rowIndex: 0, calcium: 1 }, { id: 103, rowIndex: 1, calcium: 2 },
+      { id: 102, rowIndex: 0, calcium: 1, fieldId: 1 },
+      { id: 103, rowIndex: 1, calcium: 2, fieldId: 1 },
     ])
 
     renderComProviders(
@@ -129,6 +131,27 @@ describe('SeletorAnaliseExtraida', () => {
 
     expect(await screen.findByRole('option', { name: 'Linha 1' })).toBeInTheDocument()
     expect(screen.queryByText(/undefined/i)).not.toBeInTheDocument()
+  })
+
+  /* EXT-09: amostra de outro talhão (ou sem ligação) não entra na calculadora deste. */
+  it('laudoDeVariasAmostras_soMostraAsLigadasAEsteTalhao', async () => {
+    vi.spyOn(recursos, 'listarAnalisesSolo').mockResolvedValue([ANALISE_EXTRAIDA])
+    vi.spyOn(recursos, 'listarCamadasAnalise').mockResolvedValue([
+      { id: 104, rowIndex: 0, sampleLabel: '122913/19', calcium: 11.8, fieldId: 2 },
+      { id: 105, rowIndex: 1, sampleLabel: '122914/19', calcium: 15.0 },
+    ])
+
+    renderComProviders(
+      <SeletorAnaliseExtraida idPrefixo="t" talhaoId={1} aoEscolherCamada={vi.fn()} />,
+    )
+
+    await userEvent.selectOptions(
+      await screen.findByLabelText(/Preencher a partir de um laudo/i), '7')
+
+    expect(
+      await screen.findByText(/nenhuma está ligada a este talhão/),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: '122913/19' })).not.toBeInTheDocument()
   })
 
   it('camadaDivergente_avisaAntesDeCalcular', async () => {

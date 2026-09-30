@@ -109,14 +109,19 @@ export function descreverForaDaFaixa(valor: ValorForaDaFaixa): string {
  * por amostra numerada (padrão do Sul). Só a ordem da linha existe sempre.
  */
 export function rotuloLinha(camada: CamadaAnalise): string {
-  if (camada.depthFromCm != null && camada.depthToCm != null) {
-    return `${camada.depthFromCm}–${camada.depthToCm} cm`
-  }
-  return camada.sampleLabel ?? `Linha ${camada.rowIndex + 1}`
+  const profundidade =
+    camada.depthFromCm != null && camada.depthToCm != null
+      ? `${camada.depthFromCm}–${camada.depthToCm} cm`
+      : null
+  // Amostra ligada com a camada informada: o número da amostra continua sendo o nome dela.
+  if (camada.depthFromLink && camada.sampleLabel)
+    return `${camada.sampleLabel}, ${profundidade}`
+  return profundidade ?? camada.sampleLabel ?? `Linha ${camada.rowIndex + 1}`
 }
 
 /** Título da linha na revisão: "Camada 0–20 cm" ou "Amostra 122913/19". */
 export function tituloDaLinha(camada: CamadaAnalise): string {
+  if (camada.depthFromLink && camada.sampleLabel) return `Amostra ${rotuloLinha(camada)}`
   if (camada.depthFromCm != null && camada.depthToCm != null) {
     return `Camada ${rotuloLinha(camada)}`
   }
@@ -125,7 +130,19 @@ export function tituloDaLinha(camada: CamadaAnalise): string {
 
 /** Rótulo do campo muda com o que o laudo traz, para não pedir "profundidade" de uma amostra. */
 export function rotuloDoSeletor(camadas: readonly CamadaAnalise[]): string {
-  return camadas.some((c) => c.depthFromCm != null) ? 'Profundidade' : 'Amostra'
+  return camadas.some((c) => c.depthFromCm != null && !c.depthFromLink)
+    ? 'Profundidade'
+    : 'Amostra'
+}
+
+/**
+ * Laudo com várias amostras sem profundidade (o do Sul): cada amostra pode ser de um
+ * talhão e precisa ser ligada ao dela (EXT-09).
+ */
+export function ehLaudoDeVariasAmostras(camadas: readonly CamadaAnalise[]): boolean {
+  return (
+    camadas.length > 1 && camadas.some((c) => c.depthFromCm == null || c.depthFromLink)
+  )
 }
 
 export const ROTULO_UNIDADE: Record<UnidadeDoLaudo, string> = {

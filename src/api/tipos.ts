@@ -210,6 +210,10 @@ export interface CamadaAnalise {
   /** Ausentes em laudo que não informa profundidade (comum no Sul). */
   depthFromCm?: number
   depthToCm?: number
+  /** Talhão desta amostra no laudo com várias amostras (EXT-09); ausente se não ligada. */
+  fieldId?: number | null
+  /** A profundidade foi informada ao ligar a amostra, não impressa no laudo. */
+  depthFromLink?: boolean | null
   calcium?: number
   magnesium?: number
   potassium?: number

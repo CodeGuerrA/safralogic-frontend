@@ -5,6 +5,7 @@ import type { AnaliseSolo, CamadaAnalise } from '@/api/tipos'
 import { Label } from '@/components/ui/label'
 import { formatarDecimal } from '@/lib/formatadores'
 import {
+  ehLaudoDeVariasAmostras,
   INDICE,
   descreverForaDaFaixa,
   rotuloDoSeletor,
@@ -34,6 +35,7 @@ export function SeletorAnaliseExtraida({
 }: SeletorAnaliseExtraidaProps) {
   const [analises, setAnalises] = useState<AnaliseSolo[]>([])
   const [camadas, setCamadas] = useState<CamadaAnalise[]>([])
+  const [semAmostraDoTalhao, setSemAmostraDoTalhao] = useState(false)
   const [analiseId, setAnaliseId] = useState<string>(SEM_SELECAO)
   const [origem, setOrigem] = useState<string | null>(null)
 
@@ -63,11 +65,18 @@ export function SeletorAnaliseExtraida({
   async function escolherAnalise(id: string) {
     setAnaliseId(id)
     setCamadas([])
+    setSemAmostraDoTalhao(false)
     setOrigem(null)
     if (id === SEM_SELECAO) return
 
     const resposta = await listarCamadasAnalise(Number(id)).catch(() => [])
-    const encontradas = Array.isArray(resposta) ? resposta : []
+    const lidas = Array.isArray(resposta) ? resposta : []
+    // EXT-09: no laudo de várias amostras, só as ligadas a este talhão são dele.
+    const variasAmostras = ehLaudoDeVariasAmostras(lidas)
+    const encontradas = variasAmostras
+      ? lidas.filter((camada) => camada.fieldId === talhaoId)
+      : lidas
+    setSemAmostraDoTalhao(variasAmostras && encontradas.length === 0)
     setCamadas(encontradas)
 
     // Uma camada só: não faz sentido pedir para o usuário escolher.
@@ -145,6 +154,13 @@ export function SeletorAnaliseExtraida({
             ))}
           </select>
         </div>
+      )}
+
+      {semAmostraDoTalhao && (
+        <p className="text-muted-foreground text-xs">
+          Este laudo tem várias amostras e nenhuma está ligada a este talhão. Ligue cada
+          amostra ao talhão dela na revisão do laudo.
+        </p>
       )}
 
       {origem && (

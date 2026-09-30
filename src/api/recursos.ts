@@ -738,6 +738,15 @@ export async function salvarGessagem(
   return api.post<CalculoAgronomico>(comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/gypsum`, camadaLaudoId), dados)
 }
 
+/** Liga (ou desliga, com fieldId nulo) uma amostra do laudo ao talhão dela (EXT-09). */
+export async function ligarAmostraAoTalhao(
+  analiseId: number,
+  camadaId: number,
+  ligacao: { fieldId: number | null; depthFromCm?: number | null; depthToCm?: number | null },
+): Promise<CamadaAnalise> {
+  return api.put<CamadaAnalise>(`/soil-analyses/${analiseId}/layers/${camadaId}/field`, ligacao)
+}
+
 /**
  * Diagnóstico do talhão a partir do laudo (INT-02): o mesmo que roda sozinho depois da
  * leitura, sob demanda. Troca os cálculos automáticos do laudo, nunca os manuais.

@@ -5,7 +5,9 @@ import { CheckCircle2, CircleDashed, FileText, TriangleAlert } from 'lucide-reac
 import {
   baixarPdfAnaliseSolo,
   buscarAnaliseSolo,
+  ligarAmostraAoTalhao,
   listarCamadasAnalise,
+  listarTalhoes,
   revisarCamada,
 } from '@/api/recursos'
 import type {
@@ -29,10 +31,12 @@ import {
   TalhaoNaoEncontrado,
 } from '@/features/talhoes/calculadora/PaginaDoTalhao'
 import {
+  ehLaudoDeVariasAmostras,
   rotuloDoSeletor,
   rotuloLinha,
   tituloDaLinha,
 } from '@/features/talhoes/laudo/leituraDoLaudo'
+import { LigacaoDaAmostra } from '@/features/talhoes/laudo/LigacaoDaAmostra'
 import {
   camposDaCamada,
   mudou,
@@ -91,6 +95,7 @@ export function RevisarLaudoPage() {
       analise.data?.extractionStatus === 'REVIEWED',
   })
 
+  const talhoes = useQuery({ queryKey: ['talhoes'], queryFn: listarTalhoes })
   const [camadaAtiva, setCamadaAtiva] = useState(0)
   const [rascunhos, setRascunhos] = useState<Record<number, Rascunhos>>({})
   const [pdfAberto, setPdfAberto] = useState(false)
@@ -115,6 +120,26 @@ export function RevisarLaudoPage() {
   const lista = camadas.data ?? []
   const camada = lista[Math.min(camadaAtiva, lista.length - 1)]
   const doTalhao = `/talhoes/${talhaoId}`
+  // EXT-09: laudo com várias amostras liga cada uma ao talhão dela, da mesma fazenda.
+  const variasAmostras = ehLaudoDeVariasAmostras(lista)
+  const talhoesDaFazenda = (talhoes.data ?? []).filter(
+    (t) => t.farmId === pagina.talhao?.farmId,
+  )
+
+  async function ligar(
+    alvo: CamadaAnalise,
+    fieldId: number | null,
+    profundidade: { de: number; ate: number } | null,
+  ) {
+    await ligarAmostraAoTalhao(analiseId, alvo.id, {
+      fieldId,
+      depthFromCm: profundidade?.de ?? null,
+      depthToCm: profundidade?.ate ?? null,
+    })
+    await queryClient.invalidateQueries({ queryKey: ['analise-solo-camadas', analiseId] })
+    // O laudo passa a aparecer (ou some) na lista do talhão ligado.
+    await queryClient.invalidateQueries({ queryKey: ['analises-solo'] })
+  }
   const buscarPdf = () => baixarPdfAnaliseSolo(laudo!.objectKey)
 
   async function salvar(
@@ -313,6 +338,14 @@ export function RevisarLaudoPage() {
 
           <Card>
             <h2 className="mb-4 text-base font-semibold">{tituloDaLinha(camada)}</h2>
+            {variasAmostras && (
+              <LigacaoDaAmostra
+                key={`ligacao-${camada.id}`}
+                camada={camada}
+                talhoes={talhoesDaFazenda}
+                aoLigar={(fieldId, profundidade) => ligar(camada, fieldId, profundidade)}
+              />
+            )}
             <RevisaoDaCamada
               key={camada.id}
               camada={camada}
