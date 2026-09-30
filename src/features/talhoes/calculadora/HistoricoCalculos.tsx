@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BookOpen, Download, Eye, FileSpreadsheet, Loader2, Trash2 } from 'lucide-react'
 import {
   baixarCsvCalculos,
@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Empty, EmptyDescription, EmptyTitle } from '@/components/ui/empty'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
+import { Paginacao } from '@/components/Paginacao'
 import { PreviewPdfDialog } from '../PreviewPdfDialog'
 
 /** Número que resume cada método — é o que o agrônomo procura na lista. */
@@ -46,6 +47,9 @@ function resumo(calculo: CalculoAgronomico): { valor: string; unidade: string } 
   return { valor: String(resultado.baseSaturation ?? ''), unidade: '% de saturação por bases' }
 }
 
+/** Dez por página, como as tabelas do app. */
+const POR_PAGINA = 10
+
 /** O mesmo nome que o backend dá ao anexo: só o id, nunca texto digitado. */
 function nomePdf(calculo: CalculoAgronomico): string {
   return `recomendacao-calculo-${calculo.id}.pdf`
@@ -53,9 +57,12 @@ function nomePdf(calculo: CalculoAgronomico): string {
 
 export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
   const queryClient = useQueryClient()
+  const [pagina, setPagina] = useState(0)
   const calculos = useQuery({
-    queryKey: ['calculos-agronomicos', talhaoId],
-    queryFn: () => listarCalculosAgronomicos(talhaoId),
+    queryKey: ['calculos-agronomicos', talhaoId, pagina],
+    queryFn: () => listarCalculosAgronomicos(talhaoId, pagina, POR_PAGINA),
+    // Trocar de página mantém a lista anterior na tela até a nova chegar.
+    placeholderData: keepPreviousData,
   })
 
   const [alvoExclusao, setAlvoExclusao] = useState<CalculoAgronomico | null>(null)
@@ -110,7 +117,15 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
     )
   }
 
-  const lista = calculos.data ?? []
+  const lista = calculos.data?.itens ?? []
+  const totalPaginas = calculos.data?.totalPaginas ?? 0
+  const totalItens = calculos.data?.totalItens ?? 0
+
+  // Excluir o último cálculo da última página deixaria a tela vazia: volta uma página.
+  if (lista.length === 0 && pagina > 0) {
+    setPagina(Math.max(totalPaginas - 1, 0))
+    return <Skeleton className="h-20 w-full" />
+  }
 
   if (lista.length === 0) {
     return (
@@ -128,7 +143,7 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-muted-foreground text-sm">
-          {lista.length === 1 ? '1 cálculo salvo' : `${lista.length} cálculos salvos`}. O
+          {totalItens === 1 ? '1 cálculo salvo' : `${totalItens} cálculos salvos`}. O
           PDF leva a fita completa e o espaço para a sua assinatura e o CREA.
         </p>
         <Button
@@ -237,6 +252,14 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
           )
         })}
       </ul>
+
+      <Paginacao
+        pagina={pagina}
+        totalPaginas={totalPaginas}
+        resumo={<>{totalItens} cálculos</>}
+        aoAnterior={() => setPagina((atual) => Math.max(atual - 1, 0))}
+        aoProxima={() => setPagina((atual) => atual + 1)}
+      />
 
       <PreviewPdfDialog
         aberto={!!previewAlvo}

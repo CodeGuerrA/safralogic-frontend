@@ -33,7 +33,12 @@ describe('histórico de cálculos em página própria', () => {
         longitude: null,
       },
     ])
-    api.listarCalculosAgronomicos.mockResolvedValue([])
+    api.listarCalculosAgronomicos.mockResolvedValue({
+      itens: [],
+      pagina: 0,
+      totalPaginas: 0,
+      totalItens: 0,
+    })
     api.listarAnalisesSolo.mockResolvedValue([])
     api.listarFaixasPlausiveis.mockResolvedValue([])
     api.obterRegiaoManual.mockResolvedValue({

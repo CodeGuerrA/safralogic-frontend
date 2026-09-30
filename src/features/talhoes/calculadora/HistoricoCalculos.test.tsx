@@ -11,6 +11,22 @@ vi.mock('@/lib/arquivo', () => ({ salvarBlobComoArquivo: vi.fn() }))
 URL.createObjectURL = vi.fn(() => 'blob:pdf')
 URL.revokeObjectURL = vi.fn()
 
+/** A listagem do Spring: uma página de conteúdo com os totais. */
+function pagina(
+  registros: unknown[],
+  numero = 0,
+  totalPaginas = 1,
+  totalItens = registros.length,
+) {
+  return {
+    content: registros,
+    number: numero,
+    size: 10,
+    totalPages: totalPaginas,
+    totalElements: totalItens,
+  }
+}
+
 /** Responde a lista do histórico em JSON e os downloads como arquivo. */
 function servidor(registros: unknown[], download: Response | null = null) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation((entrada) => {
@@ -21,7 +37,7 @@ function servidor(registros: unknown[], download: Response | null = null) {
       )
     }
     return Promise.resolve(
-      new Response(JSON.stringify(registros), {
+      new Response(JSON.stringify(pagina(registros)), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       }),
@@ -63,7 +79,7 @@ describe('HistoricoCalculos', () => {
   it('resume o balanco de cations pela relacao Ca/Mg', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
       Promise.resolve(
-        new Response(JSON.stringify([REGISTRO_BALANCO]), {
+        new Response(JSON.stringify(pagina([REGISTRO_BALANCO])), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
         }),
@@ -81,7 +97,7 @@ describe('HistoricoCalculos', () => {
   it('resume a calagem pelo SMP pela dose em t/ha', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
       Promise.resolve(
-        new Response(JSON.stringify([REGISTRO_SMP]), {
+        new Response(JSON.stringify(pagina([REGISTRO_SMP])), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
         }),
@@ -158,5 +174,40 @@ describe('HistoricoCalculos', () => {
       'Não foi possível baixar o PDF. Tente de novo.',
     )
     expect(screen.getByText('1,10')).toBeInTheDocument()
+  })
+
+  /* O backend pagina; sem isso, do 21º cálculo em diante sumia da tela sem aviso. */
+  it('pagina o histórico de dez em dez', async () => {
+    const usuario = userEvent.setup()
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation((entrada) => {
+      const url = String(entrada)
+      const segunda = url.includes('page=1')
+      const registro = { ...REGISTRO_SMP, id: segunda ? 60 : 6 }
+      return Promise.resolve(
+        new Response(JSON.stringify(pagina([registro], segunda ? 1 : 0, 2, 11)), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+    })
+
+    renderComProviders(<HistoricoCalculos talhaoId={7} />)
+
+    expect(await screen.findByText(/11 cálculos salvos/)).toBeInTheDocument()
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/fields/7/agro-calculations?page=0&size=10'),
+      expect.anything(),
+    )
+    expect(screen.getByText(/Página/)).toHaveTextContent('Página 1 de 2')
+    await usuario.click(screen.getByRole('button', { name: /Próxima/ }))
+
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        expect.stringContaining('page=1&size=10'),
+        expect.anything(),
+      ),
+    )
+    expect(await screen.findByText(/Página/)).toHaveTextContent('Página 2 de 2')
+    expect(screen.getByRole('button', { name: /Próxima/ })).toBeDisabled()
   })
 })

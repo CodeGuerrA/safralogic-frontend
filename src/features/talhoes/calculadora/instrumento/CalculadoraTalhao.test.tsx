@@ -63,7 +63,12 @@ describe('CalculadoraTalhao', () => {
     api.listarFaixasPlausiveis.mockResolvedValue([
       { attribute: 'POTASSIUM', minimum: '0', maximum: '3' },
     ])
-    api.listarCalculosAgronomicos.mockResolvedValue([])
+    api.listarCalculosAgronomicos.mockResolvedValue({
+      itens: [],
+      pagina: 0,
+      totalPaginas: 0,
+      totalItens: 0,
+    })
     api.calcularCalagem.mockResolvedValue(CALAGEM)
   })
 

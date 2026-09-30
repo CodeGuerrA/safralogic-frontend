@@ -1,4 +1,4 @@
-import { api, getBlob } from './client'
+import { api, getBlob, getPagina, type Pagina } from './client'
 import type {
   AmostraSolo,
   RegiaoManual,
@@ -747,11 +747,18 @@ export async function baixarCsvCalculos(fieldId: number): Promise<Blob> {
   return getBlob(`/reports/fields/${fieldId}/soil-calculations/csv`)
 }
 
+/**
+ * Histórico do talhão, uma página por vez: sem paginar, o backend devolvia só os 20
+ * primeiros e o resto sumia da tela sem aviso.
+ */
 export async function listarCalculosAgronomicos(
   fieldId: number,
-): Promise<CalculoAgronomico[]> {
-  const dados = await api.get<CalculoAgronomico[]>(`/fields/${fieldId}/agro-calculations`)
-  return dados ?? []
+  pagina = 0,
+  tamanho = 10,
+): Promise<Pagina<CalculoAgronomico>> {
+  return getPagina<CalculoAgronomico>(
+    `/fields/${fieldId}/agro-calculations?page=${pagina}&size=${tamanho}`,
+  )
 }
 
 export async function excluirCalculoAgronomico(id: number): Promise<void> {

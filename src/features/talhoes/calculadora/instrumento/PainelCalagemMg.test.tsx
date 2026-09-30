@@ -81,7 +81,12 @@ describe('calagem pelo método do Al e do Ca+Mg (MG)', () => {
     vi.resetAllMocks()
     api.listarAnalisesSolo.mockResolvedValue([])
     api.listarFaixasPlausiveis.mockResolvedValue([])
-    api.listarCalculosAgronomicos.mockResolvedValue([])
+    api.listarCalculosAgronomicos.mockResolvedValue({
+      itens: [],
+      pagina: 0,
+      totalPaginas: 0,
+      totalItens: 0,
+    })
     api.listarCulturasCalagem.mockResolvedValue([CAFE, MANDIOCA])
     api.calcularCalagemMg.mockResolvedValue(RESULTADO)
   })
