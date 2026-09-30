@@ -711,6 +711,33 @@ export interface DiagnosticoLaudo {
   pending: string[]
 }
 
+/** Classe de um atributo da camada pelo manual da região (INT-01). */
+export interface ClasseDoAtributo {
+  attribute: 'CALCIUM' | 'MAGNESIUM' | 'POTASSIUM' | 'BASE_SATURATION' | 'ALUMINUM_SATURATION'
+  /** Nome do atributo para a tela, com a sigla: "Potássio (K)". */
+  label: string
+  status: 'AVAILABLE' | 'NOT_AVAILABLE'
+  /** Valor comparado com a tabela, na unidade dela; sem classe, o guardado, quando existe. */
+  value?: number | null
+  unitSymbol?: string | null
+  /** Nome da classe como o manual escreve ("Adequado", "Bom"). */
+  className?: string | null
+  /** Posição da classe na escala, a partir de 1. */
+  position?: number | null
+  /** As classes da tabela, em ordem. */
+  scale: string[]
+  source?: string | null
+  /** O que foi assumido para classificar (extrator, profundidade, conversão). */
+  assumptions: string[]
+  /** Por que não há classe. */
+  reason?: string | null
+}
+
+export interface InterpretacaoCamada {
+  region: RegiaoManual['region']
+  attributes: ClasseDoAtributo[]
+}
+
 /** Uma linha do Quadro 8.1 da 5ª Aproximação (CFSEMG, 1999). */
 export interface CulturaCalagem {
   code: string

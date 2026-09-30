@@ -139,6 +139,8 @@ export function RevisarLaudoPage() {
     await queryClient.invalidateQueries({ queryKey: ['analise-solo-camadas', analiseId] })
     // O laudo passa a aparecer (ou some) na lista do talhão ligado.
     await queryClient.invalidateQueries({ queryKey: ['analises-solo'] })
+    // A cultura do talhão ligado muda a classe do K no RS e em SC (INT-01).
+    await queryClient.invalidateQueries({ queryKey: ['interpretacao-camada', analiseId] })
   }
   const buscarPdf = () => baixarPdfAnaliseSolo(laudo!.objectKey)
 
@@ -156,6 +158,7 @@ export function RevisarLaudoPage() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['analise-solo', analiseId] }),
       queryClient.invalidateQueries({ queryKey: ['analises-solo', talhaoId] }),
+      queryClient.invalidateQueries({ queryKey: ['interpretacao-camada', analiseId] }),
     ])
   }
 
@@ -348,6 +351,7 @@ export function RevisarLaudoPage() {
             )}
             <RevisaoDaCamada
               key={camada.id}
+              analiseId={analiseId}
               camada={camada}
               rascunhos={rascunhos[camada.id] ?? {}}
               aoMudarRascunhos={(novos) =>

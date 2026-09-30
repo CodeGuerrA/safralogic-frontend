@@ -5,6 +5,7 @@ import { ApiError } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { plural } from '@/lib/formatadores'
 import { CampoDaRevisao } from './CampoDaRevisao'
+import { ClassesDaCamada } from './ClassesDaCamada'
 import { ConferenciaDosIndices } from './ConferenciaDosIndices'
 import {
   camposDaCamada,
@@ -17,6 +18,7 @@ import {
 } from './revisao'
 
 interface RevisaoDaCamadaProps {
+  readonly analiseId: number
   readonly camada: CamadaAnalise
   readonly rascunhos: Rascunhos
   readonly aoMudarRascunhos: (rascunhos: Rascunhos) => void
@@ -33,6 +35,7 @@ type Aviso = { tipo: 'sucesso' | 'erro'; texto: string } | null
  * é o backend: aqui só se junta o que mudou e se mostra a resposta.
  */
 export function RevisaoDaCamada({
+  analiseId,
   camada,
   rascunhos,
   aoMudarRascunhos,
@@ -142,6 +145,12 @@ export function RevisaoDaCamada({
       )}
 
       <ConferenciaDosIndices camada={camada} desatualizada={alterados > 0} />
+
+      <ClassesDaCamada
+        analiseId={analiseId}
+        camadaId={camada.id}
+        desatualizada={alterados > 0}
+      />
 
       <div className="bg-card border-border sticky -bottom-4 -mx-5 -mb-5 flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t py-3 pr-20 pl-5 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:pl-6">
         <div aria-live="polite" className="min-w-0 text-sm">

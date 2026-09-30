@@ -37,6 +37,7 @@ import type {
   EntradaGessagemBoletim100,
   PadroesDaCultura,
   DiagnosticoLaudo,
+  InterpretacaoCamada,
 } from './tipos'
 
 /*
@@ -753,6 +754,16 @@ export async function ligarAmostraAoTalhao(
  */
 export async function gerarDiagnosticoLaudo(analiseId: number): Promise<DiagnosticoLaudo> {
   return api.post<DiagnosticoLaudo>(`/soil-analyses/${analiseId}/diagnosis`, {})
+}
+
+/** Classes de Ca, Mg, K, V% e m% da camada pelo manual da região da fazenda (INT-01). */
+export async function obterInterpretacaoCamada(
+  analiseId: number,
+  camadaId: number,
+): Promise<InterpretacaoCamada> {
+  return api.get<InterpretacaoCamada>(
+    `/soil-analyses/${analiseId}/layers/${camadaId}/interpretation`,
+  )
 }
 
 /** PDF da recomendação de um cálculo gravado, com a fita e o bloco de assinatura (CALC-11). */

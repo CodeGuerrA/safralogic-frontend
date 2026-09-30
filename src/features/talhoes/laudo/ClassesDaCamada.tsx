@@ -1,0 +1,155 @@
+import { useQuery } from '@tanstack/react-query'
+import { Info } from 'lucide-react'
+import { obterInterpretacaoCamada } from '@/api/recursos'
+import type { ClasseDoAtributo, InterpretacaoCamada } from '@/api/tipos'
+import { Button } from '@/components/ui/button'
+
+const MANUAL_DA_REGIAO: Record<InterpretacaoCamada['region'], string | null> = {
+  CERRADO: 'do Cerrado',
+  MINAS_GERAIS: 'de Minas Gerais',
+  SAO_PAULO: 'de São Paulo',
+  SOUTH: 'do RS e de SC',
+  UNDEFINED: null,
+}
+
+interface ClassesDaCamadaProps {
+  readonly analiseId: number
+  readonly camadaId: number
+  readonly desatualizada: boolean
+}
+
+/** Até duas casas: o K convertido de cmolc chega com quatro, e a tela não precisa delas. */
+function valorNaUnidade(classe: ClasseDoAtributo): string {
+  if (classe.value == null) return 'Sem valor no laudo'
+  const numero = classe.value.toLocaleString('pt-BR', { maximumFractionDigits: 2 })
+  return classe.unitSymbol ? `${numero} ${classe.unitSymbol}` : numero
+}
+
+/**
+ * Onde a classe fica na escala do manual. Sem cor de bom ou ruim de propósito: "Alto"
+ * é bom no cálcio e ruim no m%, e a escala só diz a posição.
+ */
+function Escala({ classe }: { readonly classe: ClasseDoAtributo }) {
+  return (
+    <span aria-hidden className="flex gap-0.5">
+      {classe.scale.map((nome, indice) => (
+        <span
+          key={nome}
+          className={`h-1.5 w-4 rounded-full ${indice + 1 === classe.position ? 'bg-foreground' : 'bg-border'}`}
+        />
+      ))}
+    </span>
+  )
+}
+
+function LinhaDaClasse({ classe }: { readonly classe: ClasseDoAtributo }) {
+  const temClasse = classe.status === 'AVAILABLE'
+  return (
+    <li
+      aria-label={classe.label}
+      className="grid gap-x-4 gap-y-1 py-2.5 sm:grid-cols-[minmax(0,1fr)_auto]"
+    >
+      <div className="min-w-0">
+        <p className="text-sm font-medium">{classe.label}</p>
+        <p className="text-muted-foreground text-xs tabular-nums">
+          {valorNaUnidade(classe)}
+        </p>
+      </div>
+      {temClasse ? (
+        <div className="flex flex-col gap-1 sm:items-end">
+          <p className="text-sm font-semibold">{classe.className}</p>
+          <div className="flex items-center gap-2">
+            <Escala classe={classe} />
+            <span className="text-muted-foreground text-xs tabular-nums">
+              {classe.position}ª de {classe.scale.length} classes
+            </span>
+          </div>
+        </div>
+      ) : (
+        <p className="text-muted-foreground text-sm sm:text-right">Sem classe</p>
+      )}
+      <p className="text-muted-foreground text-xs sm:col-span-2">
+        {temClasse ? classe.source : classe.reason}
+      </p>
+    </li>
+  )
+}
+
+/**
+ * Ca, Mg, K, V% e m% da camada nas classes do manual da região da fazenda (INT-01). A
+ * classificação é do backend, com os teores salvos; aqui só se mostra a tabela usada, o
+ * motivo quando não há classe e o que foi assumido.
+ */
+export function ClassesDaCamada({
+  analiseId,
+  camadaId,
+  desatualizada,
+}: ClassesDaCamadaProps) {
+  const consulta = useQuery({
+    queryKey: ['interpretacao-camada', analiseId, camadaId],
+    queryFn: () => obterInterpretacaoCamada(analiseId, camadaId),
+  })
+  const tituloId = `classes-${camadaId}`
+  const premissasId = `premissas-${camadaId}`
+  const dados = consulta.data
+  const manual = dados ? MANUAL_DA_REGIAO[dados.region] : null
+  const premissas = [...new Set(dados?.attributes.flatMap((a) => a.assumptions) ?? [])]
+
+  return (
+    <section aria-labelledby={tituloId} className="space-y-3">
+      <div>
+        <h3 id={tituloId} className="text-sm font-semibold">
+          Classes pelo manual da região
+        </h3>
+        <p className="text-muted-foreground mt-0.5 text-xs">
+          {desatualizada
+            ? 'Mostra os valores salvos. Salve para classificar de novo com o que você alterou.'
+            : manual
+              ? `Pelo manual ${manual}, com os teores salvos desta camada.`
+              : 'Pelos teores salvos desta camada.'}
+        </p>
+      </div>
+
+      {consulta.isPending ? (
+        <p className="text-muted-foreground text-sm" role="status">
+          Classificando pelos manuais…
+        </p>
+      ) : consulta.isError ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-destructive-strong text-sm">
+            Não foi possível carregar as classes desta camada.
+          </p>
+          <Button variant="secondary" size="sm" onClick={() => void consulta.refetch()}>
+            Tentar de novo
+          </Button>
+        </div>
+      ) : (
+        <>
+          <ul className="divide-border divide-y">
+            {consulta.data.attributes.map((classe) => (
+              <LinhaDaClasse key={classe.attribute} classe={classe} />
+            ))}
+          </ul>
+          {premissas.length > 0 && (
+            <div className="bg-muted/50 rounded-lg px-3 py-2.5">
+              <p
+                id={premissasId}
+                className="flex items-center gap-1.5 text-xs font-medium"
+              >
+                <Info className="size-3.5 shrink-0" aria-hidden />O que foi assumido
+              </p>
+              <ul
+                aria-labelledby={premissasId}
+                className="text-muted-foreground mt-1 list-disc space-y-0.5 pl-5 text-xs"
+              >
+                {premissas.map((premissa) => (
+                  <li key={premissa}>{premissa}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  )
+}
