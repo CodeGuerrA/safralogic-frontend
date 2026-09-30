@@ -595,6 +595,8 @@ export interface CalculoAgronomico {
   assumptions?: string[] | null
   /** Laudo e camada de onde vieram os teores; ausente com teores digitados. */
   reportOrigin?: string | null
+  /** Gerado pelo diagnóstico automático do laudo (INT-02). */
+  generatedAutomatically?: boolean
   createdBy: string
   createdAt: string
 }
@@ -697,6 +699,12 @@ export interface PadroesDaCultura {
     boletim100Crop: string
     boletim100Source: string
   } | null
+}
+
+/** O que o diagnóstico do laudo gravou no histórico e o que ficou pendente (INT-02). */
+export interface DiagnosticoLaudo {
+  generated: { method: MetodoAgronomico; calculationId: number; layer: string }[]
+  pending: string[]
 }
 
 /** Uma linha do Quadro 8.1 da 5ª Aproximação (CFSEMG, 1999). */

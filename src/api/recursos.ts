@@ -36,6 +36,7 @@ import type {
   CulturaGessoBoletim100,
   EntradaGessagemBoletim100,
   PadroesDaCultura,
+  DiagnosticoLaudo,
 } from './tipos'
 
 /*
@@ -735,6 +736,14 @@ export async function salvarGessagem(
   camadaLaudoId?: number | null,
 ): Promise<CalculoAgronomico> {
   return api.post<CalculoAgronomico>(comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/gypsum`, camadaLaudoId), dados)
+}
+
+/**
+ * Diagnóstico do talhão a partir do laudo (INT-02): o mesmo que roda sozinho depois da
+ * leitura, sob demanda. Troca os cálculos automáticos do laudo, nunca os manuais.
+ */
+export async function gerarDiagnosticoLaudo(analiseId: number): Promise<DiagnosticoLaudo> {
+  return api.post<DiagnosticoLaudo>(`/soil-analyses/${analiseId}/diagnosis`, {})
 }
 
 /** PDF da recomendação de um cálculo gravado, com a fita e o bloco de assinatura (CALC-11). */

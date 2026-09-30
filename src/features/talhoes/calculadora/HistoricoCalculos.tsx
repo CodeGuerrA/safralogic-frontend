@@ -179,7 +179,14 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
             <li key={calculo.id} className="border-border rounded-lg border p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <Badge>{ROTULO_METODO[calculo.method]}</Badge>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge>{ROTULO_METODO[calculo.method]}</Badge>
+                    {calculo.generatedAutomatically && (
+                      <Badge className="bg-muted text-muted-foreground">
+                        Automático, do laudo
+                      </Badge>
+                    )}
+                  </div>
                   <p className="text-foreground mt-2 text-lg font-semibold tabular-nums">
                     {formatarDecimal(valor)}
                     <span className="text-muted-foreground ml-1 text-xs font-normal">

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
-import { Calculator, Download, FileText, Upload } from 'lucide-react'
+import { Calculator, Download, FileText, Stethoscope, Upload } from 'lucide-react'
 import {
   listarAnalisesSolo,
   excluirAnaliseSolo,
@@ -20,6 +20,7 @@ import { buttonVariants } from '@/components/ui/button-variants'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { UploadAnaliseSoloDialog } from './UploadAnaliseSoloDialog'
 import { PreviewPdfDialog } from './PreviewPdfDialog'
+import { DiagnosticoLaudoDialog } from './DiagnosticoLaudoDialog'
 import { salvarBlobComoArquivo } from '@/lib/arquivo'
 
 /** Situação da leitura automática, em texto — a cor só reforça. */
@@ -46,6 +47,7 @@ export function PainelAnaliseSolo({ talhaoId }: PainelAnaliseSoloProps) {
 
   const [uploadAberto, setUploadAberto] = useState(false)
   const [previewAlvo, setPreviewAlvo] = useState<AnaliseSolo | null>(null)
+  const [diagnosticoAlvo, setDiagnosticoAlvo] = useState<AnaliseSolo | null>(null)
   const [exclusaoAlvo, setExclusaoAlvo] = useState<AnaliseSolo | null>(null)
   const [excluindo, setExcluindo] = useState(false)
   const [erroExclusao, setErroExclusao] = useState<string | null>(null)
@@ -158,11 +160,24 @@ export function PainelAnaliseSolo({ talhaoId }: PainelAnaliseSoloProps) {
           <AcoesLinha
             descricao={analise.fileName}
             aoExcluir={() => setExclusaoAlvo(analise)}
-            acaoExtra={{
-              rotulo: 'Baixar',
-              icone: Download,
-              aoSelecionar: () => void baixar(analise),
-            }}
+            acoesExtras={[
+              {
+                rotulo: 'Baixar',
+                icone: Download,
+                aoSelecionar: () => void baixar(analise),
+              },
+              // Só laudo lido tem camada para diagnosticar (INT-02).
+              ...(analise.extractionStatus === 'EXTRACTED' ||
+              analise.extractionStatus === 'REVIEWED'
+                ? [
+                    {
+                      rotulo: 'Gerar diagnóstico',
+                      icone: Stethoscope,
+                      aoSelecionar: () => setDiagnosticoAlvo(analise),
+                    },
+                  ]
+                : []),
+            ]}
           />
         )}
         vazio={{
@@ -182,6 +197,12 @@ export function PainelAnaliseSolo({ talhaoId }: PainelAnaliseSoloProps) {
         aoMudarAberto={setUploadAberto}
         fieldId={talhaoId}
         aoSalvar={() => {}}
+      />
+
+      <DiagnosticoLaudoDialog
+        talhaoId={talhaoId}
+        analise={diagnosticoAlvo}
+        aoFechar={() => setDiagnosticoAlvo(null)}
       />
 
       <PreviewPdfDialog
