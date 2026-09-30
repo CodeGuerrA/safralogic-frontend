@@ -13,8 +13,6 @@ import { motion } from 'motion/react'
 import {
   ArrowDown,
   ArrowUp,
-  ChevronLeft,
-  ChevronRight,
   ChevronsUpDown,
   Inbox,
   Search,
@@ -33,6 +31,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
+import { Paginacao } from '@/components/Paginacao'
 
 function IconeOrdenacao({ direcao }: { readonly direcao: false | 'asc' | 'desc' }) {
   if (direcao === 'asc') return <ArrowUp className="size-3.5" aria-hidden />
@@ -243,35 +242,17 @@ export function TabelaDados<T>({
         </Table>
       </div>
 
-      {tabela.getPageCount() > 1 && (
-        <div className="flex items-center justify-between gap-4">
-          <p className="text-muted-foreground text-sm">
-            Página <strong>{tabela.getState().pagination.pageIndex + 1}</strong> de{' '}
-            <strong>{tabela.getPageCount()}</strong> · {linhas.length} de{' '}
-            {tabela.getFilteredRowModel().rows.length} registros
-          </p>
-          <div className="flex gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => tabela.previousPage()}
-              disabled={!tabela.getCanPreviousPage()}
-            >
-              <ChevronLeft aria-hidden />
-              Anterior
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => tabela.nextPage()}
-              disabled={!tabela.getCanNextPage()}
-            >
-              Próxima
-              <ChevronRight aria-hidden />
-            </Button>
-          </div>
-        </div>
-      )}
+      <Paginacao
+        pagina={tabela.getState().pagination.pageIndex}
+        totalPaginas={tabela.getPageCount()}
+        resumo={
+          <>
+            {linhas.length} de {tabela.getFilteredRowModel().rows.length} registros
+          </>
+        }
+        aoAnterior={() => tabela.previousPage()}
+        aoProxima={() => tabela.nextPage()}
+      />
     </div>
   )
 }
