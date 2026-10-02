@@ -98,3 +98,27 @@ export function formatarDecimal(valor: string | number | null | undefined): stri
   })
 }
 
+export type LeituraDecimal =
+  | { readonly tipo: 'vazio' }
+  | { readonly tipo: 'numero'; readonly valor: number }
+  | { readonly tipo: 'invalido' }
+
+/** Um sinal opcional, dígitos e no máximo UM separador decimal, vírgula ou ponto. */
+const DECIMAL_DIGITADO = /^-?\d*[.,]?\d*$/
+
+/**
+ * Lê o número como o agrônomo digita, copiando do laudo: vírgula decimal, ou
+ * ponto (teclado de celular em inglês). Nunca os dois: "1.200,5" seria milhar
+ * para uns e 1,2 para outros, e a leitura errada multiplica a área por mil. O
+ * campo usa type="text" com inputMode="decimal" porque o type="number" recusa a
+ * vírgula conforme o idioma do navegador.
+ *
+ * Em branco é "vazio", nunca zero: o backend distingue "não informado" de zero
+ * (sem alumínio não há m%, em vez de m% igual a zero).
+ */
+export function lerDecimal(texto: string): LeituraDecimal {
+  const limpo = texto.trim()
+  if (limpo === '') return { tipo: 'vazio' }
+  if (!DECIMAL_DIGITADO.test(limpo) || !/\d/.test(limpo)) return { tipo: 'invalido' }
+  return { tipo: 'numero', valor: Number(limpo.replace(',', '.')) }
+}

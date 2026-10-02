@@ -49,3 +49,21 @@ if (!Element.prototype.releasePointerCapture) {
 if (!Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = () => {}
 }
+
+/*
+ * jsdom não implementa IntersectionObserver. O useInView do Motion (barra fixa do
+ * visor no celular) depende dele; o falso nunca dispara, como uma página parada.
+ */
+class IntersectionObserverFalso {
+  readonly root = null
+  readonly rootMargin = ''
+  readonly thresholds = []
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return []
+  }
+}
+globalThis.IntersectionObserver =
+  IntersectionObserverFalso as unknown as typeof IntersectionObserver

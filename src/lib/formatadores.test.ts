@@ -5,6 +5,7 @@ import {
   formatarDecimal,
   formatarDocumento,
   formatarTelefone,
+  lerDecimal,
 } from './formatadores'
 
 describe('formatarDocumento', () => {
@@ -79,3 +80,34 @@ describe('formatarDecimal', () => {
   })
 })
 
+/*
+ * O agrônomo digita como no laudo: vírgula decimal. Ponto também é aceito (teclado
+ * numérico de celular em inglês), mas nunca os dois juntos: "1.200,5" seria lido
+ * como milhar por uns e como 1,2 por outros — um erro de mil vezes na área.
+ */
+describe('lerDecimal', () => {
+  it('aceita vírgula ou ponto como separador decimal', () => {
+    expect(lerDecimal('2,5')).toEqual({ tipo: 'numero', valor: 2.5 })
+    expect(lerDecimal('2.5')).toEqual({ tipo: 'numero', valor: 2.5 })
+    expect(lerDecimal(' 0,375 ')).toEqual({ tipo: 'numero', valor: 0.375 })
+    expect(lerDecimal(',5')).toEqual({ tipo: 'numero', valor: 0.5 })
+    expect(lerDecimal('85')).toEqual({ tipo: 'numero', valor: 85 })
+  })
+
+  it('campo em branco é vazio, não zero', () => {
+    expect(lerDecimal('')).toEqual({ tipo: 'vazio' })
+    expect(lerDecimal('   ')).toEqual({ tipo: 'vazio' })
+  })
+
+  it('recusa separador de milhar, letras e expoente', () => {
+    expect(lerDecimal('1.200,5')).toEqual({ tipo: 'invalido' })
+    expect(lerDecimal('1,2,3')).toEqual({ tipo: 'invalido' })
+    expect(lerDecimal('2,5a')).toEqual({ tipo: 'invalido' })
+    expect(lerDecimal(',')).toEqual({ tipo: 'invalido' })
+    expect(lerDecimal('1e3')).toEqual({ tipo: 'invalido' })
+  })
+
+  it('lê o negativo para a validação dizer que não pode', () => {
+    expect(lerDecimal('-1')).toEqual({ tipo: 'numero', valor: -1 })
+  })
+})

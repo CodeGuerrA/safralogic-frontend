@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button'
 import { EnviarRelatorioDialog } from '@/features/relatorios/EnviarRelatorioDialog'
 import { GerarRelatorioCard } from '@/features/relatorios/GerarRelatorioCard'
 import { PreviewPdfDialog } from '@/features/talhoes/PreviewPdfDialog'
+import { salvarBlobComoArquivo } from '@/lib/arquivo'
 
 export function RelatoriosPage() {
   const relatorios = useQuery({ queryKey: ['relatorios'], queryFn: listarRelatorios })
@@ -185,11 +186,5 @@ export function RelatoriosPage() {
 }
 
 async function baixarEDisparar(relatorio: Relatorio) {
-  const blob = await baixarPdfRelatorio(relatorio.id)
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = relatorio.fileName
-  link.click()
-  URL.revokeObjectURL(url)
+  salvarBlobComoArquivo(await baixarPdfRelatorio(relatorio.id), relatorio.fileName)
 }

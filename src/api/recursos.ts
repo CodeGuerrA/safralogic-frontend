@@ -1,6 +1,7 @@
-import { api, getBlob } from './client'
+import { api, getBlob, getPagina, type Pagina } from './client'
 import type {
   AmostraSolo,
+  RegiaoManual,
   AnaliseSolo,
   BalancoCations,
   CalculoAgronomico,
@@ -23,8 +24,22 @@ import type {
   TipoRelatorio,
   Visita,
   CamadaAnalise,
+  CampoRevisavel,
+  UnidadeDoLaudo,
   CalagemSmp,
   CalagemSmpRequest,
+  FaixaPlausivel,
+  UnidadeCation,
+  CalagemMg,
+  CulturaCalagem,
+  EntradaCalagemMg,
+  CulturaGessoBoletim100,
+  EntradaGessagemBoletim100,
+  PadroesDaCultura,
+  DiagnosticoLaudo,
+  InterpretacaoCamada,
+  AdubacaoCamada,
+  PedidoAdubacao,
 } from './tipos'
 
 /*
@@ -375,6 +390,37 @@ export async function listarCamadasAnalise(analiseId: number): Promise<CamadaAna
   return dados ?? []
 }
 
+/** Faixas plausíveis dos atributos do laudo; cátions e H+Al na unidade pedida. */
+export async function listarFaixasPlausiveis(
+  unidade: UnidadeCation,
+): Promise<FaixaPlausivel[]> {
+  const dados = await api.get<FaixaPlausivel[]>(
+    `/soil-analyses/plausible-ranges?unit=${unidade}`,
+  )
+  return dados ?? []
+}
+
+export async function buscarAnaliseSolo(id: number): Promise<AnaliseSolo> {
+  return api.get<AnaliseSolo>(`/soil-analyses/${id}`)
+}
+
+/**
+ * Corrige (ou confirma, sem valores) uma camada lida do laudo. Cada valor vai
+ * como texto, com a escala digitada ("5.20"), na unidade indicada em `unidades`;
+ * campo sem unidade já está na canônica. A conversão é do backend.
+ */
+export async function revisarCamada(
+  analiseId: number,
+  camadaId: number,
+  valores: Partial<Record<CampoRevisavel, string | null>>,
+  unidades: Partial<Record<CampoRevisavel, UnidadeDoLaudo>>,
+): Promise<CamadaAnalise> {
+  return api.patch<CamadaAnalise>(`/soil-analyses/${analiseId}/layers/${camadaId}`, {
+    values: valores,
+    units: unidades,
+  })
+}
+
 /** Reprocessa a leitura do laudo. Usado quando a extração automática falhou. */
 export async function reextrairAnaliseSolo(analiseId: number): Promise<void> {
   await api.post(`/soil-analyses/${analiseId}/extract`, {})
@@ -634,10 +680,27 @@ export async function calcularCalagem(
 
 /**
  * Calagem pelo índice SMP — método oficial do RS e de SC. A dose vem da
- * Tabela 6.2 do Manual de Adubação e de Calagem RS/SC, não de fórmula.
+ * Tabela 5.2 do Manual de Calagem e Adubação RS/SC (2016), não de fórmula.
  */
 export async function calcularCalagemSmp(dados: CalagemSmpRequest): Promise<CalagemSmp> {
   return api.post<CalagemSmp>('/agro-calculations/liming-smp', dados)
+}
+
+/** Grava a calagem pelo SMP no histórico; o backend recalcula a partir da entrada. */
+/**
+ * CALC-11: a camada do laudo de onde vieram os teores vai junto ao salvar, para o
+ * documento do cálculo dizer a origem; teores digitados salvam sem ela.
+ */
+function comOrigemDoLaudo(url: string, camadaLaudoId?: number | null): string {
+  return camadaLaudoId == null ? url : `${url}?soilAnalysisLayerId=${camadaLaudoId}`
+}
+
+export async function salvarCalagemSmp(
+  fieldId: number,
+  dados: CalagemSmpRequest,
+  camadaLaudoId?: number | null,
+): Promise<CalculoAgronomico> {
+  return api.post<CalculoAgronomico>(comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/liming-smp`, camadaLaudoId), dados)
 }
 
 export async function calcularGessagem(
@@ -649,45 +712,157 @@ export async function calcularGessagem(
 export async function salvarIndicesFertilidade(
   fieldId: number,
   amostra: AmostraSolo,
+  camadaLaudoId?: number | null,
 ): Promise<CalculoAgronomico> {
-  return api.post<CalculoAgronomico>(
-    `/fields/${fieldId}/agro-calculations/soil-fertility-indices`,
-    amostra,
-  )
+  return api.post<CalculoAgronomico>(comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/soil-fertility-indices`, camadaLaudoId), amostra)
 }
 
 export async function salvarBalancoCations(
   fieldId: number,
   amostra: AmostraSolo,
+  camadaLaudoId?: number | null,
 ): Promise<CalculoAgronomico> {
-  return api.post<CalculoAgronomico>(
-    `/fields/${fieldId}/agro-calculations/cation-balance`,
-    amostra,
-  )
+  return api.post<CalculoAgronomico>(comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/cation-balance`, camadaLaudoId), amostra)
 }
 
 export async function salvarCalagem(
   fieldId: number,
   dados: EntradaCalagem,
+  camadaLaudoId?: number | null,
 ): Promise<CalculoAgronomico> {
-  return api.post<CalculoAgronomico>(`/fields/${fieldId}/agro-calculations/liming`, dados)
+  return api.post<CalculoAgronomico>(comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/liming`, camadaLaudoId), dados)
 }
 
 export async function salvarGessagem(
   fieldId: number,
   dados: EntradaGessagem,
+  camadaLaudoId?: number | null,
 ): Promise<CalculoAgronomico> {
-  return api.post<CalculoAgronomico>(`/fields/${fieldId}/agro-calculations/gypsum`, dados)
+  return api.post<CalculoAgronomico>(comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/gypsum`, camadaLaudoId), dados)
 }
 
+/** Liga (ou desliga, com fieldId nulo) uma amostra do laudo ao talhão dela (EXT-09). */
+export async function ligarAmostraAoTalhao(
+  analiseId: number,
+  camadaId: number,
+  ligacao: { fieldId: number | null; depthFromCm?: number | null; depthToCm?: number | null },
+): Promise<CamadaAnalise> {
+  return api.put<CamadaAnalise>(`/soil-analyses/${analiseId}/layers/${camadaId}/field`, ligacao)
+}
+
+/**
+ * Diagnóstico do talhão a partir do laudo (INT-02): o mesmo que roda sozinho depois da
+ * leitura, sob demanda. Troca os cálculos automáticos do laudo, nunca os manuais.
+ */
+export async function gerarDiagnosticoLaudo(analiseId: number): Promise<DiagnosticoLaudo> {
+  return api.post<DiagnosticoLaudo>(`/soil-analyses/${analiseId}/diagnosis`, {})
+}
+
+/** Classes de Ca, Mg, K, V% e m% da camada pelo manual da região da fazenda (INT-01). */
+export async function obterInterpretacaoCamada(
+  analiseId: number,
+  camadaId: number,
+): Promise<InterpretacaoCamada> {
+  return api.get<InterpretacaoCamada>(
+    `/soil-analyses/${analiseId}/layers/${camadaId}/interpretation`,
+  )
+}
+
+/** Adubação de soja ou milho da camada pelo manual da região (INT-03). */
+export async function calcularAdubacaoCamada(
+  analiseId: number,
+  camadaId: number,
+  pedido: PedidoAdubacao,
+): Promise<AdubacaoCamada> {
+  return api.post<AdubacaoCamada>(
+    `/soil-analyses/${analiseId}/layers/${camadaId}/fertilization`,
+    pedido,
+  )
+}
+
+/** PDF da recomendação de um cálculo gravado, com a fita e o bloco de assinatura (CALC-11). */
+export async function baixarPdfCalculo(id: number): Promise<Blob> {
+  return getBlob(`/reports/soil-calculations/${id}/pdf`)
+}
+
+/** CSV de todos os cálculos gravados do talhão, uma linha por valor (CALC-11). */
+export async function baixarCsvCalculos(fieldId: number): Promise<Blob> {
+  return getBlob(`/reports/fields/${fieldId}/soil-calculations/csv`)
+}
+
+/**
+ * Histórico do talhão, uma página por vez: sem paginar, o backend devolvia só os 20
+ * primeiros e o resto sumia da tela sem aviso.
+ */
 export async function listarCalculosAgronomicos(
   fieldId: number,
-): Promise<CalculoAgronomico[]> {
-  const dados = await api.get<CalculoAgronomico[]>(`/fields/${fieldId}/agro-calculations`)
-  return dados ?? []
+  pagina = 0,
+  tamanho = 10,
+): Promise<Pagina<CalculoAgronomico>> {
+  return getPagina<CalculoAgronomico>(
+    `/fields/${fieldId}/agro-calculations?page=${pagina}&size=${tamanho}`,
+  )
 }
 
 export async function excluirCalculoAgronomico(id: number): Promise<void> {
   await api.del(`/agro-calculations/${id}`)
 }
 
+
+/** Calagem pela neutralização do Al e elevação de Ca+Mg (5ª Aproximação, MG). */
+export async function calcularCalagemMg(dados: EntradaCalagemMg): Promise<CalagemMg> {
+  return api.post<CalagemMg>('/agro-calculations/liming-aluminum-calcium-magnesium', dados)
+}
+
+export async function salvarCalagemMg(
+  fieldId: number,
+  dados: EntradaCalagemMg,
+  camadaLaudoId?: number | null,
+): Promise<CalculoAgronomico> {
+  return api.post<CalculoAgronomico>(comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/liming-aluminum-calcium-magnesium`, camadaLaudoId), dados)
+}
+
+/** Quadro 8.1 da 5ª Aproximação: mt, X e Ve por cultura, na ordem do manual. */
+export async function listarCulturasCalagem(): Promise<CulturaCalagem[]> {
+  const dados = await api.get<CulturaCalagem[]>('/agro-calculations/liming-crops')
+  return dados ?? []
+}
+
+/** Gesso pelo Boletim 100 (IAC), a alternativa paulista à CT 32. */
+export async function calcularGessagemBoletim100(
+  dados: EntradaGessagemBoletim100,
+): Promise<RecomendacaoGessagem> {
+  return api.post<RecomendacaoGessagem>('/agro-calculations/gypsum-boletim-100', dados)
+}
+
+export async function salvarGessagemBoletim100(
+  fieldId: number,
+  dados: EntradaGessagemBoletim100,
+  camadaLaudoId?: number | null,
+): Promise<CalculoAgronomico> {
+  return api.post<CalculoAgronomico>(comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/gypsum-boletim-100`, camadaLaudoId), dados)
+}
+
+/** Culturas com limite próprio de alumínio para o gesso no Boletim 100. */
+export async function listarCulturasGessoBoletim100(): Promise<CulturaGessoBoletim100[]> {
+  const dados = await api.get<CulturaGessoBoletim100[]>(
+    '/agro-calculations/gypsum-boletim-100-crops',
+  )
+  return dados ?? []
+}
+
+/** Alvo da calagem e cultura do gesso pela cultura do talhão (regra do backend, CALC-09). */
+export async function obterPadroesDaCultura(
+  uf: string | null,
+  cultura: string | null,
+): Promise<PadroesDaCultura> {
+  const params = new URLSearchParams()
+  if (uf) params.set('uf', uf)
+  if (cultura) params.set('crop', cultura)
+  return api.get<PadroesDaCultura>(`/agro-calculations/crop-defaults?${params}`)
+}
+
+/** Região de manual da UF e o método de calagem que ela indica (regra do backend). */
+export async function obterRegiaoManual(uf: string): Promise<RegiaoManual> {
+  return api.get<RegiaoManual>(`/agro-calculations/regions/${encodeURIComponent(uf)}`)
+}

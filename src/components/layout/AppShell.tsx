@@ -168,7 +168,12 @@ export function AppShell() {
           </DropdownMenu>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+        {/*
+          relative: faz do main o bloco de contenção dos elementos absolutos da página
+          (como os textos sr-only). Sem ele, eles se posicionam pela página inteira, o
+          documento cresce além do h-screen e aparece uma segunda rolagem na janela.
+        */}
+        <main className="relative flex-1 overflow-y-auto p-4 sm:p-6">
           <Outlet />
         </main>
       </div>

@@ -1,0 +1,39 @@
+import type { RegiaoManual } from '@/api/tipos'
+
+/**
+ * Os métodos do instrumento, na ordem das teclas: primeiro o diagnóstico da
+ * amostra (índices e balanço), depois a correção (calagem pelos dois métodos e
+ * gesso). Fonte única para teclas, painéis e testes.
+ */
+export const METODOS = [
+  { id: 'indices', rotulo: 'Índices', descricao: 'SB, CTC, V%, m% e PST' },
+  { id: 'balanco', rotulo: 'Balanço', descricao: 'Relações e participação na CTC' },
+  { id: 'calagem', rotulo: 'Calagem V%', descricao: 'Saturação por bases' },
+  { id: 'calagem-smp', rotulo: 'Calagem SMP', descricao: 'Índice SMP (RS e SC)' },
+  { id: 'calagem-mg', rotulo: 'Calagem Al/Ca+Mg', descricao: '5ª Aproximação (MG)' },
+  { id: 'gessagem', rotulo: 'Gesso', descricao: 'Pelo teor de argila' },
+] as const
+
+export type MetodoId = (typeof METODOS)[number]['id']
+
+const TECLA_DO_METODO: Record<string, MetodoId> = {
+  LIMING_BASE_SATURATION: 'calagem',
+  LIMING_SMP_INDEX: 'calagem-smp',
+  LIMING_ALUMINUM_CALCIUM_MAGNESIUM: 'calagem-mg',
+}
+
+/**
+ * Teclas dos métodos de calagem que o manual da região indica, o padrão primeiro
+ * (MG indica dois). A regra UF → métodos mora no backend (SoilRegion, via
+ * /agro-calculations/regions/{uf}); aqui só se traduz o código para a tecla.
+ */
+export function teclasDaRegiao(
+  regiao: Pick<RegiaoManual, 'limingMethod' | 'acceptedLimingMethods'> | null | undefined,
+): MetodoId[] {
+  const codigos = regiao?.acceptedLimingMethods?.length
+    ? regiao.acceptedLimingMethods
+    : regiao?.limingMethod
+      ? [regiao.limingMethod]
+      : []
+  return codigos.map((codigo) => TECLA_DO_METODO[codigo]).filter((tecla) => !!tecla)
+}

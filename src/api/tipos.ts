@@ -110,12 +110,53 @@ export type AtributoComFaixa =
   | 'ALUMINUM'
   | 'POTENTIAL_ACIDITY'
   | 'CLAY'
+  | 'TEXTURE_SUM'
   | 'ORGANIC_MATTER'
   | 'BASE_SATURATION'
   | 'ALUMINUM_SATURATION'
 
 /** Unidade em que o número impresso cairia dentro da faixa: pista de unidade lida errada. */
 export type UnidadeSuspeita = 'MMOLC_DM3' | 'MG_DM3' | 'G_KG'
+
+/** Teor que o agrônomo pode corrigir na revisão (EditableLayerField no backend). */
+export type CampoRevisavel =
+  | 'CALCIUM'
+  | 'MAGNESIUM'
+  | 'POTASSIUM'
+  | 'SODIUM'
+  | 'ALUMINUM'
+  | 'POTENTIAL_ACIDITY'
+  | 'CLAY_PERCENT'
+  | 'PH_WATER'
+  | 'SMP_INDEX'
+  | 'ORGANIC_MATTER'
+  | 'PHOSPHORUS'
+
+/** Extrator do P ou do K como o laudo diz (NutrientExtractor): OTHER é dito e fora da lista. */
+export type ExtratorDoLaudo = 'RESIN' | 'MEHLICH_1' | 'MEHLICH_3' | 'BRAY_1' | 'OTHER' | 'UNKNOWN'
+
+/** Unidade da MO como impressa (OrganicMatterUnit no backend). */
+export type UnidadeMateriaOrganica = 'G_DM3' | 'PERCENT' | 'G_KG' | 'DAG_KG'
+
+/** Unidade em que o laudo imprime um teor (LayerReadingUnit no backend). */
+export type UnidadeDoLaudo = 'CMOLC_DM3' | 'MMOLC_DM3' | 'MG_DM3' | 'PERCENT' | 'G_KG'
+
+/** Um teor como o laudo imprime: o número exato e a unidade, sem reconversão. */
+export interface LeituraDoLaudo {
+  field: CampoRevisavel
+  value: number
+  unit: UnidadeDoLaudo
+}
+
+/** Campo corrigido na revisão, com o que tinha sido lido. */
+export interface CampoCorrigido {
+  field: CampoRevisavel
+  /** Na unidade canônica; ausente quando o laudo não trazia o teor. */
+  originalValue?: number
+  /** O que a IA leu, como impresso; ausente em laudos lidos antes disso. */
+  originalReadingValue?: number
+  originalReadingUnit?: UnidadeDoLaudo
+}
 
 /**
  * Valor lido do laudo fora da faixa plausível. value, minimum e maximum vêm na
@@ -158,6 +199,8 @@ export interface AnaliseSolo {
   labName?: string
   /** ISO datetime */
   createdAt: string
+  /** ISO datetime; ausente enquanto ninguém revisou a leitura. */
+  reviewedAt?: string
 }
 
 /**
@@ -165,6 +208,8 @@ export interface AnaliseSolo {
  * cátions em cmolc/dm³ e argila em %. O frontend não converte nada.
  */
 export interface CamadaAnalise {
+  /** Id da camada: é por ele que a revisão corrige a linha. */
+  id: number
   /** Ordem da linha no laudo — sempre existe. */
   rowIndex: number
   /** Identificação da amostra, quando o laudo trabalha por amostra e não por profundidade. */
@@ -172,6 +217,10 @@ export interface CamadaAnalise {
   /** Ausentes em laudo que não informa profundidade (comum no Sul). */
   depthFromCm?: number
   depthToCm?: number
+  /** Talhão desta amostra no laudo com várias amostras (EXT-09); ausente se não ligada. */
+  fieldId?: number | null
+  /** A profundidade foi informada ao ligar a amostra, não impressa no laudo. */
+  depthFromLink?: boolean | null
   calcium?: number
   magnesium?: number
   potassium?: number
@@ -182,14 +231,37 @@ export interface CamadaAnalise {
   phWater?: number
   /** Índice SMP — só laudos do RS e de SC trazem. */
   smpIndex?: number
+  /** MO como impressa; a unidade vem em organicMatterUnit (ausente nas camadas lidas antes da EXT-07). */
   organicMatter?: number
+  organicMatterUnit?: UnidadeMateriaOrganica | null
+  /** P em mg/dm³ nas camadas lidas depois da EXT-07 (com phosphorusMethod). */
   phosphorus?: number
+  phosphorusMethod?: ExtratorDoLaudo | null
+  potassiumMethod?: ExtratorDoLaudo | null
+  phCacl2?: number | null
+  /** S e micronutrientes em mg/dm³; nulos quando o laudo imprime em outra unidade. */
+  sulfur?: number | null
+  boron?: number | null
+  copper?: number | null
+  iron?: number | null
+  manganese?: number | null
+  zinc?: number | null
+  sandPercent?: number | null
+  siltPercent?: number | null
+  /** Página do PDF em que a linha está (EXT-05); ausente nas camadas lidas antes. */
+  pageNumber?: number | null
+  /** Rótulo da linha como impresso ("0-20 cm", "122913/19"). */
+  sourceRowLabel?: string | null
   consistencyStatus?: StatusConferencia
   maxDivergencePct?: number
   /** Detalhe por índice; ausente nas camadas extraídas antes desta conferência. */
   indexChecks?: ConferenciaIndice[]
   /** Valores fora da faixa plausível; vazio quando todos estão na faixa, ausente em camadas antigas. */
   outOfRangeValues?: ValorForaDaFaixa[]
+  /** Campos corrigidos na revisão; vazio se nada foi corrigido. */
+  editedFields?: CampoCorrigido[]
+  /** Teores como impressos no laudo; vazio nas camadas lidas antes disso. */
+  readings?: LeituraDoLaudo[]
 }
 
 export type TipoItemBiblioteca = 'PEST' | 'DISEASE' | 'DEFICIENCY'
@@ -306,19 +378,56 @@ export type MetodoAgronomico =
   | 'LIMING_SMP_INDEX'
   | 'GYPSUM_CLAY_CONTENT'
   | 'CATION_BALANCE'
+  | 'LIMING_ALUMINUM_CALCIUM_MAGNESIUM'
+  | 'GYPSUM_BOLETIM_100'
+
+/** Os dois manuais de gesso: a CT 32 (Cerrado) e o Boletim 100 (SP). */
+export type MetodoGesso = Extract<MetodoAgronomico, 'GYPSUM_CLAY_CONTENT' | 'GYPSUM_BOLETIM_100'>
 
 export const ROTULO_METODO: Record<MetodoAgronomico, string> = {
   SOIL_FERTILITY_INDICES: 'Índices do solo',
   LIMING_BASE_SATURATION: 'Calagem (saturação por bases)',
   LIMING_SMP_INDEX: 'Calagem (índice SMP)',
-  GYPSUM_CLAY_CONTENT: 'Gessagem',
+  GYPSUM_CLAY_CONTENT: 'Gessagem (Circular Técnica 32)',
   CATION_BALANCE: 'Balanço de cátions',
+  LIMING_ALUMINUM_CALCIUM_MAGNESIUM: 'Calagem (Al e Ca+Mg, 5ª Aproximação)',
+  GYPSUM_BOLETIM_100: 'Gessagem (Boletim 100, SP)',
 }
 
 export const ROTULO_INDICACAO_GESSAGEM: Record<IndicacaoGessagem, string> = {
   RECOMMENDED: 'Gessagem indicada',
   NOT_RECOMMENDED: 'Gessagem não indicada',
   UNDETERMINED: 'Indicação indefinida',
+}
+
+/**
+ * Passo da fita de cálculo: fórmula, números do laudo substituídos, resultado e
+ * fonte. Vem pronto do backend, em pt-BR, com o valor exato antes da seta quando
+ * há arredondamento ("0,375 → 0,38"); o frontend só exibe, nunca recalcula.
+ */
+export interface PassoCalculo {
+  label: string
+  formula: string
+  substitution: string
+  /** Ausente em passo sem número (indicação do gesso, conversão de unidades). */
+  result?: number | string | null
+  unit?: string | null
+  /** Ausente quando o passo é só aritmética, como o total da área. */
+  reference?: string | null
+}
+
+/** Como o calcário será aplicado (CALC-04); ausente = 0-20 cm em área total. */
+export interface AplicacaoCalcario {
+  incorporationDepthCm?: number
+  coveredSurfacePercent?: number
+}
+
+/** Aplicação usada no cálculo e os fatores de QC = NC × SC/100 × PF/20. */
+export interface AplicacaoCalcarioResultado {
+  incorporationDepthCm: number | string
+  coveredSurfacePercent: number | string
+  depthFactor: number | string
+  surfaceFactor: number | string
 }
 
 /** Manual que sustenta o cálculo — vem junto de todo resultado. */
@@ -357,6 +466,7 @@ export interface IndicesFertilidade {
   sodiumSaturation?: string | null
   sodiumSaturationClass?: string | null
   sodiumSaturationDescription?: string | null
+  steps?: PassoCalculo[]
   method: ReferenciaMetodo
 }
 
@@ -381,6 +491,8 @@ export interface IndicadorBalancoCations {
   adequateLowerBound: number | string
   adequateUpperBound: number | string
   reason?: string | null
+  /** Fonte da faixa que classificou o valor (Tabela 5A ou balanço teórico ideal). */
+  reference?: string | null
 }
 
 export interface BalancoCations {
@@ -391,7 +503,29 @@ export interface BalancoCations {
   calciumSaturation: IndicadorBalancoCations
   magnesiumSaturation: IndicadorBalancoCations
   potassiumSaturation: IndicadorBalancoCations
+  /** Participação do K pela Tabela 5A do Cerrado (2 a 3%), além do balanço ideal (2 a 5%). */
+  potassiumSaturationCerrado?: IndicadorBalancoCations
+  steps?: PassoCalculo[]
   method: ReferenciaMetodo
+}
+
+/** Preço do corretivo (CALC-10), em R$ por tonelada; o frete é opcional. */
+export interface PrecoProduto {
+  pricePerTon: number
+  freightPerTon?: number | null
+}
+
+/** Custo da correção em reais, na escala do backend ("1011.60"). */
+export interface CustoCorrecao {
+  pricePerTon: string
+  freightPerTon?: string | null
+  /** Preço posto na propriedade: produto + frete. */
+  deliveredPricePerTon: string
+  /** (preço posto) × 100 / PRNT; só no calcário. */
+  effectiveTonCost?: string | null
+  costPerHectare: string
+  /** Ausente sem área. */
+  totalCost?: string | null
 }
 
 export interface RecomendacaoCalagem {
@@ -399,9 +533,17 @@ export interface RecomendacaoCalagem {
   targetBaseSaturation: string
   totalCec: string
   correctionFactor: string
+  /** NC do manual: 0-20 cm, área total, já corrigida pelo PRNT. */
+  referenceDosePerHectareTons?: string
+  application?: AplicacaoCalcarioResultado
+  /** Quantidade a aplicar, depois do ajuste de profundidade e superfície. */
   dosePerHectareTons: string
   /** Ausente quando a área não é informada (campo omitido pelo backend). */
   totalTons?: string | null
+  regionWarning?: string | null
+  /** Ausente sem preço informado. */
+  cost?: CustoCorrecao | null
+  steps?: PassoCalculo[]
   method: ReferenciaMetodo
 }
 
@@ -411,6 +553,10 @@ export interface RecomendacaoGessagem {
   totalKg?: string | null
   recommendation: IndicacaoGessagem
   recommendationReason: string
+  regionWarning?: string | null
+  /** Ausente sem preço informado. */
+  cost?: CustoCorrecao | null
+  steps?: PassoCalculo[]
   method: ReferenciaMetodo
 }
 
@@ -419,6 +565,10 @@ export interface EntradaCalagem {
   targetBaseSaturation: number
   limestonePrnt: number
   areaHectares?: number | null
+  application?: AplicacaoCalcario
+  stateUf?: string
+  /** Preço do produto para o custo; ausente sem preço. */
+  price?: PrecoProduto
 }
 
 export interface EntradaGessagem {
@@ -429,6 +579,35 @@ export interface EntradaGessagem {
   subsurfaceCalcium?: number | null
   calciumUnit?: UnidadeCation | null
   areaHectares?: number | null
+  /** UF da propriedade, para o aviso quando o método não é o da região. */
+  stateUf?: string
+  /** Preço do produto para o custo; ausente sem preço. */
+  price?: PrecoProduto
+}
+
+/**
+ * Gesso pelo Boletim 100 (IAC): a mesma argila e a mesma camada de 20–40 cm da CT 32,
+ * sem o ciclo anual/perene; a cultura só muda o limite de alumínio (nula: critério geral).
+ */
+export interface EntradaGessagemBoletim100 {
+  clayContent: number
+  clayUnit: UnidadeArgila
+  crop?: string | null
+  subsurfaceAluminumSaturation?: number | null
+  subsurfaceCalcium?: number | null
+  calciumUnit?: UnidadeCation | null
+  areaHectares?: number | null
+  stateUf?: string
+  /** Preço do produto para o custo; ausente sem preço. */
+  price?: PrecoProduto
+}
+
+/** Cultura que o Boletim 100 trata à parte na indicação do gesso. */
+export interface CulturaGessoBoletim100 {
+  code: string
+  label: string
+  /** Saturação por Al de 20–40 cm acima da qual o gesso é indicado, em %. */
+  maxAluminumSaturation: string
 }
 
 /** Registro do histórico: entrada, resultado e a metodologia do dia do cálculo. */
@@ -442,11 +621,17 @@ export interface CalculoAgronomico {
   source: string
   input: Record<string, unknown>
   result: Record<string, unknown>
+  /** Premissas do método no dia; ausentes nos cálculos gravados antes da CALC-11. */
+  assumptions?: string[] | null
+  /** Laudo e camada de onde vieram os teores; ausente com teores digitados. */
+  reportOrigin?: string | null
+  /** Gerado pelo diagnóstico automático do laudo (INT-02). */
+  generatedAutomatically?: boolean
   createdBy: string
   createdAt: string
 }
 
-/** pH em água de referência, conforme a cultura (Tabela 6.1 do manual RS/SC). */
+/** pH em água de referência, conforme a cultura (Tabela 5.1 do manual RS/SC, 2016). */
 export type PhAlvo = 'PH_5_5' | 'PH_6_0' | 'PH_6_5'
 
 export const ROTULO_PH_ALVO: Record<PhAlvo, string> = {
@@ -462,18 +647,222 @@ export interface CalagemSmpRequest {
   areaHectares?: number
   /** UF da propriedade, para o aviso quando o método não é o da região. */
   stateUf?: string
+  application?: AplicacaoCalcario
+  /** MO em %: com o Al e SMP acima de 6,3, dá a dose de solo pouco tamponado. */
+  organicMatterPercent?: number | null
+  /** Al trocável, na unidade dos teores. */
+  aluminum?: number | null
+  aluminumUnit?: UnidadeCation
+  /** Preço do produto para o custo; ausente sem preço. */
+  price?: PrecoProduto
 }
 
+/** Dose de solo pouco tamponado pelas equações de MO e Al (manual RS/SC, item 5.2.1). */
+export interface CalagemSoloPoucoTamponado {
+  organicMatterPercent: string
+  aluminumCmolc: string
+  /** NC da equação (PRNT 100%, 0–20 cm); zero quando a conta dá negativa. */
+  requirementTons: string
+  referenceDosePerHectareTons: string
+  dosePerHectareTons: string
+  totalTons?: string | null
+}
+
+/** Números em texto, na escala que o backend decidiu ("5.00", não 5). */
 export interface CalagemSmp {
-  smpIndex: number
+  smpIndex: string
   targetPh: string
-  tabulatedDoseTons: number
-  limestonePrnt: number
-  correctionFactor: number
-  dosePerHectareTons: number
-  totalTons: number | null
-  regionWarning: string | null
+  tabulatedDoseTons: string
+  limestonePrnt: string
+  correctionFactor: string
+  referenceDosePerHectareTons?: string
+  application?: AplicacaoCalcarioResultado
+  dosePerHectareTons: string
+  totalTons?: string | null
+  regionWarning?: string | null
   /** Solo pouco tamponado (SMP acima de 6,3): a tabela pode subestimar a dose. Ausente quando não se aplica. */
   lowBufferWarning?: string | null
+  /** Profundidade menor que 20 cm: lembra a regra do plantio direto (Tabela 5.3). */
+  noTillWarning?: string | null
+  /** Ausente sem SMP acima de 6,3 ou sem MO e Al. */
+  lowBuffer?: CalagemSoloPoucoTamponado | null
+  /** Ausente sem preço informado. */
+  cost?: CustoCorrecao | null
+  steps?: PassoCalculo[]
   method: ReferenciaMetodo
+}
+
+/** Região de manual da UF (SoilRegion do backend) e os métodos de calagem que ela indica. */
+export interface RegiaoManual {
+  region: 'SOUTH' | 'CERRADO' | 'MINAS_GERAIS' | 'SAO_PAULO' | 'UNDEFINED'
+  /** O método padrão da região; ausente quando a região é indefinida. */
+  limingMethod?: MetodoAgronomico | null
+  /** Todos os métodos que o manual da região indica, o padrão primeiro (MG tem dois). */
+  acceptedLimingMethods?: MetodoAgronomico[]
+  /** O manual de gesso calibrado para a região; ausente no Sul e fora das listas. */
+  gypsumMethod?: MetodoGesso | null
+}
+
+/**
+ * O que a cultura do talhão preenche na calculadora, pelo manual da região (CALC-09).
+ * Cada valor vem com a fonte; sem valor, vem o motivo. O PRNT nunca vem daqui.
+ */
+export interface PadroesDaCultura {
+  /** Cultura reconhecida; ausente quando o texto do cadastro não é uma da tabela. */
+  crop?: string | null
+  cropLabel?: string | null
+  liming?: {
+    /** RS/SC: pH de referência da Tabela 5.1. */
+    targetPh?: PhAlvo | null
+    /** Cerrado, SP e MG: V2 em %. */
+    targetBaseSaturation?: number | null
+    /** MG: a linha do Quadro 8.1, que dá também o mt e o X. */
+    limingCrop?: CulturaCalagem | null
+    source: string
+    note?: string | null
+  } | null
+  limingReason?: string | null
+  gypsum?: {
+    cropCycleType?: CicloCultura | null
+    cycleSource?: string | null
+    cycleReason?: string | null
+    boletim100Crop: string
+    boletim100Source: string
+  } | null
+}
+
+/** O que o diagnóstico do laudo gravou no histórico e o que ficou pendente (INT-02). */
+export interface DiagnosticoLaudo {
+  generated: { method: MetodoAgronomico; calculationId: number; layer: string }[]
+  pending: string[]
+}
+
+/** Classe de um atributo da camada pelo manual da região (INT-01). */
+export interface ClasseDoAtributo {
+  attribute: 'CALCIUM' | 'MAGNESIUM' | 'POTASSIUM' | 'BASE_SATURATION' | 'ALUMINUM_SATURATION'
+  /** Nome do atributo para a tela, com a sigla: "Potássio (K)". */
+  label: string
+  status: 'AVAILABLE' | 'NOT_AVAILABLE'
+  /** Valor comparado com a tabela, na unidade dela; sem classe, o guardado, quando existe. */
+  value?: number | null
+  unitSymbol?: string | null
+  /** Nome da classe como o manual escreve ("Adequado", "Bom"). */
+  className?: string | null
+  /** Posição da classe na escala, a partir de 1. */
+  position?: number | null
+  /** As classes da tabela, em ordem. */
+  scale: string[]
+  source?: string | null
+  /** O que foi assumido para classificar (extrator, profundidade, conversão). */
+  assumptions: string[]
+  /** Por que não há classe. */
+  reason?: string | null
+}
+
+/** Uma dose de adubação (INT-03): mínimo = máximo quando o manual dá um número. */
+export interface DoseAdubacao {
+  nutrient: 'N' | 'P2O5' | 'K2O' | 'S'
+  nutrientLabel: string
+  stage: string
+  minimum?: number | null
+  maximum?: number | null
+  source?: string | null
+  note?: string | null
+  /** Por que não há dose. */
+  reason?: string | null
+}
+
+export interface AdubacaoCamada {
+  region?: string | null
+  manual?: string | null
+  crop?: string | null
+  cropLabel?: string | null
+  doses: DoseAdubacao[]
+  assumptions: string[]
+}
+
+export interface PedidoAdubacao {
+  expectedYield: number
+  croppingOrder?: 'FIRST' | 'SECOND' | null
+  previousCrop?: 'LEGUME' | 'MIXED_OR_FALLOW' | 'GRASS' | null
+}
+
+export interface InterpretacaoCamada {
+  region: RegiaoManual['region']
+  /** Nome completo do manual da região (título, edição, editores, editora e ano). */
+  manual?: string | null
+  attributes: ClasseDoAtributo[]
+}
+
+/** Uma linha do Quadro 8.1 da 5ª Aproximação (CFSEMG, 1999). */
+export interface CulturaCalagem {
+  code: string
+  label: string
+  group: string
+  /** mt: saturação por Al máxima tolerada, %. */
+  maxAluminumSaturation: number
+  /** X: Ca+Mg exigido, cmolc/dm³. */
+  requiredCalciumMagnesium: number | string
+  /** Ve: saturação por bases esperada, %. */
+  targetBaseSaturation: number
+  /** Limite de calcário por aplicação; ausente quando o manual não limita. */
+  maxDosePerApplicationTons?: number | string | null
+  note?: string | null
+}
+
+/** Calagem pela neutralização do Al e elevação de Ca+Mg (5ª Aproximação, MG). */
+export interface EntradaCalagemMg {
+  sample: AmostraSolo
+  /** Argila da camada de 0–20 cm, na unidade do laudo (o backend converte). */
+  clayContent?: number | null
+  clayUnit?: UnidadeArgila
+  remainingPhosphorus?: number | null
+  maxAluminumSaturation: number
+  requiredCalciumMagnesium: number
+  limestonePrnt: number
+  areaHectares?: number | null
+  application?: AplicacaoCalcario
+  crop?: string | null
+  stateUf?: string
+  /** Preço do produto para o custo; ausente sem preço. */
+  price?: PrecoProduto
+}
+
+/** Números em texto, na escala que o backend decidiu. */
+export interface CalagemMg {
+  bufferCapacity: string
+  bufferCapacitySource: 'REMAINING_PHOSPHORUS' | 'CLAY'
+  effectiveCec: string
+  maxAluminumSaturation: string
+  requiredCalciumMagnesium: string
+  /** CA: correção da acidez, no mínimo zero. */
+  acidityCorrectionTons: string
+  /** CD: correção da deficiência de Ca e Mg, no mínimo zero. */
+  deficiencyCorrectionTons: string
+  /** NC = CA + CD, PRNT 100%. */
+  requirementTons: string
+  limestonePrnt: string
+  correctionFactor: string
+  referenceDosePerHectareTons?: string
+  application?: AplicacaoCalcarioResultado
+  dosePerHectareTons: string
+  totalTons?: string | null
+  crop?: CulturaCalagem | null
+  cropWarnings?: string[]
+  regionWarning?: string | null
+  /** Ausente sem preço informado. */
+  cost?: CustoCorrecao | null
+  steps?: PassoCalculo[]
+  method: ReferenciaMetodo
+}
+
+/**
+ * Faixa plausível de um atributo do laudo (PlausibleRange do backend), na unidade
+ * pedida para os teores de carga. Fora dela o valor é atípico e merece conferência;
+ * não é erro garantido e não bloqueia o cálculo.
+ */
+export interface FaixaPlausivel {
+  attribute: AtributoComFaixa
+  minimum: string
+  maximum: string
 }

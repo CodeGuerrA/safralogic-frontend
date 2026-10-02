@@ -114,12 +114,18 @@ async function buildError(response: Response): Promise<ApiError> {
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
+/**
+ * Page<T> como o backend serializa: @EnableSpringDataWebSupport(VIA_DTO) põe os
+ * totais dentro de "page", não na raiz.
+ */
 interface SpringPage<T> {
   content: T[]
-  totalElements: number
-  totalPages: number
-  number: number
-  size: number
+  page?: {
+    size: number
+    number: number
+    totalElements: number
+    totalPages: number
+  }
 }
 
 function isSpringPage(value: unknown): value is SpringPage<unknown> {
@@ -149,6 +155,7 @@ async function request<T>(
   endpoint: string,
   data?: unknown,
   isRetry = false,
+  manterPagina = false,
 ): Promise<T> {
   const ehFormData = data instanceof FormData
   const headers = criarHeaders(endpoint, ehFormData)
@@ -163,7 +170,7 @@ async function request<T>(
   // Interceptor de 401: tenta renovar uma vez e repete a chamada original.
   if (response.status === 401 && !isRetry && !isPublicEndpoint(endpoint)) {
     const refreshed = await attemptTokenRefresh()
-    if (refreshed) return request<T>(method, endpoint, data, true)
+    if (refreshed) return request<T>(method, endpoint, data, true, manterPagina)
 
     clearTokens()
     onSessionExpired?.()
@@ -182,8 +189,28 @@ async function request<T>(
   if (!texto) return null as T
   const raw: unknown = JSON.parse(texto)
 
-  // Listagens do Spring vêm como Page<T>; a UI só quer o array.
-  return (isSpringPage(raw) ? raw.content : raw) as T
+  // Listagens do Spring vêm como Page<T>; a UI só quer o array, salvo quando pagina.
+  return (isSpringPage(raw) && !manterPagina ? raw.content : raw) as T
+}
+
+/** Uma página de uma listagem do Spring, para a tela paginar sem perder o total. */
+export interface Pagina<T> {
+  readonly itens: T[]
+  /** Índice da página, a partir de 0 (o do Spring). */
+  readonly pagina: number
+  readonly totalPaginas: number
+  readonly totalItens: number
+}
+
+/** GET de listagem paginada: mantém o total, que o api.get descarta. */
+export async function getPagina<T>(endpoint: string): Promise<Pagina<T>> {
+  const page = await request<SpringPage<T>>('GET', endpoint, undefined, false, true)
+  return {
+    itens: page?.content ?? [],
+    pagina: page?.page?.number ?? 0,
+    totalPaginas: page?.page?.totalPages ?? 0,
+    totalItens: page?.page?.totalElements ?? 0,
+  }
 }
 
 /** Baixa um recurso como Blob (PDF de laudo, foto de visita). */

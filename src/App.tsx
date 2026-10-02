@@ -46,6 +46,16 @@ const TalhoesPage = lazy(() =>
 const TalhaoDetalhePage = lazy(() =>
   import('@/pages/TalhaoDetalhePage').then((m) => ({ default: m.TalhaoDetalhePage })),
 )
+const CalculadoraTalhaoPage = lazy(() =>
+  import('@/pages/CalculadoraTalhaoPage').then((m) => ({
+    default: m.CalculadoraTalhaoPage,
+  })),
+)
+const HistoricoCalculosPage = lazy(() =>
+  import('@/pages/HistoricoCalculosPage').then((m) => ({
+    default: m.HistoricoCalculosPage,
+  })),
+)
 const BibliotecaAgricolaPage = lazy(() =>
   import('@/pages/BibliotecaAgricolaPage').then((m) => ({ default: m.BibliotecaAgricolaPage })),
 )
@@ -54,6 +64,9 @@ const PerfilPage = lazy(() =>
 )
 const ConfiguracoesPage = lazy(() =>
   import('@/pages/ConfiguracoesPage').then((m) => ({ default: m.ConfiguracoesPage })),
+)
+const RevisarLaudoPage = lazy(() =>
+  import('@/pages/RevisarLaudoPage').then((m) => ({ default: m.RevisarLaudoPage })),
 )
 const RelatoriosPage = lazy(() =>
   import('@/pages/RelatoriosPage').then((m) => ({ default: m.RelatoriosPage })),
@@ -109,6 +122,18 @@ export default function App() {
                     <Route path="/fazendas/:id" element={<FazendaDetalhePage />} />
                     <Route path="/talhoes" element={<TalhoesPage />} />
                     <Route path="/talhoes/:id" element={<TalhaoDetalhePage />} />
+                    <Route
+                      path="/talhoes/:id/calculadora"
+                      element={<CalculadoraTalhaoPage />}
+                    />
+                    <Route
+                      path="/talhoes/:id/calculadora/historico"
+                      element={<HistoricoCalculosPage />}
+                    />
+                    <Route
+                      path="/talhoes/:id/laudos/:laudoId/revisar"
+                      element={<RevisarLaudoPage />}
+                    />
                     <Route path="/biblioteca" element={<BibliotecaAgricolaPage />} />
                     <Route path="/relatorios" element={<RelatoriosPage />} />
                     <Route path="/configuracoes" element={<ConfiguracoesPage />} />

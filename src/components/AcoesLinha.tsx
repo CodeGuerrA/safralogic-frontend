@@ -19,6 +19,8 @@ interface AcoesLinhaProps {
   readonly aoExcluir?: () => void
   /** Ação extra opcional no topo do menu (ex.: finalizar operação, baixar PDF). */
   readonly acaoExtra?: AcaoExtra
+  /** Mais de uma ação extra, na ordem do menu (ex.: baixar e gerar diagnóstico do laudo). */
+  readonly acoesExtras?: readonly AcaoExtra[]
   /** Nome do registro — entra no rótulo acessível do gatilho. */
   readonly descricao: string
 }
@@ -39,9 +41,10 @@ export function AcoesLinha({
   aoEditar,
   aoExcluir,
   acaoExtra,
+  acoesExtras = [],
   descricao,
 }: AcoesLinhaProps) {
-  const Icone = acaoExtra?.icone ?? Check
+  const extras = acaoExtra ? [acaoExtra, ...acoesExtras] : acoesExtras
 
   return (
     <DropdownMenu>
@@ -54,12 +57,14 @@ export function AcoesLinha({
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-        {acaoExtra && (
+        {extras.length > 0 && (
           <>
-            <DropdownMenuItem onSelect={acaoExtra.aoSelecionar}>
-              <Icone aria-hidden />
-              {acaoExtra.rotulo}
-            </DropdownMenuItem>
+            {extras.map(({ rotulo, aoSelecionar, icone: Icone = Check }) => (
+              <DropdownMenuItem key={rotulo} onSelect={aoSelecionar}>
+                <Icone aria-hidden />
+                {rotulo}
+              </DropdownMenuItem>
+            ))}
             <DropdownMenuSeparator />
           </>
         )}

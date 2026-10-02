@@ -1,41 +1,44 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
-import { Calculator, Download, FileText, Upload } from 'lucide-react'
+import { Calculator, Download, FileText, Stethoscope, Upload } from 'lucide-react'
 import {
   listarAnalisesSolo,
   excluirAnaliseSolo,
   baixarPdfAnaliseSolo,
 } from '@/api/recursos'
-import type { AnaliseSolo } from '@/api/tipos'
+import type { AnaliseSolo, StatusExtracao } from '@/api/tipos'
 import { ApiError } from '@/api/client'
 import { formatarData } from '@/lib/formatadores'
 import { TabelaDados } from '@/components/TabelaDados'
 import { AcoesLinha } from '@/components/AcoesLinha'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
+import { Link } from 'react-router-dom'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button-variants'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { UploadAnaliseSoloDialog } from './UploadAnaliseSoloDialog'
-import { CalculadoraAgronomicaDialog } from './calculadora/CalculadoraAgronomicaDialog'
 import { PreviewPdfDialog } from './PreviewPdfDialog'
+import { DiagnosticoLaudoDialog } from './DiagnosticoLaudoDialog'
+import { salvarBlobComoArquivo } from '@/lib/arquivo'
+
+/** Situação da leitura automática, em texto — a cor só reforça. */
+const LEITURA: Record<
+  StatusExtracao,
+  { rotulo: string; variante: 'default' | 'success' | 'warning' | 'destructive' }
+> = {
+  PENDING: { rotulo: 'Lendo', variante: 'default' },
+  EXTRACTED: { rotulo: 'A revisar', variante: 'warning' },
+  REVIEWED: { rotulo: 'Revisada', variante: 'success' },
+  FAILED: { rotulo: 'Não lida', variante: 'destructive' },
+}
 
 interface PainelAnaliseSoloProps {
   readonly talhaoId: number
-  /** UF da fazenda — o método de calagem muda por região, e o aviso depende dela. */
-  readonly ufFazenda?: string | null
 }
 
-/** Baixa um Blob já obtido como arquivo, sem reabrir a requisição. */
-function salvarBlobComoArquivo(blob: Blob, nomeArquivo: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = nomeArquivo
-  a.click()
-  URL.revokeObjectURL(url)
-}
-
-export function PainelAnaliseSolo({ talhaoId, ufFazenda }: PainelAnaliseSoloProps) {
+export function PainelAnaliseSolo({ talhaoId }: PainelAnaliseSoloProps) {
   const queryClient = useQueryClient()
   const analises = useQuery({
     queryKey: ['analises-solo', talhaoId],
@@ -43,8 +46,8 @@ export function PainelAnaliseSolo({ talhaoId, ufFazenda }: PainelAnaliseSoloProp
   })
 
   const [uploadAberto, setUploadAberto] = useState(false)
-  const [calculadoraAberta, setCalculadoraAberta] = useState(false)
   const [previewAlvo, setPreviewAlvo] = useState<AnaliseSolo | null>(null)
+  const [diagnosticoAlvo, setDiagnosticoAlvo] = useState<AnaliseSolo | null>(null)
   const [exclusaoAlvo, setExclusaoAlvo] = useState<AnaliseSolo | null>(null)
   const [excluindo, setExcluindo] = useState(false)
   const [erroExclusao, setErroExclusao] = useState<string | null>(null)
@@ -92,8 +95,33 @@ export function PainelAnaliseSolo({ talhaoId, ufFazenda }: PainelAnaliseSoloProp
           </span>
         ),
       },
+      {
+        accessorKey: 'extractionStatus',
+        header: 'Leitura',
+        cell: ({ row }) => {
+          const status = row.original.extractionStatus
+          if (!status) return <span className="text-muted-foreground">—</span>
+          const leitura = LEITURA[status]
+          const revisavel = status === 'EXTRACTED' || status === 'REVIEWED'
+          return (
+            <span className="inline-flex items-center gap-2">
+              <Badge variant={leitura.variante}>{leitura.rotulo}</Badge>
+              {revisavel && (
+                <Link
+                  to={`/talhoes/${talhaoId}/laudos/${row.original.id}/revisar`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="text-primary hover:text-primary-hover text-sm font-medium underline-offset-4 hover:underline"
+                >
+                  {status === 'REVIEWED' ? 'Rever' : 'Revisar'}
+                  <span className="sr-only"> a leitura de {row.original.fileName}</span>
+                </Link>
+              )}
+            </span>
+          )
+        },
+      },
     ],
-    [],
+    [talhaoId],
   )
 
   return (
@@ -108,14 +136,13 @@ export function PainelAnaliseSolo({ talhaoId, ufFazenda }: PainelAnaliseSoloProp
           )}
         </CardTitle>
         <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => setCalculadoraAberta(true)}
+          <Link
+            to={`/talhoes/${talhaoId}/calculadora`}
+            className={buttonVariants({ variant: 'secondary', size: 'sm' })}
           >
             <Calculator aria-hidden />
             Calculadora
-          </Button>
+          </Link>
           <Button size="sm" onClick={() => setUploadAberto(true)}>
             <Upload aria-hidden />
             Enviar PDF
@@ -133,11 +160,24 @@ export function PainelAnaliseSolo({ talhaoId, ufFazenda }: PainelAnaliseSoloProp
           <AcoesLinha
             descricao={analise.fileName}
             aoExcluir={() => setExclusaoAlvo(analise)}
-            acaoExtra={{
-              rotulo: 'Baixar',
-              icone: Download,
-              aoSelecionar: () => void baixar(analise),
-            }}
+            acoesExtras={[
+              {
+                rotulo: 'Baixar',
+                icone: Download,
+                aoSelecionar: () => void baixar(analise),
+              },
+              // Só laudo lido tem camada para diagnosticar (INT-02).
+              ...(analise.extractionStatus === 'EXTRACTED' ||
+              analise.extractionStatus === 'REVIEWED'
+                ? [
+                    {
+                      rotulo: 'Gerar diagnóstico',
+                      icone: Stethoscope,
+                      aoSelecionar: () => setDiagnosticoAlvo(analise),
+                    },
+                  ]
+                : []),
+            ]}
           />
         )}
         vazio={{
@@ -152,18 +192,17 @@ export function PainelAnaliseSolo({ talhaoId, ufFazenda }: PainelAnaliseSoloProp
         }}
       />
 
-      <CalculadoraAgronomicaDialog
-        ufFazenda={ufFazenda}
-        aberto={calculadoraAberta}
-        aoMudarAberto={setCalculadoraAberta}
-        talhaoId={talhaoId}
-      />
-
       <UploadAnaliseSoloDialog
         aberto={uploadAberto}
         aoMudarAberto={setUploadAberto}
         fieldId={talhaoId}
         aoSalvar={() => {}}
+      />
+
+      <DiagnosticoLaudoDialog
+        talhaoId={talhaoId}
+        analise={diagnosticoAlvo}
+        aoFechar={() => setDiagnosticoAlvo(null)}
       />
 
       <PreviewPdfDialog

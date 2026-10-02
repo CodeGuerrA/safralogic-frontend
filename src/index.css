@@ -112,6 +112,20 @@
   --sidebar-border: rgb(255 255 255 / 0.05);
   --sidebar-width: 280px;
 
+  /*
+   * Calculadora Instrumento — visor verde-profundo e fita de papel. Contraste
+   * medido (WCAG): número 14,7:1; rótulo 11,5:1; destaque 9,7:1; aviso 10,2:1.
+   * O visor é o único bloco escuro da tela: o resultado é o que o agrônomo leva.
+   */
+  --visor: #0b2e22;
+  --visor-foreground: #ffffff;
+  --visor-muted: #a7f3d0; /* emerald-200 */
+  --visor-accent: #6ee7b7; /* emerald-300 */
+  --visor-warning: #fcd34d; /* amber-300 */
+  --visor-line: rgb(255 255 255 / 0.12);
+  --fita: #ffffff;
+  --fita-borda: #e2e8f0;
+
   --radius: 0.625rem; /* 10px — o raio mais frequente no legado */
 }
 
@@ -168,6 +182,15 @@
   --color-sidebar-muted: var(--sidebar-muted);
   --color-sidebar-active: var(--sidebar-active);
   --color-sidebar-border: var(--sidebar-border);
+
+  --color-visor: var(--visor);
+  --color-visor-foreground: var(--visor-foreground);
+  --color-visor-muted: var(--visor-muted);
+  --color-visor-accent: var(--visor-accent);
+  --color-visor-warning: var(--visor-warning);
+  --color-visor-line: var(--visor-line);
+  --color-fita: var(--fita);
+  --color-fita-borda: var(--fita-borda);
 
   --font-sans: 'Inter Variable', system-ui, -apple-system, sans-serif;
 
@@ -645,5 +668,34 @@
 
   body.pref-hide-header-context .chrome-modulo {
     display: none;
+  }
+}
+
+/*
+ * Linha fina no topo do visor enquanto o backend recalcula: corre da esquerda e
+ * some. Com prefers-reduced-motion o componente troca por uma linha estática.
+ */
+@keyframes visor-recalculo {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  70% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+/* Linha da fita cuja conta mudou: fundo esmeralda-claro que esmaece em 600 ms. */
+@keyframes fita-destaque {
+  from {
+    background-color: var(--accent);
+  }
+  to {
+    background-color: transparent;
   }
 }

@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react'
 import { TriangleAlert, FileCheck2 } from 'lucide-react'
 import { listarAnalisesSolo, listarCamadasAnalise } from '@/api/recursos'
-import type {
-  AnaliseSolo,
-  AtributoComFaixa,
-  CamadaAnalise,
-  IndiceConferido,
-  UnidadeSuspeita,
-  ValorForaDaFaixa,
-} from '@/api/tipos'
+import type { AnaliseSolo, CamadaAnalise } from '@/api/tipos'
 import { Label } from '@/components/ui/label'
 import { formatarDecimal } from '@/lib/formatadores'
+import {
+  ehLaudoDeVariasAmostras,
+  INDICE,
+  descreverForaDaFaixa,
+  rotuloDoSeletor,
+  rotuloLinha,
+} from '@/features/talhoes/laudo/leituraDoLaudo'
 
 interface SeletorAnaliseExtraidaProps {
   readonly idPrefixo: string
@@ -19,113 +19,6 @@ interface SeletorAnaliseExtraidaProps {
 }
 
 const SEM_SELECAO = ''
-
-/**
- * O que o agrônomo relê no laudo quando um índice não bate. SB sai de Ca, Mg e
- * K; T soma o H+Al; V% depende dos dois; o m% é o único que usa o Al — com SB
- * conferida, m% divergente aponta para o alumínio lido errado.
- */
-const INDICE: Record<
-  IndiceConferido,
-  { rotulo: string; unidade: string; releia: string }
-> = {
-  SUM_OF_BASES: {
-    rotulo: 'soma de bases (SB)',
-    unidade: ' cmolc/dm³',
-    releia: 'Releia Ca, Mg e K.',
-  },
-  TOTAL_CEC: {
-    rotulo: 'CTC a pH 7 (T)',
-    unidade: ' cmolc/dm³',
-    releia: 'Releia o H+Al e as bases.',
-  },
-  BASE_SATURATION: {
-    rotulo: 'saturação por bases (V%)',
-    unidade: '%',
-    releia: 'Releia as bases e o H+Al.',
-  },
-  ALUMINUM_SATURATION: {
-    rotulo: 'saturação por alumínio (m%)',
-    unidade: '%',
-    releia: 'Releia o alumínio trocável.',
-  },
-}
-
-/**
- * Como cada atributo com faixa plausível aparece no aviso. A unidade é a
- * canônica, a mesma em que o backend grava o valor e a faixa.
- */
-const ATRIBUTO: Record<
-  AtributoComFaixa,
-  { rotulo: string; lido: 'lido' | 'lida'; unidade: string }
-> = {
-  PH_WATER: { rotulo: 'pH em água', lido: 'lido', unidade: '' },
-  SMP_INDEX: { rotulo: 'índice SMP', lido: 'lido', unidade: '' },
-  CALCIUM: { rotulo: 'cálcio (Ca)', lido: 'lido', unidade: ' cmolc/dm³' },
-  MAGNESIUM: { rotulo: 'magnésio (Mg)', lido: 'lido', unidade: ' cmolc/dm³' },
-  POTASSIUM: { rotulo: 'potássio (K)', lido: 'lido', unidade: ' cmolc/dm³' },
-  SODIUM: { rotulo: 'sódio (Na)', lido: 'lido', unidade: ' cmolc/dm³' },
-  ALUMINUM: { rotulo: 'alumínio (Al)', lido: 'lido', unidade: ' cmolc/dm³' },
-  POTENTIAL_ACIDITY: {
-    rotulo: 'acidez potencial (H+Al)',
-    lido: 'lida',
-    unidade: ' cmolc/dm³',
-  },
-  CLAY: { rotulo: 'argila', lido: 'lida', unidade: '%' },
-  ORGANIC_MATTER: { rotulo: 'matéria orgânica', lido: 'lida', unidade: ' g/dm³' },
-  BASE_SATURATION: {
-    rotulo: 'saturação por bases (V%) impressa',
-    lido: 'lida',
-    unidade: '%',
-  },
-  ALUMINUM_SATURATION: {
-    rotulo: 'saturação por alumínio (m%) impressa',
-    lido: 'lida',
-    unidade: '%',
-  },
-}
-
-const UNIDADE_SUSPEITA: Record<UnidadeSuspeita, string> = {
-  MMOLC_DM3: 'mmolc/dm³',
-  MG_DM3: 'mg/dm³',
-  G_KG: 'g/kg',
-}
-
-const ou = new Intl.ListFormat('pt-BR', { type: 'disjunction' })
-
-/**
- * "potássio (K) lido como 117 cmolc/dm³, acima do máximo plausível de 3
- * cmolc/dm³. O laudo pode estar em mg/dm³." Sem unidade que explique o número
- * (vírgula perdida, coluna vizinha), o conselho é reler o valor.
- */
-function descreverForaDaFaixa(valor: ValorForaDaFaixa): string {
-  const { rotulo, lido, unidade } = ATRIBUTO[valor.attribute]
-  const acima = valor.value > valor.maximum
-  const limite = acima
-    ? `acima do máximo plausível de ${formatarDecimal(valor.maximum)}${unidade}`
-    : `abaixo do mínimo plausível de ${formatarDecimal(valor.minimum)}${unidade}`
-  const conselho =
-    valor.suspectedUnits.length > 0
-      ? `O laudo pode estar em ${ou.format(valor.suspectedUnits.map((u) => UNIDADE_SUSPEITA[u]))}.`
-      : 'Releia o valor no laudo.'
-  return `${rotulo} ${lido} como ${formatarDecimal(valor.value)}${unidade}, ${limite}. ${conselho}`
-}
-
-/**
- * O laudo pode organizar os resultados por profundidade (padrão do Cerrado) ou
- * por amostra numerada (padrão do Sul). Só a ordem da linha existe sempre.
- */
-function rotuloLinha(camada: CamadaAnalise): string {
-  if (camada.depthFromCm != null && camada.depthToCm != null) {
-    return `${camada.depthFromCm}–${camada.depthToCm} cm`
-  }
-  return camada.sampleLabel ?? `Linha ${camada.rowIndex + 1}`
-}
-
-/** Rótulo do campo muda com o que o laudo traz, para não pedir "profundidade" de uma amostra. */
-function rotuloDoSeletor(camadas: readonly CamadaAnalise[]): string {
-  return camadas.some((c) => c.depthFromCm != null) ? 'Profundidade' : 'Amostra'
-}
 
 /**
  * Preenche a amostra a partir de um laudo já lido pelo sistema, no lugar da
@@ -142,6 +35,7 @@ export function SeletorAnaliseExtraida({
 }: SeletorAnaliseExtraidaProps) {
   const [analises, setAnalises] = useState<AnaliseSolo[]>([])
   const [camadas, setCamadas] = useState<CamadaAnalise[]>([])
+  const [semAmostraDoTalhao, setSemAmostraDoTalhao] = useState(false)
   const [analiseId, setAnaliseId] = useState<string>(SEM_SELECAO)
   const [origem, setOrigem] = useState<string | null>(null)
 
@@ -153,7 +47,12 @@ export function SeletorAnaliseExtraida({
         // de derrubar a calculadora inteira. Digitar à mão continua possível.
         if (!ativo) return
         const lista = Array.isArray(todas) ? todas : []
-        setAnalises(lista.filter((a) => a.extractionStatus === 'EXTRACTED'))
+        // Revisado também serve: é a leitura conferida pelo agrônomo.
+        setAnalises(
+          lista.filter(
+            (a) => a.extractionStatus === 'EXTRACTED' || a.extractionStatus === 'REVIEWED',
+          ),
+        )
       })
       .catch(() => {
         if (ativo) setAnalises([])
@@ -166,11 +65,18 @@ export function SeletorAnaliseExtraida({
   async function escolherAnalise(id: string) {
     setAnaliseId(id)
     setCamadas([])
+    setSemAmostraDoTalhao(false)
     setOrigem(null)
     if (id === SEM_SELECAO) return
 
     const resposta = await listarCamadasAnalise(Number(id)).catch(() => [])
-    const encontradas = Array.isArray(resposta) ? resposta : []
+    const lidas = Array.isArray(resposta) ? resposta : []
+    // EXT-09: no laudo de várias amostras, só as ligadas a este talhão são dele.
+    const variasAmostras = ehLaudoDeVariasAmostras(lidas)
+    const encontradas = variasAmostras
+      ? lidas.filter((camada) => camada.fieldId === talhaoId)
+      : lidas
+    setSemAmostraDoTalhao(variasAmostras && encontradas.length === 0)
     setCamadas(encontradas)
 
     // Uma camada só: não faz sentido pedir para o usuário escolher.
@@ -248,6 +154,13 @@ export function SeletorAnaliseExtraida({
             ))}
           </select>
         </div>
+      )}
+
+      {semAmostraDoTalhao && (
+        <p className="text-muted-foreground text-xs">
+          Este laudo tem várias amostras e nenhuma está ligada a este talhão. Ligue cada
+          amostra ao talhão dela na revisão do laudo.
+        </p>
       )}
 
       {origem && (
