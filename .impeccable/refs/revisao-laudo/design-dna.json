@@ -1,0 +1,322 @@
+{
+  "meta": {
+    "name": "Revisao humana de extracao de documento (validation station) - DNA das referencias",
+    "description": "DNA consolidado de 4 referencias de mercado para telas de revisao humana de dados extraidos por IA: documento de origem ao lado de um formulario de campos, com sinais de confianca, valor lido x esperado e validacoes cruzadas. Dominante: Extend UI (interface real, formulario Actual x Expected) e Docsumo (tabela campo x valor extraido, Pass/Fail). Complementos: Rossum (popover escuro de correcao com erro embaixo do input, verde so quando um humano valida) e Mindee (escala de confianca de 4 niveis). Uso: inspiracao para a tela de revisao do laudo de solo do SafraLogic; a referencia e para superar, nao copiar.",
+    "source_references": [
+      "https://www.extend.ai/ui/blocks#bounding-box-citations (bloco interativo real, desktop e mobile) - .impeccable/refs/revisao-laudo/ref-extendui-pdf-e-formulario-desktop.png, ref-extendui-pdf-e-formulario-mobile.png",
+      "https://www.extend.ai/ui/docs/components/bounding-box-citations (card de campo Actual x Expected) - ref-extendui-actual-vs-expected-desktop.png",
+      "https://www.docsumo.com/platform (mockups de produto: campos extraidos e validacao cruzada Pass/Fail/Pending) - ref-docsumo-campos-extraidos-desktop.png, ref-docsumo-campos-extraidos-mobile.png, ref-docsumo-validacao-cruzada-pass-fail-desktop.png",
+      "https://updates.rossum.ai/en/a-new-validation-screen-for-a-more-intuitive-experience (validation screen com popover e erro sob o input) - ref-rossum-validation-popover-erro.png",
+      "https://docs.mindee.com/extraction-models/optional-features/automation-confidence-score (escala de confianca colorida) - ref-mindee-escala-de-confianca.png"
+    ],
+    "created_at": "2026-09-28"
+  },
+  "design_system": {
+    "color": {
+      "palette_type": "monochromatic neutro com um unico acento de marca e cores semanticas de estado (verde/ambar/vermelho/azul) reservadas a sinais de confianca e validacao",
+      "primary": {
+        "hex": "#0F1117",
+        "role": "tinta principal de texto e botao primario escuro (Docsumo --ds-text-primary; Extend usa quase-preto lab 15%); a marca colorida fica so no acento"
+      },
+      "secondary": {
+        "hex": "#3A4EE8",
+        "role": "tom profundo do acento para hover, links e estado ativo de aba (Docsumo --ds-brand-deep)"
+      },
+      "accent": {
+        "hex": "#4D61FC",
+        "role": "CTA principal, foco, campo selecionado e realce do trecho do documento (Docsumo --ds-brand-primary; realce --hl #4D61FC24 com linha #4D61FC8C)"
+      },
+      "neutral": {
+        "scale": ["#FFFFFF", "#FCFCFC", "#FAFAF7", "#F7F6F2", "#F3F2EC", "#E8E8E8", "#0F111729", "#0F111799", "#0F1117B3", "#0F1117"],
+        "usage": "FAFAF7 fundo de pagina, FFFFFF cartao e campo, FCFCFC/F7F6F2 areas rebaixadas (fundo do leitor de PDF, cabecalho de tabela), F3F2EC bandas de superficie, E8E8E8 e rgba(15,17,23,0.09) bordas hairline, texto secundario em 62-70% da tinta"
+      },
+      "semantic": {
+        "success": "#0B7A52 sobre #E2F5EC (Docsumo Pass e check circular); Rossum usa check verde #64B868 so quando o humano validou",
+        "warning": "#B45309 sobre #FEF3C7 (Docsumo Fail/Pending em amarelo-ambar); Mindee Medium em laranja",
+        "error": "#B91C1C com borda rgba(185,28,28,0.3) sobre #F8E8E8 (badge de falhas); Rossum erro em #E74234 no texto e #BA3730 na borda do input",
+        "info": "#2771CB (caixa de selecao azul da Rossum) / #4D61FC (realce Docsumo); Mindee Certain em azul"
+      },
+      "surface": {
+        "background": "#FAFAF7",
+        "card": "#FFFFFF",
+        "elevated": "#FFFFFF com sombra 0 1px 2px rgba(15,17,23,0.04), 0 18px 40px -18px rgba(15,17,23,0.18); popover de correcao da Rossum em #242029 (escuro) sobre documento claro"
+      },
+      "contrast_strategy": "texto quase-preto sobre superficies claras (contraste acima de 15:1); hierarquia por opacidade da tinta (100/70/62%) em vez de cinzas mudos; cor semantica sempre em par fg escuro + bg claro do mesmo matiz (ex.: #0B7A52 sobre #E2F5EC) e acompanhada de icone ou texto, nunca so de cor"
+    },
+    "typography": {
+      "type_scale": {
+        "display": { "size": "48px", "weight": "600", "line_height": "1.0", "tracking": "-0.03em" },
+        "heading_1": { "size": "30px", "weight": "600", "line_height": "1.2", "tracking": "-0.025em" },
+        "heading_2": { "size": "20px", "weight": "600", "line_height": "1.25", "tracking": "-0.015em" },
+        "heading_3": { "size": "15px", "weight": "600", "line_height": "1.3", "tracking": "-0.005em" },
+        "body": { "size": "14px", "weight": "400", "line_height": "1.55", "tracking": "0" },
+        "body_small": { "size": "13px", "weight": "400", "line_height": "1.55", "tracking": "0" },
+        "caption": { "size": "12px", "weight": "400", "line_height": "1.55", "tracking": "0" },
+        "overline": { "size": "11px", "weight": "500", "line_height": "1.55", "tracking": "0.06em" }
+      },
+      "font_families": {
+        "heading": "Geist, ui-sans-serif, system-ui, sans-serif (Docsumo e Extend); Rossum usa Mulish/Lato em UI mais antiga",
+        "body": "Geist, ui-sans-serif, system-ui, sans-serif",
+        "mono": "Geist Mono, ui-monospace, monospace (valores extraidos, cabecalhos de coluna em caixa alta, identificadores)"
+      },
+      "font_style_notes": "sans neo-grotesca compacta com tracking negativo em titulos; rotulos de campo em sans 14px/500; VALORES extraidos em mono (Docsumo) para diferenciar dado lido de rotulo e alinhar digitos; cabecalhos de coluna e legendas Actual/Expected em 11px caixa alta com tracking aberto; numeros tabulares nos valores"
+    },
+    "spacing": {
+      "base_unit": "4px",
+      "scale": ["2px", "4px", "8px", "12px", "16px", "24px", "32px", "48px"],
+      "content_density": "comfortable com nucleo compacto: linhas de campo de 40 a 47px e cartoes com padding de 8 a 16px; respiro generoso so ao redor do bloco de trabalho",
+      "section_rhythm": "grupos de campos separados por 12 a 16px dentro do painel e 24 a 32px entre paineis; divisores hairline entre linhas em vez de espaco vazio"
+    },
+    "layout": {
+      "grid_system": "duas colunas redimensionaveis (documento a esquerda ~55%, formulario a direita ~45%) com alca de arrastar no divisor (Extend); no mobile empilha documento em cima e formulario embaixo com a mesma alca",
+      "max_content_width": "sem limite no workspace (tela cheia da ferramenta); marketing Docsumo limita a 1096px",
+      "columns": "2 no desktop, 1 empilhada no mobile",
+      "gutter": "16px",
+      "breakpoints": "mobile abaixo de 768px empilha; desktop a partir de 1024px em duas colunas",
+      "alignment_tendency": "strict grid, alinhado a esquerda; rotulo a esquerda e valor a direita na mesma linha (Docsumo) ou rotulo acima do valor (Extend)"
+    },
+    "shape": {
+      "border_radius": {
+        "small": "6px (badges e chips retangulares)",
+        "medium": "8px (campos, cartoes de valor, botoes)",
+        "large": "12px a 16px (paineis e cartoes de mockup)",
+        "pill": "999px (badges de status Pass/Fail e check circular)"
+      },
+      "border_usage": "subtle 1px hairline em quase tudo (rgba(0,0,0,0.08) no Extend, rgba(15,17,23,0.09) no Docsumo); borda de 1px azul-claro apenas no cartao selecionado; borda vermelha 1px no input com erro (Rossum)",
+      "divider_style": "linhas hairline horizontais entre linhas de campo, sem zebra; cabecalho de tabela em fundo levemente rebaixado"
+    },
+    "elevation": {
+      "shadow_style": "soft diffused e quase ausente: paineis quase planos, sombra so em popovers e no cartao de destaque",
+      "levels": {
+        "low": "none, apenas borda hairline",
+        "medium": "0 1px 2px rgba(15,17,23,0.04)",
+        "high": "0 1px 2px rgba(15,17,23,0.04), 0 18px 40px -18px rgba(15,17,23,0.18); popover Rossum com sombra escura ampla"
+      },
+      "depth_cues": "bordas hairline, mudanca sutil de fundo (branco sobre bege-claro) e popover escuro sobre documento claro para tirar o foco do resto"
+    },
+    "iconography": {
+      "style": "outline fino e neutro; check em circulo com fundo verde-claro para campo validado; lixeira e check dentro do popover",
+      "stroke_weight": "1.5px",
+      "size_scale": ["12px", "16px", "20px"],
+      "preferred_set": "Lucide / Feather (estilo equivalente ao visto em Docsumo e Extend)"
+    },
+    "motion": {
+      "easing": "cubic-bezier(0.2, 0, 0, 1) - saida suave, sem overshoot",
+      "duration_scale": {
+        "micro": "100-150ms",
+        "normal": "200ms",
+        "macro": "300ms"
+      },
+      "entrance_pattern": "popover e cartao selecionado surgem com fade curto; o trecho correspondente do documento recebe realce (bounding box) ao focar o campo",
+      "exit_pattern": "fade curto, sem deslocamento",
+      "philosophy": "minimal functional: movimento so para confirmar foco, selecao e validacao, nunca decorativo"
+    },
+    "components": {
+      "button_style": "primario solido escuro ou de marca, raio 8px, 14px/600, altura ~36px; secundario branco com borda hairline; icone-only com halo no hover",
+      "input_style": "campo branco de raio 8-10px, borda hairline, altura ~36-40px, valor em mono; legendas Actual e Expected de 11px acima; erro em texto vermelho embaixo do input (Rossum) e borda vermelha",
+      "card_style": "cartao por campo: titulo 14px/500, descricao 12px, badge de tipo a direita (string, array); cartao ativo com fundo azul muito claro #F4F8FF e borda azul de 1px",
+      "navigation_pattern": "abas de segmento em pilula cinza-clara (Form | JSON; Account | Balances | Transactions) para trocar de visao; contador 'Page 1 of N' e zoom no cabecalho do leitor; setas 1/2 entre documentos",
+      "modal_style": "popover ancorado no valor (Rossum): fundo #242029, input com borda vermelha, mensagem de erro embaixo, acoes lixeira e check; sem modal bloqueante",
+      "list_style": "tabela campo x valor extraido com cabecalho em mono caixa alta, uma linha por campo, check circular verde-claro a direita como marca de 'lido/validado'; toggle 'Show only failed' filtra so o que precisa de atencao",
+      "component_notes": "padroes recorrentes nas 4 referencias: (1) documento e dados lado a lado com realce bidirecional; (2) sinal de confianca por campo, nao por documento; (3) valor lido x esperado lado a lado (Actual | Expected) dentro do cartao do campo; (4) validacoes cruzadas em lista Pass/Fail/Pending com motivo; (5) verde so quando um humano validou (Rossum), cinza para validado pela IA; (6) divisor arrastavel entre documento e formulario"
+    }
+  },
+  "design_style": {
+    "aesthetic": {
+      "mood": ["calmo", "preciso", "tecnico", "sobrio", "confiavel"],
+      "visual_metaphor": "mesa de conferencia: o original de um lado, a transcricao do outro, e uma caneta que so risca o que diverge",
+      "era_influence": "SaaS de infraestrutura de documentos de 2024-2026: neo-grotesca, mono em dados, hairlines, poucos gradientes",
+      "genre": "developer-grade B2B document AI / workbench de revisao",
+      "personality_traits": ["metodico", "discreto", "exato", "sem alarde"],
+      "adjectives": ["limpo", "denso porem respiravel", "monocromatico", "funcional"]
+    },
+    "visual_language": {
+      "complexity": "moderate",
+      "ornamentation": "none no workspace; subtle accents no marketing (gradiente lavanda muito suave atras dos mockups Docsumo)",
+      "whitespace_usage": "espaco concentrado ao redor do bloco de trabalho e apertado dentro das linhas de campo, para caber muitos campos sem rolar",
+      "visual_weight_distribution": "peso no documento (esquerda) e no campo ativo (direita); o resto e neutro e recuado",
+      "focal_strategy": "progressive reveal: o campo focado ganha cartao azul-claro, o trecho do documento e realcado e so entao aparece o popover de correcao",
+      "contrast_level": "alto no texto, baixo nas superficies e bordas; cor forte reservada a estado (erro, ambar, verde validado)",
+      "texture_usage": "none"
+    },
+    "composition": {
+      "hierarchy_method": "typographic hierarchy: rotulo 14px/500 sobre valor em mono, legendas 11px caixa alta, e cor apenas para estado",
+      "balance_type": "asymmetric (documento largo, painel de dados mais estreito e rolavel)",
+      "flow_direction": "olhar vai do documento para o campo correspondente e para baixo na lista; ordem de leitura da esquerda para a direita",
+      "grouping_strategy": "cartoes por campo ou por grupo (Account details > Properties), abas para grupos grandes, divisores hairline e proximidade",
+      "negative_space_role": "isolar o campo ativo e dar leitura ao documento; nao serve de decoracao"
+    },
+    "imagery": {
+      "photo_treatment": "none; o documento original e a imagem principal, exibido sem filtro e com realce sobre a regiao citada",
+      "illustration_style": "none no workspace; mockups de produto isometricos no marketing (Extend)",
+      "graphic_elements": "caixas de realce (bounding boxes) azuis sobre o documento, linhas guia do campo ao trecho (Rossum), check circular, badges de status",
+      "pattern_usage": "none",
+      "image_shape": "retangulo com raio de 8 a 16px e borda hairline"
+    },
+    "interaction_feel": {
+      "feedback_style": "imediato e localizado: caixa do documento muda de cor, cartao do campo ganha borda, check aparece; erro aparece embaixo do input em vez de em dialogo separado",
+      "hover_behavior": "fundo levemente mais escuro na linha e aparecimento de acoes secundarias; nenhum deslocamento",
+      "transition_personality": "snappy",
+      "loading_style": "esqueleto do painel e do documento mais spinner discreto no leitor",
+      "microinteraction_density": "low: foco, selecao e validacao apenas; TAB percorre campos e ENTER pula para o proximo que precisa de revisao (Rossum)"
+    },
+    "brand_voice_in_ui": {
+      "tone": "neutro e objetivo, descreve o estado sem julgar",
+      "formality": "semi-formal tecnico",
+      "cta_style": "direct imperative (Approve, Confirm, Show only failed)",
+      "empty_state_approach": "diz o que falta, por exemplo 'Value not found' ou 'NULL', em vez de deixar o campo vazio sem explicacao",
+      "error_tone": "curto e acionavel, no formato esperado: 'expected date in format DD.MM.YY'"
+    }
+  },
+  "visual_effects": {
+    "overview": {
+      "effect_intensity": "none",
+      "performance_tier": "lightweight",
+      "fallback_strategy": "sem efeitos a desativar; realces de documento sao SVG/CSS e o leitor degrada para imagem estatica",
+      "primary_technology": "CSS only"
+    },
+    "background_effects": {
+      "type": "none",
+      "description": "workspace em cor lisa; apenas os mockups de marketing do Docsumo usam nevoa de gradiente lavanda de baixissima opacidade",
+      "technology": "CSS radial-gradient",
+      "params": {
+        "color_palette": ["#FAFAF7", "#ECEEFF"],
+        "speed": "static",
+        "density": "very low",
+        "opacity": "0.4",
+        "blend_mode": "normal"
+      }
+    },
+    "particle_systems": {
+      "enabled": false,
+      "type": "none",
+      "description": "nao ha particulas nas referencias de revisao",
+      "technology": "none",
+      "params": {
+        "count": "0",
+        "shape": "none",
+        "size_range": "none",
+        "movement_pattern": "none",
+        "color_behavior": "none",
+        "interaction": "none",
+        "spawn_area": "none"
+      }
+    },
+    "3d_elements": {
+      "enabled": false,
+      "type": "none",
+      "description": "apenas a home da Extend usa um empilhamento isometrico de camadas de documento em SVG/imagem, fora da tela de revisao",
+      "technology": "none",
+      "params": {
+        "renderer": "none",
+        "lighting": "none",
+        "camera": "none",
+        "materials": "none",
+        "geometry": "none",
+        "post_processing": [],
+        "interaction_model": "none"
+      }
+    },
+    "shader_effects": {
+      "enabled": false,
+      "type": "none",
+      "description": "nenhum shader",
+      "technology": "none",
+      "params": {
+        "uniforms": "none",
+        "vertex_manipulation": "none",
+        "fragment_output": "none",
+        "noise_type": "none",
+        "distortion": "none"
+      }
+    },
+    "scroll_effects": {
+      "parallax": {
+        "enabled": false,
+        "layers": "0",
+        "depth_range": "none",
+        "speed_curve": "none"
+      },
+      "scroll_triggered_animations": {
+        "enabled": false,
+        "trigger_points": "none",
+        "animation_type": "none",
+        "scrub_behavior": "none"
+      },
+      "scroll_morphing": {
+        "enabled": false,
+        "description": "nao ha; a rolagem do painel de campos e independente da do documento, com cabecalho do leitor fixo"
+      }
+    },
+    "text_effects": {
+      "type": "none",
+      "description": "sem efeitos de texto; o unico destaque e o realce de fundo (marca-texto) do trecho citado no documento",
+      "technology": "CSS",
+      "params": {
+        "split_strategy": "none",
+        "animation_per_unit": "none",
+        "stagger": "none",
+        "effect_style": "highlight de fundo em #4D61FC24 com contorno #4D61FC8C"
+      }
+    },
+    "cursor_effects": {
+      "enabled": false,
+      "type": "none",
+      "description": "cursor padrao; alca de redimensionamento do divisor usa col-resize",
+      "params": {
+        "shape": "default",
+        "size": "default",
+        "blend_mode": "normal",
+        "trail": "none",
+        "interaction_zone": "none"
+      }
+    },
+    "image_effects": {
+      "type": "none",
+      "description": "documento exibido sem filtro; o realce do campo ativo e sobreposto como caixa vetorial (bounding box) que muda de cor conforme o estado",
+      "technology": "SVG overlay sobre canvas do PDF",
+      "params": {
+        "filter_pipeline": "none",
+        "hover_transform": "none",
+        "reveal_animation": "fade curto da caixa de realce",
+        "distortion_type": "none"
+      }
+    },
+    "glassmorphism_neumorphism": {
+      "enabled": false,
+      "style": "none",
+      "params": {
+        "blur_radius": "0",
+        "transparency": "0",
+        "border_treatment": "none",
+        "shadow_type": "none",
+        "light_source_angle": "none"
+      }
+    },
+    "canvas_drawings": {
+      "enabled": true,
+      "type": "pattern-fill",
+      "description": "o leitor de PDF renderiza a pagina em canvas com camada de texto e caixas de realce por cima",
+      "technology": "PDF.js / react-pdf canvas",
+      "params": {
+        "draw_method": "renderizacao da pagina do PDF em canvas com overlays SVG das caixas de citacao",
+        "animation_loop": "none",
+        "color_scheme": "papel branco sobre fundo #FCFCFC, caixas em azul #2771CB (Rossum) ou #4D61FC (Docsumo/Extend)",
+        "responsiveness": "ajusta a pagina a largura ou a altura; zoom 100% com seletor; no mobile o documento fica em faixa superior redimensionavel",
+        "interaction": "clicar no campo rola e realca o trecho do documento; clicar no trecho foca o campo"
+      }
+    },
+    "svg_animations": {
+      "enabled": false,
+      "type": "none",
+      "description": "sem animacao SVG relevante",
+      "params": {
+        "animation_method": "none",
+        "path_morphing": "none",
+        "stroke_animation": "none",
+        "filter_effects": "none"
+      }
+    },
+    "composite_notes": "Sem efeitos visuais especiais: o valor esta na interacao entre documento e formulario (realce bidirecional, popover de correcao, filtro 'so falhas'). Camadas: canvas do PDF, overlay SVG das caixas de realce e painel de campos independente. Amostragem de cores: Docsumo lida do CSS computado (tokens --ds-*), Extend do CSS computado (Geist, borda rgba(0,0,0,0.08), raio 8px, legenda 11px/500), Rossum amostrada por pixel do print (popover #242029, erro #E74234, borda de erro #BA3730, check #64B868, caixa #2771CB). Mindee fornece so a taxonomia semantica de 4 niveis (Certain azul, High verde, Medium laranja, Low vermelho). Nao ha telas reais logadas: Rossum, Docsumo e Nanonets exigem conta, entao a evidencia e de paginas publicas e blocos oficiais."
+  }
+}
