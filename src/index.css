@@ -293,9 +293,16 @@
   --sidebar-muted: #565d57;
   --sidebar-active: #047857;
   --sidebar-border: #dce1dd;
+}
 
-  background-color: var(--background);
+/* Superfícies do navegador também seguem a identidade: seleção e cursor de digitação. */
+[data-identidade='nova'] ::selection {
+  background-color: #c7efd9;
   color: var(--foreground);
+}
+
+[data-identidade='nova'] :is(input, textarea) {
+  caret-color: var(--primary);
 }
 
 @layer base {
@@ -452,6 +459,42 @@
 
   .conteudo-gaveta[data-state='closed'] {
     animation: gaveta-sai 160ms ease-in forwards;
+  }
+
+  /*
+   * Modal padrão (UI-03): tela cheia no celular, centralizado a partir de sm. Só o
+   * centralizado usa translate(-50%, -50%), então cada tamanho tem a sua animação.
+   */
+  @keyframes modal-sobe {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+
+  @keyframes modal-desce {
+    to {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+
+  .conteudo-modal-padrao[data-state='open'] {
+    animation: modal-sobe 220ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .conteudo-modal-padrao[data-state='closed'] {
+    animation: modal-desce 140ms ease-in forwards;
+  }
+
+  @media (min-width: 40rem) {
+    .conteudo-modal-padrao[data-state='open'] {
+      animation: modal-entra 160ms ease-out;
+    }
+
+    .conteudo-modal-padrao[data-state='closed'] {
+      animation: modal-sai 120ms ease-in forwards;
+    }
   }
 
   /*

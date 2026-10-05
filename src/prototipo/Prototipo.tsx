@@ -1,15 +1,21 @@
 import { NavLink, Route, Routes } from 'react-router-dom'
 import { Hourglass } from 'lucide-react'
+import { Toaster } from 'sonner'
 import { cn } from '@/lib/utils'
+import { DocumentoPage } from './DocumentoPage'
 import { FichaPage } from './FichaPage'
 import { IdentidadePage } from './IdentidadePage'
 import { ListaPage } from './ListaPage'
+import { PainelPage } from './PainelPage'
 import { ShellPrototipo } from './ShellPrototipo'
 
 const PAGINAS = [
   { rota: '', rotulo: 'Identidade' },
   { rota: 'lista', rotulo: 'Lista' },
   { rota: 'ficha', rotulo: 'Ficha' },
+  { rota: 'formulario', rotulo: 'Formulário' },
+  { rota: 'documento', rotulo: 'Documento' },
+  { rota: 'painel', rotulo: 'Painel' },
 ]
 
 function ProximaRodada() {
@@ -18,9 +24,10 @@ function ProximaRodada() {
       <span className="bg-muted mb-4 grid size-12 place-items-center rounded-full">
         <Hourglass className="text-muted-foreground size-6" aria-hidden />
       </span>
-      <h1 className="text-secao font-semibold">Esta tela entra na próxima rodada</h1>
+      <h1 className="text-secao font-semibold">Esta tela não tem protótipo próprio</h1>
       <p className="text-corpo text-muted-foreground mt-1">
-        Nesta rodada estão o guia, a lista de produtores e a ficha do talhão.
+        O protótipo cobre um exemplo de cada tipo de tela: lista, ficha, formulário,
+        documento e painel. As outras telas seguem o mesmo padrão.
       </p>
     </div>
   )
@@ -33,7 +40,10 @@ function ProximaRodada() {
  */
 export default function Prototipo() {
   return (
-    <div data-identidade="nova" className="flex h-dvh flex-col">
+    <div
+      data-identidade="nova"
+      className="bg-background text-foreground flex h-dvh flex-col"
+    >
       <nav
         aria-label="Páginas do protótipo"
         className="border-border bg-foreground flex shrink-0 gap-1 overflow-x-auto px-3 py-1.5"
@@ -63,10 +73,24 @@ export default function Prototipo() {
           <Route element={<ShellPrototipo />}>
             <Route path="lista" element={<ListaPage />} />
             <Route path="ficha" element={<FichaPage />} />
+            <Route path="formulario" element={<ListaPage abrirCadastro />} />
+            <Route path="documento" element={<DocumentoPage />} />
+            <Route path="painel" element={<PainelPage />} />
             <Route path="*" element={<ProximaRodada />} />
           </Route>
         </Routes>
       </div>
+      <Toaster
+        position="bottom-center"
+        toastOptions={{
+          classNames: {
+            toast:
+              'bg-card! border-border! text-foreground! rounded-cartao! text-corpo! shadow-xl!',
+            description: 'text-muted-foreground! text-meta!',
+            icon: 'text-success!',
+          },
+        }}
+      />
     </div>
   )
 }

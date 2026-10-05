@@ -232,7 +232,7 @@ export function ShellPrototipo() {
           </SheetContent>
 
           <div className="flex min-w-0 flex-1 flex-col">
-            <header className="border-border bg-background/85 flex h-14 shrink-0 items-center gap-2 border-b px-4 backdrop-blur-md sm:px-6">
+            <header className="border-border bg-background flex h-14 shrink-0 items-center gap-2 border-b px-4 sm:px-6">
               {/* SheetTrigger, não botão solto: o Radix só devolve o foco ao próprio gatilho. */}
               <SheetTrigger
                 aria-label="Abrir menu"

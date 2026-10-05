@@ -33,7 +33,7 @@ export function SheetContent({
           { '--gaveta-origem': lado === 'esquerda' ? '-100%' : '100%' } as CSSProperties
         }
         className={cn(
-          'conteudo-gaveta bg-card fixed inset-y-0 z-50 flex w-[min(20rem,85vw)] flex-col shadow-xl outline-none',
+          'conteudo-gaveta bg-card text-foreground fixed inset-y-0 z-50 flex w-[min(20rem,85vw)] flex-col shadow-xl outline-none',
           lado === 'esquerda'
             ? 'border-border left-0 border-r'
             : 'border-border right-0 border-l',

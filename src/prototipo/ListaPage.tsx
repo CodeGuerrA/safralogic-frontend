@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { cn } from '@/lib/utils'
+import { CadastroProdutor } from './CadastroProdutor'
 import { PRODUTORES } from './dados'
 
 type Estado = 'dados' | 'vazio' | 'carregando' | 'erro'
@@ -110,8 +111,13 @@ function Carregando() {
   )
 }
 
-export function ListaPage() {
+export function ListaPage({
+  abrirCadastro = false,
+}: {
+  readonly abrirCadastro?: boolean
+}) {
   const [estado, setEstado] = useState<Estado>('dados')
+  const [cadastroAberto, setCadastroAberto] = useState(abrirCadastro)
   const [busca, setBusca] = useState('')
   const filtrados = PRODUTORES.filter((p) =>
     p.nome.toLowerCase().includes(busca.toLowerCase()),
@@ -120,6 +126,7 @@ export function ListaPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 lg:py-10">
+      <CadastroProdutor aberto={cadastroAberto} aoMudarAberto={setCadastroAberto} />
       <SeletorEstado valor={estado} opcoes={ESTADOS} aoMudar={setEstado} />
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -130,7 +137,11 @@ export function ListaPage() {
           </p>
         </div>
         {estado !== 'vazio' && (
-          <button type="button" className={botaoPrincipal}>
+          <button
+            type="button"
+            className={botaoPrincipal}
+            onClick={() => setCadastroAberto(true)}
+          >
             <Plus aria-hidden />
             Cadastrar produtor
           </button>
@@ -143,7 +154,11 @@ export function ListaPage() {
           titulo="Nenhum produtor cadastrado"
           texto="Comece pelo produtor: depois dele vêm as fazendas, os talhões e as recomendações."
           acao={
-            <button type="button" className={botaoPrincipal}>
+            <button
+              type="button"
+              className={botaoPrincipal}
+              onClick={() => setCadastroAberto(true)}
+            >
               <Plus aria-hidden />
               Cadastrar o primeiro produtor
             </button>

@@ -127,7 +127,10 @@ export function FichaPage() {
             alt="Imagem de satélite da região da Fazenda Boa Vista, com o ponto da sede marcado"
             className="absolute inset-0 size-full object-cover"
           />
-          <span className="absolute top-1/2 left-1/2 grid size-28 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full ring-1 ring-white/70">
+          <span
+            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
+            aria-hidden
+          >
             <span className="size-3.5 rounded-full bg-white ring-4 ring-black/30" />
           </span>
           <figcaption className="text-legenda absolute right-3 bottom-3 left-3 flex flex-wrap items-end justify-between gap-2 text-white">
