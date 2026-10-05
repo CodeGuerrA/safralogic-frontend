@@ -22,6 +22,7 @@ daqui a seis meses ninguém sabe se aquilo foi pensado ou foi acidente.
 | [11](ADR-11-Markdown-sem-innerHTML.md) | Markdown do assistente sem `innerHTML` | Corrige XSS armazenado do legado (histórico relido do localStorage e re-renderizado) |
 | [12](ADR-12-Relatorios-metadado-antes-do-PDF.md) | Relatórios: metadado antes do PDF, envio sem log real | `POST /reports/generate` nunca devolve bytes; o "log de envio" do legado sempre dava 404 |
 | [13](ADR-13-Clima-veredito-nao-painel.md) | Clima é veredito no formulário de operação, não painel | Corrige entendimento de escopo — não existe painel de clima no domínio real |
+| [14](ADR-14-Sonner-para-confirmacao.md) | `sonner` para confirmação após salvar | Aviso padrão do shadcn; erro continua embaixo do campo, não em toast |
 
 ## Decisões recorrentes que aparecem em vários ADRs
 

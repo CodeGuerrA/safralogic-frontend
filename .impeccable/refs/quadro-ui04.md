@@ -109,7 +109,7 @@ Aplica em: revisar-laudo, relatorios (PDF), calculadora (recomendação).
 
 ## Painel
 
-Aplica em: dashboard, talhao-detalhe (risco climático).
+Aplica em: dashboard (Agendamento). Clima não é painel (ADR-13): a escala do INMET serve ao veredito de clima do formulário de operação.
 
 | # | Referência | | 1440 | 390 |
 |---|---|---|---|---|

@@ -51,7 +51,7 @@
     {
       "padrao": "Escala de alerta com texto + cor (Perigo potencial / Perigo / Grande perigo)",
       "evidencia": "INMET (avisos meteorológicos)",
-      "peca_shadcn": "Badge de risco no PainelRiscoClimatico",
+      "peca_shadcn": "Badge de risco no veredito de clima do formulário de operação (ADR-13: não há painel de clima)",
       "spec_untitledui": "badges"
     },
     {
@@ -68,7 +68,6 @@
     "Agritempo: \"Condições para Colheita\", \"Condições para Tratamento Fitossanitário\", \"Geada (3 °C) - Previsão de Danos Agrícolas para 24h\", \"Disponibilidade de Água no Solo\""
   ],
   "telas_safralogic": [
-    "dashboard",
-    "talhao-detalhe (risco climático)"
+    "dashboard (Agendamento)"
   ]
 }

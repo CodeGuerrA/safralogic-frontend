@@ -433,6 +433,27 @@
     animation: modal-sai 120ms ease-in forwards;
   }
 
+  /* Gaveta (Sheet): entra pelo lado de onde vem; o fundo usa o mesmo overlay do modal. */
+  @keyframes gaveta-entra {
+    from {
+      transform: translateX(var(--gaveta-origem));
+    }
+  }
+
+  @keyframes gaveta-sai {
+    to {
+      transform: translateX(var(--gaveta-origem));
+    }
+  }
+
+  .conteudo-gaveta[data-state='open'] {
+    animation: gaveta-entra 220ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .conteudo-gaveta[data-state='closed'] {
+    animation: gaveta-sai 160ms ease-in forwards;
+  }
+
   /*
    * Leaflet preso ao próprio contexto de empilhamento.
    *
