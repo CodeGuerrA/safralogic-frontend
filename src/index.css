@@ -200,6 +200,104 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+/*
+ * Identidade nova (UI-04) — guia visual em /prototipo (src/prototipo/IdentidadePage.tsx).
+ *
+ * Vale só dentro de [data-identidade='nova'] (o /prototipo) até a aprovação; depois
+ * os valores sobem para o :root e o atributo some. Assim o app em uso e o relatório
+ * "antes" do UI-02 não mudam enquanto a direção está em avaliação.
+ *
+ * Escala de tipo e raio por elemento entram no tema global porque são utilitários
+ * novos (text-titulo, rounded-cartao): ninguém fora do protótipo os usa ainda.
+ */
+@theme {
+  --text-legenda: 0.75rem;
+  --text-legenda--line-height: 1rem;
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.125rem;
+  --text-corpo: 0.9375rem;
+  --text-corpo--line-height: 1.5rem;
+  --text-destaque: 1.0625rem;
+  --text-destaque--line-height: 1.5rem;
+  --text-destaque--letter-spacing: -0.005em;
+  --text-secao: 1.25rem;
+  --text-secao--line-height: 1.75rem;
+  --text-secao--letter-spacing: -0.012em;
+  --text-titulo: 1.75rem;
+  --text-titulo--line-height: 2.125rem;
+  --text-titulo--letter-spacing: -0.022em;
+  --text-numero: 2.5rem;
+  --text-numero--line-height: 1;
+  --text-numero--letter-spacing: -0.03em;
+
+  /* Raio por elemento: quanto maior e mais "contêiner", mais arredondado. */
+  --radius-selo: 9999px;
+  --radius-dica: 0.5rem;
+  --radius-controle: 0.625rem;
+  --radius-botao: 9999px;
+  --radius-cartao: 1rem;
+  --radius-modal: 1.25rem;
+}
+
+/*
+ * Neutros tingidos de verde (OKLCH, matiz 150, croma 0,004–0,014): quase cinza, mas
+ * da mesma família da marca. Contraste medido (WCAG):
+ *   texto 16,0:1 no fundo · texto secundário 6,3:1 no fundo e 5,9:1 no cinza de apoio
+ *   verde da marca 5,5:1 no branco · branco sobre sucesso 5,0 / alerta 5,2 / erro 6,3
+ *   borda de campo 3,4:1 (WCAG 1.4.11); a borda de divisória (1,3:1) é só decorativa.
+ * Corrige as 7 telas reprovadas no axe: o branco sobre #ef4444 dava 3,76:1.
+ *
+ * Cor com função: verde = ação principal, foco e seleção; sucesso/alerta/erro =
+ * estado. Categoria de operação = ponto colorido + texto escuro, nunca texto branco
+ * sobre a cor da categoria.
+ */
+[data-identidade='nova'] {
+  --background: #f5f7f5;
+  --foreground: #171c18;
+  --card: #ffffff;
+  --card-foreground: #171c18;
+  --popover: #ffffff;
+  --popover-foreground: #171c18;
+
+  --primary: #047857;
+  --primary-foreground: #ffffff;
+  --primary-hover: #065f46;
+  --primary-subtle: #e5f9ee;
+
+  --secondary: #edf1ee;
+  --secondary-foreground: #171c18;
+  --muted: #edf1ee;
+  --muted-foreground: #565d57;
+  --accent: #e5f9ee;
+  --accent-foreground: #065f46;
+
+  --border: #dce1dd;
+  --input: #878e88;
+  --ring: #047857;
+
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --success-subtle: #e2f9e6;
+  --success-strong: #166534;
+  --warning: #b25000;
+  --warning-foreground: #ffffff;
+  --warning-subtle: #ffefd7;
+  --warning-strong: #92400e;
+  --destructive: #c4001a;
+  --destructive-foreground: #ffffff;
+  --destructive-subtle: #ffedeb;
+  --destructive-strong: #991b1b;
+
+  --sidebar: #f1f4f2;
+  --sidebar-foreground: #171c18;
+  --sidebar-muted: #565d57;
+  --sidebar-active: #047857;
+  --sidebar-border: #dce1dd;
+
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
 @layer base {
   /*
    * Nada de `* { @apply border-border }` aqui. Esse idiom vem do shadcn em
