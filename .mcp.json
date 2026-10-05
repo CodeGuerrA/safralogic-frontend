@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "shadcn": {
+      "command": "npx",
+      "args": ["shadcn@latest", "mcp"]
+    },
+    "untitledui": {
+      "type": "http",
+      "url": "https://www.untitledui.com/react/api/mcp"
+    }
+  }
+}

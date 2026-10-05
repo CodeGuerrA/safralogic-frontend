@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SafraLogic — Laudo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #ffffff; --ground: #f3f5f4; --rule: #d5dad7; --rule-soft: #e7ebe9;
+    --ink: #111827; --ink-2: #3f4a45; --ink-3: #5f6b66;
+    --accent: #047857; --accent-soft: #e8f4ee; --warn: #b45309; --danger: #b42318;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: Inter, system-ui, sans-serif; font-size: 13.5px; color: var(--ink); background: var(--ground); -webkit-font-smoothing: antialiased; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  .lbl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); font-weight: 500; }
+  .app { display: grid; grid-template-columns: 216px 1fr; min-height: 100vh; }
+  /* Sidebar como índice do laudo */
+  aside { background: var(--paper); border-right: 1px solid var(--rule); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+  .brand { padding: 16px 18px; border-bottom: 1px solid var(--rule); display: flex; align-items: center; gap: 10px; }
+  .brand b { font-weight: 700; letter-spacing: -0.01em; font-size: 15px; }
+  .brand .mk { width: 18px; height: 18px; border: 1.5px solid var(--ink); border-radius: 3px; display: grid; place-items: center; }
+  .brand .mk i { width: 6px; height: 6px; background: var(--accent); }
+  .sec { padding: 14px 10px 6px; }
+  .sec .lbl { padding: 0 8px 6px; display: block; }
+  nav a { display: grid; grid-template-columns: 22px 1fr auto; align-items: baseline; padding: 6px 8px; color: var(--ink-2); text-decoration: none; font-weight: 500; border-left: 2px solid transparent; }
+  nav a .i { font-size: 12px; color: var(--ink-3); }
+  nav a .n { font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  nav a:hover { color: var(--ink); background: var(--ground); }
+  nav a.on { border-left-color: var(--accent); color: var(--ink); background: var(--accent-soft); }
+  .sub { margin-left: 30px; border-left: 1px solid var(--rule); }
+  .sub a { grid-template-columns: 1fr; font-weight: 400; font-size: 12.5px; padding: 4px 10px; border-left: 0; }
+  .sub a.on { background: transparent; font-weight: 600; }
+  .me { margin-top: auto; border-top: 1px solid var(--rule); padding: 12px 18px; }
+  .me b { font-weight: 600; display: block; }
+  .me span { color: var(--ink-3); font-size: 12px; }
+  /* Folha */
+  main { padding: 24px 28px 48px; min-width: 0; }
+  .sheet { background: var(--paper); border: 1px solid var(--rule); max-width: 1120px; }
+  .crumb { display: flex; gap: 8px; color: var(--ink-3); font-size: 12.5px; margin-bottom: 12px; max-width: 1120px; align-items: center; }
+  .crumb b { color: var(--ink); font-weight: 500; }
+  .crumb .act { margin-left: auto; display: flex; gap: 8px; }
+  .btn { height: 30px; padding: 0 12px; border: 1px solid var(--rule); background: var(--paper); font: 500 12.5px Inter; color: var(--ink); cursor: pointer; border-radius: 4px; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  /* Cabeçalho de identificação */
+  .id { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); border-bottom: 1px solid var(--ink); }
+  .id > div { padding: 14px 16px; border-right: 1px solid var(--rule); }
+  .id > div:last-child { border-right: 0; }
+  .id h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; }
+  .id p { margin-top: 4px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .id .big { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+  .id .big small { font-size: 12.5px; color: var(--ink-3); font-weight: 400; }
+  .id2 { display: grid; grid-template-columns: repeat(5, 1fr); border-bottom: 1px solid var(--rule); background: #fafbfa; }
+  .id2 > div { padding: 9px 16px; border-right: 1px solid var(--rule-soft); }
+  .id2 > div:last-child { border-right: 0; }
+  .id2 p { margin-top: 2px; }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+  .status i { width: 7px; height: 7px; background: var(--accent); display: inline-block; }
+  /* Seções numeradas */
+  .part { padding: 20px 16px 4px; }
+  .part-h { display: flex; align-items: baseline; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--ink); }
+  .part-h .no { font-size: 12px; color: var(--ink-3); }
+  .part-h h2 { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .part-h .r { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); }
+  td { padding: 10px; border-bottom: 1px solid var(--rule-soft); font-variant-numeric: tabular-nums; vertical-align: baseline; }
+  td.num, th.num { text-align: right; }
+  .ref { font-size: 12px; color: var(--ink-3); }
+  .flag { font-weight: 600; }
+  .flag.warn { color: var(--warn); } .flag.ok { color: var(--accent); }
+  .muted { color: var(--ink-3); }
+  .cycle td:first-child { width: 120px; }
+  .foot { display: flex; justify-content: space-between; padding: 14px 16px; border-top: 1px solid var(--rule); margin-top: 16px; color: var(--ink-3); font-size: 12px; }
+  .fab { position: fixed; right: 24px; bottom: 24px; height: 36px; padding: 0 14px; background: var(--ink); color: #fff; display: flex; align-items: center; gap: 8px; font-weight: 500; border-radius: 4px; }
+  @media (max-width: 760px) {
+    .app { grid-template-columns: 1fr; }
+    aside { display: none; }
+    main { padding: 16px 0 40px; }
+    .crumb { padding: 0 16px; flex-wrap: wrap; }
+    .sheet { border-left: 0; border-right: 0; }
+    .id { grid-template-columns: 1fr 1fr; }
+    .id > div:first-child { grid-column: 1 / -1; border-right: 0; border-bottom: 1px solid var(--rule); }
+    .id > div:nth-child(3) { border-right: 0; }
+    .id > div:nth-child(4) { grid-column: 1 / -1; border-top: 1px solid var(--rule); }
+    .id2 { grid-template-columns: 1fr 1fr; }
+    .id2 > div { border-bottom: 1px solid var(--rule-soft); }
+    .hide-sm { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand"><span class="mk"><i></i></span><b>SafraLogic</b></div>
+    <div class="sec">
+      <span class="lbl">Operação</span>
+      <nav><a href="#"><span class="i mono">01</span>Agendamento<span class="n">8</span></a></nav>
+    </div>
+    <div class="sec">
+      <span class="lbl">Cadastros</span>
+      <nav>
+        <a href="#"><span class="i mono">02</span>Produtores<span class="n">12</span></a>
+        <a href="#"><span class="i mono">03</span>Fazendas<span class="n">12</span></a>
+        <a href="#" class="on"><span class="i mono">04</span>Talhões<span class="n">7</span></a>
+        <div class="sub"><a href="#" class="muted">Fazenda Boa Vista</a><a href="#" class="on">Talhão 12 — Soja</a></div>
+      </nav>
+    </div>
+    <div class="sec">
+      <span class="lbl">Referência</span>
+      <nav>
+        <a href="#"><span class="i mono">05</span>Biblioteca agrícola<span class="n"></span></a>
+        <a href="#"><span class="i mono">06</span>Relatórios<span class="n"></span></a>
+      </nav>
+    </div>
+    <div class="me"><b>Guilherme Rubatto</b><span>Agrônomo · CREA-GO</span></div>
+  </aside>
+  <main>
+    <div class="crumb">Talhões › Fazenda Boa Vista › <b>Talhão 12 — Soja</b>
+      <div class="act"><button class="btn">Editar</button><button class="btn">⋯</button><button class="btn primary">Abrir calculadora</button></div>
+    </div>
+    <div class="sheet">
+      <div class="id">
+        <div><span class="lbl">Talhão</span><h1>Talhão 12 — Soja</h1></div>
+        <div><span class="lbl">Área</span><p class="big">148,5 <small>ha</small></p></div>
+        <div><span class="lbl">Safra</span><p>Soja 2025/26</p><p class="status" style="margin-top:2px"><i></i>Em andamento</p></div>
+        <div><span class="lbl">Registro</span><p class="mono" style="font-size:12.5px">TAL-0100 · GO</p><p class="ref">atualizado 02/10/2026</p></div>
+      </div>
+      <div class="id2">
+        <div><span class="lbl">Produtor</span><p>João Batista Moreira</p></div>
+        <div><span class="lbl">Fazenda</span><p>Fazenda Boa Vista</p></div>
+        <div><span class="lbl">Município</span><p>Rio Verde, GO</p></div>
+        <div><span class="lbl">Solo</span><p>Latossolo</p></div>
+        <div><span class="lbl">Manual da região</span><p>Embrapa Cerrados</p></div>
+      </div>
+
+      <div class="part">
+        <div class="part-h"><span class="no mono">1</span><h2>Ciclo de safra</h2><div class="r"><button class="btn">Encerrar ciclo</button></div></div>
+        <table class="cycle">
+          <tr><td><span class="lbl">Atual</span></td><td><b style="font-weight:600">Safra Soja 2025/26</b></td><td class="hide-sm">Soja</td><td class="num">01/10/2025 – em andamento</td></tr>
+          <tr><td><span class="lbl">Anterior</span></td><td>Safra Milho 2024/25 safrinha</td><td class="hide-sm">Milho</td><td class="num muted">01/10/2024 – 01/03/2025</td></tr>
+        </table>
+      </div>
+
+      <div class="part">
+        <div class="part-h"><span class="no mono">2</span><h2>Operações</h2><span class="muted">3 registros</span><div class="r"><button class="btn primary">+ Nova operação</button></div></div>
+        <table>
+          <thead><tr><th class="lbl">Tipo</th><th class="lbl">Data</th><th class="lbl hide-sm">Produto</th><th class="lbl num hide-sm">Área (ha)</th><th class="lbl">Situação</th></tr></thead>
+          <tbody>
+            <tr><td><b style="font-weight:600">Pulverização</b></td><td class="mono">02/10/2026 06:00</td><td class="hide-sm">Fungicida</td><td class="num hide-sm">148,5</td><td><span class="flag warn">HOJE</span></td></tr>
+            <tr><td><b style="font-weight:600">Colheita</b></td><td class="mono">17/10/2026 07:00</td><td class="hide-sm muted">—</td><td class="num hide-sm muted">—</td><td>Pendente</td></tr>
+            <tr><td><b style="font-weight:600">Plantio</b></td><td class="mono">20/09/2026 06:30</td><td class="hide-sm">Soja M8372</td><td class="num hide-sm">148,5</td><td><span class="flag ok">FINALIZADA</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="part">
+        <div class="part-h"><span class="no mono">3</span><h2>Análise de solo</h2><span class="muted">nenhum laudo</span><div class="r"><button class="btn">Enviar laudo (PDF)</button></div></div>
+        <table><tr><td class="muted" style="padding:16px 10px">Sem laudo registrado para este talhão. A calculadora usa o laudo mais recente quando houver.</td></tr></table>
+      </div>
+
+      <div class="part">
+        <div class="part-h"><span class="no mono">4</span><h2>Visitas técnicas</h2><span class="muted">2 registros</span><div class="r"><button class="btn">+ Nova visita</button></div></div>
+        <table>
+          <tr><td class="mono" style="width:170px">18/08/2026 06:50</td><td>Visita de rotina — inspeção geral do estande e das bordas</td><td class="num"><span class="flag warn">EM ANDAMENTO</span></td></tr>
+          <tr><td class="mono">13/08/2026 07:15</td><td>Monitoramento de pragas — V4 · Lagarta-do-cartucho, moderado</td><td class="num">Finalizada</td></tr>
+        </table>
+      </div>
+
+      <div class="foot"><span class="mono">SafraLogic · TAL-0100</span><span>Responsável técnico: Guilherme Rubatto</span></div>
+    </div>
+  </main>
+</div>
+<div class="fab">Assistente</div>
+</body>
+</html>

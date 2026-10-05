@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SafraLogic — Padrão SaaS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff; --bg-subtle: #fafafa; --line: #ececec; --line-strong: #e1e1e1;
+    --ink: #111111; --ink-2: #4f4f4f; --ink-3: #6b6b6b;
+    --accent: #047857; --accent-soft: #ecf6f1;
+    --warn: #b45309; --warn-soft: #fdf3e5; --danger: #b42318; --danger-soft: #fdecea;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: Inter, system-ui, sans-serif; font-size: 13.5px; color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01"; }
+  .app { display: grid; grid-template-columns: 236px 1fr; min-height: 100vh; }
+  /* Sidebar */
+  aside { background: var(--bg-subtle); border-right: 1px solid var(--line); padding: 12px 10px; display: flex; flex-direction: column; gap: 18px; position: sticky; top: 0; height: 100vh; }
+  .ws { display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 7px; }
+  .ws:hover { background: #f0f0f0; }
+  .logo { width: 22px; height: 22px; border-radius: 6px; background: var(--ink); display: grid; place-items: center; }
+  .logo svg { width: 13px; height: 13px; stroke: #fff; }
+  .ws b { font-weight: 600; font-size: 14px; }
+  .ws span { margin-left: auto; color: var(--ink-3); }
+  .search { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--line-strong); background: #fff; border-radius: 7px; color: var(--ink-3); }
+  .search kbd { margin-left: auto; font: 500 11px Inter; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; color: var(--ink-3); }
+  .group h6 { font-size: 11.5px; font-weight: 500; color: var(--ink-3); padding: 0 8px 6px; }
+  nav a { display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 7px; color: var(--ink-2); text-decoration: none; font-weight: 500; }
+  nav a:hover { background: #f0f0f0; color: var(--ink); }
+  nav a.on { background: #fff; color: var(--ink); box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px rgba(0,0,0,.04); }
+  nav a svg { width: 16px; height: 16px; stroke: currentColor; flex: none; }
+  nav a .n { margin-left: auto; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .trail { margin: -6px 0 0 18px; border-left: 1px solid var(--line-strong); padding-left: 8px; display: grid; gap: 1px; }
+  .trail a { padding: 4px 8px; font-weight: 400; font-size: 13px; }
+  .trail a.on { box-shadow: none; background: transparent; color: var(--ink); font-weight: 500; }
+  .me { margin-top: auto; display: flex; align-items: center; gap: 9px; padding: 8px; border-top: 1px solid var(--line); }
+  .av { width: 26px; height: 26px; border-radius: 50%; background: #e7e7e7; display: grid; place-items: center; font-size: 11px; font-weight: 600; }
+  .me small { display: block; color: var(--ink-3); font-size: 12px; }
+  /* Main */
+  main { min-width: 0; }
+  .top { height: 48px; border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 28px; gap: 6px; color: var(--ink-3); }
+  .top a { color: var(--ink-2); text-decoration: none; }
+  .top b { color: var(--ink); font-weight: 500; }
+  .top .act { margin-left: auto; display: flex; gap: 8px; }
+  .wrap { max-width: 1120px; padding: 28px; }
+  .head { display: flex; align-items: flex-end; gap: 16px; padding-bottom: 20px; }
+  h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.015em; }
+  .meta { color: var(--ink-2); margin-top: 4px; display: flex; gap: 6px; align-items: center; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; }
+  .btn { height: 32px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--line-strong); background: #fff; font: 500 13px Inter; color: var(--ink); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; box-shadow: 0 1px 1px rgba(0,0,0,.03); }
+  .btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn.icon { width: 32px; padding: 0; justify-content: center; }
+  .btn svg { width: 15px; height: 15px; stroke: currentColor; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 28px; }
+  .stat { padding: 14px 16px; }
+  .stat + .stat { border-left: 1px solid var(--line); }
+  .stat small { color: var(--ink-3); font-size: 12.5px; }
+  .stat p { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .stat p span { font-size: 13px; color: var(--ink-3); font-weight: 400; }
+  section { margin-bottom: 28px; }
+  .sh { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .sh h2 { font-size: 14.5px; font-weight: 600; }
+  .sh .c { color: var(--ink-3); }
+  .sh .r { margin-left: auto; display: flex; gap: 8px; }
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+  .tabs a { padding: 8px 10px; color: var(--ink-2); text-decoration: none; font-weight: 500; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tabs a.on { color: var(--ink); border-color: var(--ink); }
+  .tabs a span { color: var(--ink-3); font-weight: 400; margin-left: 4px; }
+  table { width: 100%; border-collapse: collapse; }
+  .card { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th { text-align: left; font-weight: 500; color: var(--ink-3); font-size: 12.5px; padding: 9px 16px; background: var(--bg-subtle); border-bottom: 1px solid var(--line); }
+  td { padding: 11px 16px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  tr:last-child td { border-bottom: 0; }
+  tr:hover td { background: #fcfcfc; }
+  .type { display: flex; align-items: center; gap: 9px; font-weight: 500; }
+  .type svg { width: 15px; height: 15px; stroke: var(--ink-3); }
+  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); }
+  .badge i { width: 7px; height: 7px; border-radius: 50%; background: #c4c4c4; }
+  .badge.warn { color: var(--warn); } .badge.warn i { background: var(--warn); }
+  .badge.ok i { background: var(--accent); }
+  .badge.late { color: var(--danger); font-weight: 500; } .badge.late i { background: var(--danger); }
+  .muted { color: var(--ink-3); }
+  .num { text-align: right; }
+  .cycle { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
+  .cycle .ic { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line-strong); display: grid; place-items: center; }
+  .cycle .ic svg { width: 16px; height: 16px; stroke: var(--accent); }
+  .cycle .r { margin-left: auto; }
+  .pill { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+  .hist { border-top: 1px solid var(--line); padding: 10px 16px; display: flex; color: var(--ink-2); }
+  .hist span { margin-left: auto; color: var(--ink-3); }
+  .grid2 { display: grid; grid-template-columns: 1fr 340px; gap: 24px; }
+  .side-card { border: 1px solid var(--line); border-radius: 10px; }
+  .side-card .row { display: flex; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  .side-card .row:last-child { border-bottom: 0; }
+  .side-card .row span { color: var(--ink-3); width: 110px; flex: none; }
+  .calc { padding: 16px; display: grid; gap: 10px; }
+  .calc p { color: var(--ink-2); line-height: 1.5; }
+  .fab { position: fixed; right: 24px; bottom: 24px; height: 36px; padding: 0 14px; border-radius: 999px; background: var(--ink); color: #fff; display: flex; align-items: center; gap: 8px; font-weight: 500; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+  .fab svg { width: 15px; height: 15px; stroke: #fff; }
+  @media (max-width: 760px) {
+    .app { grid-template-columns: 1fr; }
+    aside { display: none; }
+    .top { padding: 0 16px; }
+    .wrap { padding: 20px 16px; }
+    .stats { grid-template-columns: 1fr 1fr; }
+    .stat:nth-child(3) { border-left: 0; }
+    .stat:nth-child(n+3) { border-top: 1px solid var(--line); }
+    .grid2 { grid-template-columns: 1fr; }
+    .hide-sm { display: none; }
+    .head { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="leaf" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></symbol>
+    <symbol id="cal" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="users" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="farm" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24" fill="none" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></symbol>
+    <symbol id="doc" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+    <symbol id="calc" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h8"/></symbol>
+    <symbol id="dots" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="pen" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol>
+    <symbol id="seed" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M7 20h10M10 20c5.5-2.5.8-6.4 3-10M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8zM14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></symbol>
+    <symbol id="spray" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M3 3h.01M7 5h.01M11 7h.01M3 7h.01M7 9h.01M3 11h.01"/><rect x="15" y="5" width="4" height="4"/><path d="m19 9 2 2v10a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1V11l2-2"/></symbol>
+    <symbol id="cut" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></symbol>
+  </defs>
+</svg>
+<div class="app">
+  <aside>
+    <div class="ws"><div class="logo"><svg><use href="#leaf"/></svg></div><b>SafraLogic</b><span>⌄</span></div>
+    <div class="search">Buscar talhão, produtor… <kbd>⌘K</kbd></div>
+    <nav class="group">
+      <a href="#"><svg><use href="#cal"/></svg>Agendamento<span class="n">8</span></a>
+    </nav>
+    <nav class="group">
+      <h6>Cadastros</h6>
+      <a href="#"><svg><use href="#users"/></svg>Produtores<span class="n">12</span></a>
+      <a href="#"><svg><use href="#farm"/></svg>Fazendas<span class="n">12</span></a>
+      <a href="#" class="on"><svg><use href="#grid"/></svg>Talhões<span class="n">7</span></a>
+      <div class="trail">
+        <a href="#" class="muted">Fazenda Boa Vista</a>
+        <a href="#" class="on">Talhão 12 — Soja</a>
+      </div>
+    </nav>
+    <nav class="group">
+      <h6>Conhecimento</h6>
+      <a href="#"><svg><use href="#book"/></svg>Biblioteca agrícola</a>
+      <a href="#"><svg><use href="#doc"/></svg>Relatórios</a>
+    </nav>
+    <div class="me"><div class="av">GR</div><div>Guilherme Rubatto<small>Agrônomo</small></div></div>
+  </aside>
+  <main>
+    <div class="top">
+      <a href="#">Talhões</a> / <a href="#">Fazenda Boa Vista</a> / <b>Talhão 12 — Soja</b>
+      <div class="act"><button class="btn icon"><svg><use href="#dots"/></svg></button></div>
+    </div>
+    <div class="wrap">
+      <div class="head">
+        <div>
+          <h1>Talhão 12 — Soja</h1>
+          <div class="meta"><span class="dot"></span> Safra Soja 2025/26 em andamento · Fazenda Boa Vista · João Batista Moreira</div>
+        </div>
+        <div style="margin-left:auto;display:flex;gap:8px">
+          <button class="btn"><svg><use href="#pen"/></svg>Editar</button>
+          <button class="btn primary"><svg><use href="#calc"/></svg>Calculadora</button>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><small>Área</small><p>148,5 <span>ha</span></p></div>
+        <div class="stat"><small>Tipo de solo</small><p style="font-size:16px;margin-top:8px">Latossolo</p></div>
+        <div class="stat"><small>Operações pendentes</small><p>2</p></div>
+        <div class="stat"><small>Última análise</small><p style="font-size:16px;margin-top:8px">—</p></div>
+      </div>
+
+      <div class="grid2">
+        <div>
+          <div class="tabs">
+            <a href="#" class="on">Operações<span>3</span></a>
+            <a href="#">Visitas<span>2</span></a>
+            <a href="#">Análises de solo<span>0</span></a>
+            <a href="#">Cálculos<span>0</span></a>
+          </div>
+          <section>
+            <div class="sh"><div class="search" style="width:280px">Buscar por tipo, produto…</div><div class="r"><button class="btn"><svg><use href="#plus"/></svg>Nova operação</button></div></div>
+            <div class="card">
+              <table>
+                <thead><tr><th>Tipo</th><th>Data</th><th class="hide-sm">Produto</th><th class="num hide-sm">Área</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                  <tr><td><div class="type"><svg><use href="#spray"/></svg>Pulverização</div></td><td>02/10/2026 · 06:00</td><td class="hide-sm muted">Fungicida</td><td class="num hide-sm">148,5 ha</td><td><span class="badge warn"><i></i>Hoje</span></td><td class="num"><svg style="width:15px;height:15px;stroke:#8f8f8f"><use href="#dots"/></svg></td></tr>
+                  <tr><td><div class="type"><svg><use href="#cut"/></svg>Colheita</div></td><td>17/10/2026 · 07:00</td><td class="hide-sm muted">—</td><td class="num hide-sm">—</td><td><span class="badge"><i></i>Pendente</span></td><td class="num"><svg style="width:15px;height:15px;stroke:#8f8f8f"><use href="#dots"/></svg></td></tr>
+                  <tr><td><div class="type"><svg><use href="#seed"/></svg>Plantio</div></td><td>20/09/2026 · 06:30</td><td class="hide-sm muted">Soja M8372</td><td class="num hide-sm">148,5 ha</td><td><span class="badge ok"><i></i>Finalizada</span></td><td class="num"><svg style="width:15px;height:15px;stroke:#8f8f8f"><use href="#dots"/></svg></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+        <div>
+          <div class="sh"><h2>Ciclo</h2></div>
+          <div class="side-card">
+            <div class="cycle"><div class="ic"><svg><use href="#leaf"/></svg></div><div><b style="font-weight:500">Safra Soja 2025/26</b><div class="muted">Desde 01/10/2025</div></div><span class="r pill">Ativo</span></div>
+            <div class="hist">Safra Milho 2024/25 safrinha<span>01/10/24 – 01/03/25</span></div>
+          </div>
+          <div class="sh" style="margin-top:24px"><h2>Detalhes</h2></div>
+          <div class="side-card">
+            <div class="row"><span>Produtor</span>João Batista Moreira</div>
+            <div class="row"><span>Fazenda</span>Fazenda Boa Vista</div>
+            <div class="row"><span>Município</span>Rio Verde, GO</div>
+            <div class="row"><span>Cultura</span>Soja</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<div class="fab"><svg><use href="#spark"/></svg>Assistente</div>
+</body>
+</html>
