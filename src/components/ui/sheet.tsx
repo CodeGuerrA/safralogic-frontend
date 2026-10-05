@@ -24,7 +24,7 @@ export function SheetContent({
   className,
   children,
   ...props
-}: SheetContentProps) {
+}: Readonly<SheetContentProps>) {
   return (
     <Primitiva.Portal>
       <Primitiva.Overlay className="overlay-modal fixed inset-0 z-50 bg-black/40" />

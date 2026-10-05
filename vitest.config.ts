@@ -15,6 +15,7 @@ export default mergeConfig(
         reporter: ['text', 'lcov'],
         exclude: [
           'src/dev/**',
+          'src/prototipo/**',
           'src/**/*.test.{ts,tsx}',
           'src/test/**',
           'src/api/generated/**',

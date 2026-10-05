@@ -4,6 +4,14 @@
 desenvolvimento, fica fora do login e não entra no build de produção. A barra escura no topo
 troca de página.
 
+**Como verificar no navegador:** `npx playwright test e2e/prototipo.spec.ts --project=w390 --project=w1440`
+(38 testes: cada página renderiza sem erro, sem rolagem lateral e sem violação AA; todos os botões e
+links são clicados um a um sem erro; menu, gaveta, modal, estados da lista e busca com o comportamento
+esperado). Só visuais no protótipo, sem ação ainda: Assistente, Editar, Abrir calculadora, Mais
+ações, Nova operação, Nova visita, "Ações de..." de cada produtor, Próxima, Baixar PDF, Ver o laudo e
+Agendar operação; os links das linhas apontam para âncoras sem destino. A ação real vem com cada
+tela, na Etapa 6.
+
 O protótipo tem um exemplo de cada tipo de tela. As outras telas do sistema seguem o mesmo
 padrão do tipo a que pertencem (lista, ficha, formulário, documento ou painel).
 

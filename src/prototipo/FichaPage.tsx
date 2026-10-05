@@ -82,7 +82,7 @@ export function FichaPage() {
           <p className="text-corpo text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="text-success-strong inline-flex items-center gap-1.5 font-medium">
               <span className="bg-success size-2 rounded-full" aria-hidden />
-              Safra 2025/26 em andamento
+              <span>Safra 2025/26 em andamento</span>
             </span>
             <span>Fazenda Boa Vista, de João Batista Moreira</span>
           </p>
@@ -138,7 +138,7 @@ export function FichaPage() {
               <span className="text-meta block font-semibold">
                 Localização da Fazenda Boa Vista
               </span>
-              Rio Verde (GO). O contorno do talhão ainda não é registrado.
+              <span>Rio Verde (GO). O contorno do talhão ainda não é registrado.</span>
             </span>
             <span className="rounded-dica bg-black/55 px-2 py-1">
               Imagem: Esri World Imagery
@@ -173,9 +173,9 @@ export function FichaPage() {
             <div className="mt-4 flex h-2 gap-1" aria-hidden>
               {[...OPERACOES]
                 .sort((a, b) => ORDEM.indexOf(a.estado) - ORDEM.indexOf(b.estado))
-                .map((o, i) => (
+                .map((o) => (
                   <span
-                    key={i}
+                    key={o.tipo}
                     className={cn(
                       'flex-1 rounded-full',
                       SEGMENTOS.find((s) => s.estado === o.estado)?.cor,

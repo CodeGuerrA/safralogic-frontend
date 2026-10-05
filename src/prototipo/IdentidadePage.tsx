@@ -157,11 +157,11 @@ function Secao({
   titulo,
   descricao,
   children,
-}: {
+}: Readonly<{
   titulo: string
   descricao: string
   children: ReactNode
-}) {
+}>) {
   return (
     <section className="space-y-5">
       <div className="max-w-2xl space-y-1">

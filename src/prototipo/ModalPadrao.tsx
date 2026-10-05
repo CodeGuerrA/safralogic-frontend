@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type ComponentProps, type ReactNode } from 'react'
 import * as Dialogo from '@radix-ui/react-dialog'
 import * as Alerta from '@radix-ui/react-alert-dialog'
 import { X } from 'lucide-react'
@@ -13,7 +13,7 @@ interface ModalPadraoProps {
   readonly descricao: string
   /** Botão principal com o verbo do que faz: "Salvar produtor". */
   readonly rotuloPrincipal: string
-  readonly aoEnviar: (e: FormEvent<HTMLFormElement>) => void
+  readonly aoEnviar: ComponentProps<'form'>['onSubmit']
   /** Há algo digitado que se perderia ao fechar. */
   readonly alterado: boolean
   /** "o cadastro", "as alterações": completa "Descartar ...?". */
