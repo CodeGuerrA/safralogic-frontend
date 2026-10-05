@@ -1,0 +1,63 @@
+{
+  "meta": {
+    "name": "ficha: Ficha de um registro (produtor, fazenda, talhão)",
+    "description": "DNA estrutural de 5 referências reais para o UI-04 do SafraLogic. Referência para superar, não copiar.",
+    "source_references": [
+      "https://cidades.ibge.gov.br/brasil/go/rio-verde/panorama (BR) - ficha/1-ibge-cidades-municipio-1440.jpg, ficha/1-ibge-cidades-municipio-390.jpg",
+      "https://www.embrapa.br/busca-de-publicacoes/-/publicacao/1077387/efeito-da-calagem-e-gessagem-na-acidez-do-solo-em-sistema-plantio-direto-na-amazonia (BR) - ficha/2-embrapa-publicacao-1440.jpg, ficha/2-embrapa-publicacao-390.jpg",
+      "https://www.alice.cnptia.embrapa.br/alice/handle/doc/1190409 (BR) - ficha/3-embrapa-alice-registro-1440.jpg, ficha/3-embrapa-alice-registro-390.jpg",
+      "https://find-and-update.company-information.service.gov.uk/company/00445790 - ficha/4-companies-house-empresa-1440.jpg, ficha/4-companies-house-empresa-390.jpg",
+      "https://github.com/microsoft/playwright/issues/43117 - ficha/5-github-issue-1440.jpg, ficha/5-github-issue-390.jpg"
+    ],
+    "created_at": "2026-10-05"
+  },
+  "padroes": [
+    {
+      "padrao": "Nome grande, identificador logo abaixo, depois as ações",
+      "evidencia": "Companies House (TESCO PLC / Company number); GitHub issue (título #43117)",
+      "peca_shadcn": "CabecalhoDetalhe.tsx existente, refinado",
+      "spec_untitledui": "—"
+    },
+    {
+      "padrao": "Abas para as áreas do registro (Visão geral / Histórico / Pessoas)",
+      "evidencia": "Companies House; GitHub (Code/Issues/Pull requests)",
+      "peca_shadcn": "Tabs (Radix)",
+      "spec_untitledui": "tabs"
+    },
+    {
+      "padrao": "Pares rótulo regular + valor em destaque, empilhados; prazos por extenso (\"vence em 26 ago 2027\")",
+      "evidencia": "Companies House; Embrapa publicação (rótulo: valor com divisórias)",
+      "peca_shadcn": "lista de descrição (dl) própria",
+      "spec_untitledui": "—"
+    },
+    {
+      "padrao": "Número grande com unidade colada e menor, ano/data da medição no rótulo",
+      "evidencia": "IBGE Cidades (\"225.696 pessoas\", \"[2022]\")",
+      "peca_shadcn": "IndicadorCard.tsx refinado",
+      "spec_untitledui": "metric (ver dashboards)"
+    },
+    {
+      "padrao": "Dados laterais numa coluna à direita que desce para o fim no celular; vazio dito em palavras (\"Ninguém atribuído\")",
+      "evidencia": "GitHub issue (Assignees: No one assigned)",
+      "peca_shadcn": "grid 2 colunas → 1",
+      "spec_untitledui": "—"
+    },
+    {
+      "padrao": "Estado em pílula com ícone + texto perto do título",
+      "evidencia": "GitHub (Open)",
+      "peca_shadcn": "Badge",
+      "spec_untitledui": "badges"
+    }
+  ],
+  "anti_referencias": [
+    "Embrapa publicação: duas ações de mesmo peso no fim (\"Mais informações\" e \"Baixar PDF\"), sem ação principal"
+  ],
+  "vocabulario_do_campo": [
+    "IBGE: \"População no último censo [2022]\": o rótulo diz o quê e de quando"
+  ],
+  "telas_safralogic": [
+    "produtor-detalhe",
+    "fazenda-detalhe",
+    "talhao-detalhe"
+  ]
+}

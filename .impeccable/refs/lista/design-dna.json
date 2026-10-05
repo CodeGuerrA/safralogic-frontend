@@ -1,0 +1,67 @@
+{
+  "meta": {
+    "name": "lista: Lista de registros (produtores, fazendas, talhões, biblioteca, relatórios, histórico)",
+    "description": "DNA estrutural de 5 referências reais para o UI-04 do SafraLogic. Referência para superar, não copiar.",
+    "source_references": [
+      "https://www.cepea.esalq.usp.br/br/indicador/soja.aspx (BR) - lista/1-cepea-indicador-soja-1440.jpg, lista/1-cepea-indicador-soja-390.jpg",
+      "https://indicadores.agricultura.gov.br/zarc/index.htm (BR) - lista/2-mapa-lista-de-paineis-1440.jpg, lista/2-mapa-lista-de-paineis-390.jpg",
+      "https://www.gov.br/pt-br/servicos (BR) - lista/3-govbr-servicos-1440.jpg, lista/3-govbr-servicos-390.jpg",
+      "https://github.com/microsoft/playwright/issues - lista/4-github-issues-1440.jpg, lista/4-github-issues-390.jpg",
+      "https://find-and-update.company-information.service.gov.uk/search?q=farm - lista/5-companies-house-busca-1440.jpg, lista/5-companies-house-busca-390.jpg"
+    ],
+    "created_at": "2026-10-05"
+  },
+  "padroes": [
+    {
+      "padrao": "Título + contagem + uma única ação principal ao lado do título",
+      "evidencia": "GitHub Issues (\"New issue\" único verde); Companies House",
+      "peca_shadcn": "PageHeader próprio + Button primary",
+      "spec_untitledui": "page header com ação"
+    },
+    {
+      "padrao": "Abas ou filtro de estado com contagem (\"Abertas 194 · Fechadas 17.923\")",
+      "evidencia": "GitHub Issues; Companies House (abas All/Companies/Officers)",
+      "peca_shadcn": "Tabs (Radix) ou ToggleGroup",
+      "spec_untitledui": "tabs"
+    },
+    {
+      "padrao": "No celular a linha vira bloco empilhado: título, depois metadados em cinza numa linha; nunca rolagem horizontal da tabela",
+      "evidencia": "GitHub 390; Companies House 390. Contra-exemplo: MAPA Lista de Painéis 390 corta a coluna Descrição",
+      "peca_shadcn": "TabelaDados atual (TanStack) com renderização em lista abaixo de md",
+      "spec_untitledui": "table (layout de cartão no mobile)"
+    },
+    {
+      "padrao": "Estado com ícone + texto, nunca só cor",
+      "evidencia": "GitHub (ícone Open + texto)",
+      "peca_shadcn": "Badge com ícone",
+      "spec_untitledui": "badges"
+    },
+    {
+      "padrao": "Unidade explícita junto do número, com a nota da unidade",
+      "evidencia": "CEPEA (\"Reais por saca de 60 kg\")",
+      "peca_shadcn": "formatadores.ts + rótulo de coluna com unidade",
+      "spec_untitledui": "—"
+    },
+    {
+      "padrao": "Metadados secundários numa linha só, em tom neutro",
+      "evidencia": "GitHub (#id · autor · há 1h)",
+      "peca_shadcn": "texto muted",
+      "spec_untitledui": "table cell secundária"
+    }
+  ],
+  "anti_referencias": [
+    "MAPA Lista de Painéis em 390: tabela de 3 colunas estoura e corta a descrição (o mesmo defeito da nossa tela de produtores no relatório \"antes\")",
+    "gov.br Listagem de Órgãos: lista sem contagem nem estado, só links"
+  ],
+  "vocabulario_do_campo": [
+    "\"R$ por saca de 60 kg\" (CEPEA): unidade do campo escrita por extenso"
+  ],
+  "telas_safralogic": [
+    "produtores",
+    "fazendas",
+    "talhoes",
+    "biblioteca",
+    "relatorios",
+    "historico-calculos"
+  ]
+}

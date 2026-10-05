@@ -1,0 +1,74 @@
+{
+  "meta": {
+    "name": "painel: Painel (agendamento/dashboard, risco climático)",
+    "description": "DNA estrutural de 5 referências reais para o UI-04 do SafraLogic. Referência para superar, não copiar.",
+    "source_references": [
+      "https://www.agritempo.gov.br/ (BR) - painel/1-agritempo-1440.jpg, painel/1-agritempo-390.jpg",
+      "https://portal.inmet.gov.br/ (BR) - painel/2-inmet-1440.jpg, painel/2-inmet-390.jpg",
+      "https://plausible.io/plausible.io - painel/3-plausible-demo-1440.jpg, painel/3-plausible-demo-390.jpg",
+      "https://play.grafana.org/ - painel/4-grafana-play-1440.jpg, painel/4-grafana-play-390.jpg",
+      "https://radar.cloudflare.com/ - painel/5-cloudflare-radar-1440.jpg, painel/5-cloudflare-radar-390.jpg"
+    ],
+    "created_at": "2026-10-05"
+  },
+  "padroes": [
+    {
+      "padrao": "Faixa de indicadores no topo: rótulo pequeno, número grande, variação com seta; cor só na seta",
+      "evidencia": "Plausible (6 KPIs); Cloudflare Radar",
+      "peca_shadcn": "IndicadorCard.tsx refinado",
+      "spec_untitledui": "metric"
+    },
+    {
+      "padrao": "Um gráfico principal, uma série, cor só na série",
+      "evidencia": "Plausible",
+      "peca_shadcn": "chart (Recharts, já no projeto)",
+      "spec_untitledui": "charts-base"
+    },
+    {
+      "padrao": "Período e escopo no canto superior direito (\"Últimos 28 dias\", \"Mundo\")",
+      "evidencia": "Plausible; Radar",
+      "peca_shadcn": "Select",
+      "spec_untitledui": "select"
+    },
+    {
+      "padrao": "Cada bloco: título, uma frase do que mostra e ajuda (?)",
+      "evidencia": "Cloudflare Radar",
+      "peca_shadcn": "Card + Tooltip",
+      "spec_untitledui": "tooltip"
+    },
+    {
+      "padrao": "Barra segmentada de proporção com rótulo e %",
+      "evidencia": "Radar (Bot 64,1% / Human 35,9%)",
+      "peca_shadcn": "barra própria (div)",
+      "spec_untitledui": "progress-indicators"
+    },
+    {
+      "padrao": "Tabela com barra de proporção atrás da linha",
+      "evidencia": "Plausible (Top pages)",
+      "peca_shadcn": "TabelaDados + barra de fundo",
+      "spec_untitledui": "table"
+    },
+    {
+      "padrao": "Escala de alerta com texto + cor (Perigo potencial / Perigo / Grande perigo)",
+      "evidencia": "INMET (avisos meteorológicos)",
+      "peca_shadcn": "Badge de risco no PainelRiscoClimatico",
+      "spec_untitledui": "badges"
+    },
+    {
+      "padrao": "Estado de carregamento com esqueleto no formato do conteúdo",
+      "evidencia": "Radar (esqueletos por bloco)",
+      "peca_shadcn": "ui/skeleton.tsx existente",
+      "spec_untitledui": "loading-indicator"
+    }
+  ],
+  "anti_referencias": [
+    "INMET: banner, cores saturadas e ícones de clipart competindo; Agritempo: mapas em carrossel sem legenda legível"
+  ],
+  "vocabulario_do_campo": [
+    "Agritempo: \"Condições para Colheita\", \"Condições para Tratamento Fitossanitário\", \"Geada (3 °C) - Previsão de Danos Agrícolas para 24h\", \"Disponibilidade de Água no Solo\""
+  ],
+  "telas_safralogic": [
+    "dashboard",
+    "talhao-detalhe (risco climático)"
+  ]
+}

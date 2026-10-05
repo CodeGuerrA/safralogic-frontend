@@ -1,0 +1,453 @@
+{
+  "data": "2026-10-05T13:17:53.418Z",
+  "refs": [
+    {
+      "tipo": "lista",
+      "slug": "1-cepea-indicador-soja",
+      "origem": "BR",
+      "url": "https://www.cepea.esalq.usp.br/br/indicador/soja.aspx",
+      "capturas": {
+        "390": {
+          "arquivo": "lista/1-cepea-indicador-soja-390.jpg",
+          "status": 200,
+          "titulo": "Soja - Centro de Estudos Avançados em Economia Aplicada - CEPEA-Esalq/USP"
+        },
+        "1440": {
+          "arquivo": "lista/1-cepea-indicador-soja-1440.jpg",
+          "status": 200,
+          "titulo": "Soja - Centro de Estudos Avançados em Economia Aplicada - CEPEA-Esalq/USP"
+        }
+      }
+    },
+    {
+      "tipo": "lista",
+      "slug": "2-mapa-lista-de-paineis",
+      "origem": "BR",
+      "url": "https://indicadores.agricultura.gov.br/zarc/index.htm",
+      "capturas": {
+        "390": {
+          "arquivo": "lista/2-mapa-lista-de-paineis-390.jpg",
+          "status": 200,
+          "titulo": "Ministério da Agricultura e Pecuária- MAPA"
+        },
+        "1440": {
+          "arquivo": "lista/2-mapa-lista-de-paineis-1440.jpg",
+          "status": 200,
+          "titulo": "Ministério da Agricultura e Pecuária- MAPA"
+        }
+      }
+    },
+    {
+      "tipo": "lista",
+      "slug": "3-govbr-servicos",
+      "origem": "BR",
+      "url": "https://www.gov.br/pt-br/servicos",
+      "capturas": {
+        "390": {
+          "arquivo": "lista/3-govbr-servicos-390.jpg",
+          "status": 200,
+          "titulo": "Serviços"
+        },
+        "1440": {
+          "arquivo": "lista/3-govbr-servicos-1440.jpg",
+          "status": 200,
+          "titulo": "Serviços"
+        }
+      }
+    },
+    {
+      "tipo": "lista",
+      "slug": "4-github-issues",
+      "origem": "",
+      "url": "https://github.com/microsoft/playwright/issues",
+      "capturas": {
+        "390": {
+          "arquivo": "lista/4-github-issues-390.jpg",
+          "status": 200,
+          "titulo": "Issues · microsoft/playwright · GitHub"
+        },
+        "1440": {
+          "arquivo": "lista/4-github-issues-1440.jpg",
+          "status": 200,
+          "titulo": "Issues · microsoft/playwright · GitHub"
+        }
+      }
+    },
+    {
+      "tipo": "lista",
+      "slug": "5-companies-house-busca",
+      "origem": "",
+      "url": "https://find-and-update.company-information.service.gov.uk/search?q=farm",
+      "capturas": {
+        "390": {
+          "arquivo": "lista/5-companies-house-busca-390.jpg",
+          "status": 200,
+          "titulo": "All search results - Find and update company information - GOV.UK"
+        },
+        "1440": {
+          "arquivo": "lista/5-companies-house-busca-1440.jpg",
+          "status": 200,
+          "titulo": "All search results - Find and update company information - GOV.UK"
+        }
+      }
+    },
+    {
+      "tipo": "ficha",
+      "slug": "1-ibge-cidades-municipio",
+      "origem": "BR",
+      "url": "https://cidades.ibge.gov.br/brasil/go/rio-verde/panorama",
+      "capturas": {
+        "390": {
+          "arquivo": "ficha/1-ibge-cidades-municipio-390.jpg",
+          "status": 200,
+          "titulo": "IBGE | Cidades@ | Goiás | Rio Verde | Panorama"
+        },
+        "1440": {
+          "arquivo": "ficha/1-ibge-cidades-municipio-1440.jpg",
+          "status": 200,
+          "titulo": "IBGE | Cidades@ | Goiás | Rio Verde | Panorama"
+        }
+      }
+    },
+    {
+      "tipo": "ficha",
+      "slug": "2-embrapa-publicacao",
+      "origem": "BR",
+      "url": "https://www.embrapa.br/busca-de-publicacoes/-/publicacao/1077387/efeito-da-calagem-e-gessagem-na-acidez-do-solo-em-sistema-plantio-direto-na-amazonia",
+      "capturas": {
+        "390": {
+          "arquivo": "ficha/2-embrapa-publicacao-390.jpg",
+          "status": 200,
+          "titulo": "Efeito da calagem e gessagem na acidez do solo em sistema plantio direto na Amazônia. - Po"
+        },
+        "1440": {
+          "arquivo": "ficha/2-embrapa-publicacao-1440.jpg",
+          "status": 200,
+          "titulo": "Efeito da calagem e gessagem na acidez do solo em sistema plantio direto na Amazônia. - Po"
+        }
+      }
+    },
+    {
+      "tipo": "ficha",
+      "slug": "3-embrapa-alice-registro",
+      "origem": "BR",
+      "url": "https://www.alice.cnptia.embrapa.br/alice/handle/doc/1190409",
+      "capturas": {
+        "390": {
+          "arquivo": "ficha/3-embrapa-alice-registro-390.jpg",
+          "status": 200,
+          "titulo": "Alice: Ocorrência de Ceresa brunnicornis (Hemiptera: Membracidae) em soja no sul do Brasil"
+        },
+        "1440": {
+          "arquivo": "ficha/3-embrapa-alice-registro-1440.jpg",
+          "status": 200,
+          "titulo": "Alice: Ocorrência de Ceresa brunnicornis (Hemiptera: Membracidae) em soja no sul do Brasil"
+        }
+      }
+    },
+    {
+      "tipo": "ficha",
+      "slug": "4-companies-house-empresa",
+      "origem": "",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/00445790",
+      "capturas": {
+        "390": {
+          "arquivo": "ficha/4-companies-house-empresa-390.jpg",
+          "status": 200,
+          "titulo": "TESCO PLC overview - Find and update company information - GOV.UK"
+        },
+        "1440": {
+          "arquivo": "ficha/4-companies-house-empresa-1440.jpg",
+          "status": 200,
+          "titulo": "TESCO PLC overview - Find and update company information - GOV.UK"
+        }
+      }
+    },
+    {
+      "tipo": "ficha",
+      "slug": "5-github-issue",
+      "origem": "",
+      "url": "https://github.com/microsoft/playwright/issues/43117",
+      "capturas": {
+        "390": {
+          "arquivo": "ficha/5-github-issue-390.jpg",
+          "status": 200,
+          "titulo": "[Bug]: GenericAssertions.arrayOf doesn't match documented behaviour · Issue #43117 · micro"
+        },
+        "1440": {
+          "arquivo": "ficha/5-github-issue-1440.jpg",
+          "status": 200,
+          "titulo": "[Bug]: GenericAssertions.arrayOf doesn't match documented behaviour · Issue #43117 · micro"
+        }
+      }
+    },
+    {
+      "tipo": "formulario",
+      "slug": "1-bcb-calculadora-do-cidadao",
+      "origem": "BR",
+      "url": "https://www3.bcb.gov.br/CALCIDADAO/publico/exibirFormCorrecaoValores.do?method=exibirFormCorrecaoValores",
+      "capturas": {
+        "390": {
+          "arquivo": "formulario/1-bcb-calculadora-do-cidadao-390.jpg",
+          "status": 200,
+          "titulo": "BCB - Calculadora do cidadão"
+        },
+        "1440": {
+          "arquivo": "formulario/1-bcb-calculadora-do-cidadao-1440.jpg",
+          "status": 200,
+          "titulo": "BCB - Calculadora do cidadão"
+        }
+      }
+    },
+    {
+      "tipo": "formulario",
+      "slug": "2-tesouro-simulador",
+      "origem": "BR",
+      "url": "https://www.tesourodireto.com.br/simulador/",
+      "capturas": {
+        "390": {
+          "arquivo": "formulario/2-tesouro-simulador-390.jpg",
+          "status": 200,
+          "titulo": "Meu título ideal - Tesouro Direto"
+        },
+        "1440": {
+          "arquivo": "formulario/2-tesouro-simulador-1440.jpg",
+          "status": 200,
+          "titulo": "Meu título ideal - Tesouro Direto"
+        }
+      }
+    },
+    {
+      "tipo": "formulario",
+      "slug": "3-correios-precos-e-prazos",
+      "origem": "BR",
+      "url": "https://www2.correios.com.br/sistemas/precosprazos/",
+      "capturas": {
+        "390": {
+          "arquivo": "formulario/3-correios-precos-e-prazos-390.jpg",
+          "status": 200,
+          "titulo": "home"
+        },
+        "1440": {
+          "arquivo": "formulario/3-correios-precos-e-prazos-1440.jpg",
+          "status": 200,
+          "titulo": "home"
+        }
+      }
+    },
+    {
+      "tipo": "formulario",
+      "slug": "4-govuk-calculadora-de-ferias",
+      "origem": "",
+      "url": "https://www.gov.uk/calculate-your-holiday-entitlement/y",
+      "capturas": {
+        "1440": {
+          "arquivo": "formulario/4-govuk-calculadora-de-ferias-1440.jpg",
+          "status": 200
+        },
+        "390": {
+          "arquivo": "formulario/4-govuk-calculadora-de-ferias-390.jpg",
+          "status": 200
+        }
+      }
+    },
+    {
+      "tipo": "formulario",
+      "slug": "5-stripe-checkout",
+      "origem": "",
+      "url": "https://checkout.stripe.dev/checkout (após \"View demo\")",
+      "capturas": {
+        "390": {
+          "arquivo": "formulario/5-stripe-checkout-390.jpg",
+          "status": 200,
+          "titulo": "Explore Stripe's payments integrations"
+        },
+        "1440": {
+          "arquivo": "formulario/5-stripe-checkout-1440.jpg",
+          "status": 200,
+          "titulo": "Explore Stripe's payments integrations"
+        }
+      }
+    },
+    {
+      "tipo": "documento",
+      "slug": "1-dou-materia",
+      "origem": "BR",
+      "url": "https://www.in.gov.br/web/dou/-/portaria-agu-n-318-de-2-de-outubro-de-2026-736289333",
+      "capturas": {
+        "390": {
+          "arquivo": "documento/1-dou-materia-390.jpg",
+          "status": 200,
+          "titulo": "PORTARIA AGU Nº 318, DE 2 DE OUTUBRO DE 2026 - PORTARIA AGU Nº 318, DE 2 DE OUTUBRO DE 202"
+        },
+        "1440": {
+          "arquivo": "documento/1-dou-materia-1440.jpg",
+          "status": 200,
+          "titulo": "PORTARIA AGU Nº 318, DE 2 DE OUTUBRO DE 2026 - PORTARIA AGU Nº 318, DE 2 DE OUTUBRO DE 202"
+        }
+      }
+    },
+    {
+      "tipo": "documento",
+      "slug": "2-conab-boletim-safra-graos",
+      "origem": "BR",
+      "url": "https://www.gov.br/conab/pt-br/atuacao/informacoes-agropecuarias/safras/safra-de-graos/boletim-da-safra-de-graos/boletim-da-safra-de-graos",
+      "capturas": {
+        "390": {
+          "arquivo": "documento/2-conab-boletim-safra-graos-390.jpg",
+          "status": 200,
+          "titulo": "Boletim da Safra de Grãos — Companhia Nacional de Abastecimento"
+        },
+        "1440": {
+          "arquivo": "documento/2-conab-boletim-safra-graos-1440.jpg",
+          "status": 200,
+          "titulo": "Boletim da Safra de Grãos — Companhia Nacional de Abastecimento"
+        }
+      }
+    },
+    {
+      "tipo": "documento",
+      "slug": "3-govbr-pagina-de-servico",
+      "origem": "BR",
+      "url": "https://www.gov.br/pt-br/servicos/consultar-cadastro-de-pessoas-fisicas",
+      "capturas": {
+        "390": {
+          "arquivo": "documento/3-govbr-pagina-de-servico-390.jpg",
+          "status": 200,
+          "titulo": "Consultar Cadastro de Pessoa Física (CPF) na Receita Federal"
+        },
+        "1440": {
+          "arquivo": "documento/3-govbr-pagina-de-servico-1440.jpg",
+          "status": 200,
+          "titulo": "Consultar Cadastro de Pessoa Física (CPF) na Receita Federal"
+        }
+      }
+    },
+    {
+      "tipo": "documento",
+      "slug": "4-govuk-guia",
+      "origem": "",
+      "url": "https://www.gov.uk/guidance/rules-for-farmers-and-land-managers-to-prevent-water-pollution",
+      "capturas": {
+        "390": {
+          "arquivo": "documento/4-govuk-guia-390.jpg",
+          "status": 200,
+          "titulo": "How to comply with the Farming Rules for Water - GOV.UK"
+        },
+        "1440": {
+          "arquivo": "documento/4-govuk-guia-1440.jpg",
+          "status": 200,
+          "titulo": "How to comply with the Farming Rules for Water - GOV.UK"
+        }
+      }
+    },
+    {
+      "tipo": "documento",
+      "slug": "5-github-readme",
+      "origem": "",
+      "url": "https://github.com/microsoft/playwright",
+      "capturas": {
+        "390": {
+          "arquivo": "documento/5-github-readme-390.jpg",
+          "status": 200,
+          "titulo": "GitHub - microsoft/playwright: Playwright is a framework for Web Testing and Automation. I"
+        },
+        "1440": {
+          "arquivo": "documento/5-github-readme-1440.jpg",
+          "status": 200,
+          "titulo": "GitHub - microsoft/playwright: Playwright is a framework for Web Testing and Automation. I"
+        }
+      }
+    },
+    {
+      "tipo": "painel",
+      "slug": "1-agritempo",
+      "origem": "BR",
+      "url": "https://www.agritempo.gov.br/",
+      "capturas": {
+        "390": {
+          "arquivo": "painel/1-agritempo-390.jpg",
+          "status": 200,
+          "titulo": "Sistema de Monitoramento Agrometeorológico"
+        },
+        "1440": {
+          "arquivo": "painel/1-agritempo-1440.jpg",
+          "status": 200,
+          "titulo": "Sistema de Monitoramento Agrometeorológico"
+        }
+      }
+    },
+    {
+      "tipo": "painel",
+      "slug": "2-inmet",
+      "origem": "BR",
+      "url": "https://portal.inmet.gov.br/",
+      "capturas": {
+        "390": {
+          "arquivo": "painel/2-inmet-390.jpg",
+          "status": 200,
+          "titulo": "Instituto Nacional de Meteorologia - INMET"
+        },
+        "1440": {
+          "arquivo": "painel/2-inmet-1440.jpg",
+          "status": 200,
+          "titulo": "Instituto Nacional de Meteorologia - INMET"
+        }
+      }
+    },
+    {
+      "tipo": "painel",
+      "slug": "3-plausible-demo",
+      "origem": "",
+      "url": "https://plausible.io/plausible.io",
+      "capturas": {
+        "390": {
+          "arquivo": "painel/3-plausible-demo-390.jpg",
+          "status": 200,
+          "titulo": "Plausible Analytics: Live Demo"
+        },
+        "1440": {
+          "arquivo": "painel/3-plausible-demo-1440.jpg",
+          "status": 200,
+          "titulo": "Plausible Analytics: Live Demo"
+        }
+      }
+    },
+    {
+      "tipo": "painel",
+      "slug": "4-grafana-play",
+      "origem": "",
+      "url": "https://play.grafana.org/",
+      "capturas": {
+        "390": {
+          "arquivo": "painel/4-grafana-play-390.jpg",
+          "status": 200,
+          "titulo": "Grafana Play Home - Examples - Dashboards - Grafana"
+        },
+        "1440": {
+          "arquivo": "painel/4-grafana-play-1440.jpg",
+          "status": 200,
+          "titulo": "Grafana Play Home - Examples - Dashboards - Grafana"
+        }
+      }
+    },
+    {
+      "tipo": "painel",
+      "slug": "5-cloudflare-radar",
+      "origem": "",
+      "url": "https://radar.cloudflare.com/",
+      "capturas": {
+        "390": {
+          "arquivo": "painel/5-cloudflare-radar-390.jpg",
+          "status": 200,
+          "titulo": "Worldwide Overview | Cloudflare Radar"
+        },
+        "1440": {
+          "arquivo": "painel/5-cloudflare-radar-1440.jpg",
+          "status": 200,
+          "titulo": "Worldwide Overview | Cloudflare Radar"
+        }
+      }
+    }
+  ]
+}
