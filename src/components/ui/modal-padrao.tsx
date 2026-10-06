@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type ReactNode, type SubmitEvent } from 'react'
 import * as Dialogo from '@radix-ui/react-dialog'
 import * as Alerta from '@radix-ui/react-alert-dialog'
 import { TriangleAlert, X } from 'lucide-react'
@@ -18,7 +18,7 @@ interface ModalPadraoProps {
    */
   readonly rotuloPrincipal?: string
   /** Chamado no envio do formulário (Enter num campo ou o botão principal). */
-  readonly aoEnviar?: (evento: FormEvent<HTMLFormElement>) => void
+  readonly aoEnviar?: (evento: SubmitEvent<HTMLFormElement>) => void
   readonly enviando?: boolean
   readonly desabilitado?: boolean
   /** Erro que veio do servidor, mostrado no topo do conteúdo. */
@@ -63,7 +63,7 @@ export function ModalPadrao({
     aoMudarAberto(false)
   }
 
-  function enviar(evento: FormEvent<HTMLFormElement>) {
+  function enviar(evento: SubmitEvent<HTMLFormElement>) {
     evento.preventDefault()
     if (rotuloPrincipal && !desabilitado && !enviando) aoEnviar?.(evento)
   }
