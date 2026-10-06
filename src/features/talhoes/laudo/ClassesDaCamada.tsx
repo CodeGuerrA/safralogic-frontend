@@ -75,6 +75,16 @@ function LinhaDaClasse({ classe }: { readonly classe: ClasseDoAtributo }) {
   )
 }
 
+/** Uma situação por vez, nesta ordem: carregando, erro, motivo único de não ter classe, lista. */
+function situacaoDasClasses(
+  consulta: { readonly isPending: boolean; readonly isError: boolean },
+  motivoUnico: unknown,
+) {
+  if (consulta.isPending) return 'carregando'
+  if (consulta.isError) return 'erro'
+  return motivoUnico ? 'motivo' : 'lista'
+}
+
 /**
  * Ca, Mg, K, V% e m% da camada nas classes do manual da região da fazenda (INT-01). A
  * classificação é do backend, com os teores salvos; aqui só se mostra a tabela usada, o
@@ -107,6 +117,7 @@ export function ClassesDaCamada({
     motivos.size === 1
       ? [...motivos][0]
       : null
+  const estado = situacaoDasClasses(consulta, motivoUnico)
   const naoTraz =
     semValor.length > 0 ? (
       <p className="text-muted-foreground text-xs">
@@ -132,11 +143,12 @@ export function ClassesDaCamada({
         </p>
       </div>
 
-      {consulta.isPending ? (
-        <p className="text-muted-foreground text-sm" role="status">
+      {estado === 'carregando' && (
+        <output className="text-muted-foreground block text-sm">
           Classificando pelos manuais…
-        </p>
-      ) : consulta.isError ? (
+        </output>
+      )}
+      {estado === 'erro' && (
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-destructive-strong text-sm">
             Não foi possível carregar as classes desta camada.
@@ -145,14 +157,16 @@ export function ClassesDaCamada({
             Tentar de novo
           </Button>
         </div>
-      ) : motivoUnico ? (
+      )}
+      {estado === 'motivo' && (
         <>
           <p className="text-muted-foreground text-sm">
             Sem classe nesta camada. {motivoUnico}
           </p>
           {naoTraz}
         </>
-      ) : (
+      )}
+      {estado === 'lista' && (
         <>
           <ul className="divide-border divide-y">
             {naLista.map((classe) => (

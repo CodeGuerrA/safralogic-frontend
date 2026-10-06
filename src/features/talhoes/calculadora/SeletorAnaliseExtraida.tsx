@@ -234,9 +234,9 @@ export function SeletorAnaliseExtraida({
             <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>
               Os índices que o sistema recalculou não batem com os que o laudo declara
-              {camadaDivergenteSemDetalhe.maxDivergencePct != null
-                ? ` (diferença de até ${camadaDivergenteSemDetalhe.maxDivergencePct}%)`
-                : ''}
+              {camadaDivergenteSemDetalhe.maxDivergencePct == null
+                ? ''
+                : ` (diferença de até ${camadaDivergenteSemDetalhe.maxDivergencePct}%)`}
               . Confira os teores antes de usar o resultado.
             </span>
           </p>

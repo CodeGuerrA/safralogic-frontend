@@ -28,8 +28,15 @@ interface UsePainelAoVivoParams<TEntrada, TResultado> {
   readonly aoLer: (leitura: LeituraMetodo) => void
 }
 
+/** Só o erro da API tem mensagem pensada para o usuário; o resto ganha a genérica. */
+function mensagemDaGravacao(erro: unknown) {
+  return erro instanceof ApiError
+    ? erro.message
+    : 'Não foi possível salvar o cálculo no histórico.'
+}
+
 /**
- * O ciclo de todo painel do instrumento: montar a entrada, calcular ao vivo,
+ * O ciclo de cada painel do instrumento: montar a entrada, calcular ao vivo,
  * salvar no histórico e entregar a leitura ao visor e à fita. Cada método só
  * diz como montar, como calcular e como ler — o resto é igual para todos.
  */
@@ -66,11 +73,7 @@ export function usePainelAoVivo<TEntrada, TResultado>({
   const salvo = cenario !== null && cenario === cenarioSalvo
   // Só com o número atualizado na tela: o que se grava é o que se leu.
   const pronto = resultado !== null && !desatualizado && erro === null
-  const erroGravacao = gravacao.error
-    ? gravacao.error instanceof ApiError
-      ? gravacao.error.message
-      : 'Não foi possível salvar o cálculo no histórico.'
-    : null
+  const erroGravacao = gravacao.error ? mensagemDaGravacao(gravacao.error) : null
   const { mutate, isPending } = gravacao
 
   const leitura = useMemo<LeituraMetodo>(() => {

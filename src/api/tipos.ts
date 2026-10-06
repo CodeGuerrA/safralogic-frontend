@@ -400,6 +400,9 @@ export const ROTULO_INDICACAO_GESSAGEM: Record<IndicacaoGessagem, string> = {
   UNDETERMINED: 'Indicação indefinida',
 }
 
+/** Valor numérico do backend que pode chegar como número ou texto, ou faltar. */
+type ValorOpcional = number | string | null
+
 /**
  * Passo da fita de cálculo: fórmula, números do laudo substituídos, resultado e
  * fonte. Vem pronto do backend, em pt-BR, com o valor exato antes da seta quando
@@ -410,7 +413,7 @@ export interface PassoCalculo {
   formula: string
   substitution: string
   /** Ausente em passo sem número (indicação do gesso, conversão de unidades). */
-  result?: number | string | null
+  result?: ValorOpcional
   unit?: string | null
   /** Ausente quando o passo é só aritmética, como o total da área. */
   reference?: string | null
@@ -430,7 +433,7 @@ export interface AplicacaoCalcarioResultado {
   surfaceFactor: number | string
 }
 
-/** Manual que sustenta o cálculo — vem junto de todo resultado. */
+/** Manual que sustenta o cálculo — vem junto com cada resultado. */
 export interface ReferenciaMetodo {
   code: MetodoAgronomico
   name: string
@@ -485,7 +488,7 @@ export const ROTULO_CLASSE_BALANCO: Record<ClasseBalancoCations, string> = {
  * sempre, para o agrônomo conferir a leitura.
  */
 export interface IndicadorBalancoCations {
-  value?: number | string | null
+  value?: ValorOpcional
   interpretation?: ClasseBalancoCations | null
   interpretationDescription?: string | null
   adequateLowerBound: number | string
@@ -806,7 +809,7 @@ export interface CulturaCalagem {
   /** Ve: saturação por bases esperada, %. */
   targetBaseSaturation: number
   /** Limite de calcário por aplicação; ausente quando o manual não limita. */
-  maxDosePerApplicationTons?: number | string | null
+  maxDosePerApplicationTons?: ValorOpcional
   note?: string | null
 }
 

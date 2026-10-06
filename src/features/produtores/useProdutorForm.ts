@@ -48,6 +48,13 @@ function schemaPorModo(ehEdicao: boolean) {
   })
 }
 
+/** O backend separa CPF de CNPJ (DocumentUtils); a tela tem um campo só e decide pelos dígitos. */
+function documentoPorTipo(digitos: string, documento: string) {
+  if (digitos.length === 11) return { cpf: documento }
+  if (digitos.length === 14) return { cnpj: documento }
+  return {}
+}
+
 /**
  * Cria ou edita produtor — mesmo hook para os dois modos (`produtor` presente
  * = edição), igual à decisão do modal único do legado.
@@ -107,11 +114,7 @@ export function useProdutorForm(
       name: valores.name,
       email: valores.email,
       whatsapp: valores.whatsapp || undefined,
-      ...(digitos.length === 11
-        ? { cpf: documento }
-        : digitos.length === 14
-          ? { cnpj: documento }
-          : {}),
+      ...documentoPorTipo(digitos, documento),
     }
 
     try {

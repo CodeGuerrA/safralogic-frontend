@@ -85,14 +85,14 @@ export function ConferenciaDosIndices({
                       {indice.sigla}
                     </th>
                     <td className="py-2.5 pr-3 text-right tabular-nums">
-                      {check.declared != null
-                        ? `${formatarDecimal(check.declared)}${indice.unidade}`
-                        : 'não imprime'}
+                      {check.declared == null
+                        ? 'não imprime'
+                        : `${formatarDecimal(check.declared)}${indice.unidade}`}
                     </td>
                     <td className="py-2.5 pr-3 text-right tabular-nums">
-                      {check.calculated != null
-                        ? `${formatarDecimal(check.calculated)}${indice.unidade}`
-                        : '—'}
+                      {check.calculated == null
+                        ? '—'
+                        : `${formatarDecimal(check.calculated)}${indice.unidade}`}
                     </td>
                     <td className="py-2.5">
                       <span

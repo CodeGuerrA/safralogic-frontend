@@ -172,6 +172,52 @@ export interface Montagem<T> {
 
 const FORMATO_INVALIDO = 'Use só números, com vírgula nos decimais'
 
+/** Escolha em branco (pH, ciclo) é pendência, como um campo obrigatório vazio. */
+function lerEscolhas(escolhas: Record<string, unknown>) {
+  const valores: Record<string, unknown> = {}
+  const pendentes: CampoEscolha[] = []
+  for (const [campo, valor] of Object.entries(escolhas)) {
+    if (valor === '') pendentes.push(campo as CampoEscolha)
+    else valores[campo] = valor
+  }
+  return { valores, pendentes }
+}
+
+/** Número lido vai para os valores; vazio obrigatório é pendência; mal digitado é erro. */
+function lerCampos(
+  entradas: EntradasCalculadora,
+  campos: readonly CampoNumerico[],
+  obrigatorios: readonly CampoNumerico[],
+) {
+  const valores: Record<string, unknown> = {}
+  const pendencias: CampoPendente[] = []
+  const erros: Partial<Record<CampoNumerico, string>> = {}
+  for (const campo of campos) {
+    const lido = lerDecimal(entradas[campo])
+    if (lido.tipo === 'vazio') {
+      if (obrigatorios.includes(campo)) pendencias.push(campo)
+    } else if (lido.tipo === 'invalido') {
+      erros[campo] = FORMATO_INVALIDO
+    } else {
+      valores[campo] = lido.valor
+    }
+  }
+  return { valores, pendencias, erros }
+}
+
+/** Erro do schema só entra no campo que ainda não está pendente nem com erro de formato. */
+function juntarErrosDoSchema(
+  problemas: readonly z.ZodIssue[],
+  pendencias: readonly CampoPendente[],
+  erros: Partial<Record<CampoNumerico, string>>,
+) {
+  for (const problema of problemas) {
+    const campo = problema.path[0] as CampoNumerico
+    if (!(pendencias as readonly string[]).includes(campo) && !erros[campo])
+      erros[campo] = problema.message
+  }
+}
+
 /**
  * Lê os campos do método e valida com o schema do método — a mesma regra de
  * limites que espelha a Bean Validation do backend, sem uma segunda cópia aqui.
@@ -184,38 +230,14 @@ function montar<S extends z.ZodTypeAny, T>(
   escolhas: Record<string, unknown>,
   construir: (dados: z.infer<S>) => T,
 ): Montagem<T> {
-  const pendencias: CampoPendente[] = []
-  const erros: Partial<Record<CampoNumerico, string>> = {}
-  const valores: Record<string, unknown> = {}
-  const escolhasPendentes: CampoEscolha[] = []
-
-  // Escolha em branco (pH, ciclo) é pendência, como um campo obrigatório vazio.
-  for (const [campo, valor] of Object.entries(escolhas)) {
-    if (valor === '') escolhasPendentes.push(campo as CampoEscolha)
-    else valores[campo] = valor
-  }
-
-  for (const campo of campos) {
-    const lido = lerDecimal(entradas[campo])
-    if (lido.tipo === 'vazio') {
-      if (obrigatorios.includes(campo)) pendencias.push(campo)
-    } else if (lido.tipo === 'invalido') {
-      erros[campo] = FORMATO_INVALIDO
-    } else {
-      valores[campo] = lido.valor
-    }
-  }
-
-  pendencias.push(...escolhasPendentes)
+  const lidas = lerEscolhas(escolhas)
+  const numeros = lerCampos(entradas, campos, obrigatorios)
+  const valores = { ...lidas.valores, ...numeros.valores }
+  const pendencias: CampoPendente[] = [...numeros.pendencias, ...lidas.pendentes]
+  const erros = numeros.erros
 
   const validacao = schema.safeParse(valores)
-  if (!validacao.success) {
-    for (const problema of validacao.error.issues) {
-      const campo = problema.path[0] as CampoNumerico
-      if (!(pendencias as readonly string[]).includes(campo) && !erros[campo])
-        erros[campo] = problema.message
-    }
-  }
+  if (!validacao.success) juntarErrosDoSchema(validacao.error.issues, pendencias, erros)
 
   const pronta =
     validacao.success && pendencias.length === 0 && Object.keys(erros).length === 0

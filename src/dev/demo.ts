@@ -625,7 +625,7 @@ function tratarFazendas({ url, metodo, corpo }: ContextoRequisicao): Response | 
       })
       return resposta(alvo)
     }
-    if (metodo === 'PATCH' && /\/location$/.test(url) && alvo) {
+    if (metodo === 'PATCH' && url.endsWith('/location') && alvo) {
       Object.assign(alvo, {
         latitude: Number(corpo.latitude),
         longitude: Number(corpo.longitude),

@@ -23,6 +23,36 @@ import { PreviewPdfDialog } from './PreviewPdfDialog'
 import { DiagnosticoLaudoDialog } from './DiagnosticoLaudoDialog'
 import { salvarBlobComoArquivo } from '@/lib/arquivo'
 
+/** Situação da leitura do laudo pela IA e, quando já dá, o link para revisar. */
+function CelulaLeitura({ analise }: { readonly analise: AnaliseSolo }) {
+  const status = analise.extractionStatus
+  if (!status) return <span className="text-muted-foreground">—</span>
+  const leitura = LEITURA[status]
+  const revisavel = status === 'EXTRACTED' || status === 'REVIEWED'
+  return (
+    <span className="inline-flex items-center gap-2">
+      <Badge variant={leitura.variante}>{leitura.rotulo}</Badge>
+      {revisavel && (
+        <Link
+          to={`/talhoes/${analise.fieldId}/laudos/${analise.id}/revisar`}
+          onClick={(e) => e.stopPropagation()}
+          className="text-primary hover:text-primary-hover text-sm font-medium underline-offset-4 hover:underline"
+        >
+          {status === 'REVIEWED' ? 'Rever' : 'Revisar'}
+          <span className="sr-only"> a leitura de {analise.fileName}</span>
+        </Link>
+      )}
+    </span>
+  )
+}
+
+/** Fora do componente: não depende de nada da tela, só da linha. */
+const COLUNA_LEITURA: ColumnDef<AnaliseSolo> = {
+  accessorKey: 'extractionStatus',
+  header: 'Leitura',
+  cell: ({ row }) => <CelulaLeitura analise={row.original} />,
+}
+
 /** Situação da leitura automática, em texto — a cor só reforça. */
 const LEITURA: Record<
   StatusExtracao,
@@ -95,33 +125,9 @@ export function PainelAnaliseSolo({ talhaoId }: PainelAnaliseSoloProps) {
           </span>
         ),
       },
-      {
-        accessorKey: 'extractionStatus',
-        header: 'Leitura',
-        cell: ({ row }) => {
-          const status = row.original.extractionStatus
-          if (!status) return <span className="text-muted-foreground">—</span>
-          const leitura = LEITURA[status]
-          const revisavel = status === 'EXTRACTED' || status === 'REVIEWED'
-          return (
-            <span className="inline-flex items-center gap-2">
-              <Badge variant={leitura.variante}>{leitura.rotulo}</Badge>
-              {revisavel && (
-                <Link
-                  to={`/talhoes/${talhaoId}/laudos/${row.original.id}/revisar`}
-                  onClick={(e) => e.stopPropagation()}
-                  className="text-primary hover:text-primary-hover text-sm font-medium underline-offset-4 hover:underline"
-                >
-                  {status === 'REVIEWED' ? 'Rever' : 'Revisar'}
-                  <span className="sr-only"> a leitura de {row.original.fileName}</span>
-                </Link>
-              )}
-            </span>
-          )
-        },
-      },
+      COLUNA_LEITURA,
     ],
-    [talhaoId],
+    [],
   )
 
   return (
