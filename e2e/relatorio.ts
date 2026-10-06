@@ -3,10 +3,10 @@ import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Reporter, TestCase, TestResult } from '@playwright/test/reporter'
 import type { Inspecao } from './inspecao'
-import { LARGURAS, TELAS } from './telas'
+import { CELULAR, COMPUTADOR, LARGURAS, TELAS } from './telas'
 
 /** Larguras cujo print entra sempre no relatório: são o "antes/depois" de cada tela no UI-04. */
-const PRINTS_SEMPRE = new Set([390, 1440])
+const PRINTS_SEMPRE = new Set([CELULAR, COMPUTADOR])
 
 interface Celula {
   status: TestResult['status']
@@ -112,7 +112,7 @@ export default class Relatorio implements Reporter {
       linhas.push(
         '## Acessibilidade AA (axe, só impacto serious/critical)',
         '',
-        '| Tela | 390 | 1440 |',
+        `| Tela | ${CELULAR} | ${COMPUTADOR} |`,
         '|---|---|---|',
       )
       const contagem = (c?: Celula) => {
@@ -122,12 +122,12 @@ export default class Relatorio implements Reporter {
       }
       for (const t of TELAS) {
         linhas.push(
-          `| ${t.nome} | ${contagem(this.aa.get(`${t.nome}@390`))} | ${contagem(this.aa.get(`${t.nome}@1440`))} |`,
+          `| ${t.nome} | ${contagem(this.aa.get(`${t.nome}@${CELULAR}`))} | ${contagem(this.aa.get(`${t.nome}@${COMPUTADOR}`))} |`,
         )
       }
       linhas.push('')
       for (const t of TELAS) {
-        const violacoes = [390, 1440].flatMap((l) =>
+        const violacoes = [CELULAR, COMPUTADOR].flatMap((l) =>
           (this.aa.get(`${t.nome}@${l}`)?.axe ?? []).map((v) => ({ ...v, l })),
         )
         if (violacoes.length === 0) continue

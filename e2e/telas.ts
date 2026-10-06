@@ -1,18 +1,29 @@
 /**
- * Larguras do UI-02. Provisórias até o Carlos confirmar as 9 do card:
- * trocar aqui re-roda a suíte inteira, nada mais depende dos números.
+ * Larguras do UI-02, decididas em 06/10/2026 pela pesquisa (Carlos não tinha a lista):
+ * - 320: a WCAG 2.1 (1.4.10, Reflow, nível AA) exige o conteúdo usável nessa largura;
+ * - 360, 390, 414: celulares mais usados no Brasil (StatCounter, set/2026: 360x800, 390x844,
+ *   414x896; 384 e 412 ficam cobertos entre eles);
+ * - 800: tablet em pé mais usado no Brasil (800x1280);
+ * - 1024: onde a barra lateral aparece (breakpoint lg), a borda que mais falhou no "antes";
+ * - 1280: tablet deitado mais usado (1280x800) e o breakpoint xl;
+ * - 1366 e 1920: notebook e monitor mais usados no Brasil (13% e 34%).
+ * Trocar aqui re-roda a suíte inteira; nada mais depende dos números.
  */
 export const LARGURAS = [
   { largura: 320, altura: 568 },
-  { largura: 360, altura: 740 },
-  { largura: 375, altura: 667 },
+  { largura: 360, altura: 800 },
   { largura: 390, altura: 844 },
   { largura: 414, altura: 896 },
-  { largura: 768, altura: 1024 },
+  { largura: 800, altura: 1280 },
   { largura: 1024, altura: 768 },
   { largura: 1280, altura: 800 },
-  { largura: 1440, altura: 900 },
+  { largura: 1366, altura: 768 },
+  { largura: 1920, altura: 1080 },
 ]
+
+/** Uma largura de celular e uma de computador: AA, protótipo e prints de antes/depois. */
+export const CELULAR = 390
+export const COMPUTADOR = 1366
 
 export interface Tela {
   nome: string
@@ -49,7 +60,6 @@ export const TELAS: Tela[] = [
   { nome: 'configuracoes', rota: '/configuracoes' },
 ]
 
-const TODAS = LARGURAS.map((l) => l.largura)
 
 /**
  * Falhas conhecidas do relatório "antes" (docs/qa/responsividade/antes/README.md).
@@ -57,12 +67,12 @@ const TODAS = LARGURAS.map((l) => l.largura)
  */
 export const PENDENTES: Record<string, number[]> = {
   dashboard: [320, 360],
-  produtores: TODAS,
-  fazendas: TODAS,
+  produtores: [320, 360, 390, 414, 1024, 1280, 1366],
+  fazendas: [320, 360, 390, 414, 1024, 1280, 1366],
   talhoes: [1024],
   'historico-calculos': [320],
-  biblioteca: [320, 360, 375, 390, 1024, 1280],
-  relatorios: [1024, 1280],
+  biblioteca: [320, 360, 390, 1024, 1280, 1366],
+  relatorios: [1024, 1280, 1366],
 }
 
 /** Telas com violação AA (contraste) no relatório "antes"; saem conforme o UI-04 corrige. */

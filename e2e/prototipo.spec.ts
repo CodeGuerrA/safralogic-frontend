@@ -1,12 +1,13 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { CELULAR, COMPUTADOR } from './telas'
 
 /*
  * Protótipo do UI-04 (/prototipo, só em desenvolvimento). Roda em uma largura de
  * celular e uma de computador: o protótipo é para aprovação visual, não precisa
  * das 9 larguras da suíte de responsividade.
  */
-const LARGURAS = [390, 1440]
+const LARGURAS = [CELULAR, COMPUTADOR]
 const PAGINAS = [
   { rota: '', titulo: 'Guia de identidade' },
   { rota: 'lista', titulo: 'Produtores' },
@@ -22,7 +23,7 @@ const PAGINAS = [
 
 test.skip(
   ({ viewport }) => !LARGURAS.includes(viewport?.width ?? 0),
-  'protótipo roda só em 390 e 1440',
+  `protótipo roda só em ${CELULAR} e ${COMPUTADOR}`,
 )
 
 /** Coleta erro de página e de console desde já; ler `erros` no fim do teste. */
@@ -120,7 +121,7 @@ test.describe('protótipo: menu (UI-01)', () => {
   test('gaveta no celular fecha com Esc e toque fora e devolve o foco', async ({
     page,
   }, info) => {
-    test.skip(info.project.use.viewport?.width !== 390, 'gaveta é do celular')
+    test.skip(info.project.use.viewport?.width !== CELULAR, 'gaveta é do celular')
     await abrir(page, 'ficha')
     const menu = page.getByRole('button', { name: 'Abrir menu' })
 
@@ -143,7 +144,10 @@ test.describe('protótipo: menu (UI-01)', () => {
   test('menu recolhido tem nome acessível, dica no Tab e é lembrado', async ({
     page,
   }, info) => {
-    test.skip(info.project.use.viewport?.width !== 1440, 'menu lateral é do computador')
+    test.skip(
+      info.project.use.viewport?.width !== COMPUTADOR,
+      'menu lateral é do computador',
+    )
     await abrir(page, 'ficha')
     await page.getByRole('button', { name: 'Recolher menu' }).click()
     await expect(page.getByRole('link', { name: 'Fazendas', exact: true })).toBeVisible()
@@ -164,7 +168,10 @@ test.describe('protótipo: menu (UI-01)', () => {
   test('sem "Módulo N" no topo e agrupado em Cadastros e Conhecimento', async ({
     page,
   }, info) => {
-    test.skip(info.project.use.viewport?.width !== 1440, 'menu lateral é do computador')
+    test.skip(
+      info.project.use.viewport?.width !== COMPUTADOR,
+      'menu lateral é do computador',
+    )
     await abrir(page, 'lista')
     await expect(page.getByText(/Módulo \d/)).toHaveCount(0)
     const menu = page.getByRole('navigation', { name: 'Navegação principal' })
@@ -183,8 +190,8 @@ test.describe('protótipo: modal padrão (UI-03)', () => {
     await expect(modal).toBeVisible()
 
     const caixa = await modal.boundingBox()
-    if (info.project.use.viewport?.width === 390) {
-      expect(caixa).toMatchObject({ x: 0, y: 0, width: 390 })
+    if (info.project.use.viewport?.width === CELULAR) {
+      expect(caixa).toMatchObject({ x: 0, y: 0, width: CELULAR })
     } else {
       expect(caixa?.width).toBeLessThanOrEqual(512)
     }
@@ -291,7 +298,10 @@ test.describe('protótipo: navegação entre páginas', () => {
   })
 
   test('item de menu sem protótipo próprio explica o motivo', async ({ page }, info) => {
-    test.skip(info.project.use.viewport?.width !== 1440, 'menu lateral é do computador')
+    test.skip(
+      info.project.use.viewport?.width !== COMPUTADOR,
+      'menu lateral é do computador',
+    )
     await abrir(page, 'lista')
     await page.getByRole('link', { name: 'Fazendas', exact: true }).click()
     await expect(

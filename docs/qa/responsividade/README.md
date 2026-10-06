@@ -7,7 +7,7 @@ e verifica:
 - controle (link, botão, campo) **fora da tela** ou **cortado** pelo contêiner;
 - controles **sobrepostos** (botão dentro de campo, como "mostrar senha", é de propósito e não conta);
 - elemento **fixo cobrindo controle mesmo no fim da rolagem** (no meio da rolagem é normal);
-- **AA** com axe (WCAG 2.1 A/AA, só impacto serious/critical), em 390 e 1440.
+- **AA** com axe (WCAG 2.1 A/AA, só impacto serious/critical), em 390 e 1366.
 
 Tabela com rolagem interna aparece no relatório como aviso, não como falha.
 
@@ -33,22 +33,32 @@ O Playwright está fixado em 1.60.0 (Chromium 1223). Na primeira vez numa máqui
 - `e2e/inspecao.ts`: as checagens.
 - `e2e/relatorio.ts`: o gerador do relatório.
 
-## Pendências com o Carlos
+## As 9 larguras e as 18 telas (decididas em 06/10/2026)
 
-- **As 9 larguras** ainda são provisórias: 320, 360, 375, 390, 414, 768, 1024, 1280, 1440. Para
-  trocar, basta editar `LARGURAS` em `e2e/telas.ts`.
-- **As 18 telas** são as 18 páginas de `src/pages` (uma por rota em `App.tsx`).
+O Carlos não tinha uma lista fechada; a escolha veio de pesquisa:
 
-## Relatório "antes" (05/10/2026, commit 7309be7)
+| Largura | Por quê |
+|---|---|
+| 320 | WCAG 2.1, critério 1.4.10 (Reflow, AA): o conteúdo tem que funcionar nessa largura |
+| 360, 390, 414 | Celulares mais usados no Brasil ([StatCounter, set/2026](https://gs.statcounter.com/screen-resolution-stats/mobile/brazil)); 384 e 412 ficam entre eles |
+| 800 | Tablet em pé mais usado no Brasil, 800×1280 ([StatCounter](https://gs.statcounter.com/screen-resolution-stats/tablet/brazil)) |
+| 1024 | Onde a barra lateral aparece (breakpoint `lg`), a borda que mais falha |
+| 1280 | Tablet deitado mais usado (1280×800) e breakpoint `xl` |
+| 1366, 1920 | Notebook e monitor mais usados no Brasil, 13% e 34% ([StatCounter](https://gs.statcounter.com/screen-resolution-stats/desktop/brazil)) |
 
-[antes/README.md](antes/README.md). Gerado antes de qualquer correção. Duas execuções seguidas
-deram resultado idêntico.
+As **18 telas** são as 18 páginas de `src/pages` (uma por rota em `App.tsx`).
 
-**Responsividade: 30 combinações tela × largura falham, por 3 causas.**
+## Relatório "antes" (06/10/2026, larguras finais)
+
+[antes/README.md](antes/README.md). Regerado com as larguras finais **antes de qualquer correção de
+tela**: a branch ainda não mexeu em nenhuma página real. A primeira versão (05/10, larguras
+provisórias, 30 falhas) está no histórico do git. Duas execuções seguidas deram resultado idêntico.
+
+**Responsividade: 27 combinações tela × largura falham, por 3 causas.**
 
 | Causa | Telas e larguras | Correção prevista |
 |---|---|---|
-| Botão do assistente (fixo, canto inferior direito) cobre o último controle da página, mesmo no fim da rolagem: "Próxima" da paginação, ações da última linha, "Enviar/Baixar/Visualizar" | produtores e fazendas (todas as larguras), biblioteca (320–390, 1024, 1280), relatórios (1024, 1280), talhões (1024) | Uma correção no shell: reservar espaço no fim do `<main>` para o botão. Resolve as 5 telas de uma vez |
+| Botão do assistente (fixo, canto inferior direito) cobre o último controle da página, mesmo no fim da rolagem: "Próxima" da paginação, ações da última linha, "Enviar/Baixar/Visualizar" | produtores e fazendas (todas menos 800 e 1920), biblioteca (320–390, 1024–1366), relatórios (1024–1366), talhões (1024) | Uma correção no shell: reservar espaço no fim do `<main>` para o botão. Resolve as 5 telas de uma vez |
 | Calendário do dashboard com largura mínima de 370px | dashboard (320, 360) | Calendário se adapta abaixo de 370px (visão de lista ou semana no celular) |
 | Conteúdo do histórico de cálculos com 332px | historico-calculos (320) | Achar o elemento de largura fixa e deixá-lo encolher |
 

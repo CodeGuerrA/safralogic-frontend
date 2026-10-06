@@ -2,15 +2,15 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { esperarTelaPronta } from './inspecao'
 import { prepararSessao } from './sessao'
-import { PENDENTES_AA, TELAS } from './telas'
+import { CELULAR, COMPUTADOR, PENDENTES_AA, TELAS } from './telas'
 
 /** AA em uma largura de celular e uma de computador basta: as regras do axe não dependem da largura. */
-const LARGURAS_AXE = [390, 1440]
+const LARGURAS_AXE = [CELULAR, COMPUTADOR]
 
 for (const tela of TELAS) {
   test(`AA ${tela.nome}`, async ({ page }, info) => {
     const largura = info.project.use.viewport?.width ?? 0
-    test.skip(!LARGURAS_AXE.includes(largura), 'AA roda só em 390 e 1440')
+    test.skip(!LARGURAS_AXE.includes(largura), `AA roda só em ${CELULAR} e ${COMPUTADOR}`)
     test.fixme(
       PENDENTES_AA.includes(tela.nome),
       'contraste conhecido no relatório "antes"',
