@@ -2,8 +2,10 @@ import { ROTULO_PH_ALVO, type PadroesDaCultura } from '@/api/tipos'
 import { lerDecimal } from '@/lib/formatadores'
 
 /** Campos que a cultura do talhão pode preencher (CALC-09). O PRNT nunca está aqui. */
-export type CampoDaCultura =
-  'targetPh' | 'targetBaseSaturation' | 'limingCrop' | 'cropCycleType' | 'gypsumCrop'
+export type CampoDaCultura = CampoDaCalagem | CampoDoGesso
+
+type CampoDaCalagem = 'targetPh' | 'targetBaseSaturation' | 'limingCrop'
+type CampoDoGesso = 'cropCycleType' | 'gypsumCrop'
 
 export interface OrigemDoValor {
   /** cultura: o valor é o do manual; alterado: o agrônomo trocou; motivo: o manual não dá valor. */
@@ -20,15 +22,13 @@ interface ValorDoManual {
   readonly nota?: string | null
 }
 
+/** O valor do manual, o motivo de o manual não dar valor, ou nada. */
+type DoManual = ValorDoManual | string | null
+
 const ROTULO_CICLO = { ANNUAL: 'ciclo anual', PERENNIAL: 'ciclo perene' } as const
 
-type CampoDaCalagem = 'targetPh' | 'targetBaseSaturation' | 'limingCrop'
-
 /** Calagem: pH, V2 ou a cultura da tabela; sem calagem na região, o motivo. */
-function daCalagem(
-  padroes: PadroesDaCultura,
-  campo: CampoDaCalagem,
-): ValorDoManual | string | null {
+function daCalagem(padroes: PadroesDaCultura, campo: CampoDaCalagem): DoManual {
   const alvo = padroes.liming
   if (!alvo) return padroes.limingReason ?? null
   switch (campo) {
@@ -63,9 +63,9 @@ function daCalagem(
 /** Gesso: ciclo da CT 32 ou cultura do Boletim 100. Sem gesso, vale o mesmo motivo da calagem. */
 function doGesso(
   padroes: PadroesDaCultura,
-  campo: 'cropCycleType' | 'gypsumCrop',
+  campo: CampoDoGesso,
   rotular: (valor: string) => string,
-): ValorDoManual | string | null {
+): DoManual {
   const gesso = padroes.gypsum
   if (!gesso) return padroes.limingReason ?? null
   if (campo === 'cropCycleType') {
@@ -89,7 +89,7 @@ function doManual(
   padroes: PadroesDaCultura,
   campo: CampoDaCultura,
   rotular: (valor: string) => string,
-): ValorDoManual | string | null {
+): DoManual {
   if (campo === 'cropCycleType' || campo === 'gypsumCrop')
     return doGesso(padroes, campo, rotular)
   return daCalagem(padroes, campo)

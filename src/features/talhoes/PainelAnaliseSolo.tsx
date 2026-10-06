@@ -24,13 +24,7 @@ import { DiagnosticoLaudoDialog } from './DiagnosticoLaudoDialog'
 import { salvarBlobComoArquivo } from '@/lib/arquivo'
 
 /** Situação da leitura do laudo pela IA e, quando já dá, o link para revisar. */
-function CelulaLeitura({
-  analise,
-  talhaoId,
-}: {
-  readonly analise: AnaliseSolo
-  readonly talhaoId: number
-}) {
+function CelulaLeitura({ analise }: { readonly analise: AnaliseSolo }) {
   const status = analise.extractionStatus
   if (!status) return <span className="text-muted-foreground">—</span>
   const leitura = LEITURA[status]
@@ -40,7 +34,7 @@ function CelulaLeitura({
       <Badge variant={leitura.variante}>{leitura.rotulo}</Badge>
       {revisavel && (
         <Link
-          to={`/talhoes/${talhaoId}/laudos/${analise.id}/revisar`}
+          to={`/talhoes/${analise.fieldId}/laudos/${analise.id}/revisar`}
           onClick={(e) => e.stopPropagation()}
           className="text-primary hover:text-primary-hover text-sm font-medium underline-offset-4 hover:underline"
         >
@@ -50,6 +44,13 @@ function CelulaLeitura({
       )}
     </span>
   )
+}
+
+/** Fora do componente: não depende de nada da tela, só da linha. */
+const COLUNA_LEITURA: ColumnDef<AnaliseSolo> = {
+  accessorKey: 'extractionStatus',
+  header: 'Leitura',
+  cell: ({ row }) => <CelulaLeitura analise={row.original} />,
 }
 
 /** Situação da leitura automática, em texto — a cor só reforça. */
@@ -124,13 +125,9 @@ export function PainelAnaliseSolo({ talhaoId }: PainelAnaliseSoloProps) {
           </span>
         ),
       },
-      {
-        accessorKey: 'extractionStatus',
-        header: 'Leitura',
-        cell: ({ row }) => <CelulaLeitura analise={row.original} talhaoId={talhaoId} />,
-      },
+      COLUNA_LEITURA,
     ],
-    [talhaoId],
+    [],
   )
 
   return (
