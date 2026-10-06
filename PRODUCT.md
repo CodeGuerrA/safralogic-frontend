@@ -17,8 +17,10 @@ web
   precisa dizer o que fazer em seguida, com as palavras que o agrônomo usa no campo, sem
   jargão de sistema ("módulo", "registro", "entidade"). O produtor também recebe a
   recomendação assinada pelo agrônomo.
-- **Em aberto:** o backend hoje só tem os papéis `AGRONOMO` e `DEV`, então ainda não está
-  definido com que acesso o produtor e o técnico entram, nem quais telas cada um vê.
+- **Acesso (verificado no backend em 2026-10-06):** só existem os papéis `AGRONOMO` e `DEV`
+  (`UserRole.java`). Não há conta de produtor nem de técnico; a interface é desenhada para que
+  quem não domina software consiga usar as contas existentes. Criar acesso próprio para eles é
+  trabalho do backend, fora dos cards de interface.
 
 ## Product Purpose
 
@@ -58,9 +60,12 @@ chegar à conta.
   mensagem. Termos em uso hoje: produtor, fazenda, talhão, ciclo de safra, visita técnica,
   operação (plantio, colheita, pulverização, adubação, calagem), cálculo, recomendação,
   biblioteca agrícola, relatório.
-- **Em aberto (decidir com o Carlos):** o PDF do laboratório aparece como "laudo" em umas
-  telas e "análise de solo" em outras (ex.: "Revisar leitura do laudo" × "Enviar análise de
-  solo"); a tela inicial aparece como "Agendamento" no menu e "painel" na mensagem de erro.
+- **Laudo × análise de solo** (decidido em 2026-10-06): **laudo** é o documento que o
+  laboratório emite (o PDF: enviar, abrir, revisar a leitura do laudo); **análise de solo** é o
+  exame e os resultados (teores, camadas, interpretação). Ex.: "Enviar laudo", "Laudos de análise
+  de solo", "Revisar leitura do laudo".
+- **Tela inicial:** "Agendamento", o nome que os usuários já conhecem do sistema antigo, também
+  na mensagem de erro ("Não deu para carregar o agendamento").
 - Stack: Vite 8, React 19, TypeScript, Tailwind CSS 4, shadcn/ui adaptado, TanStack Query,
   React Hook Form + Zod, Motion.
 
