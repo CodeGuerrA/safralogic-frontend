@@ -103,8 +103,13 @@ export type LeituraDecimal =
   | { readonly tipo: 'numero'; readonly valor: number }
   | { readonly tipo: 'invalido' }
 
-/** Um sinal opcional, dígitos e no máximo UM separador decimal, vírgula ou ponto. */
-const DECIMAL_DIGITADO = /^-?\d*[.,]?\d*$/
+/**
+ * Um sinal opcional, ao menos um dígito e no máximo UM separador decimal, vírgula
+ * ou ponto. O separador só entra junto dos dígitos depois dele: com `\d*[.,]?\d*`
+ * o motor testava cada divisão dos dígitos entre os dois `\d*` e o tempo crescia
+ * ao quadrado do tamanho (hotspot S5852 do SonarQube).
+ */
+const DECIMAL_DIGITADO = /^-?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/
 
 /**
  * Lê o número como o agrônomo digita, copiando do laudo: vírgula decimal, ou
@@ -119,6 +124,6 @@ const DECIMAL_DIGITADO = /^-?\d*[.,]?\d*$/
 export function lerDecimal(texto: string): LeituraDecimal {
   const limpo = texto.trim()
   if (limpo === '') return { tipo: 'vazio' }
-  if (!DECIMAL_DIGITADO.test(limpo) || !/\d/.test(limpo)) return { tipo: 'invalido' }
+  if (!DECIMAL_DIGITADO.test(limpo)) return { tipo: 'invalido' }
   return { tipo: 'numero', valor: Number(limpo.replace(',', '.')) }
 }
