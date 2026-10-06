@@ -9,6 +9,10 @@ export default mergeConfig(
       globals: true,
       setupFiles: './src/test/setup.ts',
       css: false,
+      // Os testes da calculadora digitam o laudo inteiro e levam ~2 s parados; com a
+      // máquina carregada passavam dos 5 s padrão e falhavam por tempo. 15 s é o
+      // padrão do próprio Vitest no modo navegador.
+      testTimeout: 15_000,
       exclude: ['node_modules/**', 'dist/**'],
       coverage: {
         provider: 'v8',
