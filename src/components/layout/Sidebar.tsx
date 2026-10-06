@@ -18,7 +18,7 @@ function ItemMenu({
   /*
    * Ativo calculado aqui, e não pelo className em função do NavLink: recolhido, o
    * link fica dentro do TooltipTrigger asChild, e o Slot do Radix junta classes como
-   * texto. A função virava a string do próprio código e todo item ganhava a sombra
+   * texto. A função virava a string do próprio código e cada item ganhava a sombra
    * do ativo. Mesmo critério do NavLink (end: false): /produtores/1 ativa Produtores.
    */
   const ativo = useMatch({ path: rota, end: false }) !== null

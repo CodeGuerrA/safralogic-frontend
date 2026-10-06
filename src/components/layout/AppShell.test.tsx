@@ -52,7 +52,7 @@ describe('AppShell (UI-01)', () => {
     expect(menu.queryByText('Cadastros')).not.toBeInTheDocument()
     const fazendas = menu.getByRole('link', { name: 'Fazendas' })
     expect(fazendas).not.toHaveTextContent('Fazendas')
-    // Regressão: dentro do TooltipTrigger o className em função virava texto e todo
+    // Regressão: dentro do TooltipTrigger o className em função virava texto e cada
     // item recolhido ganhava a sombra do ativo.
     expect(menu.getByRole('link', { name: 'Produtores' })).toHaveClass('bg-card')
     expect(fazendas).not.toHaveClass('bg-card')
