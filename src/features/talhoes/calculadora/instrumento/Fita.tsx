@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { BookOpen, ReceiptText } from 'lucide-react'
 import type { PassoCalculo, ReferenciaMetodo } from '@/api/tipos'
-import { formatarDecimal } from '@/lib/formatadores'
+import { formatarDecimal, plural } from '@/lib/formatadores'
 import {
   legendaDasLetras,
   origensDoPasso,
@@ -56,8 +56,15 @@ function textoDasOrigens(origens: readonly OrigemDaLetra[]): string {
   const textoInformadas =
     informadas.length === 0
       ? null
-      : `${eTambem.format(informadas)} ${informadas.length === 1 ? 'informado' : 'informados'}`
+      : `${eTambem.format(informadas)} ${plural(informadas.length, 'informado', 'informados')}`
   return [calculadas.join(', '), textoInformadas].filter(Boolean).join('; ')
+}
+
+/** Passo que mudou desde a última leitura: pisca, ou só fica tingido sem movimento. */
+function classeDestaque(alterado: boolean, semMovimento: boolean | null) {
+  if (!alterado) return ''
+  if (semMovimento) return 'bg-accent/70 -mx-2 rounded-md px-2'
+  return '-mx-2 animate-[fita-destaque_600ms_ease-out] rounded-md px-2'
 }
 
 /** Uma linha de detalhe do passo: rótulo curto à esquerda, conteúdo à direita. */
@@ -152,13 +159,7 @@ export function Fita({ passos, metodo, desatualizado, total, acao }: FitaProps) 
                         delay: Math.min(indice, CASCATA_MAX_LINHAS) * CASCATA_S,
                       },
                     }}
-                    className={`border-fita-borda border-b border-dashed py-3.5 last:border-b-0 ${
-                      alterado
-                        ? semMovimento
-                          ? 'bg-accent/70 -mx-2 rounded-md px-2'
-                          : '-mx-2 animate-[fita-destaque_600ms_ease-out] rounded-md px-2'
-                        : ''
-                    }`}
+                    className={`border-fita-borda border-b border-dashed py-3.5 last:border-b-0 ${classeDestaque(alterado, semMovimento)}`}
                   >
                     <div className="flex items-start gap-2.5">
                       <span

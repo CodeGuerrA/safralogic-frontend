@@ -108,7 +108,7 @@ export function leituraBalanco(resultado: BalancoCations): LeituraResultado {
   const potassio = leituraIndicador('K na CTC', resultado.potassiumSaturation, '%')
   const cerrado = resultado.potassiumSaturationCerrado
   // As duas faixas do Boletim Técnico 2 para o K, lado a lado (decisão de 28/09).
-  const notaCerrado = cerrado?.value != null ? notaIndicador(cerrado, '%') : undefined
+  const notaCerrado = cerrado?.value == null ? undefined : notaIndicador(cerrado, '%')
   return {
     principal: leituraIndicador('Relação Ca/Mg', resultado.calciumMagnesiumRatio),
     secundarias: [

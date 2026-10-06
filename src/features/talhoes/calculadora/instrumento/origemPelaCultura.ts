@@ -43,13 +43,13 @@ function doManual(
         : null
     case 'targetBaseSaturation':
       if (!alvo) return padroes.limingReason ?? null
-      return alvo.targetBaseSaturation != null
-        ? {
+      return alvo.targetBaseSaturation == null
+        ? null
+        : {
             valor: String(alvo.targetBaseSaturation),
             comoTexto: `V2 ${alvo.targetBaseSaturation}%`,
             fonte: alvo.source,
           }
-        : null
     case 'limingCrop':
       if (!alvo) return padroes.limingReason ?? null
       return alvo.limingCrop

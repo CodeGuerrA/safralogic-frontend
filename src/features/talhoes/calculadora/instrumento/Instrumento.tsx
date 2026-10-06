@@ -64,6 +64,7 @@ export function Instrumento({ metodosDaRegiao, laudo, painel }: InstrumentoProps
   const refVisor = useRef<HTMLDivElement>(null)
   const visorNaTela = useInView(refVisor)
   const principal = leitura.principal
+  const unidadePrincipal = principal?.unidade ? ` ${principal.unidade}` : ''
   const mostrarBarra = !visorNaTela && principal !== null && !leitura.erro
 
   function escolher(metodo: MetodoId) {
@@ -114,7 +115,7 @@ export function Instrumento({ metodosDaRegiao, laudo, painel }: InstrumentoProps
                 block: 'start',
               })
             }
-            aria-label={`${principal.rotulo}: ${formatarDecimal(principal.valor)}${principal.unidade ? ` ${principal.unidade}` : ''}. Voltar ao visor`}
+            aria-label={`${principal.rotulo}: ${formatarDecimal(principal.valor)}${unidadePrincipal}. Voltar ao visor`}
             initial={{ opacity: 0, y: semMovimento ? 0 : 24 }}
             animate={{ opacity: 1, y: 0, transition: { duration: 0.22, ease: CURVA } }}
             exit={{

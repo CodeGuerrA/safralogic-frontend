@@ -111,7 +111,7 @@ export function descreverForaDaFaixa(valor: ValorForaDaFaixa): string {
  */
 export function origemDaLinha(camada: CamadaAnalise): string | null {
   if (camada.pageNumber == null && !camada.sourceRowLabel) return null
-  const pagina = camada.pageNumber != null ? `Página ${camada.pageNumber}` : null
+  const pagina = camada.pageNumber == null ? null : `Página ${camada.pageNumber}`
   const linha = camada.sourceRowLabel ? `linha "${camada.sourceRowLabel}"` : null
   const texto = [pagina, linha].filter(Boolean).join(', ')
   return texto.charAt(0).toUpperCase() + texto.slice(1)

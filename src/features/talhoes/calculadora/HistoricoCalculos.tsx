@@ -21,6 +21,11 @@ import { Paginacao } from '@/components/Paginacao'
 import { PreviewPdfDialog } from '../PreviewPdfDialog'
 
 /** Número que resume cada método — é o que o agrônomo procura na lista. */
+/** Número ou texto do snapshot; qualquer outra coisa (objeto, ausente) vira vazio, nunca "[object Object]". */
+function texto(valor: unknown) {
+  return typeof valor === 'number' || typeof valor === 'string' ? String(valor) : ''
+}
+
 function resumo(calculo: CalculoAgronomico): { valor: string; unidade: string } {
   const resultado = calculo.result
   if (
@@ -35,7 +40,7 @@ function resumo(calculo: CalculoAgronomico): { valor: string; unidade: string } 
     }
   }
   if (calculo.method === 'GYPSUM_CLAY_CONTENT' || calculo.method === 'GYPSUM_BOLETIM_100') {
-    return { valor: String(resultado.dosePerHectareKg ?? ''), unidade: 'kg/ha de gesso' }
+    return { valor: texto(resultado.dosePerHectareKg), unidade: 'kg/ha de gesso' }
   }
   if (calculo.method === 'CATION_BALANCE') {
     // O snapshot guarda cada indicador como objeto; Ca/Mg é a relação que o agrônomo procura primeiro.
@@ -44,7 +49,7 @@ function resumo(calculo: CalculoAgronomico): { valor: string; unidade: string } 
       | undefined
     return { valor: fixarCasas(caMg?.value, 1) ?? '', unidade: 'de relação Ca/Mg' }
   }
-  return { valor: String(resultado.baseSaturation ?? ''), unidade: '% de saturação por bases' }
+  return { valor: texto(resultado.baseSaturation), unidade: '% de saturação por bases' }
 }
 
 /** Dez por página, como as tabelas do app. */

@@ -21,6 +21,14 @@ export interface RegistradorProps {
   readonly exemplo?: string
 }
 
+/** Só uma mensagem embaixo do campo, nesta ordem: erro (depois de tocado), valor atípico, ajuda. */
+function qualMensagem(mostrarErro: boolean, atipico: unknown, ajuda: unknown) {
+  if (mostrarErro) return 'erro'
+  if (atipico) return 'atipico'
+  if (ajuda) return 'ajuda'
+  return null
+}
+
 /**
  * Um registrador do instrumento: rótulo com a faixa ao lado, o número digitado
  * como no laudo (vírgula decimal, teclado numérico no celular) e a unidade
@@ -43,10 +51,10 @@ export function Registrador({
 }: RegistradorProps) {
   const [tocado, setTocado] = useState(false)
   const mostrarErro = !!erro && tocado
-  const descricoes = [
-    faixa && `${id}-faixa`,
-    mostrarErro ? `${id}-erro` : atipico ? `${id}-atipico` : ajuda ? `${id}-ajuda` : null,
-  ].filter(Boolean)
+  const mensagem = qualMensagem(mostrarErro, atipico, ajuda)
+  const descricoes = [faixa && `${id}-faixa`, mensagem && `${id}-${mensagem}`].filter(
+    Boolean,
+  )
 
   return (
     <div className="space-y-1.5">
@@ -85,11 +93,12 @@ export function Registrador({
           </span>
         )}
       </div>
-      {mostrarErro ? (
+      {mensagem === 'erro' && (
         <p id={`${id}-erro`} className="text-destructive text-xs leading-relaxed">
           {erro}
         </p>
-      ) : atipico ? (
+      )}
+      {mensagem === 'atipico' && (
         <p
           id={`${id}-atipico`}
           className="text-warning-strong flex items-start gap-1.5 text-xs leading-relaxed"
@@ -97,12 +106,11 @@ export function Registrador({
           <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
           <span>{atipico}</span>
         </p>
-      ) : (
-        ajuda && (
-          <p id={`${id}-ajuda`} className="text-muted-foreground text-xs leading-relaxed">
-            {ajuda}
-          </p>
-        )
+      )}
+      {mensagem === 'ajuda' && (
+        <p id={`${id}-ajuda`} className="text-muted-foreground text-xs leading-relaxed">
+          {ajuda}
+        </p>
       )}
     </div>
   )

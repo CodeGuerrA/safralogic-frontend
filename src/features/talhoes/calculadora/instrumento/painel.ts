@@ -2,7 +2,7 @@ import type { MetodoGesso, PadroesDaCultura, UnidadeCation } from '@/api/tipos'
 import type { LeituraMetodo } from './Instrumento'
 import type { EntradasCalculadora } from './entradas'
 
-/** O que todo painel de método recebe da calculadora do talhão. */
+/** O que cada painel de método recebe da calculadora do talhão. */
 export interface PropsPainel {
   readonly talhaoId: number
   /** Camada do laudo escolhida no seletor; nula com teores digitados (CALC-11). */

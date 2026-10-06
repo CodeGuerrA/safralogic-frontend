@@ -1,7 +1,7 @@
 import type { EstadoFerramenta } from '@/api/assistente'
 
 // Reexportado: quem consome FerramentaUsada precisa do tipo do campo `estado`.
-export type { EstadoFerramenta }
+export type { EstadoFerramenta } from '@/api/assistente'
 
 export type PapelMensagem = 'usuario' | 'assistente'
 

@@ -26,9 +26,15 @@ Object.defineProperty(globalThis, 'matchMedia', {
  * qualquer teste que renderize mais de um Select ao mesmo tempo na página.
  */
 class ResizeObserverFalso {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
+  observe() {
+    // Nunca mede nada: o jsdom não tem layout.
+  }
+  unobserve() {
+    // Sem observação registrada, não há o que desfazer.
+  }
+  disconnect() {
+    // Idem: o falso não guarda estado.
+  }
 }
 globalThis.ResizeObserver = ResizeObserverFalso
 
@@ -58,9 +64,15 @@ class IntersectionObserverFalso {
   readonly root = null
   readonly rootMargin = ''
   readonly thresholds = []
-  observe() {}
-  unobserve() {}
-  disconnect() {}
+  observe() {
+    // Nunca dispara, como uma página parada: nada a observar.
+  }
+  unobserve() {
+    // Sem observação registrada, não há o que desfazer.
+  }
+  disconnect() {
+    // Idem: o falso não guarda estado.
+  }
   takeRecords() {
     return []
   }

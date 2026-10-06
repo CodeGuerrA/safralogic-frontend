@@ -13,6 +13,11 @@ interface SalvarNoHistoricoProps {
   readonly linkHistorico?: string
 }
 
+function rotuloSalvar(salvando: boolean, salvo: boolean) {
+  if (salvando) return 'Salvando...'
+  return salvo ? 'Salvo no histórico' : 'Salvar no histórico'
+}
+
 /**
  * Ação primária da fita. Só grava o cenário que está no visor — com o número
  * atualizado, nunca durante um recálculo —, e o backend recalcula a partir da
@@ -36,7 +41,7 @@ export function SalvarNoHistorico({
         loading={salvando}
       >
         {salvo ? <Check aria-hidden /> : <Save aria-hidden />}
-        {salvando ? 'Salvando...' : salvo ? 'Salvo no histórico' : 'Salvar no histórico'}
+        {rotuloSalvar(salvando, salvo)}
       </Button>
       <p aria-live="polite" className="text-muted-foreground text-xs leading-relaxed">
         {salvo && (

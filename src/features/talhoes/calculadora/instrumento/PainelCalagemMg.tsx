@@ -16,6 +16,19 @@ import { CLASSE_GRUPO, CLASSE_LEGENDA, CLASSE_SELECT, type PropsPainel } from '.
 import { usePainelAoVivo } from './usePainelAoVivo'
 
 /** As culturas por grupo, na ordem do Quadro 8.1. */
+/** Resumo da cultura escolhida: mt e X do quadro, o limite por aplicação e a nota, quando houver. */
+function ajudaDaCultura(cultura: CulturaCalagem) {
+  const partes = [
+    `${cultura.label}: mt ${cultura.maxAluminumSaturation}% e X ${comoDigitado(cultura.requiredCalciumMagnesium)} cmolc/dm³.`,
+  ]
+  if (cultura.maxDosePerApplicationTons != null) {
+    const limite = comoDigitado(cultura.maxDosePerApplicationTons)
+    partes.push(`O manual limita a ${limite} t/ha de calcário por aplicação.`)
+  }
+  if (cultura.note) partes.push(`${cultura.note}.`)
+  return partes.join(' ')
+}
+
 function porGrupo(culturas: readonly CulturaCalagem[]): [string, CulturaCalagem[]][] {
   const grupos = new Map<string, CulturaCalagem[]>()
   for (const cultura of culturas) {
@@ -148,7 +161,7 @@ export function PainelCalagemMg({
           >
             <OrigemDaCultura origem={origemCultura} />
             {cultura
-              ? `${cultura.label}: mt ${cultura.maxAluminumSaturation}% e X ${comoDigitado(cultura.requiredCalciumMagnesium)} cmolc/dm³.${cultura.maxDosePerApplicationTons != null ? ` O manual limita a ${comoDigitado(cultura.maxDosePerApplicationTons)} t/ha de calcário por aplicação.` : ''}${cultura.note ? ` ${cultura.note}.` : ''}`
+              ? ajudaDaCultura(cultura)
               : 'Os valores do quadro preenchem os campos abaixo; você pode ajustá-los.'}
           </p>
         </div>
