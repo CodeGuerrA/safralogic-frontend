@@ -15,9 +15,9 @@ const schema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, 'O nome é obrigatório')
-    .max(255, 'Máximo de 255 caracteres'),
-  type: z.enum(['PEST', 'DISEASE', 'DEFICIENCY'], { message: 'Selecione o tipo' }),
+    .min(1, 'Digite o nome da praga, doença ou deficiência.')
+    .max(255, 'Use no máximo 255 caracteres.'),
+  type: z.enum(['PEST', 'DISEASE', 'DEFICIENCY'], { message: 'Escolha se é praga, doença ou deficiência.' }),
 })
 
 type FormData = z.infer<typeof schema>
@@ -73,6 +73,7 @@ export function useItemBibliotecaForm(
     control: form.control,
     errors: form.formState.errors,
     isSubmitting: form.formState.isSubmitting,
+    alterado: form.formState.isDirty,
     onSubmit,
     erroApi,
   }

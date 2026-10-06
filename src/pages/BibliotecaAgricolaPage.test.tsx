@@ -68,7 +68,7 @@ describe('BibliotecaAgricolaPage', () => {
     await screen.findByText('Ferrugem Asiática')
     await userEvent.click(screen.getByRole('button', { name: 'Novo item' }))
 
-    expect(screen.getByRole('heading', { name: 'Novo item' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Cadastrar item na biblioteca' })).toBeInTheDocument()
   })
 
   it('criar item fecha o modal e atualiza a lista', async () => {
@@ -80,7 +80,7 @@ describe('BibliotecaAgricolaPage', () => {
     await usuario.click(screen.getByRole('button', { name: 'Novo item' }))
 
     await usuario.type(screen.getByLabelText('Nome'), 'Lagarta-elasmo')
-    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Salvar item' }))
 
     await screen.findByText('Lagarta-elasmo')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

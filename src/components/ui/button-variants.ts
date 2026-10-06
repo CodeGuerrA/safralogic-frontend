@@ -2,7 +2,7 @@ import { cva } from 'class-variance-authority'
 
 /** Classes do botão, à parte do componente para servirem também a links (<Link>). */
 export const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0',
+  'rounded-botao inline-flex items-center justify-center gap-2 font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0',
   {
     variants: {
       variant: {

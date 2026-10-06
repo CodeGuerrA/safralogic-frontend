@@ -91,7 +91,7 @@ describe('ProdutoresPage', () => {
     await screen.findByText('João Batista Moreira')
     await userEvent.click(screen.getByRole('button', { name: 'Novo produtor' }))
 
-    expect(screen.getByRole('heading', { name: 'Novo produtor' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Cadastrar produtor' })).toBeInTheDocument()
   })
 
   it('criar produtor fecha o modal e atualiza a lista', async () => {
@@ -105,7 +105,7 @@ describe('ProdutoresPage', () => {
     await usuario.type(screen.getByLabelText('Nome'), 'Maria Nova')
     await usuario.type(screen.getByLabelText('CPF ou CNPJ'), '12345678901')
     await usuario.type(screen.getByLabelText('E-mail'), 'maria@nova.com')
-    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Salvar produtor' }))
 
     await screen.findByText('Maria Nova')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

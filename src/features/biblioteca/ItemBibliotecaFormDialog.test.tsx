@@ -12,7 +12,11 @@ function json(body: unknown, status = 200) {
   })
 }
 
-const itemExistente: ItemBiblioteca = { id: 5, name: 'Ferrugem Asiática', type: 'DISEASE' }
+const itemExistente: ItemBiblioteca = {
+  id: 5,
+  name: 'Ferrugem Asiática',
+  type: 'DISEASE',
+}
 
 describe('ItemBibliotecaFormDialog', () => {
   afterEach(() => {
@@ -31,7 +35,7 @@ describe('ItemBibliotecaFormDialog', () => {
     )
 
     await usuario.type(screen.getByLabelText('Nome'), 'Lagarta-elasmo')
-    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Salvar item' }))
 
     await waitFor(() => expect(aoSalvar).toHaveBeenCalled())
 
@@ -51,9 +55,11 @@ describe('ItemBibliotecaFormDialog', () => {
       <ItemBibliotecaFormDialog aberto aoMudarAberto={() => {}} aoSalvar={vi.fn()} />,
     )
 
-    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Salvar item' }))
 
-    expect(await screen.findByText('O nome é obrigatório')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Digite o nome da praga, doença ou deficiência.'),
+    ).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -71,9 +77,11 @@ describe('ItemBibliotecaFormDialog', () => {
     )
 
     expect(screen.getByDisplayValue('Ferrugem Asiática')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Editar item' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Editar item da biblioteca' }),
+    ).toBeInTheDocument()
 
-    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Salvar item' }))
 
     await waitFor(() => {
       const chamada = fetchMock.mock.calls.find(([url]) =>
@@ -95,9 +103,34 @@ describe('ItemBibliotecaFormDialog', () => {
     )
 
     await usuario.type(screen.getByLabelText('Nome'), 'Duplicado')
-    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Salvar item' }))
 
-    expect(await screen.findByText('Já existe um item com esse nome.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Já existe um item com esse nome.'),
+    ).toBeInTheDocument()
     expect(aoSalvar).not.toHaveBeenCalled()
+  })
+
+  it('título diz a ação e Esc com algo digitado pergunta antes de descartar', async () => {
+    const aoMudarAberto = vi.fn()
+    const usuario = userEvent.setup()
+    renderComProviders(
+      <ItemBibliotecaFormDialog
+        aberto
+        aoMudarAberto={aoMudarAberto}
+        aoSalvar={vi.fn()}
+      />,
+    )
+    expect(
+      screen.getByRole('dialog', { name: 'Cadastrar item na biblioteca' }),
+    ).toBeInTheDocument()
+
+    await usuario.type(screen.getByLabelText('Nome'), 'Ab')
+    await usuario.keyboard('{Escape}')
+
+    expect(
+      await screen.findByRole('alertdialog', { name: 'Descartar o cadastro?' }),
+    ).toBeInTheDocument()
+    expect(aoMudarAberto).not.toHaveBeenCalled()
   })
 })

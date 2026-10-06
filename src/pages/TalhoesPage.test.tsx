@@ -73,7 +73,7 @@ describe('TalhoesPage', () => {
     await screen.findByText('Talhão 12')
     await userEvent.click(screen.getByRole('button', { name: 'Novo talhão' }))
 
-    expect(screen.getByRole('heading', { name: 'Novo talhão' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Cadastrar talhão' })).toBeInTheDocument()
   })
 
   it('faz o join de dois níveis: talhão → fazenda → produtor', async () => {
