@@ -39,7 +39,7 @@ interface InstrumentoProps {
   /** Entrada comum a todos os métodos (o laudo extraído), fixa ao trocar de tecla. */
   readonly laudo?: ReactNode
   /** Painel de entradas de cada método; devolve a leitura para o visor e a fita. */
-  readonly painel: (
+  readonly renderPainel: (
     metodo: MetodoId,
     aoLer: (leitura: LeituraMetodo) => void,
   ) => ReactNode
@@ -56,7 +56,7 @@ const CURVA = [0.2, 0, 0, 1] as const
  * principal sobe numa barra fixa no rodapé — quem digita o PRNT lá embaixo vê a
  * dose mudar sem rolar de volta.
  */
-export function Instrumento({ metodosDaRegiao, laudo, painel }: InstrumentoProps) {
+export function Instrumento({ metodosDaRegiao, laudo, renderPainel }: InstrumentoProps) {
   const [ativo, setAtivo] = useState<MetodoId>(metodosDaRegiao[0] ?? 'indices')
   const [leitura, setLeitura] = useState<LeituraMetodo>(LEITURA_VAZIA)
   const nomeDoMetodo = METODOS.find((m) => m.id === ativo)!
@@ -92,7 +92,7 @@ export function Instrumento({ metodosDaRegiao, laudo, painel }: InstrumentoProps
         <TeclasMetodo ativo={ativo} sugeridos={metodosDaRegiao} aoEscolher={escolher} />
         {laudo}
         <div role="tabpanel" id={`painel-${ativo}`} aria-labelledby={`tecla-${ativo}`}>
-          {painel(ativo, setLeitura)}
+          {renderPainel(ativo, setLeitura)}
         </div>
       </div>
       <div className="lg:col-span-5 xl:col-span-4">

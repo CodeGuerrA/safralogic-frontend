@@ -298,11 +298,8 @@ export function RevisarLaudoPage() {
           )}
 
           {lista.length > 1 && (
-            <div
-              role="group"
-              aria-label="Camadas do laudo"
-              className="hidden flex-wrap gap-2 sm:flex"
-            >
+            <fieldset className="m-0 hidden min-w-0 flex-wrap gap-2 border-0 p-0 sm:flex">
+              <legend className="sr-only">Camadas do laudo</legend>
               {lista.map((c, indice) => {
                 const situacao = SITUACAO[situacaoDaCamada(c)]
                 const Icone = situacao.icone
@@ -337,7 +334,7 @@ export function RevisarLaudoPage() {
                   </button>
                 )
               })}
-            </div>
+            </fieldset>
           )}
 
           <Card>
