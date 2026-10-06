@@ -395,17 +395,7 @@
    * frame, e 100% de uma linha baixa continua baixo. Quem manda é a altura da
    * LINHA, controlada por `contentHeight` no componente. Aqui fica só o
    * respiro interno e o estado de hover.
-   */
-  .calendario-safra .fc-daygrid-day-frame {
-    padding: 0.25rem;
-    transition: background-color 0.15s ease;
-  }
-
-  .calendario-safra .fc-daygrid-day:hover .fc-daygrid-day-frame {
-    background: var(--muted);
-  }
-
-  /*
+   *
    * O ponteiro é o que conta que o dia abre agendamento e que a pílula pode ser
    * arrastada. Sem isso a seta padrão diz "não há nada para fazer aqui", e o
    * realce de hover sozinho passa por enfeite. `grab`/`grabbing` são os
@@ -413,7 +403,13 @@
    * é entendida sem legenda.
    */
   .calendario-safra .fc-daygrid-day-frame {
+    padding: 0.25rem;
+    transition: background-color 0.15s ease;
     cursor: pointer;
+  }
+
+  .calendario-safra .fc-daygrid-day:hover .fc-daygrid-day-frame {
+    background: var(--muted);
   }
 
   /* Só a pílula que o FullCalendar marcou como arrastável — a concluída não é. */
@@ -425,19 +421,19 @@
     cursor: grabbing;
   }
 
-  /* Dia de outro mês não abre agendamento: o ponteiro não deve prometer isso. */
+  /*
+   * Dia de outro mês fica esmaecido e não abre agendamento: o ponteiro não deve
+   * prometer isso.
+   */
   .calendario-safra .fc-day-other .fc-daygrid-day-frame {
     cursor: default;
+    opacity: 0.4;
   }
 
-  /* Fim de semana em tom levemente distinto, e dias de outro mês esmaecidos. */
+  /* Fim de semana em tom levemente distinto. */
   .calendario-safra .fc-day-sat .fc-daygrid-day-frame,
   .calendario-safra .fc-day-sun .fc-daygrid-day-frame {
     background: color-mix(in oklab, var(--muted) 45%, transparent);
-  }
-
-  .calendario-safra .fc-day-other .fc-daygrid-day-frame {
-    opacity: 0.4;
   }
 
   .calendario-safra .fc-daygrid-day-number {
