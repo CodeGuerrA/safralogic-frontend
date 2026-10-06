@@ -40,13 +40,18 @@ function casasDecimais(valor: LeituraVisor['valor']): number {
   return String(valor ?? '').split('.')[1]?.length ?? 0
 }
 
+interface Variacao {
+  texto: string
+  subiu: boolean
+}
+
 /**
  * Chip de variação: quanto o número principal mudou desde o último cálculo.
  * Some sozinho depois de 1,5 s; é a resposta ao que o agrônomo acabou de mexer.
  */
 function useVariacao(valor: LeituraVisor['valor']) {
   const anterior = useRef<number | null>(null)
-  const [variacao, setVariacao] = useState<{ texto: string; subiu: boolean } | null>(null)
+  const [variacao, setVariacao] = useState<Variacao | null>(null)
 
   useEffect(() => {
     const atual = numero(valor)
@@ -62,6 +67,133 @@ function useVariacao(valor: LeituraVisor['valor']) {
   }, [valor])
 
   return variacao
+}
+
+/** Desliza 4 px na direção da mudança; sem movimento, troca no lugar. */
+function deslocamentoDaTroca(semMovimento: boolean | null, variacao: Variacao | null) {
+  if (semMovimento) return 0
+  return variacao?.subiu === false ? -4 : 4
+}
+
+/** O que o leitor de tela ouve: rótulo, valor, unidade e a nota, numa frase só. */
+function fraseParaLeitor(leitura: LeituraVisor) {
+  const unidade = leitura.unidade ? ` ${leitura.unidade}` : ''
+  const nota = leitura.nota ? `. ${leitura.nota}` : ''
+  return `${leitura.rotulo}: ${formatarDecimal(leitura.valor)}${unidade}${nota}`
+}
+
+interface LeituraPrincipalProps {
+  readonly principal: LeituraVisor
+  readonly desatualizado: boolean
+  readonly deslocamento: number
+  readonly variacao: Variacao | null
+  readonly semMovimento: boolean | null
+}
+
+function LeituraPrincipal({
+  principal,
+  desatualizado,
+  deslocamento,
+  variacao,
+  semMovimento,
+}: LeituraPrincipalProps) {
+  return (
+    <div className="mt-3">
+      <p className="text-visor-muted text-sm">{principal.rotulo}</p>
+      {/*
+       * O leitor de tela ouve só esta frase, com o valor atual e a unidade. Os
+       * números animados abaixo ficam ocultos para ele: na troca, o que sai e
+       * o que entra coexistem por ~120 ms e seriam lidos juntos.
+       */}
+      <span aria-live="polite" className="sr-only">
+        {fraseParaLeitor(principal)}
+      </span>
+      <div className="mt-1 flex items-baseline gap-2" aria-hidden>
+        <span
+          className={`relative inline-flex text-5xl font-semibold tracking-tight tabular-nums transition-opacity duration-200 sm:text-6xl ${desatualizado ? 'opacity-60' : 'opacity-100'}`}
+        >
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.span
+              key={String(principal.valor)}
+              initial={{ opacity: 0, y: deslocamento }}
+              animate={{
+                opacity: 1,
+                y: 0,
+                transition: { duration: 0.18, ease: CURVA },
+              }}
+              exit={{
+                opacity: 0,
+                y: -deslocamento,
+                transition: { duration: 0.12, ease: 'easeIn' },
+              }}
+            >
+              {formatarDecimal(principal.valor)}
+            </motion.span>
+          </AnimatePresence>
+        </span>
+        {principal.unidade && (
+          <span data-principal-unidade className="text-visor-muted text-lg">
+            {principal.unidade}
+          </span>
+        )}
+        <AnimatePresence>
+          {variacao && (
+            <motion.span
+              key={variacao.texto}
+              initial={{ opacity: 0, scale: semMovimento ? 1 : 0.96 }}
+              animate={{
+                opacity: 1,
+                scale: 1,
+                transition: { duration: 0.18, ease: CURVA },
+              }}
+              exit={{ opacity: 0, transition: { duration: 0.12 } }}
+              className="border-visor-line text-visor-accent ml-1 rounded-full border px-2 py-0.5 text-xs font-medium tabular-nums"
+            >
+              {variacao.texto}
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </div>
+      {principal.nota && (
+        <p
+          aria-hidden
+          className="text-visor-muted mt-2 max-w-prose text-sm leading-relaxed"
+        >
+          {principal.nota}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** Sem número ainda: o traço e o que falta informar ou corrigir. */
+function SemLeitura({
+  pendencias,
+  corrigir,
+}: {
+  readonly pendencias: readonly string[]
+  readonly corrigir: readonly string[]
+}) {
+  return (
+    <div className="mt-3">
+      <p
+        className="text-visor-foreground/90 text-5xl font-semibold sm:text-6xl"
+        aria-hidden
+      >
+        —
+      </p>
+      {pendencias.length > 0 && (
+        <p className="text-visor-muted mt-2 text-sm leading-relaxed">
+          Falta informar: {pendencias.join(', ')}
+        </p>
+      )}
+      {corrigir.length > 0 && (
+        <p className="text-visor-warning mt-1 text-sm leading-relaxed">
+          Corrija: {corrigir.join(', ')}
+        </p>
+      )}
+    </div>
+  )
 }
 
 /**
@@ -84,7 +216,7 @@ export function Visor({
 }: VisorProps) {
   const semMovimento = useReducedMotion()
   const variacao = useVariacao(principal?.valor)
-  const deslocamento = semMovimento ? 0 : variacao?.subiu === false ? -4 : 4
+  const deslocamento = deslocamentoDaTroca(semMovimento, variacao)
 
   return (
     <section
@@ -101,96 +233,21 @@ export function Visor({
 
       <p className="text-visor-muted text-sm font-medium">{metodo}</p>
 
-      {erro ? (
+      {erro && (
         <p role="alert" className="text-visor-warning mt-4 text-base leading-relaxed">
           {erro}
         </p>
-      ) : principal ? (
-        <div className="mt-3">
-          <p className="text-visor-muted text-sm">{principal.rotulo}</p>
-          {/*
-           * O leitor de tela ouve só esta frase, com o valor atual e a unidade. Os
-           * números animados abaixo ficam ocultos para ele: na troca, o que sai e
-           * o que entra coexistem por ~120 ms e seriam lidos juntos.
-           */}
-          <span aria-live="polite" className="sr-only">
-            {`${principal.rotulo}: ${formatarDecimal(principal.valor)}${principal.unidade ? ` ${principal.unidade}` : ''}${principal.nota ? `. ${principal.nota}` : ''}`}
-          </span>
-          <div className="mt-1 flex items-baseline gap-2" aria-hidden>
-            <span
-              className={`relative inline-flex text-5xl font-semibold tracking-tight tabular-nums transition-opacity duration-200 sm:text-6xl ${desatualizado ? 'opacity-60' : 'opacity-100'}`}
-            >
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.span
-                  key={String(principal.valor)}
-                  initial={{ opacity: 0, y: deslocamento }}
-                  animate={{
-                    opacity: 1,
-                    y: 0,
-                    transition: { duration: 0.18, ease: CURVA },
-                  }}
-                  exit={{
-                    opacity: 0,
-                    y: -deslocamento,
-                    transition: { duration: 0.12, ease: 'easeIn' },
-                  }}
-                >
-                  {formatarDecimal(principal.valor)}
-                </motion.span>
-              </AnimatePresence>
-            </span>
-            {principal.unidade && (
-              <span data-principal-unidade className="text-visor-muted text-lg">
-                {principal.unidade}
-              </span>
-            )}
-            <AnimatePresence>
-              {variacao && (
-                <motion.span
-                  key={variacao.texto}
-                  initial={{ opacity: 0, scale: semMovimento ? 1 : 0.96 }}
-                  animate={{
-                    opacity: 1,
-                    scale: 1,
-                    transition: { duration: 0.18, ease: CURVA },
-                  }}
-                  exit={{ opacity: 0, transition: { duration: 0.12 } }}
-                  className="border-visor-line text-visor-accent ml-1 rounded-full border px-2 py-0.5 text-xs font-medium tabular-nums"
-                >
-                  {variacao.texto}
-                </motion.span>
-              )}
-            </AnimatePresence>
-          </div>
-          {principal.nota && (
-            <p
-              aria-hidden
-              className="text-visor-muted mt-2 max-w-prose text-sm leading-relaxed"
-            >
-              {principal.nota}
-            </p>
-          )}
-        </div>
-      ) : (
-        <div className="mt-3">
-          <p
-            className="text-visor-foreground/90 text-5xl font-semibold sm:text-6xl"
-            aria-hidden
-          >
-            —
-          </p>
-          {pendencias.length > 0 && (
-            <p className="text-visor-muted mt-2 text-sm leading-relaxed">
-              Falta informar: {pendencias.join(', ')}
-            </p>
-          )}
-          {corrigir.length > 0 && (
-            <p className="text-visor-warning mt-1 text-sm leading-relaxed">
-              Corrija: {corrigir.join(', ')}
-            </p>
-          )}
-        </div>
       )}
+      {!erro && principal && (
+        <LeituraPrincipal
+          principal={principal}
+          desatualizado={desatualizado}
+          deslocamento={deslocamento}
+          variacao={variacao}
+          semMovimento={semMovimento}
+        />
+      )}
+      {!erro && !principal && <SemLeitura pendencias={pendencias} corrigir={corrigir} />}
 
       {!erro && avisos.length > 0 && (
         <div aria-live="polite">
