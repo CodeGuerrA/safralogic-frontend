@@ -4,15 +4,14 @@ import { extendTailwindMerge } from 'tailwind-merge'
 /*
  * O tailwind-merge só resolve conflito de classe que ele conhece. Sem isto, `text-meta`
  * é lido como cor e some ao lado de `text-muted-foreground`, e `rounded-botao` perde
- * para o `rounded-lg` da variante. Os nomes vêm do @theme da identidade em index.css.
+ * para o `rounded-lg` da variante. As chaves são os namespaces do @theme (`--text-*`,
+ * `--radius-*`) da identidade em index.css, como o tailwind-merge 3 espera.
  */
 const twMerge = extendTailwindMerge({
   extend: {
-    classGroups: {
-      'font-size': [
-        { text: ['legenda', 'meta', 'corpo', 'destaque', 'secao', 'titulo', 'numero'] },
-      ],
-      rounded: [{ rounded: ['selo', 'dica', 'controle', 'botao', 'cartao', 'modal'] }],
+    theme: {
+      text: ['legenda', 'meta', 'corpo', 'destaque', 'secao', 'titulo', 'numero'],
+      radius: ['selo', 'dica', 'controle', 'botao', 'cartao', 'modal'],
     },
   },
 })

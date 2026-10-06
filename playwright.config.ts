@@ -7,7 +7,12 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  reporter: [['list'], ['./e2e/relatorio.ts']],
+  // O JSON guarda cada resultado: uma falha que não se repete ainda dá para rastrear depois.
+  reporter: [
+    ['list'],
+    ['json', { outputFile: 'test-results/resultado.json' }],
+    ['./e2e/relatorio.ts'],
+  ],
   use: {
     baseURL: `http://localhost:${PORTA}`,
     locale: 'pt-BR',
