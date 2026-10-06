@@ -78,7 +78,7 @@ export function FazendaFormDialog({
             )}
           />
           {errors.producerId && (
-            <p className="text-destructive text-xs">{errors.producerId.message}</p>
+            <p className="text-meta text-destructive-strong font-medium">{errors.producerId.message}</p>
           )}
         </div>
       )}
@@ -92,7 +92,7 @@ export function FazendaFormDialog({
           {...register('name')}
         />
         {errors.name && (
-          <p id="erro-fazenda-name" className="text-destructive text-xs">
+          <p id="erro-fazenda-name" className="text-meta text-destructive-strong font-medium">
             {errors.name.message}
           </p>
         )}
@@ -108,7 +108,7 @@ export function FazendaFormDialog({
             {...register('city')}
           />
           {errors.city && (
-            <p id="erro-fazenda-city" className="text-destructive text-xs">
+            <p id="erro-fazenda-city" className="text-meta text-destructive-strong font-medium">
               {errors.city.message}
             </p>
           )}
@@ -125,7 +125,7 @@ export function FazendaFormDialog({
             {...register('state')}
           />
           {errors.state && (
-            <p id="erro-fazenda-state" className="text-destructive text-xs">
+            <p id="erro-fazenda-state" className="text-meta text-destructive-strong font-medium">
               {errors.state.message}
             </p>
           )}

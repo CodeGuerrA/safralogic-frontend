@@ -78,15 +78,15 @@ describe('PainelOperacoes', () => {
     expect(screen.getByText('Finalizada')).toBeInTheDocument()
   })
 
-  it('"Nova operação" abre o modal de criação', async () => {
+  it('"Agendar operação" abre o modal de criação', async () => {
     mockApi()
     const usuario = userEvent.setup()
     renderComProviders(<PainelOperacoes talhaoId={100} />)
 
     await screen.findByText('Pulverização')
-    await usuario.click(screen.getByRole('button', { name: 'Nova operação' }))
+    await usuario.click(screen.getByRole('button', { name: 'Agendar operação' }))
 
-    expect(screen.getByRole('heading', { name: 'Nova operação' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Agendar operação' })).toBeInTheDocument()
   })
 
   it('finalizar operação pendente confirma e dispara PUT no /finalize certo', async () => {

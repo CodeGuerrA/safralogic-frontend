@@ -10,11 +10,11 @@ import { TIPOS_OPERACAO } from './aparencia'
 
 const schema = z.object({
   type: z.enum(TIPOS_OPERACAO as [TipoOperacao, ...TipoOperacao[]]),
-  date: z.string().min(1, 'A data é obrigatória'),
-  time: z.string().min(1, 'O horário é obrigatório'),
+  date: z.string().min(1, 'Escolha a data da operação.'),
+  time: z.string().min(1, 'Escolha o horário da operação.'),
   area: z.coerce
-    .number({ invalid_type_error: 'Informe a área' })
-    .positive('A área deve ser maior que zero'),
+    .number({ invalid_type_error: 'Digite a área da operação em hectares.' })
+    .positive('A área precisa ser maior que zero.'),
   equipment: z.string().trim(),
   operator: z.string().trim(),
   productDescription: z.string().trim(),
@@ -121,6 +121,7 @@ export function useOperacaoForm(
     watch: form.watch,
     errors: form.formState.errors,
     isSubmitting: form.formState.isSubmitting,
+    alterado: form.formState.isDirty,
     onSubmit,
     erroApi,
   }

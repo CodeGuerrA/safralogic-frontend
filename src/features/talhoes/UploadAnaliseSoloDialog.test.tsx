@@ -43,9 +43,11 @@ describe('UploadAnaliseSoloDialog', () => {
     fireEvent.change(input, { target: { files: [arquivoInvalido] } })
 
     expect(
-      await screen.findByText('Formato inválido. Selecione um arquivo PDF.'),
+      await screen.findByText(
+        'Esse arquivo não é PDF. Escolha o PDF do laudo que o laboratório enviou.',
+      ),
     ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Enviar laudo' })).toBeDisabled()
   })
 
   it('recusa PDF maior que 10 MB', async () => {
@@ -65,7 +67,9 @@ describe('UploadAnaliseSoloDialog', () => {
     await usuario.upload(input, arquivoPdf('grande.pdf', 11 * 1024 * 1024))
 
     expect(
-      await screen.findByText('O arquivo excede o limite de 10 MB.'),
+      await screen.findByText(
+        'O arquivo passa de 10 MB. Envie o PDF do laboratório sem imagens extras.',
+      ),
     ).toBeInTheDocument()
   })
 
@@ -93,7 +97,7 @@ describe('UploadAnaliseSoloDialog', () => {
 
     const input = document.getElementById('analise-solo-arquivo') as HTMLInputElement
     await usuario.upload(input, arquivoPdf())
-    await usuario.click(screen.getByRole('button', { name: 'Enviar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Enviar laudo' }))
 
     await waitFor(() => expect(aoSalvar).toHaveBeenCalled())
 
@@ -102,5 +106,30 @@ describe('UploadAnaliseSoloDialog', () => {
     )!
     expect(chamada[1]?.method).toBe('POST')
     expect(chamada[1]?.body).toBeInstanceOf(FormData)
+  })
+
+  it('com um laudo escolhido, Esc pergunta antes de descartar', async () => {
+    const aoMudarAberto = vi.fn()
+    const usuario = userEvent.setup()
+    renderComProviders(
+      <UploadAnaliseSoloDialog
+        aberto
+        aoMudarAberto={aoMudarAberto}
+        fieldId={100}
+        aoSalvar={vi.fn()}
+      />,
+    )
+    const input = document.getElementById('analise-solo-arquivo') as HTMLInputElement
+    fireEvent.change(input, {
+      target: { files: [new File(['%PDF'], 'laudo.pdf', { type: 'application/pdf' })] },
+    })
+    expect(await screen.findByText('laudo.pdf')).toBeInTheDocument()
+
+    await usuario.keyboard('{Escape}')
+
+    expect(
+      await screen.findByRole('alertdialog', { name: 'Descartar o laudo escolhido?' }),
+    ).toBeInTheDocument()
+    expect(aoMudarAberto).not.toHaveBeenCalled()
   })
 })

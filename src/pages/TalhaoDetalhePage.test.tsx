@@ -87,7 +87,7 @@ describe('TalhaoDetalhePage', () => {
     expect(
       screen.getByText('Inicie um ciclo de safra antes de registrar uma visita.'),
     ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Nova visita/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Registrar visita/ })).toBeDisabled()
   })
 
   it('mostra "talhão não encontrado" para um id inexistente', async () => {

@@ -60,7 +60,7 @@ describe('EnviarRelatorioDialog', () => {
       />,
     )
 
-    await usuario.click(screen.getByRole('button', { name: 'Enviar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Abrir no WhatsApp' }))
 
     expect(window.open).toHaveBeenCalledTimes(1)
     const [url] = vi.mocked(window.open).mock.calls[0]!
@@ -91,9 +91,10 @@ describe('EnviarRelatorioDialog', () => {
     expect(screen.getByLabelText('Assunto')).toHaveValue(
       'Relatório de Visita Técnica - Talhão 12',
     )
+    expect(screen.getByRole('button', { name: 'Abrir no e-mail' })).toBeInTheDocument()
   })
 
-  it('botão Enviar fica desabilitado sem destinatário', async () => {
+  it('o botão principal fica desabilitado sem destinatário', async () => {
     const usuario = userEvent.setup()
     render(
       <EnviarRelatorioDialog
@@ -107,9 +108,56 @@ describe('EnviarRelatorioDialog', () => {
       />,
     )
 
-    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Abrir no WhatsApp' })).toBeDisabled()
 
     await usuario.type(screen.getByLabelText('Destinatário'), '5562999999999')
-    expect(screen.getByRole('button', { name: 'Enviar' })).not.toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Abrir no WhatsApp' })).not.toBeDisabled()
+  })
+
+  it('mexer na mensagem e apertar Esc pergunta antes de descartar', async () => {
+    const aoMudarAberto = vi.fn()
+    const usuario = userEvent.setup()
+    render(
+      <EnviarRelatorioDialog
+        aberto
+        aoMudarAberto={aoMudarAberto}
+        relatorio={relatorio}
+        nomeTalhao="Talhão 12"
+        nomeProdutor="João Batista"
+        whatsappProdutor="5562987654321"
+        emailProdutor="joao@fazenda.com"
+      />,
+    )
+    expect(
+      screen.getByRole('dialog', { name: 'Enviar relatório ao produtor' }),
+    ).toBeInTheDocument()
+
+    await usuario.type(screen.getByLabelText('Mensagem'), ' Abraço.')
+    await usuario.keyboard('{Escape}')
+
+    expect(
+      await screen.findByRole('alertdialog', { name: 'Descartar a mensagem?' }),
+    ).toBeInTheDocument()
+    expect(aoMudarAberto).not.toHaveBeenCalled()
+  })
+
+  it('sem mexer em nada, Esc fecha direto', async () => {
+    const aoMudarAberto = vi.fn()
+    const usuario = userEvent.setup()
+    render(
+      <EnviarRelatorioDialog
+        aberto
+        aoMudarAberto={aoMudarAberto}
+        relatorio={relatorio}
+        nomeTalhao="Talhão 12"
+        nomeProdutor="João Batista"
+        whatsappProdutor="5562987654321"
+        emailProdutor="joao@fazenda.com"
+      />,
+    )
+
+    await usuario.keyboard('{Escape}')
+
+    expect(aoMudarAberto).toHaveBeenCalledWith(false)
   })
 })

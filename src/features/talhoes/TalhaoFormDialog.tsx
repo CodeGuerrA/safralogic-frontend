@@ -78,7 +78,7 @@ export function TalhaoFormDialog({
             )}
           />
           {errors.farmId && (
-            <p className="text-destructive text-xs">{errors.farmId.message}</p>
+            <p className="text-meta text-destructive-strong font-medium">{errors.farmId.message}</p>
           )}
         </div>
       )}
@@ -95,7 +95,7 @@ export function TalhaoFormDialog({
           {...register('identification')}
         />
         {errors.identification && (
-          <p id="erro-talhao-identification" className="text-destructive text-xs">
+          <p id="erro-talhao-identification" className="text-meta text-destructive-strong font-medium">
             {errors.identification.message}
           </p>
         )}
@@ -114,7 +114,7 @@ export function TalhaoFormDialog({
             {...register('area', { valueAsNumber: true })}
           />
           {errors.area && (
-            <p id="erro-talhao-area" className="text-destructive text-xs">
+            <p id="erro-talhao-area" className="text-meta text-destructive-strong font-medium">
               {errors.area.message}
             </p>
           )}
@@ -136,7 +136,7 @@ export function TalhaoFormDialog({
           {...register('soilType')}
         />
         {errors.soilType && (
-          <p id="erro-talhao-soil" className="text-destructive text-xs">
+          <p id="erro-talhao-soil" className="text-meta text-destructive-strong font-medium">
             {errors.soilType.message}
           </p>
         )}

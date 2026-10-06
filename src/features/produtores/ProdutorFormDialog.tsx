@@ -53,7 +53,7 @@ export function ProdutorFormDialog({
           {...register('name')}
         />
         {errors.name && (
-          <p id="erro-produtor-name" className="text-destructive text-xs">
+          <p id="erro-produtor-name" className="text-meta text-destructive-strong font-medium">
             {errors.name.message}
           </p>
         )}
@@ -76,7 +76,7 @@ export function ProdutorFormDialog({
             {...register('documento')}
           />
           {errors.documento && (
-            <p id="erro-produtor-documento" className="text-destructive text-xs">
+            <p id="erro-produtor-documento" className="text-meta text-destructive-strong font-medium">
               {errors.documento.message}
             </p>
           )}
@@ -98,7 +98,7 @@ export function ProdutorFormDialog({
           {...register('email')}
         />
         {errors.email && (
-          <p id="erro-produtor-email" className="text-destructive text-xs">
+          <p id="erro-produtor-email" className="text-meta text-destructive-strong font-medium">
             {errors.email.message}
           </p>
         )}

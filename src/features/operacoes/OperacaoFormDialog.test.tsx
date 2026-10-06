@@ -59,7 +59,7 @@ describe('OperacaoFormDialog', () => {
     await usuario.type(screen.getByLabelText('Data'), '2026-08-20')
     await usuario.type(screen.getByLabelText('Horário'), '06:00')
     await usuario.type(screen.getByLabelText('Área (ha)'), '50')
-    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Salvar operação' }))
 
     await waitFor(() => {
       const chamada = fetchMock.mock.calls.find(
@@ -119,7 +119,7 @@ describe('OperacaoFormDialog', () => {
     )
 
     expect(screen.getByDisplayValue('Herbicida X')).toBeInTheDocument()
-    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Salvar operação' }))
 
     await waitFor(() => {
       const chamada = fetchMock.mock.calls.find(([url]) =>
@@ -153,9 +153,9 @@ describe('OperacaoFormDialog', () => {
     await usuario.type(screen.getByLabelText('Data'), '2026-08-20')
     await usuario.type(screen.getByLabelText('Horário'), '06:00')
     await usuario.type(screen.getByLabelText('Área (ha)'), '0')
-    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Salvar operação' }))
 
-    expect(await screen.findByText('A área deve ser maior que zero')).toBeInTheDocument()
+    expect(await screen.findByText('A área precisa ser maior que zero.')).toBeInTheDocument()
   })
 
   /*
@@ -211,7 +211,7 @@ describe('OperacaoFormDialog', () => {
         />,
       )
 
-      expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Salvar operação' })).toBeDisabled()
     })
 
     it('so oferece os talhoes da fazenda escolhida', async () => {
@@ -314,5 +314,29 @@ describe('OperacaoFormDialog', () => {
 
       expect(screen.getByLabelText('Data')).toHaveValue('2026-09-15')
     })
+  })
+
+  it('título diz a ação e Esc com algo digitado pergunta antes de descartar', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(json([]))
+    const aoMudarAberto = vi.fn()
+    const usuario = userEvent.setup()
+    renderComProviders(
+      <OperacaoFormDialog
+        aberto
+        aoMudarAberto={aoMudarAberto}
+        fieldId={100}
+        cicloAtivoId={900}
+        aoSalvar={vi.fn()}
+      />,
+    )
+    expect(screen.getByRole('dialog', { name: 'Agendar operação' })).toBeInTheDocument()
+
+    await usuario.type(screen.getByLabelText('Área (ha)'), '12')
+    await usuario.keyboard('{Escape}')
+
+    expect(
+      await screen.findByRole('alertdialog', { name: 'Descartar a operação?' }),
+    ).toBeInTheDocument()
+    expect(aoMudarAberto).not.toHaveBeenCalled()
   })
 })

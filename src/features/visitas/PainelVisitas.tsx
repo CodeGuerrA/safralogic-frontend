@@ -156,7 +156,7 @@ export function PainelVisitas({ talhaoId }: PainelVisitasProps) {
         <div className="text-right">
           <Button size="sm" disabled={!cicloAtivoId} onClick={abrirCriar}>
             <Plus aria-hidden />
-            Nova visita
+            Registrar visita
           </Button>
           {!cicloAtivoId && !ciclos.isPending && (
             <p className="text-muted-foreground mt-1.5 text-xs">

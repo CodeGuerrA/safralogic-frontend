@@ -156,7 +156,7 @@ export function PainelOperacoes({ talhaoId }: PainelOperacoesProps) {
         </CardTitle>
         <Button size="sm" onClick={abrirCriar}>
           <Plus aria-hidden />
-          Nova operação
+          Agendar operação
         </Button>
       </CardHeader>
 

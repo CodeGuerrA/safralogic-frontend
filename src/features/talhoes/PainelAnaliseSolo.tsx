@@ -151,7 +151,7 @@ export function PainelAnaliseSolo({ talhaoId }: PainelAnaliseSoloProps) {
           </Link>
           <Button size="sm" onClick={() => setUploadAberto(true)}>
             <Upload aria-hidden />
-            Enviar PDF
+            Enviar laudo
           </Button>
         </div>
       </CardHeader>

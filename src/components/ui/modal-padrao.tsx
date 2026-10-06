@@ -148,7 +148,7 @@ export function ModalPadrao({
               Descartar {oQueSePerde}?
             </Alerta.Title>
             <Alerta.Description className="text-corpo text-muted-foreground mt-1">
-              O que você digitou será perdido.
+              O que você preencheu não será salvo.
             </Alerta.Description>
             <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Alerta.Cancel

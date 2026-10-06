@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
-import { ModalPadrao } from './ModalPadrao'
+import { ModalPadrao } from '@/components/ui/modal-padrao'
 
 /*
  * Mesmos campos e regras do formulário real (useProdutorForm.ts); o que muda são as

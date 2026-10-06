@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { renderComProviders } from '@/test/render'
 import * as recursos from '@/api/recursos'
 import type { AnaliseSolo } from '@/api/tipos'
@@ -63,5 +63,18 @@ describe('DiagnosticoLaudoDialog', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Análise de solo não encontrada',
     )
+  })
+
+  it('é só leitura: o rodapé tem "Fechar" e fecha sem perguntar', async () => {
+    const aoFechar = vi.fn()
+    renderComProviders(
+      <DiagnosticoLaudoDialog talhaoId={1} analise={LAUDO} aoFechar={aoFechar} />,
+    )
+
+    expect(screen.queryByRole('button', { name: 'Cancelar' })).not.toBeInTheDocument()
+    const fechar = screen.getAllByRole('button', { name: 'Fechar' }).at(-1)!
+    fechar.click()
+
+    await waitFor(() => expect(aoFechar).toHaveBeenCalled())
   })
 })

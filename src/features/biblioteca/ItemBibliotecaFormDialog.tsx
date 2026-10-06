@@ -59,7 +59,7 @@ export function ItemBibliotecaFormDialog({
           {...register('name')}
         />
         {errors.name && (
-          <p id="erro-item-biblioteca-name" className="text-destructive text-xs">
+          <p id="erro-item-biblioteca-name" className="text-meta text-destructive-strong font-medium">
             {errors.name.message}
           </p>
         )}
@@ -85,7 +85,7 @@ export function ItemBibliotecaFormDialog({
             </Select>
           )}
         />
-        {errors.type && <p className="text-destructive text-xs">{errors.type.message}</p>}
+        {errors.type && <p className="text-meta text-destructive-strong font-medium">{errors.type.message}</p>}
       </div>
     </ModalPadrao>
   )

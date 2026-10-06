@@ -38,7 +38,7 @@ export async function esperarTelaPronta(page: Page) {
  * Medir no meio de um fade muda o contraste que o axe calcula, então espera a
  * árvore, a opacidade e o transform ficarem parados por mais que essa latência.
  */
-async function esperarAnimacoes(page: Page) {
+export async function esperarAnimacoes(page: Page) {
   const assinatura = () =>
     page.evaluate(() =>
       [...document.querySelectorAll('body *')]

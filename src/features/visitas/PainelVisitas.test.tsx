@@ -89,11 +89,11 @@ describe('PainelVisitas', () => {
     vi.restoreAllMocks()
   })
 
-  it('sem ciclo ativo, desabilita "Nova visita" e explica o porquê', async () => {
+  it('sem ciclo ativo, desabilita "Registrar visita" e explica o porquê', async () => {
     mockApi({ ciclos: [] })
     renderComProviders(<PainelVisitas talhaoId={100} />)
 
-    const botao = await screen.findByRole('button', { name: /Nova visita/ })
+    const botao = await screen.findByRole('button', { name: /Registrar visita/ })
     expect(botao).toBeDisabled()
     expect(
       await screen.findByText('Inicie um ciclo de safra antes de registrar uma visita.'),
@@ -122,7 +122,7 @@ describe('PainelVisitas', () => {
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByText('Visita finalizada — somente leitura.')).toBeInTheDocument()
     expect(within(dialog).getByLabelText('Título')).toBeDisabled()
-    expect(within(dialog).queryByRole('button', { name: 'Salvar' })).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'Salvar visita' })).not.toBeInTheDocument()
   })
 
   it('cria visita com diagnóstico selecionado', async () => {
@@ -130,7 +130,7 @@ describe('PainelVisitas', () => {
     const usuario = userEvent.setup()
     renderComProviders(<PainelVisitas talhaoId={100} />)
 
-    await usuario.click(await screen.findByRole('button', { name: /Nova visita/ }))
+    await usuario.click(await screen.findByRole('button', { name: /Registrar visita/ }))
     const dialog = screen.getByRole('dialog')
 
     await usuario.type(within(dialog).getByLabelText('Título'), 'Visita nova de teste')
@@ -142,7 +142,7 @@ describe('PainelVisitas', () => {
     await usuario.click(within(dialog).getByText('+ Adicionar'))
     expect(within(dialog).getByText('Lagarta-do-cartucho')).toBeInTheDocument()
 
-    await usuario.click(within(dialog).getByRole('button', { name: 'Salvar' }))
+    await usuario.click(within(dialog).getByRole('button', { name: 'Salvar visita' }))
 
     await waitFor(() => {
       const chamada = fetchMock.mock.calls.find(
@@ -162,7 +162,7 @@ describe('PainelVisitas', () => {
     const usuario = userEvent.setup()
     renderComProviders(<PainelVisitas talhaoId={100} />)
 
-    await usuario.click(await screen.findByRole('button', { name: /Nova visita/ }))
+    await usuario.click(await screen.findByRole('button', { name: /Registrar visita/ }))
     const dialog = screen.getByRole('dialog')
 
     const input = dialog.querySelector('input[type="file"]') as HTMLInputElement
@@ -179,7 +179,7 @@ describe('PainelVisitas', () => {
     const usuario = userEvent.setup()
     renderComProviders(<PainelVisitas talhaoId={100} />)
 
-    await usuario.click(await screen.findByRole('button', { name: /Nova visita/ }))
+    await usuario.click(await screen.findByRole('button', { name: /Registrar visita/ }))
     const dialog = screen.getByRole('dialog')
 
     const input = dialog.querySelector('input[type="file"]') as HTMLInputElement
