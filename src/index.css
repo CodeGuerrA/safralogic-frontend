@@ -19,13 +19,24 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* Superfícies e texto — escala slate do legado */
-  --background: #f8fafc; /* legacy --color-bg-light */
-  --foreground: #1e293b; /* legacy --color-text-main */
-  --card: #ffffff; /* legacy --color-surface */
-  --card-foreground: #1e293b;
+  /*
+   * Neutros tingidos de verde (OKLCH, matiz 150, croma 0,004–0,014): quase cinza, mas
+   * da mesma família da marca. Contraste medido (WCAG):
+   *   texto 16,0:1 no fundo · texto secundário 6,3:1 no fundo e 5,9:1 no cinza de apoio
+   *   verde da marca 5,5:1 no branco · branco sobre sucesso 5,0 / alerta 5,2 / erro 6,3
+   *   borda de campo 3,4:1 (WCAG 1.4.11); a borda de divisória (1,3:1) é só decorativa.
+   * Corrige as 7 telas reprovadas no axe: o branco sobre #ef4444 dava 3,76:1.
+   *
+   * Cor com função: verde = ação principal, foco e seleção; sucesso/alerta/erro =
+   * estado. Categoria de operação = ponto colorido + texto escuro, nunca texto branco
+   * sobre a cor da categoria.
+   */
+  --background: #f5f7f5;
+  --foreground: #171c18;
+  --card: #ffffff;
+  --card-foreground: #171c18;
   --popover: #ffffff;
-  --popover-foreground: #1e293b;
+  --popover-foreground: #171c18;
 
   /*
    * Marca — verde.
@@ -37,39 +48,39 @@
    * branco e REPROVA no WCAG AA (mínimo 4,5:1). O 700 dá 5,48:1 e ainda lê
    * como verde — o 800 já escurece demais.
    */
-  --primary: #047857; /* emerald-700 */
+  --primary: #047857;
   --primary-foreground: #ffffff;
-  --primary-hover: #065f46; /* emerald-800 */
+  --primary-hover: #065f46;
   --primary-light: #6ee7b7; /* emerald-300 — para fundo escuro (sidebar, login) */
-  --primary-subtle: #ecfdf5; /* emerald-50 — fundo de destaque */
+  --primary-subtle: #e5f9ee;
 
-  --secondary: #f1f5f9;
-  --secondary-foreground: #1e293b;
+  --secondary: #edf1ee;
+  --secondary-foreground: #171c18;
 
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b; /* legacy --color-text-muted */
+  --muted: #edf1ee;
+  --muted-foreground: #565d57;
 
-  --accent: #ecfdf5;
+  --accent: #e5f9ee;
   --accent-foreground: #065f46;
 
-  --border: #e2e8f0; /* legacy --color-border */
-  --input: #e2e8f0;
+  --border: #dce1dd;
+  --input: #878e88;
   --ring: #047857;
 
-  /* Estados semânticos — cores que o legado já usava nos diagnósticos */
-  --success: #10b981;
+  /* Estados semânticos */
+  --success: #15803d;
   --success-foreground: #ffffff;
-  --success-subtle: #dcfce7;
+  --success-subtle: #e2f9e6;
   --success-strong: #166534;
 
-  --warning: #f59e0b;
+  --warning: #b25000;
   --warning-foreground: #ffffff;
-  --warning-subtle: #fde68a;
+  --warning-subtle: #ffefd7;
   --warning-strong: #92400e;
 
-  --destructive: #ef4444;
+  --destructive: #c4001a;
   --destructive-foreground: #ffffff;
-  --destructive-subtle: #fee2e2;
+  --destructive-subtle: #ffedeb;
   --destructive-strong: #991b1b;
 
   /*
@@ -104,13 +115,12 @@
    */
   --op-outro: #64748b; /* slate-500 */
 
-  /* Sidebar — escura desde o legado (--color-bg-dark, 280px) */
-  --sidebar: #0f172a;
-  --sidebar-foreground: #e2e8f0;
-  --sidebar-muted: #94a3b8; /* legacy --color-text-light */
-  --sidebar-active: #6ee7b7; /* emerald-300: sobre a sidebar escura, o 700 sumiria */
-  --sidebar-border: rgb(255 255 255 / 0.05);
-  --sidebar-width: 280px;
+  /* Barra lateral clara, da mesma família dos neutros (UI-01): a marca fica no item ativo. */
+  --sidebar: #f1f4f2;
+  --sidebar-foreground: #171c18;
+  --sidebar-muted: #565d57;
+  --sidebar-active: #047857;
+  --sidebar-border: #dce1dd;
 
   /*
    * Calculadora Instrumento — visor verde-profundo e fita de papel. Contraste
@@ -201,14 +211,8 @@
 }
 
 /*
- * Identidade nova (UI-04) — guia visual em /prototipo (src/prototipo/IdentidadePage.tsx).
- *
- * Vale só dentro de [data-identidade='nova'] (o /prototipo) até a aprovação; depois
- * os valores sobem para o :root e o atributo some. Assim o app em uso e o relatório
- * "antes" do UI-02 não mudam enquanto a direção está em avaliação.
- *
- * Escala de tipo e raio por elemento entram no tema global porque são utilitários
- * novos (text-titulo, rounded-cartao): ninguém fora do protótipo os usa ainda.
+ * Identidade (UI-04): guia visual em /prototipo (src/prototipo/IdentidadePage.tsx).
+ * Escala de tipo e raio por elemento (text-titulo, rounded-cartao).
  */
 @theme {
   --text-legenda: 0.75rem;
@@ -239,69 +243,13 @@
   --radius-modal: 1.25rem;
 }
 
-/*
- * Neutros tingidos de verde (OKLCH, matiz 150, croma 0,004–0,014): quase cinza, mas
- * da mesma família da marca. Contraste medido (WCAG):
- *   texto 16,0:1 no fundo · texto secundário 6,3:1 no fundo e 5,9:1 no cinza de apoio
- *   verde da marca 5,5:1 no branco · branco sobre sucesso 5,0 / alerta 5,2 / erro 6,3
- *   borda de campo 3,4:1 (WCAG 1.4.11); a borda de divisória (1,3:1) é só decorativa.
- * Corrige as 7 telas reprovadas no axe: o branco sobre #ef4444 dava 3,76:1.
- *
- * Cor com função: verde = ação principal, foco e seleção; sucesso/alerta/erro =
- * estado. Categoria de operação = ponto colorido + texto escuro, nunca texto branco
- * sobre a cor da categoria.
- */
-[data-identidade='nova'] {
-  --background: #f5f7f5;
-  --foreground: #171c18;
-  --card: #ffffff;
-  --card-foreground: #171c18;
-  --popover: #ffffff;
-  --popover-foreground: #171c18;
-
-  --primary: #047857;
-  --primary-foreground: #ffffff;
-  --primary-hover: #065f46;
-  --primary-subtle: #e5f9ee;
-
-  --secondary: #edf1ee;
-  --secondary-foreground: #171c18;
-  --muted: #edf1ee;
-  --muted-foreground: #565d57;
-  --accent: #e5f9ee;
-  --accent-foreground: #065f46;
-
-  --border: #dce1dd;
-  --input: #878e88;
-  --ring: #047857;
-
-  --success: #15803d;
-  --success-foreground: #ffffff;
-  --success-subtle: #e2f9e6;
-  --success-strong: #166534;
-  --warning: #b25000;
-  --warning-foreground: #ffffff;
-  --warning-subtle: #ffefd7;
-  --warning-strong: #92400e;
-  --destructive: #c4001a;
-  --destructive-foreground: #ffffff;
-  --destructive-subtle: #ffedeb;
-  --destructive-strong: #991b1b;
-
-  --sidebar: #f1f4f2;
-  --sidebar-foreground: #171c18;
-  --sidebar-muted: #565d57;
-  --sidebar-active: #047857;
-  --sidebar-border: #dce1dd;
-}
-
 /* Superfícies do navegador também seguem a identidade: seleção e cursor de digitação. */
-[data-identidade='nova'] ::selection {
+::selection {
   background-color: #c7efd9;
   color: var(--foreground);
 }
 
-[data-identidade='nova'] :is(input, textarea) {
+:is(input, textarea) {
   caret-color: var(--primary);
 }
 
@@ -822,10 +770,6 @@
   body.pref-compact-ui table td {
     padding-top: 0.5rem;
     padding-bottom: 0.5rem;
-  }
-
-  body.pref-hide-header-context .chrome-modulo {
-    display: none;
   }
 }
 

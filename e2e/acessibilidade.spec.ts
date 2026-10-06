@@ -30,6 +30,8 @@ for (const tela of TELAS) {
         impacto: v.impact,
         ajuda: v.help,
         ocorrencias: v.nodes.length,
+        // Onde corrigir: seletor e a medida do axe (ex.: "contraste 3,2 (esperado 4,5)").
+        alvos: v.nodes.map((n) => `${n.target.join(' ')} — ${n.any[0]?.message ?? ''}`),
       }))
 
     await info.attach('axe', {

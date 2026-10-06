@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { aplicarPreferencias, carregarPreferencias, salvarPreferencias } from './preferencias'
+import {
+  aplicarPreferencias,
+  carregarPreferencias,
+  salvarPreferencias,
+} from './preferencias'
 
 describe('preferencias', () => {
   afterEach(() => {
@@ -11,7 +15,6 @@ describe('preferencias', () => {
     expect(carregarPreferencias()).toEqual({
       compactMode: false,
       reducedMotion: false,
-      hideHeaderContext: false,
       autoCollapseSidebar: false,
     })
   })
@@ -20,48 +23,57 @@ describe('preferencias', () => {
     salvarPreferencias({
       compactMode: true,
       reducedMotion: true,
-      hideHeaderContext: false,
       autoCollapseSidebar: true,
     })
 
     expect(carregarPreferencias()).toEqual({
       compactMode: true,
       reducedMotion: true,
-      hideHeaderContext: false,
       autoCollapseSidebar: true,
     })
   })
 
   it('preenche com o padrão os campos ausentes de um JSON salvo por uma versão anterior', () => {
-    localStorage.setItem('safraLogic_userSettings_v1', JSON.stringify({ compactMode: true }))
+    localStorage.setItem(
+      'safraLogic_userSettings_v1',
+      JSON.stringify({ compactMode: true }),
+    )
 
     expect(carregarPreferencias()).toEqual({
       compactMode: true,
       reducedMotion: false,
-      hideHeaderContext: false,
       autoCollapseSidebar: false,
     })
   })
 
-  it('aplica e remove as 3 classes de body correspondentes', () => {
+  it('descarta preferência que não existe mais, como o antigo contexto do cabeçalho', () => {
+    localStorage.setItem(
+      'safraLogic_userSettings_v1',
+      JSON.stringify({ compactMode: true, hideHeaderContext: true }),
+    )
+
+    expect(carregarPreferencias()).toEqual({
+      compactMode: true,
+      reducedMotion: false,
+      autoCollapseSidebar: false,
+    })
+  })
+
+  it('aplica e remove as 2 classes de body correspondentes', () => {
     aplicarPreferencias({
       compactMode: true,
       reducedMotion: true,
-      hideHeaderContext: true,
       autoCollapseSidebar: false,
     })
     expect(document.body.classList.contains('pref-compact-ui')).toBe(true)
     expect(document.body.classList.contains('pref-reduced-motion')).toBe(true)
-    expect(document.body.classList.contains('pref-hide-header-context')).toBe(true)
 
     aplicarPreferencias({
       compactMode: false,
       reducedMotion: false,
-      hideHeaderContext: false,
       autoCollapseSidebar: false,
     })
     expect(document.body.classList.contains('pref-compact-ui')).toBe(false)
     expect(document.body.classList.contains('pref-reduced-motion')).toBe(false)
-    expect(document.body.classList.contains('pref-hide-header-context')).toBe(false)
   })
 })

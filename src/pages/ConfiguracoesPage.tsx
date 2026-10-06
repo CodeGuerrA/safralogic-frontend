@@ -21,11 +21,6 @@ const OPCOES: { chave: keyof Preferencias; titulo: string; descricao: string }[]
     descricao: 'Desliga transições e animações, independente da preferência do sistema.',
   },
   {
-    chave: 'hideHeaderContext',
-    titulo: 'Ocultar contexto do cabeçalho',
-    descricao: 'Esconde o nome do módulo acima do título de cada página.',
-  },
-  {
     chave: 'autoCollapseSidebar',
     titulo: 'Iniciar com menu lateral recolhido',
     descricao: 'O menu abre sempre recolhido, mesmo se você tiver expandido da última vez.',

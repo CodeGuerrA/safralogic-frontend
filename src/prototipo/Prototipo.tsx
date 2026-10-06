@@ -35,15 +35,12 @@ function ProximaRodada() {
 
 /**
  * Protótipo do UI-04: só existe em desenvolvimento (ver App.tsx) e fica fora do
- * login para o Carlos abrir direto. Tudo aqui dentro usa a identidade nova
- * ([data-identidade='nova'] em index.css); o resto do app não muda até a aprovação.
+ * login para o Carlos abrir direto. Aprovado em 06/10/2026; a identidade já vale no
+ * app inteiro (index.css).
  */
 export default function Prototipo() {
   return (
-    <div
-      data-identidade="nova"
-      className="bg-background text-foreground flex h-dvh flex-col"
-    >
+    <div className="bg-background text-foreground flex h-dvh flex-col">
       <nav
         aria-label="Páginas do protótipo"
         className="border-border bg-foreground flex shrink-0 gap-1 overflow-x-auto px-3 py-1.5"

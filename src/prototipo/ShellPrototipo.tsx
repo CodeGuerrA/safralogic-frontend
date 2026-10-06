@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { NavLink, Outlet } from 'react-router-dom'
 import {
   BookOpen,
   CalendarDays,
@@ -56,7 +56,13 @@ const GRUPOS: { titulo?: string; itens: Item[] }[] = [
 
 const CHAVE_RECOLHIDO = 'safraLogic_prototipo_menu_recolhido'
 
-function Navegacao({ recolhido = false }: { readonly recolhido?: boolean }) {
+function Navegacao({
+  recolhido = false,
+  aoNavegar,
+}: {
+  readonly recolhido?: boolean
+  readonly aoNavegar?: () => void
+}) {
   return (
     <div className="space-y-5">
       {GRUPOS.map((grupo, i) => (
@@ -74,6 +80,7 @@ function Navegacao({ recolhido = false }: { readonly recolhido?: boolean }) {
               const link = (
                 <NavLink
                   to={`/prototipo/${rota}`}
+                  onClick={aoNavegar}
                   aria-label={recolhido ? rotulo : undefined}
                   className={({ isActive }) =>
                     cn(
@@ -101,9 +108,7 @@ function Navegacao({ recolhido = false }: { readonly recolhido?: boolean }) {
                   {recolhido ? (
                     <Tooltip>
                       <TooltipTrigger asChild>{link}</TooltipTrigger>
-                      <TooltipContent side="right" data-identidade="nova">
-                        {rotulo}
-                      </TooltipContent>
+                      <TooltipContent side="right">{rotulo}</TooltipContent>
                     </Tooltip>
                   ) : (
                     link
@@ -168,15 +173,10 @@ export function ShellPrototipo() {
     }
   })
   const [gavetaAberta, setGavetaAberta] = useState(false)
-  const { pathname } = useLocation()
 
   useEffect(() => {
     localStorage.setItem(CHAVE_RECOLHIDO, recolhido ? '1' : '0')
   }, [recolhido])
-
-  useEffect(() => {
-    setGavetaAberta(false)
-  }, [pathname])
 
   return (
     <TooltipProvider>
@@ -213,18 +213,14 @@ export function ShellPrototipo() {
             </div>
           </aside>
 
-          <SheetContent
-            lado="esquerda"
-            data-identidade="nova"
-            className="bg-sidebar px-3"
-          >
+          <SheetContent lado="esquerda" className="bg-sidebar px-3">
             <SheetTitle className="sr-only">Menu</SheetTitle>
             <SheetDescription className="sr-only">
               Navegação principal do SafraLogic
             </SheetDescription>
             <Marca />
             <nav aria-label="Navegação principal" className="flex-1 overflow-y-auto py-3">
-              <Navegacao />
+              <Navegacao aoNavegar={() => setGavetaAberta(false)} />
             </nav>
             <div className="border-sidebar-border border-t py-3">
               <Usuario />

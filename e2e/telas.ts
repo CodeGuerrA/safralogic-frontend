@@ -60,28 +60,25 @@ export const TELAS: Tela[] = [
   { nome: 'configuracoes', rota: '/configuracoes' },
 ]
 
-
 /**
  * Falhas conhecidas do relatório "antes" (docs/qa/responsividade/antes/README.md).
  * Cada tela sai daqui no commit que a corrige; no fim do UI-02 o mapa fica vazio.
  */
 export const PENDENTES: Record<string, number[]> = {
-  dashboard: [320, 360],
-  produtores: [320, 360, 390, 414, 1024, 1280, 1366],
-  fazendas: [320, 360, 390, 414, 1024, 1280, 1366],
-  talhoes: [1024],
-  'historico-calculos': [320],
-  biblioteca: [320, 360, 390, 1024, 1280, 1366],
-  relatorios: [1024, 1280, 1366],
+  // UI-01 tirou o botão flutuante do assistente e resolveu 5 telas de uma vez.
+  dashboard: [320, 360], // calendário com 370px de largura mínima
+  'historico-calculos': [320], // conteúdo com 332px
 }
 
-/** Telas com violação AA (contraste) no relatório "antes"; saem conforme o UI-04 corrige. */
+/**
+ * Telas com violação AA (contraste) no relatório "antes"; saem conforme o UI-04 corrige.
+ * A paleta nova (UI-01) já resolveu produtor-detalhe e fazenda-detalhe. O que resta é
+ * de tela: texto branco sobre a cor da operação e o texto translúcido do calendário.
+ */
 export const PENDENTES_AA = [
   'dashboard',
   'produtores',
-  'produtor-detalhe',
   'fazendas',
-  'fazenda-detalhe',
   'talhao-detalhe',
   'calculadora',
 ]

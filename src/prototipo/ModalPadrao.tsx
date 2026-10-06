@@ -53,10 +53,7 @@ export function ModalPadrao({
       <Dialogo.Root open={aberto} onOpenChange={pedirFechamento}>
         <Dialogo.Portal>
           <Dialogo.Overlay className="overlay-modal fixed inset-0 z-50 bg-black/40" />
-          <Dialogo.Content
-            data-identidade="nova"
-            className="conteudo-modal-padrao bg-card text-foreground sm:rounded-modal sm:border-border fixed inset-0 z-50 flex flex-col outline-none sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[calc(100dvh-4rem)] sm:w-full sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:border sm:shadow-xl"
-          >
+          <Dialogo.Content className="conteudo-modal-padrao bg-card text-foreground sm:rounded-modal sm:border-border fixed inset-0 z-50 flex flex-col outline-none sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[calc(100dvh-4rem)] sm:w-full sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:border sm:shadow-xl">
             <div className="border-border flex items-start gap-3 border-b px-5 py-4">
               <div className="min-w-0 flex-1 space-y-1">
                 <Dialogo.Title className="text-secao font-semibold">
@@ -104,10 +101,7 @@ export function ModalPadrao({
       <Alerta.Root open={confirmando} onOpenChange={setConfirmando}>
         <Alerta.Portal>
           <Alerta.Overlay className="overlay-modal fixed inset-0 z-50 bg-black/50" />
-          <Alerta.Content
-            data-identidade="nova"
-            className="conteudo-modal bg-card text-foreground border-border rounded-modal fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 border p-5 shadow-xl"
-          >
+          <Alerta.Content className="conteudo-modal bg-card text-foreground border-border rounded-modal fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 border p-5 shadow-xl">
             <Alerta.Title className="text-destaque font-semibold">
               Descartar {oQueSePerde}?
             </Alerta.Title>

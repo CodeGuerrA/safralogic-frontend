@@ -78,6 +78,20 @@ operação (`--op-*`, 3,76:1) e sobre `bg-destructive`. Isso entra no guia de id
 "Laudo não encontrado". Antes de redesenhar essa tela (Etapa 6), falta incluir um laudo extraído
 em `src/dev/demo.ts`.
 
+## Depois do UI-01 (06/10/2026)
+
+O UI-01 tirou o botão flutuante do assistente (agora no cabeçalho) e levou a paleta da identidade
+nova para o app inteiro. Suíte rodada com `PENDENTES` e `PENDENTES_AA` vazios:
+
+- **Responsividade: de 27 para 3.** A primeira causa da tabela acima sumiu nas 5 telas. Restam o
+  calendário do dashboard (320, 360) e o histórico de cálculos (320).
+- **AA: de 7 para 5 telas.** Produtor e fazenda (detalhe) passaram só com a paleta. O que resta é de
+  tela, com o seletor e a medida no relatório do axe: texto branco sobre a cor da operação
+  (`bg-op-*`, de 2,95 a 4,21:1), o texto translúcido dos eventos do calendário e um texto a 85% de
+  opacidade sobre o verde na calculadora (4,43:1).
+
+Shell do UI-01 testado no navegador em `e2e/shell.spec.ts` (390 e 1366).
+
 ## Correção
 
 Uma tela por commit. Cada commit tira a tela de `PENDENTES` e anexa o antes e depois. O UI-02 só

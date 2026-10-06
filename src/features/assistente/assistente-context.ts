@@ -24,3 +24,6 @@ export interface AssistenteAcoes {
 }
 
 export const AssistenteAcoesContext = createContext<AssistenteAcoes | null>(null)
+
+/** O botão do cabeçalho que abre o assistente; a janela devolve o foco a ele. */
+export const ID_BOTAO_ASSISTENTE = 'botao-assistente'

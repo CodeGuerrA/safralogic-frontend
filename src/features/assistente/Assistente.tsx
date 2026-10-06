@@ -1,7 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { useAuth } from '@/features/auth/useAuth'
 import { useAssistente } from './useAssistente'
-import { BotaoAssistente } from './BotaoAssistente'
 
 /*
  * react-markdown + remark-gfm só entram no bundle quando o usuário abre o
@@ -16,16 +15,12 @@ export function Assistente() {
   const { isAuthenticated } = useAuth()
   const { aberto } = useAssistente()
 
-  if (!isAuthenticated) return null
+  // O botão que abre fica no cabeçalho do AppShell; aqui só a janela.
+  if (!isAuthenticated || !aberto) return null
 
   return (
-    <>
-      <BotaoAssistente />
-      {aberto && (
-        <Suspense fallback={null}>
-          <JanelaAssistente />
-        </Suspense>
-      )}
-    </>
+    <Suspense fallback={null}>
+      <JanelaAssistente />
+    </Suspense>
   )
 }
