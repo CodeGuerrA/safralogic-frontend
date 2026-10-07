@@ -29,3 +29,4 @@ ainda sem redesenho).
 | Tela | Tipo | Ficha |
 |---|---|---|
 | Produtores | Lista | [produtores.md](produtores.md) |
+| Fazendas | Lista | [fazendas.md](fazendas.md) |

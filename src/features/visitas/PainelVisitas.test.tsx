@@ -199,7 +199,7 @@ describe('PainelVisitas', () => {
       await screen.findByRole('button', { name: 'Ações de visita Visita de rotina' }),
     )
     await usuario.click(screen.getByText('Finalizar'))
-    const dialog = screen.getByRole('dialog')
+    const dialog = screen.getByRole('alertdialog')
     await usuario.click(within(dialog).getByRole('button', { name: 'Finalizar' }))
 
     await waitFor(() => {
@@ -220,7 +220,7 @@ describe('PainelVisitas', () => {
       await screen.findByRole('button', { name: 'Ações de visita Visita de rotina' }),
     )
     await usuario.click(screen.getByText('Excluir'))
-    const dialog = screen.getByRole('dialog')
+    const dialog = screen.getByRole('alertdialog')
     await usuario.click(within(dialog).getByRole('button', { name: 'Excluir' }))
 
     await waitFor(() => {

@@ -104,7 +104,7 @@ describe('TalhaoDetalhePage', () => {
     await screen.findByRole('heading', { name: 'Talhão 12' })
     await userEvent.click(screen.getByRole('button', { name: 'Excluir' }))
 
-    const dialog = screen.getByRole('dialog')
+    const dialog = screen.getByRole('alertdialog')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Excluir' }))
 
     await waitFor(() => expect(navegarMock).toHaveBeenCalledWith('/fazendas/10'))

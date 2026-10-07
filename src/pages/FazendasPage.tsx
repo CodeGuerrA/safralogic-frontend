@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
-import { MapPin, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   listarFazendas,
   listarProdutores,
@@ -10,13 +11,11 @@ import {
 } from '@/api/recursos'
 import type { Fazenda } from '@/api/tipos'
 import { ApiError } from '@/api/client'
-import { formatarArea, plural } from '@/lib/formatadores'
+import { contagemDaLista, formatarArea } from '@/lib/formatadores'
 import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
 import { AcoesLinha } from '@/components/AcoesLinha'
-import { Avatar } from '@/components/Avatar'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { FazendaFormDialog } from '@/features/fazendas/FazendaFormDialog'
@@ -62,6 +61,7 @@ export function FazendasPage() {
       await excluirFazenda(itemExclusao.id)
       await queryClient.invalidateQueries({ queryKey: ['fazendas'] })
       aoMudarExclusaoAberta(false)
+      toast.success('Fazenda excluída', { description: itemExclusao.name })
     } catch (error) {
       setErroExclusao(
         error instanceof ApiError ? error.message : 'Não foi possível excluir a fazenda.',
@@ -98,48 +98,42 @@ export function FazendasPage() {
       {
         accessorKey: 'name',
         header: 'Fazenda',
-        cell: ({ row }) => (
-          <div className="flex items-center gap-2.5">
-            <Avatar nome={row.original.name} />
-            <span className="font-medium">{row.original.name}</span>
-          </div>
-        ),
+        cell: ({ row }) => <span className="font-medium">{row.original.name}</span>,
       },
       {
         accessorKey: 'produtor',
         header: 'Produtor',
-        cell: ({ row }) => (
-          <span className="text-muted-foreground">{row.original.produtor}</span>
-        ),
       },
       {
         id: 'local',
-        header: 'Cidade / UF',
-        accessorFn: (f) => `${f.city ?? ''} ${f.state ?? ''}`.trim(),
-        cell: ({ row }) => {
-          const { city, state } = row.original
-          if (!city && !state) return <span className="text-muted-foreground">—</span>
-          return (
-            <span className="text-muted-foreground inline-flex items-center gap-1.5">
-              <MapPin className="size-3.5 shrink-0" aria-hidden />
-              {[city, state].filter(Boolean).join(' / ')}
-            </span>
-          )
-        },
+        header: 'Cidade',
+        accessorFn: (f) => [f.city, f.state].filter(Boolean).join(', '),
+        cell: ({ getValue }) =>
+          (getValue() as string) || (
+            <span className="text-muted-foreground">Sem cidade</span>
+          ),
       },
       {
         accessorKey: 'fieldCount',
         header: 'Talhões',
-        cell: ({ row }) => <Badge>{row.original.fieldCount}</Badge>,
+        meta: { celular: 'oculta' },
+        cell: ({ row }) =>
+          row.original.fieldCount === 0 ? (
+            <span className="text-muted-foreground">Nenhum</span>
+          ) : (
+            <span className="tabular-nums">{row.original.fieldCount}</span>
+          ),
       },
       {
         accessorKey: 'areaTotal',
         header: 'Área total',
-        cell: ({ row }) => (
-          <span className="tabular-nums">
-            {row.original.areaTotal > 0 ? formatarArea(row.original.areaTotal) : '—'}
-          </span>
-        ),
+        meta: { celular: 'oculta' },
+        cell: ({ row }) =>
+          row.original.areaTotal > 0 ? (
+            <span className="tabular-nums">{formatarArea(row.original.areaTotal)}</span>
+          ) : (
+            <span className="text-muted-foreground">Sem talhão</span>
+          ),
       },
     ],
     [],
@@ -159,26 +153,33 @@ export function FazendasPage() {
     )
   }
 
+  const total = fazendas.data?.length
+
   return (
-    <div className="space-y-5">
-      <CabecalhoPagina titulo="Fazendas" />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-muted-foreground text-sm">
-          {fazendas.data
-            ? `${fazendas.data.length} fazenda${plural(fazendas.data.length, '', 's')} cadastrada${plural(fazendas.data.length, '', 's')}`
-            : 'Carregando...'}
-        </p>
-        <Button onClick={abrirCriar}>
-          <Plus aria-hidden />
-          Nova fazenda
-        </Button>
-      </div>
+    <div className="mx-auto max-w-5xl space-y-6">
+      <CabecalhoPagina
+        titulo="Fazendas"
+        descricao={contagemDaLista(
+          total,
+          'fazenda cadastrada',
+          'fazendas cadastradas',
+          'Nenhuma cadastrada ainda',
+        )}
+        acao={
+          total ? (
+            <Button size="lg" onClick={abrirCriar}>
+              <Plus aria-hidden />
+              Cadastrar fazenda
+            </Button>
+          ) : null
+        }
+      />
 
       <TabelaDados
         dados={linhas}
         colunas={colunas}
         carregando={fazendas.isPending}
-        placeholderBusca="Buscar por fazenda, produtor ou cidade..."
+        placeholderBusca="Buscar por fazenda, produtor ou cidade"
         hrefLinha={(fazenda) => `/fazendas/${fazenda.id}`}
         acoes={(fazenda) => (
           <AcoesLinha
@@ -191,9 +192,9 @@ export function FazendasPage() {
           titulo: 'Nenhuma fazenda cadastrada',
           descricao: 'Cada fazenda pertence a um produtor e agrupa os talhões dele.',
           acao: (
-            <Button onClick={abrirCriar}>
+            <Button size="lg" onClick={abrirCriar}>
               <Plus aria-hidden />
-              Cadastrar a primeira
+              Cadastrar a primeira fazenda
             </Button>
           ),
         }}
@@ -203,7 +204,9 @@ export function FazendasPage() {
         aberto={formAberto}
         aoMudarAberto={aoMudarFormAberto}
         fazenda={itemForm}
-        aoSalvar={() => {}}
+        aoSalvar={(fazenda) =>
+          toast.success('Fazenda salva', { description: fazenda.name })
+        }
       />
 
       <ConfirmacaoExclusao
@@ -212,8 +215,8 @@ export function FazendasPage() {
         titulo="Excluir fazenda"
         descricao={
           <>
-            Deseja realmente excluir <strong>{itemExclusao?.name}</strong>? Esta ação
-            excluirá todos os talhões e dados associados a ela e não pode ser desfeita.
+            Excluir <strong>{itemExclusao?.name}</strong> apaga também os talhões e tudo o
+            que foi registrado neles. Não dá para desfazer.
           </>
         }
         aoConfirmar={confirmarExclusao}

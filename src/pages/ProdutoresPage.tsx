@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { listarFazendas, listarProdutores, excluirProdutor } from '@/api/recursos'
 import type { Produtor } from '@/api/tipos'
 import { ApiError } from '@/api/client'
-import { formatarTelefone, plural } from '@/lib/formatadores'
+import { contagemDaLista, formatarTelefone } from '@/lib/formatadores'
 import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
@@ -16,12 +16,6 @@ import { Button } from '@/components/ui/button'
 import { CabecalhoPagina } from '@/components/CabecalhoPagina'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { ProdutorFormDialog } from '@/features/produtores/ProdutorFormDialog'
-
-function resumoDaLista(total: number | undefined) {
-  if (total === undefined) return 'Carregando...'
-  if (total === 0) return 'Nenhum cadastrado ainda'
-  return `${total} ${plural(total, 'produtor cadastrado', 'produtores cadastrados')}`
-}
 
 export function ProdutoresPage() {
   const queryClient = useQueryClient()
@@ -150,7 +144,12 @@ export function ProdutoresPage() {
     <div className="mx-auto max-w-5xl space-y-6">
       <CabecalhoPagina
         titulo="Produtores"
-        descricao={resumoDaLista(total)}
+        descricao={contagemDaLista(
+          total,
+          'produtor cadastrado',
+          'produtores cadastrados',
+          'Nenhum cadastrado ainda',
+        )}
         acao={
           total ? (
             <Button size="lg" onClick={abrirCriar}>

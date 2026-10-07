@@ -88,7 +88,7 @@ describe('PainelAnaliseSolo', () => {
     await usuario.click(within(linha).getByRole('button', { name: /Ações de/ }))
     await usuario.click(await screen.findByRole('menuitem', { name: 'Excluir' }))
 
-    const dialog = screen.getByRole('dialog')
+    const dialog = screen.getByRole('alertdialog')
     await usuario.click(within(dialog).getByRole('button', { name: 'Excluir' }))
 
     await waitFor(() => {

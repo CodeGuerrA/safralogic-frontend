@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  contagemDaLista,
   formatarArea,
   formatarData,
   formatarDecimal,
@@ -125,5 +126,22 @@ describe('lerDecimal', () => {
     const inicio = performance.now()
     expect(lerDecimal(`${'1'.repeat(40_000)}x`)).toEqual({ tipo: 'invalido' })
     expect(performance.now() - inicio).toBeLessThan(50)
+  })
+})
+
+describe('contagemDaLista', () => {
+  const contar = (total: number | undefined) =>
+    contagemDaLista(
+      total,
+      'fazenda cadastrada',
+      'fazendas cadastradas',
+      'Nenhuma cadastrada ainda',
+    )
+
+  it('diz que está carregando, que está vazia ou quantos são', () => {
+    expect(contar(undefined)).toBe('Carregando...')
+    expect(contar(0)).toBe('Nenhuma cadastrada ainda')
+    expect(contar(1)).toBe('1 fazenda cadastrada')
+    expect(contar(12)).toBe('12 fazendas cadastradas')
   })
 })

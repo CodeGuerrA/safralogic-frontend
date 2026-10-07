@@ -103,7 +103,7 @@ describe('PainelCiclo', () => {
     renderComProviders(<PainelCiclo talhaoId={100} culturaAtual="Soja" />)
 
     await usuario.click(await screen.findByRole('button', { name: 'Iniciar ciclo' }))
-    const dialog = screen.getByRole('dialog')
+    const dialog = screen.getByRole('alertdialog')
     await usuario.click(within(dialog).getByRole('button', { name: 'Iniciar ciclo' }))
 
     await waitFor(() => {
@@ -147,7 +147,7 @@ describe('PainelCiclo', () => {
     renderComProviders(<PainelCiclo talhaoId={100} culturaAtual="Soja" />)
 
     await usuario.click(await screen.findByRole('button', { name: 'Encerrar ciclo' }))
-    const dialog = screen.getByRole('dialog')
+    const dialog = screen.getByRole('alertdialog')
     await usuario.click(within(dialog).getByRole('button', { name: 'Encerrar ciclo' }))
 
     await waitFor(() => {

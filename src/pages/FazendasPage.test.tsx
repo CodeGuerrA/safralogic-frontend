@@ -5,6 +5,9 @@ import { renderComProviders } from '@/test/render'
 import { FazendasPage } from './FazendasPage'
 
 const navegarMock = vi.fn()
+const avisoMock = vi.hoisted(() => vi.fn())
+
+vi.mock('sonner', () => ({ toast: { success: avisoMock } }))
 
 vi.mock('react-router-dom', async () => {
   const real =
@@ -55,6 +58,7 @@ describe('FazendasPage', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     navegarMock.mockClear()
+    avisoMock.mockClear()
   })
 
   it('clicar na linha leva ao detalhe da fazenda', async () => {
@@ -92,12 +96,45 @@ describe('FazendasPage', () => {
     expect(within(linha).getByText('2')).toBeInTheDocument()
   })
 
-  it('mostra traço quando a fazenda não tem cidade nem área', async () => {
+  it('diz em palavras o que falta, em vez de traço', async () => {
     mockApi()
     renderComProviders(<FazendasPage />)
 
     const linha = (await screen.findByText('Sem Talhao')).closest('tr')!
-    expect(within(linha).getAllByText('—').length).toBeGreaterThanOrEqual(2)
+    expect(within(linha).getByText('Sem cidade')).toBeInTheDocument()
+    expect(within(linha).getByText('Sem talhão')).toBeInTheDocument()
+  })
+
+  it('tem título, contagem e a fazenda é link para a ficha', async () => {
+    mockApi()
+    renderComProviders(<FazendasPage />)
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Fazendas' }),
+    ).toBeInTheDocument()
+    const link = await screen.findByRole('link', { name: 'Sem Talhao' })
+    expect(link.getAttribute('href')).toMatch(/^\/fazendas\/\d+$/)
+    expect(screen.getByRole('button', { name: 'Cadastrar fazenda' })).toBeInTheDocument()
+  })
+
+  it('excluir confirma e avisa "Fazenda excluída"', async () => {
+    mockApi()
+    const usuario = userEvent.setup()
+    renderComProviders(<FazendasPage />)
+
+    await usuario.click(
+      await screen.findByRole('button', { name: 'Ações de Sem Talhao' }),
+    )
+    await usuario.click(await screen.findByRole('menuitem', { name: 'Excluir' }))
+    await usuario.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Excluir' }),
+    )
+
+    await vi.waitFor(() =>
+      expect(avisoMock).toHaveBeenCalledWith('Fazenda excluída', {
+        description: 'Sem Talhao',
+      }),
+    )
   })
 
   it('mostra erro com ação de recarregar quando a API falha', async () => {
