@@ -53,22 +53,35 @@ describe('BibliotecaAgricolaPage', () => {
     ).toBeInTheDocument()
   })
 
-  it('lista os itens com o badge do tipo certo', async () => {
+  it('lista os itens com o tipo em selo neutro (cor é para estado, não para tipo)', async () => {
     mockApi()
     renderComProviders(<BibliotecaAgricolaPage />)
 
     await screen.findByText('Ferrugem Asiática')
-    expect(screen.getByText('Doença')).toBeInTheDocument()
+    expect(screen.getByText('Doença')).toHaveClass('bg-muted')
   })
 
-  it('"Novo item" abre o modal de criação', async () => {
+  it('a busca acha pelo tipo em português', async () => {
+    mockApi()
+    const usuario = userEvent.setup()
+    renderComProviders(<BibliotecaAgricolaPage />)
+
+    await screen.findByText('Ferrugem Asiática')
+    await usuario.type(screen.getByRole('searchbox'), 'doença')
+
+    expect(screen.getByText('Ferrugem Asiática')).toBeInTheDocument()
+  })
+
+  it('"Cadastrar item" abre o modal de criação', async () => {
     mockApi()
     renderComProviders(<BibliotecaAgricolaPage />)
 
     await screen.findByText('Ferrugem Asiática')
-    await userEvent.click(screen.getByRole('button', { name: 'Novo item' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cadastrar item' }))
 
-    expect(screen.getByRole('heading', { name: 'Cadastrar item na biblioteca' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Cadastrar item na biblioteca' }),
+    ).toBeInTheDocument()
   })
 
   it('criar item fecha o modal e atualiza a lista', async () => {
@@ -77,7 +90,7 @@ describe('BibliotecaAgricolaPage', () => {
     renderComProviders(<BibliotecaAgricolaPage />)
 
     await screen.findByText('Ferrugem Asiática')
-    await usuario.click(screen.getByRole('button', { name: 'Novo item' }))
+    await usuario.click(screen.getByRole('button', { name: 'Cadastrar item' }))
 
     await usuario.type(screen.getByLabelText('Nome'), 'Lagarta-elasmo')
     await usuario.click(screen.getByRole('button', { name: 'Salvar item' }))
