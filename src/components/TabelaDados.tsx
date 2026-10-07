@@ -65,6 +65,14 @@ interface TabelaDadosProps<T> {
 const LINHA_CELULAR =
   'max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:gap-y-0.5 max-md:px-4 max-md:py-3'
 
+const LINHAS_ESQUELETO = [
+  'esqueleto-1',
+  'esqueleto-2',
+  'esqueleto-3',
+  'esqueleto-4',
+  'esqueleto-5',
+]
+
 /** Clique numa célula com link ou botão já é tratado por eles. */
 function cliqueEmControle(evento: MouseEvent) {
   return (evento.target as Element).closest('a, button, [role="menuitem"]') !== null
@@ -235,10 +243,14 @@ export function TabelaDados<T>({
 
               <tbody role="rowgroup" className="divide-border divide-y max-md:block">
                 {carregando &&
-                  Array.from({ length: 5 }, (_, i) => (
-                    <tr role="row" key={`esqueleto-${i}`} className={LINHA_CELULAR}>
-                      {colunas.map((_coluna, j) => (
-                        <td role="cell" key={j} className="px-4 py-3.5 max-md:p-0">
+                  LINHAS_ESQUELETO.map((chave) => (
+                    <tr role="row" key={chave} className={LINHA_CELULAR}>
+                      {tabela.getVisibleLeafColumns().map((coluna) => (
+                        <td
+                          role="cell"
+                          key={coluna.id}
+                          className="px-4 py-3.5 max-md:p-0"
+                        >
                           <Skeleton className="h-4 w-full max-w-40" />
                         </td>
                       ))}
