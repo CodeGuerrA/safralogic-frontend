@@ -1,19 +1,19 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
-import type { ColumnDef } from '@tanstack/react-table'
-import { ArrowLeft, Mail, MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, Mail, Plus, SearchX, Warehouse } from 'lucide-react'
+import { toast } from 'sonner'
 import { listarFazendas, listarProdutores, excluirProdutor } from '@/api/recursos'
 import type { Fazenda } from '@/api/tipos'
 import { ApiError } from '@/api/client'
-import { formatarTelefone } from '@/lib/formatadores'
-import { TabelaDados } from '@/components/TabelaDados'
+import { contagemDaLista, formatarTelefone, plural } from '@/lib/formatadores'
 import { EstadoErro } from '@/components/EstadoErro'
-import { Avatar } from '@/components/Avatar'
-import { Badge } from '@/components/ui/badge'
+import { Aviso } from '@/components/Aviso'
+import { Secao } from '@/components/Secao'
+import { DadosFicha } from '@/components/DadosFicha'
+import { ListaFicha } from '@/components/ListaFicha'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Empty, EmptyContent, EmptyTitle, EmptyDescription } from '@/components/ui/empty'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { CabecalhoDetalhe } from '@/components/CabecalhoDetalhe'
 import { ProdutorFormDialog } from '@/features/produtores/ProdutorFormDialog'
@@ -58,6 +58,7 @@ export function ProdutorDetalhePage() {
     try {
       await excluirProdutor(produtor.id)
       await queryClient.invalidateQueries({ queryKey: ['produtores'] })
+      toast.success('Produtor excluído', { description: produtor.name })
       navigate('/produtores')
     } catch (error) {
       setErroExclusao(
@@ -75,42 +76,6 @@ export function ProdutorDetalhePage() {
     [fazendas.data, produtorId],
   )
 
-  const colunas = useMemo<ColumnDef<Fazenda, unknown>[]>(
-    () => [
-      {
-        accessorKey: 'name',
-        header: 'Fazenda',
-        cell: ({ row }) => (
-          <div className="flex items-center gap-2.5">
-            <Avatar nome={row.original.name} />
-            <span className="font-medium">{row.original.name}</span>
-          </div>
-        ),
-      },
-      {
-        id: 'local',
-        header: 'Cidade / UF',
-        accessorFn: (f) => `${f.city ?? ''} ${f.state ?? ''}`.trim(),
-        cell: ({ row }) => {
-          const { city, state } = row.original
-          if (!city && !state) return <span className="text-muted-foreground">—</span>
-          return (
-            <span className="text-muted-foreground inline-flex items-center gap-1.5">
-              <MapPin className="size-3.5 shrink-0" aria-hidden />
-              {[city, state].filter(Boolean).join(' / ')}
-            </span>
-          )
-        },
-      },
-      {
-        accessorKey: 'fieldCount',
-        header: 'Talhões',
-        cell: ({ row }) => <Badge>{row.original.fieldCount}</Badge>,
-      },
-    ],
-    [],
-  )
-
   if (erro) {
     return (
       <EstadoErro
@@ -126,99 +91,116 @@ export function ProdutorDetalhePage() {
 
   if (!carregando && !produtor) {
     return (
-      <Empty className="min-h-[45vh]">
-        <EmptyContent>
-          <EmptyTitle className="mt-0 text-lg">Produtor não encontrado</EmptyTitle>
-          <EmptyDescription>Ele pode ter sido removido ou o link está incorreto.</EmptyDescription>
-          <Button onClick={() => navigate('/produtores')} className="mt-5">
+      <Aviso
+        icone={SearchX}
+        titulo="Produtor não encontrado"
+        texto="Ele pode ter sido excluído, ou o endereço está errado."
+        acao={
+          <Button variant="secondary" onClick={() => navigate('/produtores')}>
             <ArrowLeft aria-hidden />
             Voltar para produtores
           </Button>
-        </EmptyContent>
-      </Empty>
+        }
+      />
     )
   }
 
+  const totalFazendas = fazendasDoProdutor.length
+  const cadastrarFazenda = () => setNovaFazendaAberta(true)
+
   return (
-    <div className="space-y-5">
+    <div className="mx-auto max-w-6xl space-y-6">
       <CabecalhoDetalhe
         itensBreadcrumb={[
           { rotulo: 'Produtores', para: '/produtores' },
           { rotulo: produtor?.name ?? '' },
         ]}
         nome={produtor?.name ?? ''}
-        carregando={carregando}
-        acoes={
-          <>
-            <Button variant="secondary" size="sm" onClick={() => setEditarAberto(true)}>
-              <Pencil aria-hidden />
-              Editar
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={() => setExcluirAberto(true)}
-            >
-              <Trash2 aria-hidden />
-              Excluir
-            </Button>
-          </>
+        subtitulo={
+          fazendas.data &&
+          contagemDaLista(
+            totalFazendas,
+            'fazenda',
+            'fazendas',
+            'Nenhuma fazenda cadastrada',
+          )
         }
+        carregando={carregando}
+        aoEditar={() => setEditarAberto(true)}
+        acaoPrincipal={
+          <Button size="lg" onClick={cadastrarFazenda}>
+            <Plus aria-hidden />
+            Cadastrar fazenda
+          </Button>
+        }
+        aoExcluir={() => setExcluirAberto(true)}
+        rotuloExcluir="Excluir produtor"
       />
 
-      {!carregando && (
-        <Card>
-          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-muted-foreground text-xs">WhatsApp</dt>
-              <dd className="tabular-nums">{formatarTelefone(produtor!.whatsapp)}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground text-xs">E-mail</dt>
-              <dd>
-                {produtor!.email ? (
-                  <a
-                    href={`mailto:${produtor!.email}`}
-                    className="text-primary hover:text-primary-hover inline-flex items-center gap-1.5 transition-colors"
-                  >
-                    <Mail className="size-3.5" aria-hidden />
-                    {produtor!.email}
-                  </a>
-                ) : (
-                  <span className="text-muted-foreground">—</span>
-                )}
-              </dd>
-            </div>
-          </dl>
-        </Card>
-      )}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Secao titulo="Fazendas" contagem={fazendas.data ? totalFazendas : undefined}>
+          {fazendas.isPending && <Skeleton className="rounded-cartao h-32 w-full" />}
+          {fazendas.data && totalFazendas === 0 && (
+            <Aviso
+              icone={Warehouse}
+              titulo="Nenhuma fazenda cadastrada"
+              texto="Cada fazenda agrupa os talhões do produtor."
+              acao={
+                <Button variant="secondary" onClick={cadastrarFazenda}>
+                  <Plus aria-hidden />
+                  Cadastrar a primeira fazenda
+                </Button>
+              }
+            />
+          )}
+          {totalFazendas > 0 && (
+            <ListaFicha
+              itens={fazendasDoProdutor.map((f) => ({
+                chave: f.id,
+                href: `/fazendas/${f.id}`,
+                titulo: f.name,
+                detalhe: [f.city, f.state].filter(Boolean).join(', ') || 'Sem cidade',
+                lateral:
+                  f.fieldCount === 0
+                    ? 'Nenhum talhão'
+                    : `${f.fieldCount} ${plural(f.fieldCount, 'talhão', 'talhões')}`,
+              }))}
+            />
+          )}
+        </Secao>
 
-      <div>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold">
-            Fazendas
-            {!carregando && (
-              <span className="text-muted-foreground ml-1.5 font-normal">
-                ({fazendasDoProdutor.length})
-              </span>
-            )}
-          </h3>
-          <Button size="sm" onClick={() => setNovaFazendaAberta(true)}>
-            <Plus aria-hidden />
-            Nova fazenda
-          </Button>
-        </div>
-        <TabelaDados
-          dados={fazendasDoProdutor}
-          colunas={colunas}
-          carregando={fazendas.isPending}
-          placeholderBusca="Buscar por fazenda ou cidade..."
-          hrefLinha={(fazenda) => `/fazendas/${fazenda.id}`}
-          vazio={{
-            titulo: 'Nenhuma fazenda cadastrada',
-            descricao: 'Cadastre a primeira fazenda deste produtor.',
-          }}
-        />
+        {produtor && (
+          <Secao titulo="Contato">
+            <DadosFicha
+              itens={[
+                {
+                  rotulo: 'WhatsApp',
+                  valor: produtor.whatsapp ? (
+                    <span className="tabular-nums">
+                      {formatarTelefone(produtor.whatsapp)}
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">Sem WhatsApp</span>
+                  ),
+                },
+                {
+                  rotulo: 'E-mail',
+                  valor: produtor.email ? (
+                    <a
+                      href={`mailto:${produtor.email}`}
+                      className="text-primary hover:text-primary-hover inline-flex items-center gap-1.5 break-all transition-colors"
+                    >
+                      <Mail className="size-3.5 shrink-0" aria-hidden />
+                      {produtor.email}
+                    </a>
+                  ) : (
+                    <span className="text-muted-foreground">Sem e-mail</span>
+                  ),
+                },
+              ]}
+            />
+          </Secao>
+        )}
       </div>
 
       {produtor && (
@@ -227,14 +209,14 @@ export function ProdutorDetalhePage() {
             aberto={editarAberto}
             aoMudarAberto={setEditarAberto}
             produtor={produtor}
-            aoSalvar={() => {}}
+            aoSalvar={(p) => toast.success('Produtor salvo', { description: p.name })}
           />
 
           <FazendaFormDialog
             aberto={novaFazendaAberta}
             aoMudarAberto={setNovaFazendaAberta}
             produtorFixoId={produtor.id}
-            aoSalvar={() => {}}
+            aoSalvar={(f) => toast.success('Fazenda salva', { description: f.name })}
           />
 
           <ConfirmacaoExclusao
@@ -243,9 +225,8 @@ export function ProdutorDetalhePage() {
             titulo="Excluir produtor"
             descricao={
               <>
-                Deseja realmente excluir <strong>{produtor.name}</strong>? Esta ação
-                excluirá todas as fazendas e dados associados a ele e não pode ser
-                desfeita.
+                Excluir <strong>{produtor.name}</strong> apaga também as fazendas, os
+                talhões e tudo o que foi registrado neles. Não dá para desfazer.
               </>
             }
             aoConfirmar={confirmarExclusao}

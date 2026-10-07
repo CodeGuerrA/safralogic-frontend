@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
-import type { ColumnDef } from '@tanstack/react-table'
-import { ArrowLeft, MapPin, Pencil, Plus, Sprout, Trash2 } from 'lucide-react'
+import { ArrowLeft, LandPlot, Plus, SearchX } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   listarFazendas,
   listarProdutores,
@@ -11,13 +11,14 @@ import {
 } from '@/api/recursos'
 import type { Talhao } from '@/api/tipos'
 import { ApiError } from '@/api/client'
-import { formatarArea } from '@/lib/formatadores'
-import { TabelaDados } from '@/components/TabelaDados'
+import { contagemDaLista, formatarArea } from '@/lib/formatadores'
 import { EstadoErro } from '@/components/EstadoErro'
-import { Badge } from '@/components/ui/badge'
+import { Aviso } from '@/components/Aviso'
+import { Secao } from '@/components/Secao'
+import { DadosFicha } from '@/components/DadosFicha'
+import { ListaFicha } from '@/components/ListaFicha'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Empty, EmptyContent, EmptyTitle, EmptyDescription } from '@/components/ui/empty'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { CabecalhoDetalhe } from '@/components/CabecalhoDetalhe'
 import { FazendaFormDialog } from '@/features/fazendas/FazendaFormDialog'
@@ -32,6 +33,13 @@ import { TalhaoFormDialog } from '@/features/talhoes/TalhaoFormDialog'
  * cacheadas (mesma queryKey), sem endpoint novo e sem refetch ao vir de
  * dentro do app.
  */
+/** "De João Batista Moreira, em Rio Verde, GO": de quem é e onde fica, numa frase. */
+function linhaDeApoio(produtor: string | undefined, cidade: string) {
+  const partes = [produtor && `de ${produtor}`, cidade && `em ${cidade}`].filter(Boolean)
+  const frase = partes.join(', ')
+  return frase.charAt(0).toUpperCase() + frase.slice(1)
+}
+
 export function FazendaDetalhePage() {
   const { id } = useParams<{ id: string }>()
   const fazendaId = Number(id)
@@ -66,6 +74,7 @@ export function FazendaDetalhePage() {
     try {
       await excluirFazenda(fazenda.id)
       await queryClient.invalidateQueries({ queryKey: ['fazendas'] })
+      toast.success('Fazenda excluída', { description: fazenda.name })
       navigate(fazenda.producerId ? `/produtores/${fazenda.producerId}` : '/fazendas')
     } catch (error) {
       setErroExclusao(
@@ -79,37 +88,6 @@ export function FazendaDetalhePage() {
   const talhoesDaFazenda = useMemo<Talhao[]>(
     () => (talhoes.data ?? []).filter((t) => t.farmId === fazendaId),
     [talhoes.data, fazendaId],
-  )
-
-  const colunas = useMemo<ColumnDef<Talhao, unknown>[]>(
-    () => [
-      {
-        accessorKey: 'name',
-        header: 'Talhão',
-        cell: ({ row }) => <span className="font-medium">{row.original.name}</span>,
-      },
-      {
-        accessorKey: 'area',
-        header: 'Área',
-        cell: ({ row }) => (
-          <span className="tabular-nums">{formatarArea(row.original.area)}</span>
-        ),
-      },
-      {
-        accessorKey: 'crop',
-        header: 'Cultura atual',
-        cell: ({ row }) =>
-          row.original.crop ? (
-            <Badge variant="success">
-              <Sprout className="size-3.5" aria-hidden />
-              {row.original.crop}
-            </Badge>
-          ) : (
-            <span className="text-muted-foreground text-xs">Sem cultura</span>
-          ),
-      },
-    ],
-    [],
   )
 
   if (erro) {
@@ -128,21 +106,27 @@ export function FazendaDetalhePage() {
 
   if (!carregando && !fazenda) {
     return (
-      <Empty className="min-h-[45vh]">
-        <EmptyContent>
-          <EmptyTitle className="mt-0 text-lg">Fazenda não encontrada</EmptyTitle>
-          <EmptyDescription>Ela pode ter sido removida ou o link está incorreto.</EmptyDescription>
-          <Button onClick={() => navigate('/fazendas')} className="mt-5">
+      <Aviso
+        icone={SearchX}
+        titulo="Fazenda não encontrada"
+        texto="Ela pode ter sido excluída, ou o endereço está errado."
+        acao={
+          <Button variant="secondary" onClick={() => navigate('/fazendas')}>
             <ArrowLeft aria-hidden />
             Voltar para fazendas
           </Button>
-        </EmptyContent>
-      </Empty>
+        }
+      />
     )
   }
 
+  const totalTalhoes = talhoesDaFazenda.length
+  const areaTotal = talhoesDaFazenda.reduce((soma, t) => soma + t.area, 0)
+  const cadastrarTalhao = () => setNovoTalhaoAberto(true)
+  const cidade = [fazenda?.city, fazenda?.state].filter(Boolean).join(', ')
+
   return (
-    <div className="space-y-5">
+    <div className="mx-auto max-w-6xl space-y-6">
       <CabecalhoDetalhe
         itensBreadcrumb={[
           {
@@ -152,82 +136,94 @@ export function FazendaDetalhePage() {
           { rotulo: fazenda?.name ?? '' },
         ]}
         nome={fazenda?.name ?? ''}
+        subtitulo={linhaDeApoio(produtor?.name, cidade)}
         carregando={carregando}
-        acoes={
-          <>
-            <Button variant="secondary" size="sm" onClick={() => setEditarAberto(true)}>
-              <Pencil aria-hidden />
-              Editar
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={() => setExcluirAberto(true)}
-            >
-              <Trash2 aria-hidden />
-              Excluir
-            </Button>
-          </>
+        aoEditar={() => setEditarAberto(true)}
+        acaoPrincipal={
+          <Button size="lg" onClick={cadastrarTalhao}>
+            <Plus aria-hidden />
+            Cadastrar talhão
+          </Button>
         }
+        aoExcluir={() => setExcluirAberto(true)}
+        rotuloExcluir="Excluir fazenda"
       />
 
-      {!carregando && (
-        <Card>
-          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-muted-foreground text-xs">Cidade / UF</dt>
-              <dd>
-                {fazenda!.city || fazenda!.state ? (
-                  <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="size-3.5 shrink-0" aria-hidden />
-                    {[fazenda!.city, fazenda!.state].filter(Boolean).join(' / ')}
-                  </span>
-                ) : (
-                  <span className="text-muted-foreground">—</span>
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground text-xs">Talhões</dt>
-              <dd className="tabular-nums">{fazenda!.fieldCount}</dd>
-            </div>
-          </dl>
-        </Card>
-      )}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Secao titulo="Talhões" contagem={talhoes.data ? totalTalhoes : undefined}>
+          {talhoes.isPending && <Skeleton className="rounded-cartao h-32 w-full" />}
+          {talhoes.data && totalTalhoes === 0 && (
+            <Aviso
+              icone={LandPlot}
+              titulo="Nenhum talhão cadastrado"
+              texto="É no talhão que ficam as visitas, as operações e as análises de solo."
+              acao={
+                <Button variant="secondary" onClick={cadastrarTalhao}>
+                  <Plus aria-hidden />
+                  Cadastrar o primeiro talhão
+                </Button>
+              }
+            />
+          )}
+          {totalTalhoes > 0 && (
+            <ListaFicha
+              itens={talhoesDaFazenda.map((t) => ({
+                chave: t.id,
+                href: `/talhoes/${t.id}`,
+                titulo: t.name,
+                detalhe: t.crop || 'Sem cultura',
+                lateral: formatarArea(t.area),
+              }))}
+            />
+          )}
+        </Secao>
 
-      {!carregando && (
-        <LocalizacaoCard
-          fazenda={fazenda!}
-          aoEditar={() => setLocalizacaoAberto(true)}
-        />
-      )}
-
-      <div>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold">
-            Talhões
-            {!carregando && (
-              <span className="text-muted-foreground ml-1.5 font-normal">
-                ({talhoesDaFazenda.length})
-              </span>
-            )}
-          </h3>
-          <Button size="sm" onClick={() => setNovoTalhaoAberto(true)}>
-            <Plus aria-hidden />
-            Novo talhão
-          </Button>
-        </div>
-        <TabelaDados
-          dados={talhoesDaFazenda}
-          colunas={colunas}
-          carregando={talhoes.isPending}
-          placeholderBusca="Buscar por talhão ou cultura..."
-          hrefLinha={(talhao) => `/talhoes/${talhao.id}`}
-          vazio={{
-            titulo: 'Nenhum talhão cadastrado',
-            descricao: 'Cadastre o primeiro talhão desta fazenda.',
-          }}
-        />
+        {fazenda && (
+          <div className="space-y-8">
+            <LocalizacaoCard
+              fazenda={fazenda}
+              aoEditar={() => setLocalizacaoAberto(true)}
+            />
+            <Secao titulo="Dados da fazenda">
+              <DadosFicha
+                itens={[
+                  {
+                    rotulo: 'Produtor',
+                    valor: produtor ? (
+                      <Link
+                        to={`/produtores/${produtor.id}`}
+                        className="text-primary hover:text-primary-hover"
+                      >
+                        {produtor.name}
+                      </Link>
+                    ) : (
+                      <span className="text-muted-foreground">Não encontrado</span>
+                    ),
+                  },
+                  {
+                    rotulo: 'Cidade',
+                    valor: cidade || (
+                      <span className="text-muted-foreground">Sem cidade</span>
+                    ),
+                  },
+                  {
+                    rotulo: 'Talhões',
+                    valor: contagemDaLista(totalTalhoes, 'talhão', 'talhões', 'Nenhum'),
+                  },
+                  {
+                    rotulo: 'Área total',
+                    valor:
+                      areaTotal > 0 ? (
+                        <span className="tabular-nums">{formatarArea(areaTotal)}</span>
+                      ) : (
+                        <span className="text-muted-foreground">Sem talhão</span>
+                      ),
+                  },
+                ]}
+              />
+            </Secao>
+          </div>
+        )}
       </div>
 
       {fazenda && (
@@ -236,21 +232,23 @@ export function FazendaDetalhePage() {
             aberto={editarAberto}
             aoMudarAberto={setEditarAberto}
             fazenda={fazenda}
-            aoSalvar={() => {}}
+            aoSalvar={(f) => toast.success('Fazenda salva', { description: f.name })}
           />
 
           <LocalizacaoDialog
             aberto={localizacaoAberto}
             aoMudarAberto={setLocalizacaoAberto}
             fazenda={fazenda}
-            aoSalvar={() => {}}
+            aoSalvar={() =>
+              toast.success('Localização salva', { description: fazenda.name })
+            }
           />
 
           <TalhaoFormDialog
             aberto={novoTalhaoAberto}
             aoMudarAberto={setNovoTalhaoAberto}
             fazendaFixaId={fazenda.id}
-            aoSalvar={() => {}}
+            aoSalvar={(t) => toast.success('Talhão salvo', { description: t.name })}
           />
 
           <ConfirmacaoExclusao
@@ -259,9 +257,8 @@ export function FazendaDetalhePage() {
             titulo="Excluir fazenda"
             descricao={
               <>
-                Deseja realmente excluir <strong>{fazenda.name}</strong>? Esta ação
-                excluirá todos os talhões e dados associados a ela e não pode ser
-                desfeita.
+                Excluir <strong>{fazenda.name}</strong> apaga também os talhões e tudo o
+                que foi registrado neles. Não dá para desfazer.
               </>
             }
             aoConfirmar={confirmarExclusao}

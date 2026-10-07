@@ -102,7 +102,8 @@ describe('TalhaoDetalhePage', () => {
     renderComId('100')
 
     await screen.findByRole('heading', { name: 'Talhão 12' })
-    await userEvent.click(screen.getByRole('button', { name: 'Excluir' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Mais ações de Talhão 12' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Excluir talhão' }))
 
     const dialog = screen.getByRole('alertdialog')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Excluir' }))

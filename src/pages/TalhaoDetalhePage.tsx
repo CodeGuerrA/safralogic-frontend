@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Pencil, Sprout, Trash2 } from 'lucide-react'
+import { ArrowLeft, Calculator } from 'lucide-react'
 import { listarFazendas, listarTalhoes, excluirTalhao } from '@/api/recursos'
 import { ApiError } from '@/api/client'
 import { formatarArea } from '@/lib/formatadores'
 import { EstadoErro } from '@/components/EstadoErro'
-import { Badge } from '@/components/ui/badge'
+import { buttonVariants } from '@/components/ui/button-variants'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Empty, EmptyContent, EmptyTitle, EmptyDescription } from '@/components/ui/empty'
@@ -85,7 +85,9 @@ export function TalhaoDetalhePage() {
       <Empty className="min-h-[45vh]">
         <EmptyContent>
           <EmptyTitle className="mt-0 text-lg">Talhão não encontrado</EmptyTitle>
-          <EmptyDescription>Ele pode ter sido removido ou o link está incorreto.</EmptyDescription>
+          <EmptyDescription>
+            Ele pode ter sido removido ou o link está incorreto.
+          </EmptyDescription>
           <Button onClick={() => navigate('/talhoes')} className="mt-5">
             <ArrowLeft aria-hidden />
             Voltar para talhões
@@ -107,33 +109,28 @@ export function TalhaoDetalhePage() {
         ]}
         nome={talhao?.name ?? ''}
         subtitulo={
-          talhao &&
-          (talhao.crop ? (
-            <Badge variant="success">
-              <Sprout className="size-3.5" aria-hidden />
-              {talhao.crop}
-            </Badge>
-          ) : (
-            <span className="text-xs">Sem cultura</span>
-          ))
+          talhao && (
+            <>
+              <span>{talhao.crop || 'Sem cultura'}</span>
+              {fazenda && <span>{fazenda.name}</span>}
+            </>
+          )
         }
         carregando={carregando}
-        acoes={
-          <>
-            <Button variant="secondary" size="sm" onClick={() => setEditarAberto(true)}>
-              <Pencil aria-hidden />
-              Editar
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={() => setExcluirAberto(true)}
+        aoEditar={() => setEditarAberto(true)}
+        acaoPrincipal={
+          talhao && (
+            <Link
+              to={`/talhoes/${talhao.id}/calculadora`}
+              className={buttonVariants({ size: 'lg' })}
             >
-              <Trash2 aria-hidden />
-              Excluir
-            </Button>
-          </>
+              <Calculator aria-hidden />
+              Abrir calculadora
+            </Link>
+          )
         }
+        aoExcluir={() => setExcluirAberto(true)}
+        rotuloExcluir="Excluir talhão"
       />
 
       {!carregando && (

@@ -33,3 +33,5 @@ ainda sem redesenho).
 | Talhões | Lista | [talhoes.md](talhoes.md) |
 | Biblioteca agrícola | Lista | [biblioteca.md](biblioteca.md) |
 | Documentação e relatórios | Lista | [relatorios.md](relatorios.md) |
+| Ficha do produtor | Ficha | [produtor-detalhe.md](produtor-detalhe.md) |
+| Ficha da fazenda | Ficha | [fazenda-detalhe.md](fazenda-detalhe.md) |
