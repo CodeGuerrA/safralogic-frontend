@@ -1130,11 +1130,9 @@ const HANDLERS: HandlerRecurso[] = [
 function instalarInterceptador() {
   const original = globalThis.fetch.bind(globalThis)
 
-  globalThis.fetch = async (entrada: RequestInfo | URL, init?: RequestInit) => {
+  const responder = async (entrada: RequestInfo | URL, init?: RequestInit) => {
     const url = String(entrada instanceof Request ? entrada.url : entrada)
     const metodo = (init?.method ?? 'GET').toUpperCase()
-
-    if (!url.includes('/api/v1/')) return original(entrada, init)
 
     // Latência de mentira: sem ela o esqueleto de carregamento nunca aparece,
     // e é justamente uma das coisas que vale revisar.
@@ -1155,6 +1153,25 @@ function instalarInterceptador() {
     }
 
     return resposta([])
+  }
+
+  /*
+   * Quantas respostas de mentira ainda estão a caminho. O Playwright espera chegar a
+   * zero antes de inspecionar a tela: a latência fica dentro do fetch, e a espera por
+   * "rede parada" não vê, então uma consulta encadeada (a safra depois da lista)
+   * podia chegar depois do print.
+   */
+  const estado = globalThis as typeof globalThis & { __demoPendentes?: number }
+  estado.__demoPendentes = 0
+  globalThis.fetch = async (entrada: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(entrada instanceof Request ? entrada.url : entrada)
+    if (!url.includes('/api/v1/')) return original(entrada, init)
+    estado.__demoPendentes = (estado.__demoPendentes ?? 0) + 1
+    try {
+      return await responder(entrada, init)
+    } finally {
+      estado.__demoPendentes -= 1
+    }
   }
 }
 

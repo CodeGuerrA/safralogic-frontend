@@ -8,8 +8,8 @@ import { gerarRelatorio, listarCiclosDoTalhao, listarFazendas, listarTalhoes } f
 import type { Relatorio } from '@/api/tipos'
 
 const schema = z.object({
-  farmId: z.string().min(1, 'Selecione a fazenda'),
-  fieldId: z.string().min(1, 'Selecione o talhão'),
+  farmId: z.string().min(1, 'Escolha a fazenda.'),
+  fieldId: z.string().min(1, 'Escolha o talhão do relatório.'),
   cycleId: z.string(),
   type: z.enum(['visit', 'management', 'full-season'], { message: 'Selecione o tipo' }),
   useAi: z.boolean(),
@@ -17,13 +17,15 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>
 
+const VAZIO: FormData = { farmId: '', fieldId: '', cycleId: '', type: 'visit', useAi: false }
+
 export function useGerarRelatorioForm(aoSucesso: (relatorio: Relatorio) => void) {
   const queryClient = useQueryClient()
   const [erroApi, setErroApi] = useState<string | null>(null)
 
   const form = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { farmId: '', fieldId: '', cycleId: '', type: 'visit', useAi: false },
+    defaultValues: VAZIO,
   })
 
   const farmId = form.watch('farmId')
@@ -63,7 +65,7 @@ export function useGerarRelatorioForm(aoSucesso: (relatorio: Relatorio) => void)
         useAi: valores.useAi,
       })
       await queryClient.invalidateQueries({ queryKey: ['relatorios'] })
-      form.reset({ farmId: '', fieldId: '', cycleId: '', type: 'visit', useAi: false })
+      form.reset(VAZIO)
       aoSucesso(relatorio)
     } catch (error) {
       setErroApi(
@@ -76,6 +78,12 @@ export function useGerarRelatorioForm(aoSucesso: (relatorio: Relatorio) => void)
     control: form.control,
     errors: form.formState.errors,
     isSubmitting: form.formState.isSubmitting,
+    alterado: form.formState.isDirty,
+    /** Volta ao começo ao fechar o modal: reabrir não herda a escolha anterior. */
+    limpar: () => {
+      form.reset(VAZIO)
+      setErroApi(null)
+    },
     onSubmit,
     erroApi,
     fazendas: fazendas.data ?? [],

@@ -19,6 +19,16 @@ export interface Inspecao {
 /** Espera o modo demo responder e os esqueletos de carregamento sumirem. */
 export async function esperarTelaPronta(page: Page) {
   await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => undefined)
+  // Respostas do modo demo ainda a caminho (src/dev/demo.ts); páginas públicas não têm.
+  await page
+    .waitForFunction(
+      () =>
+        ((globalThis as typeof globalThis & { __demoPendentes?: number })
+          .__demoPendentes ?? 0) === 0,
+      undefined,
+      { timeout: 10_000 },
+    )
+    .catch(() => undefined)
   await page
     .waitForFunction(
       () => document.querySelectorAll('.animate-pulse').length === 0,

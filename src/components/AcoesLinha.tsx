@@ -65,7 +65,7 @@ export function AcoesLinha({
                 {rotulo}
               </DropdownMenuItem>
             ))}
-            <DropdownMenuSeparator />
+            {(aoEditar || aoExcluir) && <DropdownMenuSeparator />}
           </>
         )}
         {aoEditar && (

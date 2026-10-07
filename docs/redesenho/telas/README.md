@@ -32,3 +32,4 @@ ainda sem redesenho).
 | Fazendas | Lista | [fazendas.md](fazendas.md) |
 | Talhões | Lista | [talhoes.md](talhoes.md) |
 | Biblioteca agrícola | Lista | [biblioteca.md](biblioteca.md) |
+| Documentação e relatórios | Lista | [relatorios.md](relatorios.md) |
