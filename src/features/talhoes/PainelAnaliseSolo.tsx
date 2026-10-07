@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
-import { Calculator, Download, FileText, Stethoscope, Upload } from 'lucide-react'
+import { Download, FileText, Stethoscope, Upload } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   listarAnalisesSolo,
   excluirAnaliseSolo,
@@ -16,8 +17,7 @@ import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { buttonVariants } from '@/components/ui/button-variants'
-import { Card, CardHeader, CardTitle } from '@/components/ui/card'
+import { Secao } from '@/components/Secao'
 import { UploadAnaliseSoloDialog } from './UploadAnaliseSoloDialog'
 import { PreviewPdfDialog } from './PreviewPdfDialog'
 import { DiagnosticoLaudoDialog } from './DiagnosticoLaudoDialog'
@@ -90,9 +90,10 @@ export function PainelAnaliseSolo({ talhaoId }: PainelAnaliseSoloProps) {
       await excluirAnaliseSolo(exclusaoAlvo.id)
       await queryClient.invalidateQueries({ queryKey: ['analises-solo', talhaoId] })
       setExclusaoAlvo(null)
+      toast.success('Laudo excluído', { description: exclusaoAlvo.fileName })
     } catch (error) {
       setErroExclusao(
-        error instanceof ApiError ? error.message : 'Não foi possível excluir a análise.',
+        error instanceof ApiError ? error.message : 'Não foi possível excluir o laudo.',
       )
     } finally {
       setExcluindo(false)
@@ -107,21 +108,21 @@ export function PainelAnaliseSolo({ talhaoId }: PainelAnaliseSoloProps) {
   const colunas = useMemo<ColumnDef<AnaliseSolo, unknown>[]>(
     () => [
       {
-        accessorKey: 'createdAt',
-        header: 'Data',
+        accessorKey: 'fileName',
+        header: 'Laudo',
         cell: ({ row }) => (
-          <span className="tabular-nums">
-            {formatarData(row.original.createdAt.slice(0, 10))}
+          <span className="inline-flex min-w-0 items-center gap-2 font-medium">
+            <FileText className="text-muted-foreground size-4 shrink-0" aria-hidden />
+            <span className="truncate">{row.original.fileName}</span>
           </span>
         ),
       },
       {
-        accessorKey: 'fileName',
-        header: 'Arquivo',
+        accessorKey: 'createdAt',
+        header: 'Enviado em',
         cell: ({ row }) => (
-          <span className="inline-flex items-center gap-1.5">
-            <FileText className="text-destructive-strong size-3.5 shrink-0" aria-hidden />
-            {row.original.fileName}
+          <span className="tabular-nums">
+            {formatarData(row.original.createdAt.slice(0, 10))}
           </span>
         ),
       },
@@ -131,36 +132,20 @@ export function PainelAnaliseSolo({ talhaoId }: PainelAnaliseSoloProps) {
   )
 
   return (
-    <Card>
-      <CardHeader className="mb-3 flex-wrap">
-        <CardTitle>
-          Análise de solo
-          {!analises.isPending && (
-            <span className="text-muted-foreground ml-1.5 font-normal">
-              ({(analises.data ?? []).length})
-            </span>
-          )}
-        </CardTitle>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            to={`/talhoes/${talhaoId}/calculadora`}
-            className={buttonVariants({ variant: 'secondary', size: 'sm' })}
-          >
-            <Calculator aria-hidden />
-            Calculadora
-          </Link>
-          <Button size="sm" onClick={() => setUploadAberto(true)}>
-            <Upload aria-hidden />
-            Enviar laudo
-          </Button>
-        </div>
-      </CardHeader>
-
+    <Secao
+      titulo="Laudos"
+      contagem={analises.isPending ? undefined : (analises.data ?? []).length}
+      acao={{
+        rotulo: 'Enviar laudo',
+        icone: Upload,
+        aoClicar: () => setUploadAberto(true),
+      }}
+    >
       <TabelaDados
         dados={analises.data}
         colunas={colunas}
         carregando={analises.isPending}
-        placeholderBusca="Buscar por nome do arquivo..."
+        placeholderBusca="Buscar pelo nome do arquivo"
         aoClicarLinha={(analise) => setPreviewAlvo(analise)}
         acoes={(analise) => (
           <AcoesLinha
@@ -187,12 +172,13 @@ export function PainelAnaliseSolo({ talhaoId }: PainelAnaliseSoloProps) {
           />
         )}
         vazio={{
-          titulo: 'Nenhuma análise registrada',
-          descricao: 'Faça o upload de um PDF de laudo para começar.',
+          titulo: 'Nenhum laudo enviado',
+          descricao:
+            'Envie o PDF que o laboratório mandou: a leitura dele preenche a calculadora.',
           acao: (
-            <Button onClick={() => setUploadAberto(true)}>
+            <Button variant="secondary" onClick={() => setUploadAberto(true)}>
               <Upload aria-hidden />
-              Enviar o primeiro
+              Enviar o primeiro laudo
             </Button>
           ),
         }}
@@ -202,7 +188,9 @@ export function PainelAnaliseSolo({ talhaoId }: PainelAnaliseSoloProps) {
         aberto={uploadAberto}
         aoMudarAberto={setUploadAberto}
         fieldId={talhaoId}
-        aoSalvar={() => {}}
+        aoSalvar={(analise) =>
+          toast.success('Laudo enviado', { description: analise.fileName })
+        }
       />
 
       <DiagnosticoLaudoDialog
@@ -221,17 +209,17 @@ export function PainelAnaliseSolo({ talhaoId }: PainelAnaliseSoloProps) {
       <ConfirmacaoExclusao
         aberto={!!exclusaoAlvo}
         aoMudarAberto={(aberto) => !aberto && setExclusaoAlvo(null)}
-        titulo="Excluir análise de solo"
+        titulo="Excluir laudo"
         descricao={
           <>
-            Esta análise de solo e o PDF armazenado serão removidos permanentemente.
-            Deseja excluir <strong>{exclusaoAlvo?.fileName}</strong>?
+            Excluir <strong>{exclusaoAlvo?.fileName}</strong> apaga o PDF e a leitura
+            dele. Não dá para desfazer.
           </>
         }
         aoConfirmar={confirmarExclusao}
         excluindo={excluindo}
         erro={erroExclusao}
       />
-    </Card>
+    </Secao>
   )
 }

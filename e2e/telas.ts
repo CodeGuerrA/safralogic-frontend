@@ -72,8 +72,8 @@ export const PENDENTES: Record<string, number[]> = {
 
 /**
  * Telas com violação AA (contraste) no relatório "antes"; saem conforme o UI-04 corrige.
- * A paleta nova (UI-01) resolveu produtor-detalhe e fazenda-detalhe; o avatar neutro
- * (Etapa 6) resolveu produtores e fazendas. O que resta: texto branco sobre a cor da
- * operação, o texto translúcido do calendário e o texto a 85% na calculadora.
+ * Já saíram: produtor-detalhe e fazenda-detalhe (paleta, UI-01), produtores e fazendas
+ * (avatar neutro), talhao-detalhe (tipo de operação em ponto + texto escuro). O que resta:
+ * o calendário do dashboard e o texto a 85% de opacidade na calculadora.
  */
-export const PENDENTES_AA = ['dashboard', 'talhao-detalhe', 'calculadora']
+export const PENDENTES_AA = ['dashboard', 'calculadora']

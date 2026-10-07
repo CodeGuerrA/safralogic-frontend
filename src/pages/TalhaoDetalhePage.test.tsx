@@ -71,8 +71,9 @@ describe('TalhaoDetalhePage', () => {
     renderComId('100')
 
     expect(await screen.findByRole('heading', { name: 'Talhão 12' })).toBeInTheDocument()
-    expect(screen.getByText('148,5 ha')).toBeInTheDocument()
-    expect(screen.getByText('Latossolo')).toBeInTheDocument()
+    const resumo = screen.getByRole('region', { name: 'Resumo do talhão' })
+    expect(resumo).toHaveTextContent('Área148,5ha')
+    expect(within(resumo).getByText('Latossolo')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Fazenda Boa Vista' })).toHaveAttribute(
       'href',
       '/fazendas/10',

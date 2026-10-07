@@ -32,8 +32,11 @@ describe('PainelCiclo', () => {
 
     const botao = await screen.findByRole('button', { name: 'Iniciar ciclo' })
     expect(botao).toBeDisabled()
+    // O botão já existe enquanto a lista de ciclos carrega; o motivo vem depois dela.
     expect(
-      screen.getByText('Defina uma cultura atual no talhão antes de iniciar um ciclo.'),
+      await screen.findByText(
+        'Defina a cultura atual do talhão (em Editar) antes de iniciar um ciclo.',
+      ),
     ).toBeInTheDocument()
   })
 
@@ -55,7 +58,7 @@ describe('PainelCiclo', () => {
     renderComProviders(<PainelCiclo talhaoId={100} culturaAtual="Soja" />)
 
     expect(await screen.findByText('Safra Soja 2025/26')).toBeInTheDocument()
-    expect(screen.getByText(/Iniciado em 01\/10\/2025/)).toBeInTheDocument()
+    expect(screen.getByText('Desde 01/10/2025, em andamento')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Encerrar ciclo' })).toBeInTheDocument()
   })
 
@@ -76,9 +79,8 @@ describe('PainelCiclo', () => {
 
     renderComProviders(<PainelCiclo talhaoId={100} culturaAtual="Soja" />)
 
-    expect(await screen.findByText('Histórico de safras')).toBeInTheDocument()
-    expect(screen.getByText('Safra Milho 2024/25')).toBeInTheDocument()
-    expect(screen.getByText('01/10/2024 – 15/03/2025')).toBeInTheDocument()
+    expect(await screen.findByText('Safra Milho 2024/25')).toBeInTheDocument()
+    expect(screen.getByText('01/10/2024 a 15/03/2025')).toBeInTheDocument()
   })
 
   it('iniciar ciclo confirma e dispara POST', async () => {

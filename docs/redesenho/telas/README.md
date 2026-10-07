@@ -35,3 +35,4 @@ ainda sem redesenho).
 | Documentação e relatórios | Lista | [relatorios.md](relatorios.md) |
 | Ficha do produtor | Ficha | [produtor-detalhe.md](produtor-detalhe.md) |
 | Ficha da fazenda | Ficha | [fazenda-detalhe.md](fazenda-detalhe.md) |
+| Ficha do talhão | Ficha | [talhao-detalhe.md](talhao-detalhe.md) |

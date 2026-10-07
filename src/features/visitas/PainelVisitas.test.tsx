@@ -125,6 +125,18 @@ describe('PainelVisitas', () => {
     expect(within(dialog).queryByRole('button', { name: 'Salvar visita' })).not.toBeInTheDocument()
   })
 
+  it('a visita abre pelo teclado: o título é um botão', async () => {
+    mockApi()
+    const usuario = userEvent.setup()
+    renderComProviders(<PainelVisitas talhaoId={100} />)
+
+    const titulo = await screen.findByRole('button', { name: 'Visita de rotina' })
+    titulo.focus()
+    await usuario.keyboard('{Enter}')
+
+    expect(screen.getByRole('dialog', { name: 'Editar visita' })).toBeInTheDocument()
+  })
+
   it('cria visita com diagnóstico selecionado', async () => {
     const fetchMock = mockApi()
     const usuario = userEvent.setup()
