@@ -66,12 +66,12 @@ describe('TalhoesPage', () => {
     expect(navegarMock).toHaveBeenCalledWith('/talhoes/100')
   })
 
-  it('"Novo talhão" abre o modal de criação', async () => {
+  it('"Cadastrar talhão" abre o modal de criação', async () => {
     mockApi()
     renderComProviders(<TalhoesPage />)
 
     await screen.findByText('Talhão 12')
-    await userEvent.click(screen.getByRole('button', { name: 'Novo talhão' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cadastrar talhão' }))
 
     expect(screen.getByRole('heading', { name: 'Cadastrar talhão' })).toBeInTheDocument()
   })
@@ -121,6 +121,6 @@ describe('TalhoesPage', () => {
     })
     renderComProviders(<TalhoesPage />)
 
-    expect(await screen.findByText(/^1 talhão ·/)).toBeInTheDocument()
+    expect(await screen.findByText(/^1 talhão, /)).toBeInTheDocument()
   })
 })

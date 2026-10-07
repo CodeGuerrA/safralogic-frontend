@@ -30,3 +30,4 @@ ainda sem redesenho).
 |---|---|---|
 | Produtores | Lista | [produtores.md](produtores.md) |
 | Fazendas | Lista | [fazendas.md](fazendas.md) |
+| Talhões | Lista | [talhoes.md](talhoes.md) |
