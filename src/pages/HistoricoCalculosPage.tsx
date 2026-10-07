@@ -25,7 +25,7 @@ export function HistoricoCalculosPage() {
     return (
       <EstadoErro
         titulo="Não deu para abrir o histórico"
-        mensagem={erro.message}
+        erro={erro}
         aoTentarDeNovo={tentarDeNovo}
       />
     )

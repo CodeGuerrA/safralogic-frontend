@@ -268,7 +268,7 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
       <Paginacao
         pagina={pagina}
         totalPaginas={totalPaginas}
-        resumo={<>{totalItens} cálculos</>}
+        resumo={`${totalItens} cálculos`}
         aoAnterior={() => setPagina((atual) => Math.max(atual - 1, 0))}
         aoProxima={() => setPagina((atual) => atual + 1)}
       />

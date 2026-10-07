@@ -17,7 +17,7 @@ interface PaginaPublicaProps {
  */
 export function PaginaPublica({ titulo, subtitulo, children }: PaginaPublicaProps) {
   return (
-    <div className="bg-slate-950 relative min-h-screen overflow-hidden">
+    <div className="relative min-h-screen overflow-hidden bg-slate-950">
       <div
         aria-hidden
         className="absolute inset-0 bg-gradient-to-br from-slate-950 via-slate-950 to-emerald-950/40"
@@ -33,7 +33,9 @@ export function PaginaPublica({ titulo, subtitulo, children }: PaginaPublicaProp
 
         <div className="bg-background border-border w-full rounded-2xl border p-8 shadow-2xl">
           <h1 className="text-foreground text-2xl font-bold">{titulo}</h1>
-          {subtitulo && <p className="text-muted-foreground mt-1.5 text-sm">{subtitulo}</p>}
+          {subtitulo && (
+            <p className="text-muted-foreground mt-1.5 text-sm">{subtitulo}</p>
+          )}
           <div className="mt-6">{children}</div>
         </div>
 

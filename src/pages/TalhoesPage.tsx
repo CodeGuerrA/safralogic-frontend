@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Plus, Sprout } from 'lucide-react'
@@ -20,6 +19,7 @@ import { TalhaoFormDialog } from '@/features/talhoes/TalhaoFormDialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
+import { CabecalhoPagina } from '@/components/CabecalhoPagina'
 
 interface TalhaoNaTela extends Talhao {
   fazenda: string
@@ -27,7 +27,6 @@ interface TalhaoNaTela extends Talhao {
 }
 
 export function TalhoesPage() {
-  const navigate = useNavigate()
   const queryClient = useQueryClient()
 
   const [talhoes, fazendas, produtores] = useQueries({
@@ -145,7 +144,7 @@ export function TalhoesPage() {
     return (
       <EstadoErro
         titulo="Não deu para carregar os talhões"
-        mensagem={erro.message}
+        erro={erro}
         aoTentarDeNovo={() => {
           void talhoes.refetch()
           void fazendas.refetch()
@@ -159,6 +158,7 @@ export function TalhoesPage() {
 
   return (
     <div className="space-y-5">
+      <CabecalhoPagina titulo="Talhões" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-muted-foreground text-sm">
           {talhoes.data
@@ -176,7 +176,7 @@ export function TalhoesPage() {
         colunas={colunas}
         carregando={talhoes.isPending}
         placeholderBusca="Buscar por talhão, fazenda, produtor ou cultura..."
-        aoClicarLinha={(talhao) => navigate(`/talhoes/${talhao.id}`)}
+        hrefLinha={(talhao) => `/talhoes/${talhao.id}`}
         acoes={(talhao) => (
           <AcoesLinha
             descricao={talhao.name}

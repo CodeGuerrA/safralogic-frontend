@@ -116,7 +116,7 @@ export function FazendaDetalhePage() {
     return (
       <EstadoErro
         titulo="Não deu para carregar a fazenda"
-        mensagem={erro.message}
+        erro={erro}
         aoTentarDeNovo={() => {
           void fazendas.refetch()
           void produtores.refetch()
@@ -222,7 +222,7 @@ export function FazendaDetalhePage() {
           colunas={colunas}
           carregando={talhoes.isPending}
           placeholderBusca="Buscar por talhão ou cultura..."
-          aoClicarLinha={(talhao) => navigate(`/talhoes/${talhao.id}`)}
+          hrefLinha={(talhao) => `/talhoes/${talhao.id}`}
           vazio={{
             titulo: 'Nenhum talhão cadastrado',
             descricao: 'Cadastre o primeiro talhão desta fazenda.',

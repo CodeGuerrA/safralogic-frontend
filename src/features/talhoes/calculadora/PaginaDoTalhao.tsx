@@ -45,7 +45,7 @@ export function CabecalhoDoTalhao({
       />
       <div className="border-border flex flex-wrap items-end justify-between gap-4 border-b pb-5">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight">{titulo}</h1>
+          <h1 className="text-titulo font-semibold text-balance">{titulo}</h1>
           {talhao ? (
             <p className="text-muted-foreground mt-1 text-sm">{descricao}</p>
           ) : (

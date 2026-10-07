@@ -8,6 +8,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
+import { CabecalhoPagina } from '@/components/CabecalhoPagina'
 
 const OPCOES: { chave: keyof Preferencias; titulo: string; descricao: string }[] = [
   {
@@ -38,7 +39,8 @@ export function ConfiguracoesPage() {
   }
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-2xl space-y-6">
+      <CabecalhoPagina titulo="Configurações" />
       <Card>
         <CardHeader>
           <CardTitle>Preferências</CardTitle>

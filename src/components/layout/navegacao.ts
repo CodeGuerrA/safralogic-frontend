@@ -3,7 +3,6 @@ import {
   CalendarDays,
   FileText,
   LandPlot,
-  Settings,
   Users,
   Warehouse,
   type LucideIcon,
@@ -13,14 +12,6 @@ export interface ItemNav {
   rota: string
   rotulo: string
   icone: LucideIcon
-  /**
-   * Fora do menu lateral, mas ainda uma rota conhecida.
-   *
-   * A rota continua listada porque `itemDaRota` alimenta o título no cabeçalho:
-   * apagar a entrada deixaria a tela sem cabeçalho quando aberta por outro
-   * caminho — no caso das Configurações, pelo menu do usuário.
-   */
-  foraDoMenu?: boolean
 }
 
 export interface GrupoNav {
@@ -50,25 +41,4 @@ export const GRUPOS: GrupoNav[] = [
       { rota: '/relatorios', rotulo: 'Documentação e relatórios', icone: FileText },
     ],
   },
-  {
-    itens: [
-      {
-        rota: '/configuracoes',
-        rotulo: 'Configurações',
-        icone: Settings,
-        // Sai do menu lateral a pedido: o acesso fica no menu do usuário, junto de
-        // "Meu perfil", que é onde preferência pessoal costuma morar.
-        foraDoMenu: true,
-      },
-    ],
-  },
 ]
-
-export const GRUPOS_DO_MENU = GRUPOS.map((grupo) => ({
-  ...grupo,
-  itens: grupo.itens.filter((item) => !item.foraDoMenu),
-})).filter((grupo) => grupo.itens.length > 0)
-
-export function itemDaRota(caminho: string) {
-  return GRUPOS.flatMap((g) => g.itens).find((i) => caminho.startsWith(i.rota))
-}

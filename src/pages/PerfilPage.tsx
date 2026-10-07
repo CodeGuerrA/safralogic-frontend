@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { CabecalhoPagina } from '@/components/CabecalhoPagina'
 
 const PAPEIS: Record<string, string> = {
   AGRONOMO: 'Agrônomo',
@@ -47,6 +48,7 @@ export function PerfilPage() {
 
   return (
     <div className="max-w-2xl space-y-5">
+      <CabecalhoPagina titulo="Meu perfil" />
       <Card>
         <div className="flex items-center gap-4">
           <span className="bg-primary text-primary-foreground grid size-14 shrink-0 place-items-center rounded-full text-lg font-semibold">

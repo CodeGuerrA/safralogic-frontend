@@ -37,9 +37,8 @@ describe('AppShell (UI-01)', () => {
       'page',
     )
     expect(screen.queryByText(/Módulo \d/)).not.toBeInTheDocument()
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Produtores' }),
-    ).toBeInTheDocument()
+    // O título é da página (CabecalhoPagina), não do cabeçalho do app.
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
   })
 
   it('recolhido, cada ícone mantém o nome para o teclado e o leitor de tela', async () => {

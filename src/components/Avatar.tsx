@@ -5,25 +5,6 @@ interface AvatarProps {
   readonly className?: string
 }
 
-/**
- * Iniciais em círculo, como âncora visual da linha.
- *
- * A cor é derivada do próprio nome, não sorteada: o mesmo produtor tem sempre
- * a mesma cor, em toda tela onde aparecer. Cor instável entre renders vira
- * ruído em vez de ajuda.
- *
- * A paleta é a de operações porque são as seis cores do sistema já checadas
- * para conviver — aqui elas só distinguem registros, sem significar tipo.
- */
-const PALETA = [
-  'bg-op-plantio',
-  'bg-op-colheita',
-  'bg-op-pulverizacao',
-  'bg-op-adubacao',
-  'bg-op-calagem',
-  'bg-op-outro',
-] as const
-
 function iniciais(nome: string) {
   const partes = nome.trim().split(/\s+/).filter(Boolean)
   if (partes.length === 0) return '?'
@@ -32,27 +13,19 @@ function iniciais(nome: string) {
   return (primeira + ultima).toUpperCase()
 }
 
-/*
- * djb2, não soma simples.
+/**
+ * Iniciais em círculo, como âncora visual da linha.
  *
- * Somar códigos agrupa demais: nomes brasileiros compartilham muitas letras e
- * três de cada quatro caíam na mesma cor, o que anula o propósito de
- * distinguir. O djb2 mistura posição com valor e espalha bem em amostras
- * pequenas. Continua determinístico — o mesmo nome dá sempre a mesma cor.
+ * Neutro, como no protótipo aprovado (UI-04). A versão anterior pintava cada nome
+ * com uma cor de operação e texto branco: reprovava no AA (3,2:1 no laranja) e
+ * fazia a lista parecer o calendário, onde cor quer dizer tipo de operação.
  */
-function corDoNome(nome: string) {
-  let hash = 5381
-  for (const c of nome) hash = (hash * 33) ^ (c.codePointAt(0) ?? 0)
-  return PALETA[Math.abs(hash) % PALETA.length]
-}
-
 export function Avatar({ nome, className }: AvatarProps) {
   return (
     <span
       aria-hidden
       className={cn(
-        'grid size-8 shrink-0 place-items-center rounded-full text-[11px] font-bold text-white',
-        corDoNome(nome),
+        'bg-muted text-foreground text-meta grid size-10 shrink-0 place-items-center rounded-full font-semibold',
         className,
       )}
     >

@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { MapPin, Plus } from 'lucide-react'
@@ -21,6 +20,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { FazendaFormDialog } from '@/features/fazendas/FazendaFormDialog'
+import { CabecalhoPagina } from '@/components/CabecalhoPagina'
 
 /** Fazenda com os dados que a tela mostra mas que vêm de outros recursos. */
 interface FazendaNaTela extends Fazenda {
@@ -29,7 +29,6 @@ interface FazendaNaTela extends Fazenda {
 }
 
 export function FazendasPage() {
-  const navigate = useNavigate()
   const queryClient = useQueryClient()
 
   const [fazendas, produtores, talhoes] = useQueries({
@@ -150,7 +149,7 @@ export function FazendasPage() {
     return (
       <EstadoErro
         titulo="Não deu para carregar as fazendas"
-        mensagem={erro.message}
+        erro={erro}
         aoTentarDeNovo={() => {
           void fazendas.refetch()
           void produtores.refetch()
@@ -162,6 +161,7 @@ export function FazendasPage() {
 
   return (
     <div className="space-y-5">
+      <CabecalhoPagina titulo="Fazendas" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-muted-foreground text-sm">
           {fazendas.data
@@ -179,7 +179,7 @@ export function FazendasPage() {
         colunas={colunas}
         carregando={fazendas.isPending}
         placeholderBusca="Buscar por fazenda, produtor ou cidade..."
-        aoClicarLinha={(fazenda) => navigate(`/fazendas/${fazenda.id}`)}
+        hrefLinha={(fazenda) => `/fazendas/${fazenda.id}`}
         acoes={(fazenda) => (
           <AcoesLinha
             descricao={fazenda.name}

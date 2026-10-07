@@ -42,7 +42,7 @@ export function CabecalhoDetalhe({
           <div className="flex items-center gap-4">
             <Avatar nome={nome} className="size-14 text-base" />
             <div>
-              <h1 className="text-2xl font-bold tracking-tight">{nome}</h1>
+              <h1 className="text-titulo font-semibold text-balance">{nome}</h1>
               {subtitulo && (
                 <div className="text-muted-foreground mt-0.5 text-sm">{subtitulo}</div>
               )}

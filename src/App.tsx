@@ -7,6 +7,7 @@ import { AppShell } from '@/components/layout/AppShell'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AssistenteProvider } from '@/features/assistente/AssistenteProvider'
 import { Assistente } from '@/features/assistente/Assistente'
+import { Avisos } from '@/components/ui/avisos'
 
 /*
  * Code splitting por rota. Sem isto tudo vira um bundle só: quem abre o login
@@ -152,6 +153,7 @@ export default function App() {
             </Suspense>
 
             <Assistente />
+            <Avisos />
           </AssistenteProvider>
         </AuthProvider>
       </BrowserRouter>

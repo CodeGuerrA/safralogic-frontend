@@ -20,6 +20,7 @@ import { EnviarRelatorioDialog } from '@/features/relatorios/EnviarRelatorioDial
 import { GerarRelatorioCard } from '@/features/relatorios/GerarRelatorioCard'
 import { PreviewPdfDialog } from '@/features/talhoes/PreviewPdfDialog'
 import { salvarBlobComoArquivo } from '@/lib/arquivo'
+import { CabecalhoPagina } from '@/components/CabecalhoPagina'
 
 export function RelatoriosPage() {
   const relatorios = useQuery({ queryKey: ['relatorios'], queryFn: listarRelatorios })
@@ -105,7 +106,7 @@ export function RelatoriosPage() {
     return (
       <EstadoErro
         titulo="Não deu para carregar os relatórios"
-        mensagem={relatorios.error.message}
+        erro={relatorios.error}
         aoTentarDeNovo={() => void relatorios.refetch()}
       />
     )
@@ -113,6 +114,7 @@ export function RelatoriosPage() {
 
   return (
     <div className="space-y-5">
+      <CabecalhoPagina titulo="Documentação e relatórios" />
       <GerarRelatorioCard aoGerar={() => {}} />
 
       <div className="flex items-center justify-between gap-3">

@@ -17,7 +17,7 @@ async function abrirCadastro(page: Page) {
   await prepararSessao(page, { nome: 'produtores', rota: '/produtores' })
   await page.goto('/produtores')
   await esperarTelaPronta(page)
-  await page.getByRole('button', { name: 'Novo produtor' }).click()
+  await page.getByRole('button', { name: 'Cadastrar produtor' }).click()
   const modal = page.getByRole('dialog', { name: 'Cadastrar produtor' })
   await expect(modal).toBeVisible()
   await esperarAnimacoes(page)

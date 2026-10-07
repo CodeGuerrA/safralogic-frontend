@@ -1,6 +1,5 @@
 import { NavLink, Route, Routes } from 'react-router-dom'
 import { Hourglass } from 'lucide-react'
-import { Toaster } from 'sonner'
 import { cn } from '@/lib/utils'
 import { DocumentoPage } from './DocumentoPage'
 import { FichaPage } from './FichaPage'
@@ -77,17 +76,6 @@ export default function Prototipo() {
           </Route>
         </Routes>
       </div>
-      <Toaster
-        position="bottom-center"
-        toastOptions={{
-          classNames: {
-            toast:
-              'bg-card! border-border! text-foreground! rounded-cartao! text-corpo! shadow-xl!',
-            description: 'text-muted-foreground! text-meta!',
-            icon: 'text-success!',
-          },
-        }}
-      />
     </div>
   )
 }

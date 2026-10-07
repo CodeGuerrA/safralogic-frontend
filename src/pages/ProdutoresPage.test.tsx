@@ -5,6 +5,9 @@ import { renderComProviders } from '@/test/render'
 import { ProdutoresPage } from './ProdutoresPage'
 
 const navegarMock = vi.fn()
+const avisoMock = vi.hoisted(() => vi.fn())
+
+vi.mock('sonner', () => ({ toast: { success: avisoMock } }))
 
 vi.mock('react-router-dom', async () => {
   const real =
@@ -61,6 +64,7 @@ describe('ProdutoresPage', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     navegarMock.mockClear()
+    avisoMock.mockClear()
   })
 
   it('mostra erro com ação de recarregar quando a API falha', async () => {
@@ -84,14 +88,30 @@ describe('ProdutoresPage', () => {
     expect(navegarMock).toHaveBeenCalledWith('/produtores/1')
   })
 
-  it('"Novo produtor" abre o modal de criação', async () => {
+  it('a página tem o título, a contagem e o nome do produtor é um link para a ficha', async () => {
+    mockApi()
+    renderComProviders(<ProdutoresPage />)
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Produtores' }),
+    ).toBeInTheDocument()
+    expect(await screen.findByText('1 produtor cadastrado')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /João Batista Moreira/ })).toHaveAttribute(
+      'href',
+      '/produtores/1',
+    )
+  })
+
+  it('"Cadastrar produtor" abre o modal de criação', async () => {
     mockApi()
     renderComProviders(<ProdutoresPage />)
 
     await screen.findByText('João Batista Moreira')
-    await userEvent.click(screen.getByRole('button', { name: 'Novo produtor' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cadastrar produtor' }))
 
-    expect(screen.getByRole('heading', { name: 'Cadastrar produtor' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Cadastrar produtor' }),
+    ).toBeInTheDocument()
   })
 
   it('criar produtor fecha o modal e atualiza a lista', async () => {
@@ -100,7 +120,7 @@ describe('ProdutoresPage', () => {
     renderComProviders(<ProdutoresPage />)
 
     await screen.findByText('João Batista Moreira')
-    await usuario.click(screen.getByRole('button', { name: 'Novo produtor' }))
+    await usuario.click(screen.getByRole('button', { name: 'Cadastrar produtor' }))
 
     await usuario.type(screen.getByLabelText('Nome'), 'Maria Nova')
     await usuario.type(screen.getByLabelText('CPF ou CNPJ'), '12345678901')
@@ -109,5 +129,8 @@ describe('ProdutoresPage', () => {
 
     await screen.findByText('Maria Nova')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(avisoMock).toHaveBeenCalledWith('Produtor salvo', {
+      description: 'Maria Nova',
+    })
   })
 })

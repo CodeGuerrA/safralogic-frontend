@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { ItemBibliotecaFormDialog } from '@/features/biblioteca/ItemBibliotecaFormDialog'
 import { plural } from '@/lib/formatadores'
+import { CabecalhoPagina } from '@/components/CabecalhoPagina'
 
 const VARIANTE_POR_TIPO: Record<TipoItemBiblioteca, 'destructive' | 'warning' | 'default'> = {
   PEST: 'destructive',
@@ -79,7 +80,7 @@ export function BibliotecaAgricolaPage() {
     return (
       <EstadoErro
         titulo="Não deu para carregar a biblioteca agrícola"
-        mensagem={itens.error.message}
+        erro={itens.error}
         aoTentarDeNovo={() => void itens.refetch()}
       />
     )
@@ -87,6 +88,7 @@ export function BibliotecaAgricolaPage() {
 
   return (
     <div className="space-y-5">
+      <CabecalhoPagina titulo="Biblioteca agrícola" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-muted-foreground text-sm">
           {itens.data

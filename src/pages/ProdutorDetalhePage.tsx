@@ -115,7 +115,7 @@ export function ProdutorDetalhePage() {
     return (
       <EstadoErro
         titulo="Não deu para carregar o produtor"
-        mensagem={erro.message}
+        erro={erro}
         aoTentarDeNovo={() => {
           void produtores.refetch()
           void fazendas.refetch()
@@ -213,7 +213,7 @@ export function ProdutorDetalhePage() {
           colunas={colunas}
           carregando={fazendas.isPending}
           placeholderBusca="Buscar por fazenda ou cidade..."
-          aoClicarLinha={(fazenda) => navigate(`/fazendas/${fazenda.id}`)}
+          hrefLinha={(fazenda) => `/fazendas/${fazenda.id}`}
           vazio={{
             titulo: 'Nenhuma fazenda cadastrada',
             descricao: 'Cadastre a primeira fazenda deste produtor.',

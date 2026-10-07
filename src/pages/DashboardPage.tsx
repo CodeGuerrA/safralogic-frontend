@@ -25,6 +25,7 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardHeader } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatarArea } from '@/lib/formatadores'
+import { CabecalhoPagina } from '@/components/CabecalhoPagina'
 
 const hojeIso = () => new Date().toISOString().slice(0, 10)
 
@@ -132,7 +133,7 @@ export function DashboardPage() {
     return (
       <EstadoErro
         titulo="Não deu para carregar o painel"
-        mensagem={erro.message}
+        erro={erro}
         aoTentarDeNovo={recarregar}
       />
     )
@@ -140,6 +141,7 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      <CabecalhoPagina titulo="Agendamento" />
       {/*
         Indicadores com detalhe: o número sozinho informa pouco. "12 fazendas"
         vira acionável quando diz que 3 estão sem talhão cadastrado.

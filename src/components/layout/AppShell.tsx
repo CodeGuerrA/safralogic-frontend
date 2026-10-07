@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Outlet, useLocation } from 'react-router-dom'
+import { Link, Outlet } from 'react-router-dom'
 import { LogOut, Menu, Settings, Sparkles, UserRound } from 'lucide-react'
 import { useAuth } from '@/features/auth/useAuth'
 import {
@@ -10,7 +10,6 @@ import { useAssistente } from '@/features/assistente/useAssistente'
 import { useAcoesAssistente } from '@/features/assistente/useAcoesAssistente'
 import { ID_BOTAO_ASSISTENTE } from '@/features/assistente/assistente-context'
 import { Marca, Navegacao, Sidebar } from './Sidebar'
-import { itemDaRota } from './navegacao'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -73,7 +72,6 @@ function BotaoAssistente() {
 
 export function AppShell() {
   const { user, signOut } = useAuth()
-  const { pathname } = useLocation()
 
   const [recolhida, setRecolhida] = useState(() => {
     // autoCollapseSidebar força recolhida sempre — senão, respeita o último toggle manual.
@@ -91,7 +89,6 @@ export function AppShell() {
     aplicarPreferencias(carregarPreferencias())
   }, [])
 
-  const atual = itemDaRota(pathname)
   const nome = user?.name || 'Usuário'
   const papel = PAPEIS[user?.role ?? ''] ?? user?.role ?? ''
 
@@ -125,11 +122,9 @@ export function AppShell() {
                 <Menu className="size-5" aria-hidden />
               </SheetTrigger>
 
-              <div className="min-w-0 flex-1">
-                {atual && (
-                  <h1 className="text-destaque truncate font-semibold">{atual.rotulo}</h1>
-                )}
-              </div>
+              <span className="text-destaque min-w-0 flex-1 truncate font-semibold lg:invisible">
+                SafraLogic
+              </span>
 
               <BotaoAssistente />
 

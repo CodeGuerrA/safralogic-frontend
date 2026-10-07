@@ -1,7 +1,7 @@
 import { NavLink, useMatch } from 'react-router-dom'
 import { Leaf, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { GRUPOS_DO_MENU, type ItemNav } from './navegacao'
+import { GRUPOS, type ItemNav } from './navegacao'
 import { cn } from '@/lib/utils'
 
 interface NavegacaoProps {
@@ -58,7 +58,7 @@ function ItemMenu({
 export function Navegacao({ recolhida = false, aoNavegar }: NavegacaoProps) {
   return (
     <div className="space-y-5">
-      {GRUPOS_DO_MENU.map((grupo, i) => (
+      {GRUPOS.map((grupo, i) => (
         <div key={grupo.titulo ?? i} className="space-y-1">
           {grupo.titulo &&
             (recolhida ? (

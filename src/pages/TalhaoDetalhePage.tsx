@@ -71,7 +71,7 @@ export function TalhaoDetalhePage() {
     return (
       <EstadoErro
         titulo="Não deu para carregar o talhão"
-        mensagem={erro.message}
+        erro={erro}
         aoTentarDeNovo={() => {
           void talhoes.refetch()
           void fazendas.refetch()

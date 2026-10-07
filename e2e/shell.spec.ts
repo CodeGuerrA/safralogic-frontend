@@ -39,7 +39,7 @@ test('recolhido, o Tab mostra o nome de cada item', async ({ page }, info) => {
   await abrirProdutores(page)
 
   await page.getByRole('button', { name: 'Recolher menu' }).click()
-  const fazendas = page.getByRole('link', { name: 'Fazendas' })
+  const fazendas = page.getByRole('link', { name: 'Fazendas', exact: true })
   await fazendas.focus()
 
   await expect(page.getByRole('tooltip')).toHaveText('Fazendas')

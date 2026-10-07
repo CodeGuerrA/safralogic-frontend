@@ -51,7 +51,7 @@ export function CalculadoraTalhaoPage() {
     return (
       <EstadoErro
         titulo="Não deu para abrir a calculadora"
-        mensagem={erro.message}
+        erro={erro}
         aoTentarDeNovo={tentarDeNovo}
       />
     )

@@ -106,7 +106,7 @@ export function RevisarLaudoPage() {
     return (
       <EstadoErro
         titulo="Não deu para abrir o laudo"
-        mensagem={erro.message}
+        erro={erro}
         aoTentarDeNovo={() => {
           pagina.tentarDeNovo()
           void analise.refetch()
