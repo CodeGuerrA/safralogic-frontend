@@ -199,7 +199,7 @@ export function PainelOperacoes({ talhaoId }: PainelOperacoesProps) {
             <strong>
               {itemExclusao && APARENCIA_OPERACAO[itemExclusao.type].rotulo}
             </strong>
-            ? Não dá para desfazer.
+            {'? Não dá para desfazer.'}
           </>
         }
         aoConfirmar={confirmarExclusao}
