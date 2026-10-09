@@ -164,7 +164,7 @@ export function Fita({ passos, metodo, desatualizado, total, acao }: FitaProps) 
                     <div className="flex items-start gap-2.5">
                       <span
                         aria-hidden
-                        className="bg-muted text-muted-foreground mt-px flex size-5 shrink-0 items-center justify-center rounded-full text-[0.6875rem] font-semibold tabular-nums"
+                        className="bg-muted text-muted-foreground text-legenda mt-px flex size-5 shrink-0 items-center justify-center rounded-full font-semibold tabular-nums"
                       >
                         {indice + 1}
                       </span>

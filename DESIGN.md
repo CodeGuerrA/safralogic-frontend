@@ -12,6 +12,7 @@ colors:
   marca: "#047857"
   marca-escura: "#065f46"
   marca-clara: "#e5f9ee"
+  selecao: "#c7efd9"
   sucesso: "#15803d"
   sucesso-forte: "#166534"
   sucesso-claro: "#e2f9e6"
@@ -141,7 +142,7 @@ inicial.
 ### Marca
 - **marca `#047857`**: ação principal, foco, item ativo do menu, seleção. 5,5:1 com branco.
 - **marca-escura `#065f46`**: hover da ação principal. **marca-clara `#e5f9ee`**: fundo de
-  destaque suave.
+  destaque suave. **selecao `#c7efd9`**: texto selecionado (`::selection`).
 
 ### Neutros (tingidos de verde, matiz 150)
 - **fundo `#f5f7f5`**, **cartão `#ffffff`**, **apoio `#edf1ee`** (selos, linhas de dia, hover).

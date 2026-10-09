@@ -487,14 +487,13 @@
     border-color: var(--border);
   }
 
-  /* Cabeçalho dos dias da semana */
+  /* Cabeçalho dos dias da semana: "Dom.", sem caixa alta espaçada (DESIGN.md, tipografia). */
   .calendario-safra .fc-col-header-cell {
     background: var(--muted);
     padding: 0.55rem 0;
-    font-size: 0.6875rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    font-size: var(--text-legenda);
+    font-weight: 600;
+    text-transform: capitalize;
     color: var(--muted-foreground);
   }
 
@@ -611,14 +610,14 @@
     border-radius: var(--radius-sm);
     background: var(--muted);
     color: var(--muted-foreground);
-    font-size: 0.6875rem;
+    font-size: var(--text-legenda);
     font-weight: 600;
   }
 
   .calendario-safra .fc-popover {
     border-radius: var(--radius-lg);
     border-color: var(--border);
-    box-shadow: 0 10px 30px rgb(0 0 0 / 0.12);
+    box-shadow: var(--shadow-xl);
   }
 
   /* Pulsação do esqueleto de carregamento. Ambiente → CSS (ADR-8). */

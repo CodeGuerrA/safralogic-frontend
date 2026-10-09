@@ -1466,6 +1466,6 @@ export function ativarDemoSePedido() {
    */
   console.info(
     '%c[SafraLogic] MODO DEMO — dados de exemplo, sem backend. Entre com qualquer usuário e senha. Desligue com ?demo=0',
-    'background:#10B981;color:white;padding:2px 6px;border-radius:4px',
+    'background:#047857;color:white;padding:2px 6px',
   )
 }

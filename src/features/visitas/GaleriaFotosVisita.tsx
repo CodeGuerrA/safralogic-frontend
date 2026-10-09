@@ -141,7 +141,7 @@ export function GaleriaFotosVisita({
                 }}
               />
               <Upload className="text-muted-foreground size-5" aria-hidden />
-              <span className="text-muted-foreground text-[11px]">Adicionar</span>
+              <span className="text-legenda text-muted-foreground">Adicionar</span>
             </Dropzone>
           )}
         </div>

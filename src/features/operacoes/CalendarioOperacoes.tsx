@@ -127,7 +127,7 @@ export function CalendarioOperacoes({
           aria-hidden
         />
         <Icone className="text-muted-foreground size-3 shrink-0" aria-hidden />
-        <span className="truncate text-[11px] leading-tight font-semibold">
+        <span className="text-legenda truncate leading-tight font-semibold">
           {hora && <span className="tabular-nums">{hora} </span>}
           {talhao}
         </span>

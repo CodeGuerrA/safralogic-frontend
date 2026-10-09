@@ -261,7 +261,7 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
                   Metodologia registrada
                 </summary>
                 <div className="text-muted-foreground mt-2 space-y-1.5 text-xs">
-                  <p className="text-foreground font-mono text-[0.7rem] break-words">
+                  <p className="text-foreground text-legenda font-mono break-words">
                     {calculo.formula}
                   </p>
                   <p>{calculo.source}</p>
