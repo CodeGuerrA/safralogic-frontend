@@ -532,12 +532,26 @@
   }
 
   /*
-   * Dia de outro mês fica esmaecido e não abre agendamento: o ponteiro não deve
-   * prometer isso.
+   * Dia de outro mês fica em segundo plano e não abre agendamento: o ponteiro não
+   * deve prometer isso. Cor secundária no número, e não opacidade: a 40% o número
+   * ficava com 1,2:1 de contraste (AA pede 4,5:1).
    */
   .calendario-safra .fc-day-other .fc-daygrid-day-frame {
     cursor: default;
-    opacity: 0.4;
+  }
+
+  .calendario-safra .fc-day-other .fc-daygrid-day-number {
+    color: var(--muted-foreground);
+    font-weight: 400;
+  }
+
+  /*
+   * O FullCalendar põe 30% de opacidade no topo desses dias, num CSS que ele injeta
+   * fora das camadas do Tailwind; estilo fora de camada vence qualquer especificidade
+   * aqui dentro, então só !important desfaz.
+   */
+  .calendario-safra .fc-day-other .fc-daygrid-day-top {
+    opacity: 1 !important;
   }
 
   /* Fim de semana em tom levemente distinto. */

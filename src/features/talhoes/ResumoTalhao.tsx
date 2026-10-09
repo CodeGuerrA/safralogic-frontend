@@ -2,16 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { listarOperacoes } from '@/api/recursos'
 import type { Operacao, Talhao } from '@/api/tipos'
 import { formatarData } from '@/lib/formatadores'
+import { hojeIso } from '@/lib/datas'
 import { cn } from '@/lib/utils'
 import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'
-
-/** Data local em ISO (AAAA-MM-DD): a data da operação é do calendário do agrônomo, não UTC. */
-function hojeIso() {
-  const hoje = new Date()
-  const mes = String(hoje.getMonth() + 1).padStart(2, '0')
-  const dia = String(hoje.getDate()).padStart(2, '0')
-  return `${hoje.getFullYear()}-${mes}-${dia}`
-}
 
 /** A pendente mais próxima a partir de hoje; atrasadas também contam (ainda não foram feitas). */
 function proximaOperacao(operacoes: Operacao[]) {

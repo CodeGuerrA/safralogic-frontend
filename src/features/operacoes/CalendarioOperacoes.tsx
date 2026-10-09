@@ -4,7 +4,7 @@ import dayGridPlugin from '@fullcalendar/daygrid'
 import interactionPlugin from '@fullcalendar/interaction'
 import ptBr from '@fullcalendar/core/locales/pt-br'
 import type { EventContentArg, EventDropArg } from '@fullcalendar/core'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Operacao, Talhao, TipoOperacao } from '@/api/tipos'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -111,23 +111,28 @@ export function CalendarioOperacoes({
     return (
       <div
         /*
-         * A cor vai aqui, na pílula — o fundo do wrapper do FullCalendar é
-         * zerado no CSS para ele não desenhar por baixo. Sem esta linha o
-         * evento fica texto branco sobre branco.
+         * Texto escuro sobre o cartão e a cor da operação na faixa da esquerda, como
+         * pede o guia de identidade: texto branco sobre a cor da categoria reprovava
+         * no AA (2,95:1 no plantio). O fundo do wrapper do FullCalendar é zerado no CSS.
          */
-        style={{ backgroundColor: cor }}
+        style={{ borderLeftColor: cor }}
         className={cn(
-          'flex w-full items-center gap-1.5 overflow-hidden rounded-md px-1.5 py-1 text-white',
-          concluida && 'opacity-45',
+          'bg-card text-foreground border-border flex w-full items-center gap-1.5 overflow-hidden rounded-md border border-l-4 px-1.5 py-1',
+          concluida && 'text-muted-foreground',
         )}
-        title={`${rotulo} — ${talhao}${sufixoHora}`}
+        title={`${rotulo} — ${talhao}${sufixoHora}${concluida ? ' (feita)' : ''}`}
       >
-        <Icone className="size-3 shrink-0" aria-hidden />
+        <Icone className="text-muted-foreground size-3 shrink-0" aria-hidden />
         <span className="truncate text-[11px] leading-tight font-semibold">
-          {hora && <span className="tabular-nums opacity-80">{hora} </span>}
+          {hora && <span className="tabular-nums">{hora} </span>}
           {talhao}
         </span>
-        {concluida && <span className="ml-auto shrink-0 text-[10px]">✓</span>}
+        {concluida && (
+          <Check
+            className="text-success-strong ml-auto size-3 shrink-0"
+            aria-label="feita"
+          />
+        )}
       </div>
     )
   }

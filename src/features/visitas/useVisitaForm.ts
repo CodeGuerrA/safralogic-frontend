@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import type { Visita } from '@/api/tipos'
+import { hojeIso } from '@/lib/datas'
 
 const schema = z.object({
   title: z.string().trim().min(1, 'Dê um título à visita, como "Vistoria de pragas".'),
@@ -28,7 +29,7 @@ export type VisitaFormData = z.infer<typeof schema>
 export function useVisitaForm(visita: Visita | null, aberto: boolean) {
   const valoresIniciais: VisitaFormData = {
     title: visita?.title ?? '',
-    date: visita?.date ?? new Date().toISOString().slice(0, 10),
+    date: visita?.date ?? hojeIso(),
     diagnostico: visita?.diagnostico ?? '',
     atividades: visita?.atividades ?? '',
     proximasEtapas: visita?.proximasEtapas ?? '',

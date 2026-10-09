@@ -33,7 +33,7 @@ export interface Tela {
   sessao?: Record<string, string>
 }
 
-/** As 18 páginas de src/pages, com os ids que existem no modo demo (src/dev/demo.ts). */
+/** As 18 páginas de src/pages (mais a visão do mês do agendamento), com os ids do modo demo (src/dev/demo.ts). */
 export const TELAS: Tela[] = [
   { nome: 'login', rota: '/login', publica: true },
   { nome: 'recuperar-senha', rota: '/recuperar-senha', publica: true },
@@ -45,6 +45,8 @@ export const TELAS: Tela[] = [
     sessao: { safraLogic_set_password_userId: 'demo-1' },
   },
   { nome: 'dashboard', rota: '/dashboard' },
+  // A visão do mês (calendário) é a mesma página, mas outro layout: entra na suíte também.
+  { nome: 'dashboard-mes', rota: '/dashboard?visao=mes' },
   { nome: 'produtores', rota: '/produtores' },
   { nome: 'produtor-detalhe', rota: '/produtores/1' },
   { nome: 'fazendas', rota: '/fazendas' },
@@ -66,14 +68,14 @@ export const TELAS: Tela[] = [
  */
 export const PENDENTES: Record<string, number[]> = {
   // UI-01 tirou o botão flutuante do assistente e resolveu 5 telas de uma vez.
-  dashboard: [320, 360], // calendário com 370px de largura mínima
   'historico-calculos': [320], // conteúdo com 332px
 }
 
 /**
  * Telas com violação AA (contraste) no relatório "antes"; saem conforme o UI-04 corrige.
  * Já saíram: produtor-detalhe e fazenda-detalhe (paleta, UI-01), produtores e fazendas
- * (avatar neutro), talhao-detalhe (tipo de operação em ponto + texto escuro). O que resta:
- * o calendário do dashboard e o texto a 85% de opacidade na calculadora.
+ * (avatar neutro), talhao-detalhe (tipo de operação em ponto + texto escuro), dashboard
+ * (agenda do protótipo e pílulas do calendário com texto escuro). Resta o texto a 85% de
+ * opacidade na calculadora.
  */
-export const PENDENTES_AA = ['dashboard', 'calculadora']
+export const PENDENTES_AA = ['calculadora']

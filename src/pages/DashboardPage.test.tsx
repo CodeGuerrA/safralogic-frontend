@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderComProviders } from '@/test/render'
 import { DashboardPage } from './DashboardPage'
@@ -35,66 +35,128 @@ describe('DashboardPage', () => {
     expect(screen.getByRole('button', { name: /tentar de novo/i })).toBeInTheDocument()
   })
 
-  it('conta os indicadores e monta os eventos com o nome do talhão', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-      const url = String(input)
-      if (url.includes('/producers')) return respostaJson([{ id: 1, name: 'João' }])
-      if (url.includes('/farms'))
-        return respostaJson([{ id: 10, producerId: 1, name: 'Boa Vista' }])
-      if (url.includes('/fields'))
-        return respostaJson([
-          {
-            id: 100,
-            farmId: 10,
-            identification: 'Talhão 12',
-            area: 50,
-            soilType: 'Argiloso',
-          },
-        ])
-      if (url.includes('/operations'))
-        return respostaJson([
-          {
-            id: 999,
-            fieldId: 100,
-            type: 'PLANTING',
-            status: 'PENDING',
-            date: '2026-08-20',
-            time: '07:30:00',
-          },
-          {
-            id: 998,
-            fieldId: 100,
-            type: 'HARVESTING',
-            status: 'COMPLETED',
-            date: '2026-08-21',
-          },
-        ])
-      return respostaJson([])
+  describe('com operações (hoje é 09/10/2026)', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(2026, 9, 9, 9, 0))
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+        const url = String(input)
+        if (url.includes('/producers')) return respostaJson([{ id: 1, name: 'João' }])
+        if (url.includes('/farms'))
+          return respostaJson([{ id: 10, producerId: 1, name: 'Boa Vista' }])
+        if (url.includes('/fields'))
+          return respostaJson([
+            {
+              id: 100,
+              farmId: 10,
+              identification: 'Talhão 12',
+              area: 50,
+              soilType: 'Argiloso',
+            },
+          ])
+        if (url.includes('/operations'))
+          return respostaJson([
+            {
+              id: 1,
+              fieldId: 100,
+              type: 'FERTILIZING',
+              status: 'PENDING',
+              date: '2026-10-07',
+              time: '06:45:00',
+            },
+            {
+              id: 2,
+              fieldId: 100,
+              type: 'SPRAYING',
+              status: 'PENDING',
+              date: '2026-10-09',
+              time: '06:00:00',
+            },
+            {
+              id: 3,
+              fieldId: 100,
+              type: 'LIMING',
+              status: 'PENDING',
+              date: '2026-10-12',
+              time: '08:00:00',
+            },
+            {
+              id: 4,
+              fieldId: 100,
+              type: 'PLANTING',
+              status: 'COMPLETED',
+              date: '2026-10-08',
+              time: '07:00:00',
+            },
+          ])
+        return respostaJson([])
+      })
+    })
+    afterEach(() => vi.useRealTimers())
+
+    it('o cabeçalho tem a data e a ação "Agendar operação"', async () => {
+      renderComProviders(<DashboardPage />)
+
+      expect(
+        await screen.findByText('Sexta-feira, 9 de outubro de 2026'),
+      ).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Agendar operação' })).toBeInTheDocument()
     })
 
-    renderComProviders(<DashboardPage />)
+    it('"Hoje" junta a de hoje e a atrasada; a concluída não aparece', async () => {
+      renderComProviders(<DashboardPage />)
 
-    // 1 produtor, 1 fazenda, 1 talhão e 1 operação PENDENTE (a concluída não conta)
-    expect(await screen.findByText('Operações pendentes')).toBeInTheDocument()
-    const valores = await screen.findAllByText('1')
-    expect(valores.length).toBeGreaterThanOrEqual(4)
+      const hoje = (await screen.findByRole('heading', { name: /^Hoje/ })).closest(
+        'section',
+      )!
+      expect(within(hoje).getByText('Adubação')).toBeInTheDocument()
+      expect(within(hoje).getByText('Atrasada há 2 dias')).toBeInTheDocument()
+      expect(within(hoje).getByText('Pulverização')).toBeInTheDocument()
+      expect(within(hoje).queryByText('Plantio')).not.toBeInTheDocument()
+    })
 
-    /*
-     * O join com o talhão acontece no cliente. Desde o redesenho o evento é
-     * uma pílula que mostra o TALHÃO (o tipo vem do ícone e da cor), então o
-     * que se verifica é o nome resolvido — não mais o id.
-     */
-    expect((await screen.findAllByText(/Talhão 12/)).length).toBeGreaterThan(0)
+    it('"Próximos 7 dias" agrupa por dia', async () => {
+      renderComProviders(<DashboardPage />)
+
+      const proximos = (
+        await screen.findByRole('heading', { name: /^Próximos 7 dias/ })
+      ).closest('section')!
+      expect(within(proximos).getByText('Segunda, 12 de outubro')).toBeInTheDocument()
+      expect(within(proximos).getByText('Calagem')).toBeInTheDocument()
+    })
+
+    it('os indicadores contam hoje, a semana, as atrasadas e o total a fazer', async () => {
+      renderComProviders(<DashboardPage />)
+
+      const resumo = await screen.findByRole('region', { name: 'Resumo da agenda' })
+      await vi.waitFor(() =>
+        expect(resumo).toHaveTextContent(
+          'Para hoje2operações, 1 atrasadaNos próximos 7 dias1operaçõesAtrasadas1precisam remarcarA fazer3no total',
+        ),
+      )
+    })
+
+    it('"Ver o mês" troca a agenda pelo calendário', async () => {
+      const usuario = userEvent.setup()
+      renderComProviders(<DashboardPage />)
+
+      await usuario.click(await screen.findByRole('button', { name: 'Ver o mês' }))
+
+      expect(screen.getByRole('heading', { name: 'Mês' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Ver a agenda' })).toBeInTheDocument()
+    })
   })
 
-  it('avisa quando não há operação agendada', async () => {
+  it('sem nenhuma operação, convida a agendar a primeira', async () => {
     // mockImplementation, não mockResolvedValue: o corpo de um Response só pode
-    // ser lido uma vez, e aqui são 4 chamadas. Reusar o mesmo objeto quebra da
-    // segunda em diante.
+    // ser lido uma vez, e aqui são 4 chamadas.
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => respostaJson([]))
     renderComProviders(<DashboardPage />)
 
-    expect(await screen.findByText(/Nenhuma operação agendada ainda/)).toBeInTheDocument()
+    expect(await screen.findByText('Nenhuma operação agendada')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Agendar a primeira operação' }),
+    ).toBeInTheDocument()
   })
 
   it('refaz as buscas ao clicar em tentar de novo', async () => {

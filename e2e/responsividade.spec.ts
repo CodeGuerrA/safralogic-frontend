@@ -14,7 +14,9 @@ for (const tela of TELAS) {
     await prepararSessao(page, tela)
     await page.goto(tela.rota)
     await esperarTelaPronta(page)
-    await expect(page, 'a tela redirecionou').toHaveURL(new RegExp(`${tela.rota}$`))
+    await expect(page, 'a tela redirecionou').toHaveURL(
+      new RegExp(`${tela.rota.replaceAll('?', String.raw`\?`)}$`),
+    )
 
     const resultado = await inspecionar(page)
     await info.attach('inspecao', {
