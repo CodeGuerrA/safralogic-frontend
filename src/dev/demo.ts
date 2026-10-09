@@ -308,10 +308,153 @@ const analisesSolo: {
   fileName: string
   objectKey: string
   createdAt: string
-}[] = []
+  extractionStatus?: string
+  labName?: string
+  reviewedAt?: string
+}[] = [
+  /*
+   * Laudo de exemplo já lido pela IA, para a tela de revisão (EXT-08) ter o que mostrar
+   * no modo demo: sem ele "revisar laudo" só aparecia como "não encontrado".
+   */
+  {
+    id: 1,
+    fieldId: 100,
+    fileName: 'laudo-talhao-12-safra-2025.pdf',
+    objectKey: 'demo/100/1-laudo-talhao-12-safra-2025.pdf',
+    createdAt: '2026-09-28T10:15:00',
+    extractionStatus: 'EXTRACTED',
+    labName: 'Laboratório Solo Cerrado',
+  },
+]
+
+/** Camadas lidas do laudo de exemplo; a 20–40 cm diverge, para a revisão mostrar "Atenção". */
+const camadasDoLaudo: Record<string, unknown>[] = [
+  {
+    id: 11,
+    rowIndex: 0,
+    depthFromCm: 0,
+    depthToCm: 20,
+    calcium: 2.5,
+    magnesium: 1.2,
+    potassium: 0.3,
+    aluminum: 0.1,
+    potentialAcidity: 4.2,
+    clayPercent: 45,
+    phWater: 5.4,
+    organicMatter: 2.8,
+    organicMatterUnit: 'PERCENT',
+    phosphorus: 12,
+    phosphorusMethod: 'MEHLICH_1',
+    pageNumber: 1,
+    sourceRowLabel: '0-20 cm',
+    consistencyStatus: 'OK',
+    outOfRangeValues: [],
+    editedFields: [],
+  },
+  {
+    id: 12,
+    rowIndex: 1,
+    depthFromCm: 20,
+    depthToCm: 40,
+    calcium: 1.1,
+    magnesium: 0.5,
+    potassium: 0.12,
+    aluminum: 0.4,
+    potentialAcidity: 5.1,
+    clayPercent: 52,
+    phWater: 5,
+    organicMatter: 1.6,
+    organicMatterUnit: 'PERCENT',
+    phosphorus: 4,
+    phosphorusMethod: 'MEHLICH_1',
+    pageNumber: 1,
+    sourceRowLabel: '20-40 cm',
+    consistencyStatus: 'DIVERGENT',
+    maxDivergencePct: 18,
+    outOfRangeValues: [],
+    editedFields: [],
+  },
+]
+
+/**
+ * Classes da camada para o modo demo. Faixas simplificadas no formato do manual do
+ * Cerrado: servem para a tela ter o que mostrar, não como recomendação agronômica.
+ */
+function interpretacaoDeExemplo(camada: Record<string, unknown>) {
+  const n = (campo: string) => Number(camada[campo] ?? 0)
+  const sb = n('calcium') + n('magnesium') + n('potassium')
+  const v = (sb / (sb + n('potentialAcidity'))) * 100
+  const m = (n('aluminum') / (sb + n('aluminum'))) * 100
+  const classe = (
+    attribute: string,
+    label: string,
+    value: number,
+    unitSymbol: string,
+    limites: number[],
+    scale: string[],
+  ) => {
+    const position = limites.filter((limite) => value >= limite).length + 1
+    return {
+      attribute,
+      label,
+      status: 'AVAILABLE',
+      value: Math.round(value * 100) / 100,
+      unitSymbol,
+      className: scale[position - 1],
+      position,
+      scale,
+      source: 'Faixas de exemplo do modo demo',
+      assumptions: [],
+    }
+  }
+  return {
+    region: 'CERRADO',
+    manual: 'Cerrado: correção do solo e adubação (Embrapa), faixas simplificadas do modo demo',
+    attributes: [
+      classe('CALCIUM', 'Cálcio (Ca)', n('calcium'), 'cmolc/dm³', [1.5, 7], ['Baixo', 'Adequado', 'Alto']),
+      classe('MAGNESIUM', 'Magnésio (Mg)', n('magnesium'), 'cmolc/dm³', [0.5, 2], ['Baixo', 'Adequado', 'Alto']),
+      classe('POTASSIUM', 'Potássio (K)', n('potassium'), 'cmolc/dm³', [0.1, 0.2, 0.4], ['Baixo', 'Médio', 'Adequado', 'Alto']),
+      classe('BASE_SATURATION', 'Saturação por bases (V%)', v, '%', [20, 35, 60], ['Baixa', 'Média', 'Adequada', 'Alta']),
+      classe('ALUMINUM_SATURATION', 'Saturação por alumínio (m%)', m, '%', [15, 30], ['Baixa', 'Média', 'Alta']),
+    ],
+  }
+}
+
+/** PDF de uma página, montado aqui mesmo, para o visor da revisão ter o que abrir. */
+function pdfDeExemplo(): Blob {
+  const linhas = [
+    'Laudo de analise de solo (exemplo do modo demo)',
+    'Talhao 12 - Fazenda Boa Vista - Laboratorio Solo Cerrado',
+    '0-20 cm: Ca 2,5  Mg 1,2  K 0,30  Al 0,1  H+Al 4,2 cmolc/dm3  Argila 45%',
+    '20-40 cm: Ca 1,1  Mg 0,5  K 0,12  Al 0,4  H+Al 5,1 cmolc/dm3  Argila 52%',
+  ]
+  const texto = linhas
+    .map((linha, i) => `BT /F1 12 Tf 50 ${760 - i * 22} Td (${linha}) Tj ET`)
+    .join('\n')
+  const objetos = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${texto.length} >>\nstream\n${texto}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ]
+  let pdf = '%PDF-1.4\n'
+  const posicoes: number[] = []
+  objetos.forEach((corpo, i) => {
+    posicoes.push(pdf.length)
+    pdf += `${i + 1} 0 obj\n${corpo}\nendobj\n`
+  })
+  const inicioXref = pdf.length
+  pdf += `xref\n0 ${objetos.length + 1}\n0000000000 65535 f \n`
+  pdf += posicoes.map((p) => `${String(p).padStart(10, '0')} 00000 n \n`).join('')
+  pdf += `trailer\n<< /Size ${objetos.length + 1} /Root 1 0 R >>\nstartxref\n${inicioXref}\n%%EOF`
+  return new Blob([pdf], { type: 'application/pdf' })
+}
 
 /** Guarda o PDF de verdade que o usuário enviou, pra download/preview redondos no modo demo. */
-const arquivosAnaliseSolo = new Map<string, Blob>()
+const arquivosAnaliseSolo = new Map<string, Blob>([
+  ['demo/100/1-laudo-talhao-12-safra-2025.pdf', pdfDeExemplo()],
+])
 
 function dataRelativa(dias: number) {
   const d = new Date()
@@ -694,7 +837,7 @@ function tratarCiclos({ url, metodo }: ContextoRequisicao): Response | undefined
 //
 // Download do PDF não passa por resposta() (JSON): devolve o Blob de
 // verdade que foi enviado, com o content-type certo.
-function tratarAnaliseSolo({ url, metodo, formData }: ContextoRequisicao): Response | undefined {
+function tratarAnaliseSolo({ url, metodo, corpo, formData }: ContextoRequisicao): Response | undefined {
   const objectKeyPdf = /\/soil-analyses\/pdf\/(.+)$/.exec(url)?.[1]
   if (objectKeyPdf) {
     const blob = arquivosAnaliseSolo.get(decodeURIComponent(objectKeyPdf))
@@ -702,7 +845,46 @@ function tratarAnaliseSolo({ url, metodo, formData }: ContextoRequisicao): Respo
     return new Response(blob, { status: 200, headers: { 'Content-Type': 'application/pdf' } })
   }
 
+  if (url.includes('/soil-analyses/plausible-ranges')) return resposta([])
+
+  const idDaInterpretacao = /\/soil-analyses\/\d+\/layers\/(\d+)\/interpretation$/.exec(url)?.[1]
+  if (idDaInterpretacao) {
+    const camada = camadasDoLaudo.find((c) => c.id === Number(idDaInterpretacao))
+    return camada ? resposta(interpretacaoDeExemplo(camada)) : new Response(null, { status: 404 })
+  }
+
+  // Revisão da camada (EXT-08): PATCH grava os valores e marca o laudo como revisado.
+  const revisao = /\/soil-analyses\/(\d+)\/layers\/(\d+)(\/field)?$/.exec(url)
+  if (revisao) {
+    const camada = camadasDoLaudo.find((c) => c.id === Number(revisao[2]))
+    if (!camada) return new Response(null, { status: 404 })
+    if (revisao[3]) {
+      Object.assign(camada, corpo)
+    } else {
+      const valores = (corpo.values ?? {}) as Record<string, string | null>
+      for (const [campo, valor] of Object.entries(valores)) {
+        camada[campo] = valor === null ? null : Number(valor)
+      }
+      camada.consistencyStatus = 'OK'
+      const analise = analisesSolo.find((a) => a.id === Number(revisao[1]))
+      if (analise) {
+        analise.extractionStatus = 'REVIEWED'
+        analise.reviewedAt = new Date().toISOString()
+      }
+    }
+    return resposta(camada)
+  }
+
+  const idDasCamadas = /\/soil-analyses\/(\d+)\/layers$/.exec(url)?.[1]
+  if (idDasCamadas) {
+    return resposta(Number(idDasCamadas) === 1 ? camadasDoLaudo : [])
+  }
+
   const idAnalise = /\/soil-analyses\/(\d+)$/.exec(url)?.[1]
+  if (idAnalise && metodo === 'GET') {
+    const analise = analisesSolo.find((a) => a.id === Number(idAnalise))
+    return analise ? resposta(analise) : resposta({ messages: ['Laudo não encontrado.'] }, 404)
+  }
   if (idAnalise && metodo === 'DELETE') {
     const id = Number(idAnalise)
     const indice = analisesSolo.findIndex((a) => a.id === id)

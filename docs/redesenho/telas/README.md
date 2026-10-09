@@ -41,3 +41,4 @@ ainda sem redesenho).
 | Histórico de cálculos | Lista | [historico-calculos.md](historico-calculos.md) |
 | Meu perfil | Formulário | [perfil.md](perfil.md) |
 | Configurações | Formulário | [configuracoes.md](configuracoes.md) |
+| Revisar leitura do laudo | Documento | [revisar-laudo.md](revisar-laudo.md) |

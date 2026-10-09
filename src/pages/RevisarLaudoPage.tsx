@@ -186,7 +186,7 @@ export function RevisarLaudoPage() {
           <Button
             variant="secondary"
             size="sm"
-            className="lg:hidden"
+            className="xl:hidden"
             onClick={() => setPdfAberto(true)}
           >
             <FileText aria-hidden />
@@ -201,8 +201,8 @@ export function RevisarLaudoPage() {
     return (
       <div className="space-y-6">
         {cabecalho}
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]">
-          <Skeleton className="hidden h-[70vh] rounded-xl lg:block" />
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]">
+          <Skeleton className="hidden h-[70vh] rounded-cartao xl:block" />
           <div className="space-y-3">
             <Skeleton className="h-10 w-2/3" />
             <Skeleton className="h-64 rounded-xl" />
@@ -263,8 +263,8 @@ export function RevisarLaudoPage() {
     <div className="space-y-6">
       {cabecalho}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] lg:items-start">
-        <div className="bg-muted/40 border-border sticky top-4 hidden h-[calc(100dvh-8rem)] rounded-xl border p-2 lg:block">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] xl:items-start">
+        <div className="bg-muted/40 border-border sticky top-4 hidden h-[calc(100dvh-8rem)] rounded-cartao border p-2 xl:block">
           <VisorPdf titulo={laudo.fileName} aoBuscarBlob={buscarPdf} />
         </div>
 

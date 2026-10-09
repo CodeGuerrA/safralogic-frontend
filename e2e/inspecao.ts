@@ -164,9 +164,11 @@ export function inspecionar(page: Page): Promise<Inspecao> {
       }
     }
 
+    // Sticky (rodapé com o botão de salvar) se comporta como fixo enquanto se rola.
     const fixo = (el: Element) => {
       for (let p: Element | null = el; p; p = p.parentElement) {
-        if (getComputedStyle(p).position === 'fixed') return true
+        const posicao = getComputedStyle(p).position
+        if (posicao === 'fixed' || posicao === 'sticky') return true
       }
       return false
     }
@@ -214,7 +216,7 @@ export function inspecionar(page: Page): Promise<Inspecao> {
       }
     }
 
-    // Elemento fixo (botão do assistente) cobrir conteúdo no meio da rolagem é normal;
+    // Elemento fixo ou sticky cobrir conteúdo no meio da rolagem é normal;
     // falha é cobrir mesmo no fim da rolagem, quando não há como tirar o controle de baixo.
     if (fixos.length > 0) {
       const rolaveis = [document.scrollingElement, main].filter((e): e is Element => !!e)
