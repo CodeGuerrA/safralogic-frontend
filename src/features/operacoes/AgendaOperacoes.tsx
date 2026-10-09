@@ -2,7 +2,7 @@ import { Fragment } from 'react'
 import { ChevronRight } from 'lucide-react'
 import type { Operacao, Talhao } from '@/api/tipos'
 import { diasEntre } from '@/lib/datas'
-import { formatarData } from '@/lib/formatadores'
+import { formatarData, plural } from '@/lib/formatadores'
 import { cn } from '@/lib/utils'
 import { APARENCIA_OPERACAO } from './aparencia'
 
@@ -44,7 +44,7 @@ function SeloPrazo({
       )}
     >
       <span className="size-1.5 rounded-full bg-current" aria-hidden />
-      {atrasada ? `Atrasada há ${dias} ${dias === 1 ? 'dia' : 'dias'}` : 'Hoje'}
+      {atrasada ? `Atrasada há ${dias} ${plural(dias, 'dia', 'dias')}` : 'Hoje'}
     </span>
   )
 }
