@@ -837,87 +837,100 @@ function tratarCiclos({ url, metodo }: ContextoRequisicao): Response | undefined
 //
 // Download do PDF não passa por resposta() (JSON): devolve o Blob de
 // verdade que foi enviado, com o content-type certo.
-function tratarAnaliseSolo({ url, metodo, corpo, formData }: ContextoRequisicao): Response | undefined {
+function tratarPdfDoLaudo({ url }: ContextoRequisicao): Response | undefined {
   const objectKeyPdf = /\/soil-analyses\/pdf\/(.+)$/.exec(url)?.[1]
-  if (objectKeyPdf) {
-    const blob = arquivosAnaliseSolo.get(decodeURIComponent(objectKeyPdf))
-    if (!blob) return new Response(null, { status: 404 })
-    return new Response(blob, { status: 200, headers: { 'Content-Type': 'application/pdf' } })
-  }
+  if (!objectKeyPdf) return undefined
+  const blob = arquivosAnaliseSolo.get(decodeURIComponent(objectKeyPdf))
+  if (!blob) return new Response(null, { status: 404 })
+  return new Response(blob, { status: 200, headers: { 'Content-Type': 'application/pdf' } })
+}
 
+function tratarInterpretacao({ url }: ContextoRequisicao): Response | undefined {
   if (url.includes('/soil-analyses/plausible-ranges')) return resposta([])
+  const id = /\/soil-analyses\/\d+\/layers\/(\d+)\/interpretation$/.exec(url)?.[1]
+  if (!id) return undefined
+  const camada = camadasDoLaudo.find((c) => c.id === Number(id))
+  return camada ? resposta(interpretacaoDeExemplo(camada)) : new Response(null, { status: 404 })
+}
 
-  const idDaInterpretacao = /\/soil-analyses\/\d+\/layers\/(\d+)\/interpretation$/.exec(url)?.[1]
-  if (idDaInterpretacao) {
-    const camada = camadasDoLaudo.find((c) => c.id === Number(idDaInterpretacao))
-    return camada ? resposta(interpretacaoDeExemplo(camada)) : new Response(null, { status: 404 })
+/** Revisão da camada (EXT-08): grava os valores e marca o laudo como revisado. */
+function revisarCamadaDoLaudo(analiseId: number, camada: Record<string, unknown>, corpo: Record<string, unknown>) {
+  const valores = (corpo.values ?? {}) as Record<string, string | null>
+  for (const [campo, valor] of Object.entries(valores)) {
+    camada[campo] = valor === null ? null : Number(valor)
   }
+  camada.consistencyStatus = 'OK'
+  const analise = analisesSolo.find((a) => a.id === analiseId)
+  if (analise) {
+    analise.extractionStatus = 'REVIEWED'
+    analise.reviewedAt = new Date().toISOString()
+  }
+}
 
-  // Revisão da camada (EXT-08): PATCH grava os valores e marca o laudo como revisado.
+function tratarCamadas({ url, corpo }: ContextoRequisicao): Response | undefined {
   const revisao = /\/soil-analyses\/(\d+)\/layers\/(\d+)(\/field)?$/.exec(url)
   if (revisao) {
     const camada = camadasDoLaudo.find((c) => c.id === Number(revisao[2]))
     if (!camada) return new Response(null, { status: 404 })
-    if (revisao[3]) {
-      Object.assign(camada, corpo)
-    } else {
-      const valores = (corpo.values ?? {}) as Record<string, string | null>
-      for (const [campo, valor] of Object.entries(valores)) {
-        camada[campo] = valor === null ? null : Number(valor)
-      }
-      camada.consistencyStatus = 'OK'
-      const analise = analisesSolo.find((a) => a.id === Number(revisao[1]))
-      if (analise) {
-        analise.extractionStatus = 'REVIEWED'
-        analise.reviewedAt = new Date().toISOString()
-      }
-    }
+    // /field liga a amostra a um talhão; sem ele, é a revisão dos valores.
+    if (revisao[3]) Object.assign(camada, corpo)
+    else revisarCamadaDoLaudo(Number(revisao[1]), camada, corpo)
     return resposta(camada)
   }
-
   const idDasCamadas = /\/soil-analyses\/(\d+)\/layers$/.exec(url)?.[1]
-  if (idDasCamadas) {
-    return resposta(Number(idDasCamadas) === 1 ? camadasDoLaudo : [])
-  }
+  if (!idDasCamadas) return undefined
+  return resposta(Number(idDasCamadas) === 1 ? camadasDoLaudo : [])
+}
 
+function tratarLaudo({ url, metodo }: ContextoRequisicao): Response | undefined {
   const idAnalise = /\/soil-analyses\/(\d+)$/.exec(url)?.[1]
-  if (idAnalise && metodo === 'GET') {
-    const analise = analisesSolo.find((a) => a.id === Number(idAnalise))
+  if (!idAnalise) return undefined
+  const id = Number(idAnalise)
+  if (metodo === 'GET') {
+    const analise = analisesSolo.find((a) => a.id === id)
     return analise ? resposta(analise) : resposta({ messages: ['Laudo não encontrado.'] }, 404)
   }
-  if (idAnalise && metodo === 'DELETE') {
-    const id = Number(idAnalise)
-    const indice = analisesSolo.findIndex((a) => a.id === id)
-    if (indice >= 0) {
-      arquivosAnaliseSolo.delete(analisesSolo[indice]!.objectKey)
-      analisesSolo.splice(indice, 1)
-    }
-    return resposta(undefined, 204)
+  if (metodo !== 'DELETE') return undefined
+  const indice = analisesSolo.findIndex((a) => a.id === id)
+  if (indice >= 0) {
+    arquivosAnaliseSolo.delete(analisesSolo[indice]!.objectKey)
+    analisesSolo.splice(indice, 1)
   }
+  return resposta(undefined, 204)
+}
 
-  const idTalhaoParaAnalises = /\/fields\/(\d+)\/soil-analyses$/.exec(url)?.[1]
-  if (idTalhaoParaAnalises) {
-    const fieldId = Number(idTalhaoParaAnalises)
-    if (metodo === 'POST' && formData) {
-      const arquivo = formData.get('file')
-      if (!(arquivo instanceof File)) {
-        return resposta({ messages: ['Arquivo ausente.'] }, 400)
-      }
-      const objectKey = `demo/${fieldId}/${proximoId(analisesSolo)}-${arquivo.name}`
-      arquivosAnaliseSolo.set(objectKey, arquivo)
-      const novo = {
-        id: proximoId(analisesSolo),
-        fieldId,
-        fileName: arquivo.name,
-        objectKey,
-        createdAt: new Date().toISOString(),
-      }
-      analisesSolo.push(novo)
-      return resposta(novo, 201)
-    }
+function tratarLaudosDoTalhao({ url, metodo, formData }: ContextoRequisicao): Response | undefined {
+  const idTalhao = /\/fields\/(\d+)\/soil-analyses$/.exec(url)?.[1]
+  if (!idTalhao) return undefined
+  const fieldId = Number(idTalhao)
+  if (metodo !== 'POST' || !formData) {
     return resposta(analisesSolo.filter((a) => a.fieldId === fieldId))
   }
-  return undefined
+  const arquivo = formData.get('file')
+  if (!(arquivo instanceof File)) {
+    return resposta({ messages: ['Arquivo ausente.'] }, 400)
+  }
+  const objectKey = `demo/${fieldId}/${proximoId(analisesSolo)}-${arquivo.name}`
+  arquivosAnaliseSolo.set(objectKey, arquivo)
+  const novo = {
+    id: proximoId(analisesSolo),
+    fieldId,
+    fileName: arquivo.name,
+    objectKey,
+    createdAt: new Date().toISOString(),
+  }
+  analisesSolo.push(novo)
+  return resposta(novo, 201)
+}
+
+function tratarAnaliseSolo(ctx: ContextoRequisicao): Response | undefined {
+  return (
+    tratarPdfDoLaudo(ctx) ??
+    tratarInterpretacao(ctx) ??
+    tratarCamadas(ctx) ??
+    tratarLaudo(ctx) ??
+    tratarLaudosDoTalhao(ctx)
+  )
 }
 
 // Biblioteca agrícola (catálogo de pragas/doenças/deficiências) — rota mais específica primeiro.
