@@ -2,29 +2,17 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { campoConfirmacaoSenha, campoSenhaForte, SENHAS_DIFERENTES, senhasConferem } from '@/lib/validacoes'
 import { ApiError } from '@/api/client'
 import { trocarSenha } from '@/api/users'
-
-/** Mesma regra do backend (ChangePasswordRequest), igual à já usada em DefinirSenhaPage. */
-const REGEX_SENHA_FORTE =
-  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/
 
 const schema = z
   .object({
     currentPassword: z.string().min(1, 'Digite a senha que você usa hoje.'),
-    newPassword: z
-      .string()
-      .min(8, 'Use pelo menos 8 caracteres.')
-      .regex(
-        REGEX_SENHA_FORTE,
-        'Precisa de maiúscula, minúscula, número e um dos especiais @$!%*?&.',
-      ),
-    confirmarSenha: z.string().min(1, 'Digite a nova senha de novo, para conferir.'),
+    newPassword: campoSenhaForte(),
+    confirmarSenha: campoConfirmacaoSenha(),
   })
-  .refine((dados) => dados.newPassword === dados.confirmarSenha, {
-    message: 'As duas senhas novas estão diferentes. Digite igual nos dois campos.',
-    path: ['confirmarSenha'],
-  })
+  .refine(senhasConferem, SENHAS_DIFERENTES)
 
 type FormData = z.infer<typeof schema>
 

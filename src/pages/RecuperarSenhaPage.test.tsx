@@ -25,7 +25,7 @@ describe('RecuperarSenhaPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Enviar código' }))
 
-    expect(await screen.findByText('Informe seu e-mail.')).toBeInTheDocument()
+    expect(await screen.findByText('Digite o seu e-mail.')).toBeInTheDocument()
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
@@ -57,6 +57,6 @@ describe('RecuperarSenhaPage', () => {
     await user.type(screen.getByLabelText('E-mail'), 'inexistente@fazenda.com')
     await user.click(screen.getByRole('button', { name: 'Enviar código' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('E-mail não cadastrado.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não há conta com esse e-mail. Confira se digitou o mesmo do cadastro.')
   })
 })

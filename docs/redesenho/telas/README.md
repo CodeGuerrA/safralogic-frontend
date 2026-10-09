@@ -42,3 +42,4 @@ ainda sem redesenho).
 | Meu perfil | Formulário | [perfil.md](perfil.md) |
 | Configurações | Formulário | [configuracoes.md](configuracoes.md) |
 | Revisar leitura do laudo | Documento | [revisar-laudo.md](revisar-laudo.md) |
+| Login, recuperar, redefinir e definir senha | Formulário | [publicas.md](publicas.md) |

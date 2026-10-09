@@ -111,17 +111,21 @@ export function CalendarioOperacoes({
     return (
       <div
         /*
-         * Texto escuro sobre o cartão e a cor da operação na faixa da esquerda, como
-         * pede o guia de identidade: texto branco sobre a cor da categoria reprovava
-         * no AA (2,95:1 no plantio). O fundo do wrapper do FullCalendar é zerado no CSS.
+         * Ponto na cor da operação e texto escuro, como no resto do app (SeloOperacao):
+         * texto branco sobre a cor reprovava no AA, e faixa colorida na lateral é
+         * antipadrão (side-tab). O fundo do wrapper do FullCalendar é zerado no CSS.
          */
-        style={{ borderLeftColor: cor }}
         className={cn(
-          'bg-card text-foreground border-border flex w-full items-center gap-1.5 overflow-hidden rounded-md border border-l-4 px-1.5 py-1',
+          'bg-card text-foreground border-border flex w-full items-center gap-1.5 overflow-hidden rounded-md border px-1.5 py-1',
           concluida && 'text-muted-foreground',
         )}
         title={`${rotulo} — ${talhao}${sufixoHora}${concluida ? ' (feita)' : ''}`}
       >
+        <span
+          className="size-2 shrink-0 rounded-full"
+          style={{ backgroundColor: cor }}
+          aria-hidden
+        />
         <Icone className="text-muted-foreground size-3 shrink-0" aria-hidden />
         <span className="truncate text-[11px] leading-tight font-semibold">
           {hora && <span className="tabular-nums">{hora} </span>}

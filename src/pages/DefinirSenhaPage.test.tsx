@@ -48,7 +48,7 @@ describe('DefinirSenhaPage', () => {
     await user.type(screen.getByLabelText('Confirmar nova senha'), 'fraca')
     await user.click(screen.getByRole('button', { name: 'Definir senha' }))
 
-    expect(await screen.findByText('Mínimo de 8 caracteres.')).toBeInTheDocument()
+    expect(await screen.findByText('Use pelo menos 8 caracteres.')).toBeInTheDocument()
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 

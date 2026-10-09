@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { campoConfirmacaoSenha, campoSenhaForte, SENHAS_DIFERENTES, senhasConferem } from '@/lib/validacoes'
 import { CheckCircle2, TriangleAlert } from 'lucide-react'
 import { definirSenhaPermanente } from '@/api/auth'
 import { ApiError } from '@/api/client'
@@ -12,24 +13,12 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
-/** Mesma regra do backend (UserSetPasswordRequest): maiúscula, minúscula, número, especial, 8+. */
-const REGEX_SENHA_FORTE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/
-
 const schema = z
   .object({
-    newPassword: z
-      .string()
-      .min(8, 'Mínimo de 8 caracteres.')
-      .regex(
-        REGEX_SENHA_FORTE,
-        'Precisa de maiúscula, minúscula, número e um dos especiais @$!%*?&.',
-      ),
-    confirmarSenha: z.string().min(1, 'Confirme a nova senha.'),
+    newPassword: campoSenhaForte(),
+    confirmarSenha: campoConfirmacaoSenha(),
   })
-  .refine((dados) => dados.newPassword === dados.confirmarSenha, {
-    message: 'As senhas não coincidem.',
-    path: ['confirmarSenha'],
-  })
+  .refine(senhasConferem, SENHAS_DIFERENTES)
 
 type FormData = z.infer<typeof schema>
 
@@ -69,7 +58,7 @@ export function DefinirSenhaPage() {
   if (concluido) {
     return (
       <PaginaPublica titulo="Senha definida">
-        <output className="bg-success-subtle text-success-strong ring-success/20 flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm ring-1">
+        <output className="bg-success-subtle text-success-strong ring-success/20 text-corpo rounded-controle flex items-start gap-2.5 px-4 py-3 ring-1">
           <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>Pronto! Faça login com sua nova senha.</span>
         </output>
@@ -85,7 +74,7 @@ export function DefinirSenhaPage() {
       {erroApi && (
         <div
           role="alert"
-          className="bg-destructive-subtle text-destructive-strong ring-destructive/20 mb-5 flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm ring-1"
+          className="bg-destructive-subtle text-destructive-strong ring-destructive/20 text-corpo rounded-controle mb-5 flex items-start gap-2.5 px-4 py-3 ring-1"
         >
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>{erroApi}</span>
@@ -104,7 +93,7 @@ export function DefinirSenhaPage() {
             {...register('newPassword')}
           />
           {formState.errors.newPassword && (
-            <p id="erro-newPassword" className="text-destructive text-xs">
+            <p id="erro-newPassword" className="text-meta text-destructive-strong font-medium">
               {formState.errors.newPassword.message}
             </p>
           )}
@@ -123,7 +112,7 @@ export function DefinirSenhaPage() {
             {...register('confirmarSenha')}
           />
           {formState.errors.confirmarSenha && (
-            <p id="erro-confirmarSenha" className="text-destructive text-xs">
+            <p id="erro-confirmarSenha" className="text-meta text-destructive-strong font-medium">
               {formState.errors.confirmarSenha.message}
             </p>
           )}

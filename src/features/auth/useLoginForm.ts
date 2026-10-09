@@ -8,8 +8,8 @@ import { useAuth } from './useAuth'
 import { guardarUserIdTrocaSenha } from './trocaSenha'
 
 const schema = z.object({
-  username: z.string().min(1, 'Informe seu usuário.'),
-  password: z.string().min(1, 'A senha é obrigatória.'),
+  username: z.string().min(1, 'Digite o seu usuário.'),
+  password: z.string().min(1, 'Digite a sua senha.'),
 })
 
 export type LoginFormData = z.infer<typeof schema>
