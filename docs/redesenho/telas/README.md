@@ -37,3 +37,5 @@ ainda sem redesenho).
 | Ficha da fazenda | Ficha | [fazenda-detalhe.md](fazenda-detalhe.md) |
 | Ficha do talhão | Ficha | [talhao-detalhe.md](talhao-detalhe.md) |
 | Agendamento | Painel | [dashboard.md](dashboard.md) |
+| Calculadora | Documento | [calculadora.md](calculadora.md) |
+| Histórico de cálculos | Lista | [historico-calculos.md](historico-calculos.md) |

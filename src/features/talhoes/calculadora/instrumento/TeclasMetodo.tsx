@@ -88,7 +88,7 @@ export function TeclasMetodo({ ativo, sugeridos, aoEscolher }: TeclasMetodoProps
             )}
             <span className="relative text-sm font-semibold">{metodo.rotulo}</span>
             <span
-              className={`relative text-xs ${selecionado ? 'text-primary-foreground/85' : 'text-muted-foreground'}`}
+              className={`relative text-xs ${selecionado ? 'text-primary-foreground' : 'text-muted-foreground'}`}
             >
               {daRegiao ? 'método da região' : metodo.descricao}
             </span>

@@ -64,18 +64,16 @@ export const TELAS: Tela[] = [
 
 /**
  * Falhas conhecidas do relatório "antes" (docs/qa/responsividade/antes/README.md).
- * Cada tela sai daqui no commit que a corrige; no fim do UI-02 o mapa fica vazio.
+ * Vazio desde 09/10/2026: o UI-01 resolveu o botão flutuante (5 telas), a agenda do
+ * protótipo resolveu o calendário do dashboard (320, 360) e o cabeçalho das páginas do
+ * talhão resolveu o histórico (320). Falha nova aqui é regressão: corrigir, não listar.
  */
-export const PENDENTES: Record<string, number[]> = {
-  // UI-01 tirou o botão flutuante do assistente e resolveu 5 telas de uma vez.
-  'historico-calculos': [320], // conteúdo com 332px
-}
+export const PENDENTES: Record<string, number[]> = {}
 
 /**
- * Telas com violação AA (contraste) no relatório "antes"; saem conforme o UI-04 corrige.
- * Já saíram: produtor-detalhe e fazenda-detalhe (paleta, UI-01), produtores e fazendas
- * (avatar neutro), talhao-detalhe (tipo de operação em ponto + texto escuro), dashboard
- * (agenda do protótipo e pílulas do calendário com texto escuro). Resta o texto a 85% de
- * opacidade na calculadora.
+ * Telas com violação AA (contraste) no relatório "antes". Vazio desde 09/10/2026: paleta
+ * (UI-01), avatar neutro, tipo de operação em ponto + texto escuro, pílulas do calendário
+ * com texto escuro e a tecla da calculadora sem opacidade. Mesma regra: falha nova é
+ * regressão.
  */
-export const PENDENTES_AA = ['calculadora']
+export const PENDENTES_AA: string[] = []

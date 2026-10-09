@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, SearchX } from 'lucide-react'
 import type { Fazenda, Talhao } from '@/api/tipos'
 import { Breadcrumb, type ItemBreadcrumb } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Empty, EmptyContent, EmptyDescription, EmptyTitle } from '@/components/ui/empty'
+import { Aviso } from '@/components/Aviso'
 
 interface CabecalhoDoTalhaoProps {
   readonly talhaoId: number
@@ -32,7 +32,7 @@ export function CabecalhoDoTalhao({
   acao,
 }: CabecalhoDoTalhaoProps) {
   return (
-    <header className="space-y-3">
+    <header className="space-y-4">
       <Breadcrumb
         itens={[
           {
@@ -43,16 +43,16 @@ export function CabecalhoDoTalhao({
           ...trilha,
         ]}
       />
-      <div className="border-border flex flex-wrap items-end justify-between gap-4 border-b pb-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-titulo font-semibold text-balance">{titulo}</h1>
           {talhao ? (
-            <p className="text-muted-foreground mt-1 text-sm">{descricao}</p>
+            <p className="text-corpo text-muted-foreground mt-1">{descricao}</p>
           ) : (
             <Skeleton className="mt-2 h-4 w-72" />
           )}
         </div>
-        {acao}
+        {acao && <div className="shrink-0 *:w-full sm:*:w-auto">{acao}</div>}
       </div>
     </header>
   )
@@ -61,17 +61,16 @@ export function CabecalhoDoTalhao({
 export function TalhaoNaoEncontrado() {
   const navigate = useNavigate()
   return (
-    <Empty className="min-h-[45vh]">
-      <EmptyContent>
-        <EmptyTitle className="mt-0 text-lg">Talhão não encontrado</EmptyTitle>
-        <EmptyDescription>
-          Ele pode ter sido removido ou o link está incorreto.
-        </EmptyDescription>
-        <Button onClick={() => navigate('/talhoes')} className="mt-5">
+    <Aviso
+      icone={SearchX}
+      titulo="Talhão não encontrado"
+      texto="Ele pode ter sido excluído, ou o endereço está errado."
+      acao={
+        <Button variant="secondary" onClick={() => navigate('/talhoes')}>
           <ArrowLeft aria-hidden />
           Voltar para talhões
         </Button>
-      </EmptyContent>
-    </Empty>
+      }
+    />
   )
 }

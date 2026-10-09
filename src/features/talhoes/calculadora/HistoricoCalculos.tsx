@@ -1,6 +1,14 @@
 import { useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookOpen, Download, Eye, FileSpreadsheet, Loader2, Trash2 } from 'lucide-react'
+import {
+  BookOpen,
+  Calculator,
+  Download,
+  Eye,
+  FileSpreadsheet,
+  Loader2,
+  Trash2,
+} from 'lucide-react'
 import {
   baixarCsvCalculos,
   baixarPdfCalculo,
@@ -15,7 +23,7 @@ import { fixarCasas, formatarDataHora, formatarDecimal } from '@/lib/formatadore
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Empty, EmptyDescription, EmptyTitle } from '@/components/ui/empty'
+import { Aviso } from '@/components/Aviso'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { Paginacao } from '@/components/Paginacao'
 import { PreviewPdfDialog } from '../PreviewPdfDialog'
@@ -134,13 +142,12 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
 
   if (lista.length === 0) {
     return (
-      <Empty>
-        <EmptyTitle>Nenhum cálculo salvo</EmptyTitle>
-        <EmptyDescription>
-          Calcule na calculadora do talhão e use &quot;Salvar no histórico&quot; para manter o
-          histórico com a metodologia usada.
-        </EmptyDescription>
-      </Empty>
+      // O próximo passo ("Abrir a calculadora") já é a ação do cabeçalho da página.
+      <Aviso
+        icone={Calculator}
+        titulo="Nenhum cálculo salvo"
+        texto="Na calculadora, depois de calcular, use “Salvar no histórico”: o cálculo fica aqui com o método e o manual usados."
+      />
     )
   }
 

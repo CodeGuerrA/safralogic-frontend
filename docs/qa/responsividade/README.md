@@ -92,6 +92,13 @@ nova para o app inteiro. Suíte rodada com `PENDENTES` e `PENDENTES_AA` vazios:
 
 Shell do UI-01 testado no navegador em `e2e/shell.spec.ts` (390 e 1366).
 
+## Fim das pendências (09/10/2026)
+
+`PENDENTES` e `PENDENTES_AA` vazios, nenhum teste pulado por `fixme`: `npm run test:e2e` com 261
+testes passando (os pulados são só filtros de largura). Quem resolveu o quê está em `e2e/telas.ts`
+e nas fichas de `docs/redesenho/telas/`. A visão do mês do agendamento entrou na suíte
+(`dashboard-mes`). Daqui em diante, falha nova na suíte é regressão: corrige, não entra na lista.
+
 ## Correção
 
 Uma tela por commit. Cada commit tira a tela de `PENDENTES` e anexa o antes e depois. O UI-02 só
