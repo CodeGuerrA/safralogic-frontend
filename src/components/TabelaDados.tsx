@@ -138,7 +138,7 @@ export function TabelaDados<T>({
 
   function conteudoPrincipal(item: T, conteudo: ReactNode) {
     const classe =
-      'focus-visible:ring-ring rounded-controle -mx-1 block px-1 text-left focus-visible:ring-2 focus-visible:outline-none'
+      'focus-visible:ring-ring rounded-controle -mx-1 block max-w-full min-w-0 px-1 text-left focus-visible:ring-2 focus-visible:outline-none'
     if (hrefLinha) {
       return (
         <Link to={hrefLinha(item)} className={classe}>
@@ -291,7 +291,7 @@ export function TabelaDados<T>({
                               role="cell"
                               key={celula.id}
                               className={cn(
-                                'px-4 py-3 align-middle max-md:col-start-1 max-md:p-0',
+                                'px-4 py-3 align-middle max-md:col-start-1 max-md:min-w-0 max-md:p-0',
                                 i === 0
                                   ? 'max-md:font-medium'
                                   : 'max-md:text-meta max-md:text-muted-foreground',
