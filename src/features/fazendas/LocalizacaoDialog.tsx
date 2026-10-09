@@ -1,6 +1,12 @@
 import type { Fazenda } from '@/api/tipos'
 import { useLocalizacaoForm } from './useLocalizacaoForm'
-import { LocalizacaoMapaPicker } from './LocalizacaoMapaPicker'
+import { lazy, Suspense } from 'react'
+import { Skeleton } from '@/components/ui/skeleton'
+
+/* Leaflet só desce quando o diálogo abre. */
+const LocalizacaoMapaPicker = lazy(() =>
+  import('./LocalizacaoMapaPicker').then((m) => ({ default: m.LocalizacaoMapaPicker })),
+)
 import { ModalPadrao } from '@/components/ui/modal-padrao'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -46,12 +52,14 @@ export function LocalizacaoDialog({
       alterado={alterado}
       oQueSePerde="a localização"
     >
-      <LocalizacaoMapaPicker
-        latitude={latitude}
-        longitude={longitude}
-        estadoUf={fazenda.state}
-        aoMudarCoordenada={definirCoordenada}
-      />
+      <Suspense fallback={<Skeleton className="rounded-controle h-72 w-full" />}>
+        <LocalizacaoMapaPicker
+          latitude={latitude}
+          longitude={longitude}
+          estadoUf={fazenda.state}
+          aoMudarCoordenada={definirCoordenada}
+        />
+      </Suspense>
 
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">

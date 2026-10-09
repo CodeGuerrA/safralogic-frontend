@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { CalendarDays, CalendarPlus, List, TriangleAlert } from 'lucide-react'
@@ -14,7 +14,6 @@ import {
 import { ApiError } from '@/api/client'
 import { paraPayloadReagendamento } from '@/features/operacoes/reagendamento'
 import type { Operacao, Talhao } from '@/api/tipos'
-import { CalendarioOperacoes } from '@/features/operacoes/CalendarioOperacoes'
 import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'
 import { LegendaOperacoes } from '@/features/operacoes/LegendaOperacoes'
 import { DetalheOperacaoDialog } from '@/features/operacoes/DetalheOperacaoDialog'
@@ -30,6 +29,13 @@ import { CabecalhoPagina } from '@/components/CabecalhoPagina'
 import { dataPorExtenso, diasEntre, hojeIso } from '@/lib/datas'
 import { plural } from '@/lib/formatadores'
 import { cn } from '@/lib/utils'
+
+/* FullCalendar (~520 KB) só desce no "Ver o mês": a agenda é a visão de abertura. */
+const CalendarioOperacoes = lazy(() =>
+  import('@/features/operacoes/CalendarioOperacoes').then((m) => ({
+    default: m.CalendarioOperacoes,
+  })),
+)
 
 /** Ordem da agenda: dia e, dentro do dia, a hora. */
 const porDataEHora = (a: Operacao, b: Operacao) =>
@@ -269,17 +275,21 @@ export function DashboardPage() {
           }}
         >
           <div className="bg-card border-border rounded-cartao border p-4 sm:p-5">
-            <CalendarioOperacoes
-              operacoes={operacoes.data ?? []}
-              talhaoPorId={talhaoPorId}
-              aoRemarcar={remarcarOperacao}
-              aoClicarData={setDataNovaOperacao}
-              aoClicarOperacao={(id) =>
-                setOperacaoDetalhada(
-                  (operacoes.data ?? []).find((o) => o.id === id) ?? null,
-                )
-              }
-            />
+            <Suspense
+              fallback={<Skeleton className="rounded-controle h-[620px] w-full" />}
+            >
+              <CalendarioOperacoes
+                operacoes={operacoes.data ?? []}
+                talhaoPorId={talhaoPorId}
+                aoRemarcar={remarcarOperacao}
+                aoClicarData={setDataNovaOperacao}
+                aoClicarOperacao={(id) =>
+                  setOperacaoDetalhada(
+                    (operacoes.data ?? []).find((o) => o.id === id) ?? null,
+                  )
+                }
+              />
+            </Suspense>
             <div className="border-border mt-4 border-t pt-4">
               <LegendaOperacoes />
             </div>

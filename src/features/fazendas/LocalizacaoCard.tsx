@@ -2,7 +2,13 @@ import { CircleCheck, MapPin, MapPinned, Pencil } from 'lucide-react'
 import type { Fazenda } from '@/api/tipos'
 import { Badge } from '@/components/ui/badge'
 import { Secao } from '@/components/Secao'
-import { LocalizacaoPreview } from './LocalizacaoPreview'
+import { lazy, Suspense } from 'react'
+import { Skeleton } from '@/components/ui/skeleton'
+
+/* Leaflet (~450 KB) só desce quando a fazenda tem localização para mostrar. */
+const LocalizacaoPreview = lazy(() =>
+  import('./LocalizacaoPreview').then((m) => ({ default: m.LocalizacaoPreview })),
+)
 
 interface LocalizacaoCardProps {
   readonly fazenda: Fazenda
@@ -39,7 +45,9 @@ export function LocalizacaoCard({ fazenda, aoEditar }: LocalizacaoCardProps) {
             </Badge>
 
             <div className="mt-3">
-              <LocalizacaoPreview latitude={latitude} longitude={longitude} />
+              <Suspense fallback={<Skeleton className="rounded-controle h-40 w-full" />}>
+                <LocalizacaoPreview latitude={latitude} longitude={longitude} />
+              </Suspense>
             </div>
 
             {/*

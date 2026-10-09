@@ -253,7 +253,7 @@ describe('FazendaDetalhePage', () => {
     expect(screen.getByText('-13.452134, -56.089201')).toBeInTheDocument()
     expect(screen.getByText('Localização definida')).toBeInTheDocument()
     expect(
-      screen.getByRole('img', { name: /prévia da localização/i }),
+      await screen.findByRole('img', { name: /prévia da localização/i }),
     ).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: /editar localização/i }),
