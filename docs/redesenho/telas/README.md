@@ -39,3 +39,5 @@ ainda sem redesenho).
 | Agendamento | Painel | [dashboard.md](dashboard.md) |
 | Calculadora | Documento | [calculadora.md](calculadora.md) |
 | Histórico de cálculos | Lista | [historico-calculos.md](historico-calculos.md) |
+| Meu perfil | Formulário | [perfil.md](perfil.md) |
+| Configurações | Formulário | [configuracoes.md](configuracoes.md) |
