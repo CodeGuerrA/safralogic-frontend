@@ -19,7 +19,9 @@ const schema = z
       .string()
       .trim()
       .min(1, 'Digite o e-mail do produtor.')
-      .pipe(z.email('Confira o e-mail: precisa ter @ e o domínio, como nome@fazenda.com.br.')),
+      .pipe(
+        z.email('Confira o e-mail: precisa ter @ e o domínio, como nome@fazenda.com.br.'),
+      ),
   })
   .superRefine(({ documento }, ctx) => {
     const n = documento.replaceAll(/\D/g, '').length

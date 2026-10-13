@@ -18,7 +18,9 @@ const schema = z.object({
     .string()
     .trim()
     .min(1, 'Digite o e-mail do produtor.')
-    .pipe(z.email('Confira o e-mail: precisa ter @ e o domínio, como nome@fazenda.com.br.')),
+    .pipe(
+      z.email('Confira o e-mail: precisa ter @ e o domínio, como nome@fazenda.com.br.'),
+    ),
   whatsapp: z.string().trim(),
   /*
    * Vazio é válido aqui porque na EDIÇÃO o campo nem existe: o documento é
