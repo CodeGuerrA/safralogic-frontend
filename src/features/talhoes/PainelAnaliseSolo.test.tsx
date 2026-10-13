@@ -11,8 +11,9 @@ function json(body: unknown, status = 200) {
   })
 }
 
+// Corpo em texto, não em Blob: o jsdom troca o Blob global e o Response do Node não lê o dele.
 function respostaPdf() {
-  return new Response(new Blob(['%PDF-1.4 conteúdo'], { type: 'application/pdf' }), {
+  return new Response('%PDF-1.4 conteúdo', {
     status: 200,
     headers: { 'Content-Type': 'application/pdf' },
   })
