@@ -207,7 +207,7 @@ function lerCampos(
 
 /** Erro do schema só entra no campo que ainda não está pendente nem com erro de formato. */
 function juntarErrosDoSchema(
-  problemas: readonly z.ZodIssue[],
+  problemas: readonly z.core.$ZodIssue[],
   pendencias: readonly CampoPendente[],
   erros: Partial<Record<CampoNumerico, string>>,
 ) {
