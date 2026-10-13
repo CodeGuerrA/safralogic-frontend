@@ -13,7 +13,7 @@ const schema = z.object({
   date: z.string().min(1, 'Escolha a data da operação.'),
   time: z.string().min(1, 'Escolha o horário da operação.'),
   area: z.coerce
-    .number({ invalid_type_error: 'Digite a área da operação em hectares.' })
+    .number({ error: 'Digite a área da operação em hectares.' })
     .positive('A área precisa ser maior que zero.'),
   equipment: z.string().trim(),
   operator: z.string().trim(),
@@ -67,7 +67,7 @@ export function useOperacaoForm(
     destination: operacao?.destino ?? '',
   }
 
-  const form = useForm<FormData>({
+  const form = useForm<z.input<typeof schema>, unknown, FormData>({
     resolver: zodResolver(schema),
     defaultValues: valoresIniciais,
   })

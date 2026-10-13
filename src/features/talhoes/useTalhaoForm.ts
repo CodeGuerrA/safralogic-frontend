@@ -14,7 +14,7 @@ const schema = z.object({
     .min(1, 'Dê um nome ao talhão, como "Talhão 12" ou "Pivô 1".')
     .max(100, 'Use no máximo 100 caracteres.'),
   area: z.coerce
-    .number({ invalid_type_error: 'Digite a área do talhão em hectares.' })
+    .number({ error: 'Digite a área do talhão em hectares.' })
     .min(0.01, 'A área precisa ser maior que zero.'),
   crop: z.string().trim(),
   soilType: z.string().trim().min(1, 'Escolha o tipo de solo.'),
@@ -46,7 +46,7 @@ export function useTalhaoForm(
     farmId: String(talhao?.farmId ?? fazendaFixaId ?? ''),
   }
 
-  const form = useForm<FormData>({
+  const form = useForm<z.input<typeof schema>, unknown, FormData>({
     resolver: zodResolver(schema),
     defaultValues: valoresIniciais,
   })

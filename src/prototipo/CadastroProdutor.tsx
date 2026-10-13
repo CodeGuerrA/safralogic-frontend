@@ -19,13 +19,13 @@ const schema = z
       .string()
       .trim()
       .min(1, 'Digite o e-mail do produtor.')
-      .email('Confira o e-mail: precisa ter @ e o domínio, como nome@fazenda.com.br.'),
+      .pipe(z.email('Confira o e-mail: precisa ter @ e o domínio, como nome@fazenda.com.br.')),
   })
   .superRefine(({ documento }, ctx) => {
     const n = documento.replaceAll(/\D/g, '').length
     if (n === 11 || n === 14) return
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       path: ['documento'],
       message:
         n === 0

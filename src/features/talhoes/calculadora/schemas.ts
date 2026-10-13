@@ -18,13 +18,13 @@ const naoNegativo = (campo: string) =>
   `${maiuscula(campo)} não pode ser ${campo.startsWith('a ') ? 'negativa' : 'negativo'}`
 
 const teorObrigatorio = (campo: string) =>
-  z.coerce.number({ invalid_type_error: `Informe ${campo}` }).min(0, naoNegativo(campo))
+  z.coerce.number({ error: `Informe ${campo}` }).min(0, naoNegativo(campo))
 
 const teorOpcional = (campo: string) =>
   z.preprocess(
     vazioParaIndefinido,
     z.coerce
-      .number({ invalid_type_error: `Informe ${campo} em número` })
+      .number({ error: `Informe ${campo} em número` })
       .min(0, naoNegativo(campo))
       .optional(),
   )
@@ -32,7 +32,7 @@ const teorOpcional = (campo: string) =>
 const areaOpcional = z.preprocess(
   vazioParaIndefinido,
   z.coerce
-    .number({ invalid_type_error: 'Informe a área em número' })
+    .number({ error: 'Informe a área em número' })
     .gt(0, 'A área deve ser maior que zero')
     .optional(),
 )
@@ -54,7 +54,7 @@ export const amostraSchema = z.object({
 const prntDoCalcario = z.preprocess(
   vazioParaIndefinido,
   z.coerce
-    .number({ invalid_type_error: 'Informe o PRNT do calcário' })
+    .number({ error: 'Informe o PRNT do calcário' })
     .gt(0, 'O PRNT deve ser maior que zero')
     .max(200, 'O PRNT deve ser no máximo 200'),
 )
@@ -70,14 +70,14 @@ const prntDoCalcario = z.preprocess(
 const precoOpcional = z.preprocess(
   vazioParaIndefinido,
   z.coerce
-    .number({ invalid_type_error: 'Informe o preço em número' })
+    .number({ error: 'Informe o preço em número' })
     .gt(0, 'O preço deve ser maior que zero')
     .optional(),
 )
 const freteOpcional = z.preprocess(
   vazioParaIndefinido,
   z.coerce
-    .number({ invalid_type_error: 'Informe o frete em número' })
+    .number({ error: 'Informe o frete em número' })
     .min(0, 'O frete não pode ser negativo')
     .optional(),
 )
@@ -85,18 +85,18 @@ const precoDoCalcario = { limestonePrice: precoOpcional, limestoneFreight: frete
 
 const aplicacaoDoCalcario = {
   incorporationDepthCm: z.coerce
-    .number({ invalid_type_error: 'Informe a profundidade de incorporação' })
+    .number({ error: 'Informe a profundidade de incorporação' })
     .min(5, 'A profundidade de incorporação deve estar entre 5 e 40 cm')
     .max(40, 'A profundidade de incorporação deve estar entre 5 e 40 cm'),
   coveredSurfacePercent: z.coerce
-    .number({ invalid_type_error: 'Informe a superfície coberta' })
+    .number({ error: 'Informe a superfície coberta' })
     .min(1, 'A superfície coberta deve estar entre 1 e 100%')
     .max(100, 'A superfície coberta deve estar entre 1 e 100%'),
 }
 
 export const calagemSchema = amostraSchema.extend({
   targetBaseSaturation: z.coerce
-    .number({ invalid_type_error: 'Informe a saturação desejada' })
+    .number({ error: 'Informe a saturação desejada' })
     .min(0, 'A saturação desejada vai de 0 a 100')
     .max(100, 'A saturação desejada vai de 0 a 100'),
   limestonePrnt: prntDoCalcario,
@@ -108,7 +108,7 @@ export const calagemSchema = amostraSchema.extend({
 /** Mesmos limites do SmpLimingRequest; a Tabela 5.2 cobre de 4,4 ou menos até 7,1. */
 export const calagemSmpSchema = z.object({
   smpIndex: z.coerce
-    .number({ invalid_type_error: 'Informe o índice SMP do laudo' })
+    .number({ error: 'Informe o índice SMP do laudo' })
     .min(3, 'Índice SMP fora da faixa possível (3,0 a 8,0)')
     .max(8, 'Índice SMP fora da faixa possível (3,0 a 8,0)'),
   targetPh: z.enum(['PH_5_5', 'PH_6_0', 'PH_6_5']),
@@ -120,7 +120,7 @@ export const calagemSmpSchema = z.object({
   organicMatter: z.preprocess(
     vazioParaIndefinido,
     z.coerce
-      .number({ invalid_type_error: 'Informe a matéria orgânica em número' })
+      .number({ error: 'Informe a matéria orgânica em número' })
       .min(0, 'A matéria orgânica vai de 0 a 100%')
       .max(100, 'A matéria orgânica vai de 0 a 100%')
       .optional(),
@@ -138,7 +138,7 @@ export const calagemMgSchema = amostraSchema.extend({
   remainingPhosphorus: z.preprocess(
     vazioParaIndefinido,
     z.coerce
-      .number({ invalid_type_error: 'Informe o P-remanescente em número' })
+      .number({ error: 'Informe o P-remanescente em número' })
       .min(0, 'O P-remanescente vai de 0 a 60 mg/L')
       .max(60, 'O P-remanescente vai de 0 a 60 mg/L')
       .optional(),
@@ -146,11 +146,11 @@ export const calagemMgSchema = amostraSchema.extend({
   limingClayContent: teorOpcional('o teor de argila'),
   limingClayUnit: z.enum(['PERCENT', 'G_KG']),
   maxAluminumSaturation: z.coerce
-    .number({ invalid_type_error: 'Informe o mt da cultura' })
+    .number({ error: 'Informe o mt da cultura' })
     .min(0, 'O mt vai de 0 a 100%')
     .max(100, 'O mt vai de 0 a 100%'),
   requiredCalciumMagnesium: z.coerce
-    .number({ invalid_type_error: 'Informe o X da cultura' })
+    .number({ error: 'Informe o X da cultura' })
     .gt(0, 'O X deve ser maior que zero')
     .max(5, 'O X vai até 5 cmolc/dm³'),
   limestonePrnt: prntDoCalcario,
@@ -166,7 +166,7 @@ export const gessagemSchema = z.object({
   subsurfaceAluminumSaturation: z.preprocess(
     vazioParaIndefinido,
     z.coerce
-      .number({ invalid_type_error: 'Informe a saturação por alumínio em número' })
+      .number({ error: 'Informe a saturação por alumínio em número' })
       .min(0, 'A saturação por alumínio vai de 0 a 100')
       .max(100, 'A saturação por alumínio vai de 0 a 100')
       .optional(),

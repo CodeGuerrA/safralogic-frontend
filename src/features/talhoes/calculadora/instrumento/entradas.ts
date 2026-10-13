@@ -222,7 +222,7 @@ function juntarErrosDoSchema(
  * Lê os campos do método e valida com o schema do método — a mesma regra de
  * limites que espelha a Bean Validation do backend, sem uma segunda cópia aqui.
  */
-function montar<S extends z.ZodTypeAny, T>(
+function montar<S extends z.ZodType, T>(
   entradas: EntradasCalculadora,
   campos: readonly CampoNumerico[],
   obrigatorios: readonly CampoNumerico[],
