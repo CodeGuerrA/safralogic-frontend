@@ -104,7 +104,7 @@ describe('DashboardPage', () => {
     })
 
     it('"Hoje" junta a de hoje e a atrasada; a concluída não aparece', async () => {
-      renderComProviders(<DashboardPage />)
+      renderComProviders(<DashboardPage />, { initialEntries: ['/dashboard?visao=agenda'] })
 
       const hoje = (await screen.findByRole('heading', { name: /^Hoje/ })).closest(
         'section',
@@ -116,7 +116,7 @@ describe('DashboardPage', () => {
     })
 
     it('"Próximos 7 dias" agrupa por dia', async () => {
-      renderComProviders(<DashboardPage />)
+      renderComProviders(<DashboardPage />, { initialEntries: ['/dashboard?visao=agenda'] })
 
       const proximos = (
         await screen.findByRole('heading', { name: /^Próximos 7 dias/ })
@@ -136,14 +136,15 @@ describe('DashboardPage', () => {
       )
     })
 
-    it('"Ver o mês" troca a agenda pelo calendário', async () => {
+    it('abre no calendário do mês; "Ver a agenda" troca para a lista', async () => {
       const usuario = userEvent.setup()
       renderComProviders(<DashboardPage />)
 
-      await usuario.click(await screen.findByRole('button', { name: 'Ver o mês' }))
+      expect(await screen.findByRole('heading', { name: 'Mês' })).toBeInTheDocument()
+      await usuario.click(screen.getByRole('button', { name: 'Ver a agenda' }))
 
-      expect(screen.getByRole('heading', { name: 'Mês' })).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Ver a agenda' })).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { name: /^Hoje/ })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Ver o mês' })).toBeInTheDocument()
     })
   })
 

@@ -30,7 +30,11 @@ import { dataPorExtenso, diasEntre, hojeIso } from '@/lib/datas'
 import { plural } from '@/lib/formatadores'
 import { cn } from '@/lib/utils'
 
-/* FullCalendar (~520 KB) só desce no "Ver o mês": a agenda é a visão de abertura. */
+/*
+ * O calendário do mês é a visão de abertura (pedido do Carlos, 14/10/2026); a
+ * agenda em lista fica em "Ver a agenda". Continua sob demanda (lazy) para não
+ * pesar nas outras telas.
+ */
 const CalendarioOperacoes = lazy(() =>
   import('@/features/operacoes/CalendarioOperacoes').then((m) => ({
     default: m.CalendarioOperacoes,
@@ -162,8 +166,8 @@ export function DashboardPage() {
     : undefined
 
   const [parametros, setParametros] = useSearchParams()
-  const verMes = parametros.get('visao') === 'mes'
-  const trocarVisao = (mes: boolean) => setParametros(mes ? { visao: 'mes' } : {})
+  const verMes = parametros.get('visao') !== 'agenda'
+  const trocarVisao = (mes: boolean) => setParametros(mes ? {} : { visao: 'agenda' })
 
   const hoje = hojeIso()
   const pendentes = (operacoes.data ?? []).filter((o) => o.status === 'PENDING')
