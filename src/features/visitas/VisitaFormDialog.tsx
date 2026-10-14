@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { useWatch } from 'react-hook-form'
 import { ApiError } from '@/api/client'
 import {
   atualizarVisita,
@@ -8,6 +9,7 @@ import {
   enviarFotoVisita,
 } from '@/api/recursos'
 import type { Visita } from '@/api/tipos'
+import { FormSection } from '@/components/ui/form-section'
 import { ModalPadrao } from '@/components/ui/modal-padrao'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -36,6 +38,16 @@ function descricaoDialog(somenteLeitura: boolean, visita: Visita | null | undefi
   if (somenteLeitura) return 'Visita finalizada — somente leitura.'
   if (visita) return 'Atualize os dados da visita técnica.'
   return 'Requer ciclo ativo no talhão.'
+}
+
+function dataBr(iso: string | undefined) {
+  if (!iso) return undefined
+  const [ano, mes, dia] = iso.split('-')
+  return ano && mes && dia ? `${dia}/${mes}/${ano}` : undefined
+}
+
+function textoDeContagem(quantidade: number, singular: string, plural: string) {
+  return quantidade === 1 ? `1 ${singular}` : `${quantidade} ${plural}`
 }
 
 export function VisitaFormDialog({
@@ -94,6 +106,10 @@ export function VisitaFormDialog({
       cancelado = true
     }
   }, [visita, aberto])
+
+  const [titulo, data] = useWatch({ control: form.control, name: ['title', 'date'] })
+  const faltam = (titulo?.trim() ? 0 : 1) + (data ? 0 : 1)
+  const fotosAtivas = fotos.filter((f) => !f.marcadaParaRemocao).length
 
   const alterado =
     form.formState.isDirty ||
@@ -154,82 +170,133 @@ export function VisitaFormDialog({
       erro={erroApi}
       alterado={!somenteLeitura && alterado}
       oQueSePerde={visita ? 'as alterações' : 'a visita'}
+      faltam={faltam}
+      paraQue="registrar a visita"
+      resumo={{
+        titulo: 'Resumo da visita',
+        linhas: [
+          { rotulo: 'Título', valor: titulo?.trim(), vazio: 'Dê um título à visita' },
+          { rotulo: 'Data', valor: dataBr(data), vazio: 'Escolha a data' },
+          {
+            rotulo: 'Diagnósticos',
+            valor: diagnosticos.length
+              ? textoDeContagem(diagnosticos.length, 'item marcado', 'itens marcados')
+              : undefined,
+            vazio: 'Nenhum item marcado',
+          },
+          {
+            rotulo: 'Fotos',
+            valor: fotosAtivas ? textoDeContagem(fotosAtivas, 'foto', 'fotos') : undefined,
+            vazio: 'Sem fotos',
+          },
+          {
+            rotulo: 'Depois de salvar',
+            valor: 'A visita entra na linha do tempo do talhão e pode ser finalizada depois.',
+            vazio: '',
+          },
+        ],
+      }}
     >
-      <div className="grid grid-cols-2 gap-4">
+      <FormSection
+        number={1}
+        title="Qual visita"
+        description="O título e a data identificam a visita na linha do tempo do talhão."
+      >
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="visita-title">Título</Label>
+            <Input
+              id="visita-title"
+              disabled={somenteLeitura}
+              invalid={!!form.formState.errors.title}
+              aria-describedby={
+                form.formState.errors.title ? 'erro-visita-title' : undefined
+              }
+              {...form.register('title')}
+            />
+            {form.formState.errors.title && (
+              <p id="erro-visita-title" className="text-meta text-destructive-strong font-medium">
+                {form.formState.errors.title.message}
+              </p>
+            )}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="visita-date">Data</Label>
+            <Input
+              id="visita-date"
+              type="date"
+              disabled={somenteLeitura || !!visita}
+              invalid={!!form.formState.errors.date}
+              aria-describedby={form.formState.errors.date ? 'erro-visita-date' : undefined}
+              {...form.register('date')}
+            />
+            {form.formState.errors.date && (
+              <p id="erro-visita-date" className="text-meta text-destructive-strong font-medium">
+                {form.formState.errors.date.message}
+              </p>
+            )}
+          </div>
+        </div>
+      </FormSection>
+
+      <FormSection
+        number={2}
+        title="O que foi visto"
+        description="O diagnóstico do talhão e o que foi feito, para quem acompanha depois entender a situação."
+      >
         <div className="space-y-2">
-          <Label htmlFor="visita-title">Título</Label>
-          <Input
-            id="visita-title"
+          <Label htmlFor="visita-diagnostico">
+            Diagnóstico geral <span className="text-muted-foreground font-normal">(opcional)</span>
+          </Label>
+          <Textarea
+            id="visita-diagnostico"
             disabled={somenteLeitura}
-            invalid={!!form.formState.errors.title}
-            aria-describedby={
-              form.formState.errors.title ? 'erro-visita-title' : undefined
-            }
-            {...form.register('title')}
+            {...form.register('diagnostico')}
           />
-          {form.formState.errors.title && (
-            <p id="erro-visita-title" className="text-meta text-destructive-strong font-medium">
-              {form.formState.errors.title.message}
-            </p>
-          )}
         </div>
+
+        <SeletorDiagnosticos
+          selecionados={diagnosticos}
+          aoMudar={setDiagnosticos}
+          somenteLeitura={somenteLeitura}
+        />
+
         <div className="space-y-2">
-          <Label htmlFor="visita-date">Data</Label>
-          <Input
-            id="visita-date"
-            type="date"
-            disabled={somenteLeitura || !!visita}
-            invalid={!!form.formState.errors.date}
-            aria-describedby={form.formState.errors.date ? 'erro-visita-date' : undefined}
-            {...form.register('date')}
+          <Label htmlFor="visita-atividades">
+            Atividades realizadas <span className="text-muted-foreground font-normal">(opcional)</span>
+          </Label>
+          <Textarea
+            id="visita-atividades"
+            disabled={somenteLeitura}
+            {...form.register('atividades')}
           />
-          {form.formState.errors.date && (
-            <p id="erro-visita-date" className="text-meta text-destructive-strong font-medium">
-              {form.formState.errors.date.message}
-            </p>
-          )}
         </div>
-      </div>
+      </FormSection>
 
-      <div className="space-y-2">
-        <Label htmlFor="visita-diagnostico">Diagnóstico geral</Label>
-        <Textarea
-          id="visita-diagnostico"
-          disabled={somenteLeitura}
-          {...form.register('diagnostico')}
+      <FormSection
+        number={3}
+        title="Próximas etapas e fotos"
+        description="O que fica combinado para a próxima visita e o registro visual do talhão."
+        optional
+      >
+        <div className="space-y-2">
+          <Label htmlFor="visita-proximas-etapas">
+            Próximas etapas <span className="text-muted-foreground font-normal">(opcional)</span>
+          </Label>
+          <Textarea
+            id="visita-proximas-etapas"
+            disabled={somenteLeitura}
+            {...form.register('proximasEtapas')}
+          />
+        </div>
+
+        <GaleriaFotosVisita
+          fotos={fotos}
+          aoMudar={setFotos}
+          somenteLeitura={somenteLeitura}
+          carregando={carregandoFotos}
         />
-      </div>
-
-      <SeletorDiagnosticos
-        selecionados={diagnosticos}
-        aoMudar={setDiagnosticos}
-        somenteLeitura={somenteLeitura}
-      />
-
-      <div className="space-y-2">
-        <Label htmlFor="visita-atividades">Atividades realizadas</Label>
-        <Textarea
-          id="visita-atividades"
-          disabled={somenteLeitura}
-          {...form.register('atividades')}
-        />
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="visita-proximas-etapas">Próximas etapas</Label>
-        <Textarea
-          id="visita-proximas-etapas"
-          disabled={somenteLeitura}
-          {...form.register('proximasEtapas')}
-        />
-      </div>
-
-      <GaleriaFotosVisita
-        fotos={fotos}
-        aoMudar={setFotos}
-        somenteLeitura={somenteLeitura}
-        carregando={carregandoFotos}
-      />
+      </FormSection>
     </ModalPadrao>
   )
 }

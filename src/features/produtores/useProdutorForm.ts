@@ -141,6 +141,7 @@ export function useProdutorForm(
 
   return {
     register: form.register,
+    control: form.control,
     errors: form.formState.errors,
     isSubmitting: form.formState.isSubmitting,
     alterado: form.formState.isDirty,

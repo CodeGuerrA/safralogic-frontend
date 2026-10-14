@@ -46,7 +46,7 @@ export const TELAS: Tela[] = [
   },
   { nome: 'dashboard', rota: '/dashboard' },
   // A visão do mês (calendário) é a mesma página, mas outro layout: entra na suíte também.
-  { nome: 'dashboard-mes', rota: '/dashboard?visao=mes' },
+  { nome: 'dashboard-agenda', rota: '/dashboard?visao=agenda' },
   { nome: 'produtores', rota: '/produtores' },
   { nome: 'produtor-detalhe', rota: '/produtores/1' },
   { nome: 'fazendas', rota: '/fazendas' },

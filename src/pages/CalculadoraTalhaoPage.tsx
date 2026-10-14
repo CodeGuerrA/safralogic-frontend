@@ -65,7 +65,7 @@ export function CalculadoraTalhaoPage() {
     carregando || (!!uf && regiao.isPending) || (!!talhao && padroes.isPending)
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 pb-24 lg:pb-0">
+    <div className="w-full max-w-7xl space-y-6 pb-24 lg:pb-0">
       <CabecalhoDoTalhao
         talhaoId={talhaoId}
         talhao={talhao}

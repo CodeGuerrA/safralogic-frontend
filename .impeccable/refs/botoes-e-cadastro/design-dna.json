@@ -1,0 +1,30 @@
+{
+  "escopo": "Família de botões e formulário de cadastro do SafraLogic (14/10/2026)",
+  "referencias": {
+    "emater-agendar-visita": "Print do Carlos. Seções numeradas (círculo 28px com borda, número), título 16px semibold + frase 13px; resumo lateral 'Resumo da visita' (rótulo 12px, valor 14px, vazio diz o que escolher); rodapé fixo: Cancelar contornado branco, contagem 'Faltam 4 itens', principal verde-escuro; raio ~6px nos botões e campos; ação terciária em verde com ícone ('Atribuir a mim').",
+    "orqobras-nova-despesa": "Modal largo: seções 1/2/3 com faixa de cabeçalho cinza-clara, painel 'O que vai acontecer' à direita, rodapé com status verde 'Tudo pronto para lançar', Cancelar contornado e principal; botões rounded-md (6px), altura 40px.",
+    "govuk": "Botão retangular (0px), sombra inferior 2px como 'pé', texto em caixa de frase descrevendo a ação ('Save and continue'). Feito para usuário leigo.",
+    "shopify-polaris": "Secundário branco com borda 1px e sombra interna inferior, raio 8px, altura 28-32px; uma ação principal por área.",
+    "atlassian": "Primário sólido raio ~3-4px; documenta que o botão 'subtle' (sem fundo) só serve em barra de ferramentas porque fora dela não parece clicável.",
+    "ibm-carbon": "Hierarquia primário / secundário / terciário (contornado) / ghost; ghost só para ação de baixa ênfase ao lado de outras.",
+    "github-primer": "Default contornado com fundo cinza-claro, raio 6px, altura 32px; invisible só em contexto denso."
+  },
+  "design_system": {
+    "shape": { "botao": "6px (consenso Emater/OrqObras/Primer; Polaris 8, Atlassian 3, GOV.UK 0)", "campo": "6px", "cartao": "12-16px (mantém o do projeto)", "pilula": "só selo/estado, nunca ação" },
+    "botoes": {
+      "principal": "fundo da marca, texto branco, sem sombra; um por tela",
+      "secundario": "fundo do cartão, borda 1px da borda forte (>=3:1), texto escuro",
+      "terciario": "texto na cor da marca com ícone, sem borda, sublinhado no hover; para ação auxiliar dentro de formulário",
+      "acao_de_secao": "secundário tamanho sm (borda visível sem hover) — Atlassian/Carbon: subtle fora de toolbar não parece clicável",
+      "pressionado": "scale(0.97) 160ms ease-out (Emil); sem hover em toque (@media hover)",
+      "foco": "anel 2px da cor de foco com offset 2px"
+    },
+    "formulario_de_cadastro": {
+      "secoes": "numeradas 1..n, círculo com número, título + frase; seção opcional com selo 'Opcional'",
+      "resumo": "painel lateral >= 1024px, abaixo do formulário no celular; rótulo pequeno + valor; vazio diz o que falta",
+      "rodape": "fixo: Cancelar à esquerda, contagem do que falta + principal à direita"
+    }
+  },
+  "design_style": { "mood": "empresarial, sóbrio, confiável", "ornamentacao": "nenhuma; cor só na ação principal e no estado", "densidade": "média" },
+  "visual_effects": { "overview": { "effect_intensity": "none", "performance_tier": "light" } }
+}

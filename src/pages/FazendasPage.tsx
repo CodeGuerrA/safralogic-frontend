@@ -156,7 +156,7 @@ export function FazendasPage() {
   const total = fazendas.data?.length
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="w-full max-w-7xl space-y-6">
       <CabecalhoPagina
         titulo="Fazendas"
         descricao={contagemDaLista(

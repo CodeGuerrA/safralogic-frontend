@@ -237,8 +237,10 @@
   /* Raio por elemento: quanto maior e mais "contêiner", mais arredondado. */
   --radius-selo: 9999px;
   --radius-dica: 0.5rem;
-  --radius-controle: 0.625rem;
-  --radius-botao: 9999px;
+  /* Botão e campo no mesmo canto (8px), como Emater e OrqObras: a ação se lê
+   * como parte do formulário. Pílula fica só para selo de estado. */
+  --radius-controle: 0.5rem;
+  --radius-botao: 0.5rem;
   --radius-cartao: 1rem;
   --radius-modal: 1.25rem;
 }

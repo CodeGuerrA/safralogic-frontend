@@ -30,7 +30,11 @@ import { dataPorExtenso, diasEntre, hojeIso } from '@/lib/datas'
 import { plural } from '@/lib/formatadores'
 import { cn } from '@/lib/utils'
 
-/* FullCalendar (~520 KB) só desce no "Ver o mês": a agenda é a visão de abertura. */
+/*
+ * O calendário do mês é a visão de abertura (pedido do Carlos, 14/10/2026); a
+ * agenda em lista fica em "Ver a agenda". Continua sob demanda (lazy) para não
+ * pesar nas outras telas.
+ */
 const CalendarioOperacoes = lazy(() =>
   import('@/features/operacoes/CalendarioOperacoes').then((m) => ({
     default: m.CalendarioOperacoes,
@@ -46,14 +50,19 @@ function Indicador({
   valor,
   apoio,
   alerta = false,
+  destaque = false,
+  className,
 }: {
   readonly rotulo: string
   readonly valor: number | undefined
   readonly apoio: string
   readonly alerta?: boolean
+  /** O número que responde "o que faço hoje": maior; os outros ficam densos ao lado. */
+  readonly destaque?: boolean
+  readonly className?: string
 }) {
   return (
-    <div className="p-5">
+    <div className={cn(destaque ? 'p-5' : 'px-4 py-5', 'border-border', className)}>
       <p
         className={cn(
           'text-meta',
@@ -62,7 +71,14 @@ function Indicador({
       >
         {rotulo}
       </p>
-      <p className="text-numero mt-1 font-semibold tabular-nums">{valor ?? '–'}</p>
+      <p
+        className={cn(
+          'mt-1 font-semibold tabular-nums',
+          destaque ? 'text-numero' : 'text-titulo',
+        )}
+      >
+        {valor ?? '–'}
+      </p>
       <p className="text-meta text-muted-foreground mt-1">{apoio}</p>
     </div>
   )
@@ -162,8 +178,8 @@ export function DashboardPage() {
     : undefined
 
   const [parametros, setParametros] = useSearchParams()
-  const verMes = parametros.get('visao') === 'mes'
-  const trocarVisao = (mes: boolean) => setParametros(mes ? { visao: 'mes' } : {})
+  const verMes = parametros.get('visao') !== 'agenda'
+  const trocarVisao = (mes: boolean) => setParametros(mes ? {} : { visao: 'agenda' })
 
   const hoje = hojeIso()
   const pendentes = (operacoes.data ?? []).filter((o) => o.status === 'PENDING')
@@ -197,7 +213,7 @@ export function DashboardPage() {
   const nenhumaOperacao = !carregando && (operacoes.data ?? []).length === 0
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="w-full max-w-7xl space-y-6">
       <CabecalhoPagina
         titulo="Agendamento"
         descricao={dataPorExtenso(hoje)}
@@ -211,9 +227,11 @@ export function DashboardPage() {
 
       <section
         aria-label="Resumo da agenda"
-        className="bg-card border-border rounded-cartao divide-border grid grid-cols-2 border sm:grid-cols-4 sm:divide-x max-sm:[&>*:nth-child(-n+2)]:border-b"
+        className="bg-card border-border rounded-cartao grid grid-cols-3 border sm:grid-cols-[1.6fr_1fr_1fr_1fr]"
       >
         <Indicador
+          destaque
+          className="col-span-3 max-sm:border-b sm:col-span-1 sm:border-r"
           rotulo="Para hoje"
           valor={carregando ? undefined : paraHoje.length}
           apoio={
@@ -228,12 +246,14 @@ export function DashboardPage() {
           apoio="operações"
         />
         <Indicador
+          className="border-l"
           rotulo="Atrasadas"
           valor={carregando ? undefined : atrasadas}
           apoio={atrasadas > 0 ? 'precisam remarcar' : 'tudo em dia'}
           alerta={atrasadas > 0}
         />
         <Indicador
+          className="border-l"
           rotulo="A fazer"
           valor={carregando ? undefined : pendentes.length}
           apoio="no total"

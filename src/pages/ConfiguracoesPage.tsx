@@ -40,7 +40,7 @@ export function ConfiguracoesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-8">
+    <div className="w-full max-w-2xl space-y-8">
       <CabecalhoPagina
         titulo="Configurações"
         descricao="Valem para este navegador e mudam na hora."

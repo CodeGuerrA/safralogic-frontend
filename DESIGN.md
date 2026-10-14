@@ -75,8 +75,8 @@ typography:
 rounded:
   selo: "9999px"
   dica: "8px"
-  controle: "10px"
-  botao: "9999px"
+  controle: "8px"
+  botao: "8px"
   cartao: "16px"
   modal: "20px"
 spacing:
@@ -97,10 +97,10 @@ components:
     rounded: "{rounded.botao}"
     padding: "0 16px, altura 40px"
   acao-de-secao:
-    backgroundColor: "transparent"
+    backgroundColor: "{colors.cartao}"
     textColor: "{colors.texto}"
     rounded: "{rounded.botao}"
-    padding: "0 12px, altura 40px"
+    padding: "0 12px, altura 36px (sm), borda da cor dos campos"
   cartao:
     backgroundColor: "{colors.cartao}"
     textColor: "{colors.texto}"
@@ -196,9 +196,22 @@ página: modal, gaveta, menu suspenso, aviso e o cartão do login sobre a foto.
 Peças em `src/components` (base) e `src/components/ui` (primitivas Radix no estilo shadcn).
 
 ### Botões
-`Button` com `rounded-botao` (pílula). Principal verde, `size="lg"` no cabeçalho, largura total
-no celular. Secundário: cartão com borda. A ação de uma seção (`Secao`) é neutra, sem borda. Em
-página com dois formulários (perfil), o botão só fica verde no formulário alterado.
+`Button` com `rounded-botao` (8px, o mesmo canto dos campos, como na Emater e no OrqObras; a
+pílula ficou só para selo de estado). Principal verde, `size="lg"` no cabeçalho, largura total
+no celular. Secundário: cartão com borda da cor dos campos. A ação de uma seção (`Secao`) é o
+secundário `sm`: sem borda ela só parecia botão no hover. Todo botão encolhe para 0,97 ao
+pressionar e tem no mínimo 44px em tela de toque. Em página com dois formulários (perfil), o
+botão só fica verde no formulário alterado.
+
+### Cadastros
+Modal em seções numeradas (`FormSection`: número, título, uma frase, selo "Opcional"), resumo ao
+lado no computador e abaixo no celular, e rodapé com Cancelar à esquerda e, à direita, "Faltam N
+itens para …" e a ação (`ModalPadrao` com `resumo`, `faltam` e `paraQue`). Padrão do "Agendar
+visita" da Emater Goiás, escolhido pelo Carlos em 14/10/2026.
+
+### Telas
+Conteúdo alinhado à esquerda junto da barra lateral (`w-full max-w-7xl`; perfil e configurações
+`max-w-2xl`), nunca centralizado com `mx-auto`. O agendamento abre no calendário do mês.
 
 ### Cabeçalhos
 `CabecalhoPagina` (título, linha de apoio, ação) nas listas e formulários; `CabecalhoDetalhe`

@@ -148,7 +148,7 @@ export function TalhoesPage() {
   const contagem = contagemDaLista(total, 'talhão', 'talhões', 'Nenhum cadastrado ainda')
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="w-full max-w-7xl space-y-6">
       <CabecalhoPagina
         titulo="Talhões"
         descricao={total ? `${contagem}, ${formatarArea(areaTotal)} no total` : contagem}
