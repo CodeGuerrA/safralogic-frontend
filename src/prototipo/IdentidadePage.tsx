@@ -137,8 +137,8 @@ const ESPACOS = [4, 8, 12, 16, 24, 32, 48]
 const RAIOS = [
   { nome: 'Selo', classe: 'rounded-selo', medida: 'pílula', uso: 'Estado, contagem' },
   { nome: 'Dica', classe: 'rounded-dica', medida: '8 px', uso: 'Tooltip, menu' },
-  { nome: 'Campo', classe: 'rounded-controle', medida: '10 px', uso: 'Input, select' },
-  { nome: 'Botão', classe: 'rounded-botao', medida: 'pílula', uso: 'Toda ação' },
+  { nome: 'Campo', classe: 'rounded-controle', medida: '8 px', uso: 'Input, select' },
+  { nome: 'Botão', classe: 'rounded-botao', medida: '8 px', uso: 'Toda ação' },
   {
     nome: 'Cartão',
     classe: 'rounded-cartao',
@@ -305,7 +305,7 @@ export function IdentidadePage() {
 
       <Secao
         titulo="Raio por elemento"
-        descricao="Quanto mais o elemento contém outros, mais arredondado. Botão e selo são pílula; campo é quase reto para ler como lugar de digitar."
+        descricao="Quanto mais o elemento contém outros, mais arredondado. Selo é pílula; botão e campo têm o mesmo canto de 8 px, para a ação se ler como parte do formulário."
       >
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {RAIOS.map((r) => (
