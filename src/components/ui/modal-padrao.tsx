@@ -28,10 +28,76 @@ interface ModalPadraoProps {
   /** Completa "Descartar ...?": "o cadastro", "as alterações". */
   readonly oQueSePerde?: string
   readonly largura?: 'normal' | 'larga'
+  /**
+   * Cadastro em seções (FormSection) com resumo ao lado no computador e abaixo
+   * no celular, como no "Agendar visita" da Emater. Com resumo, o modal fica
+   * largo e as seções cuidam do próprio espaçamento.
+   */
+  readonly resumo?: { readonly titulo: string; readonly linhas: readonly LinhaResumo[] }
+  /** Campos obrigatórios ainda vazios; o rodapé diz quantos faltam. */
+  readonly faltam?: number
+  /** Completa "Faltam 2 itens para …": "salvar o produtor". */
+  readonly paraQue?: string
   readonly children: ReactNode
 }
 
+export interface LinhaResumo {
+  readonly rotulo: string
+  /** Vazio mostra `vazio` em cinza, dizendo o que escolher. */
+  readonly valor?: ReactNode
+  readonly vazio: string
+}
+
+function textoDoRodape(faltam: number, paraQue: string) {
+  if (faltam === 0) return `Tudo pronto para ${paraQue}.`
+  if (faltam === 1) return `Falta 1 item para ${paraQue}.`
+  return `Faltam ${faltam} itens para ${paraQue}.`
+}
+
+function Resumo({ titulo, linhas }: NonNullable<ModalPadraoProps['resumo']>) {
+  return (
+    <aside
+      aria-label={titulo}
+      className="border-border bg-muted/40 border-t px-5 py-5 lg:border-t-0 lg:border-l"
+    >
+      <div className="space-y-4 lg:sticky lg:top-5">
+        <h3 className="text-corpo font-semibold">{titulo}</h3>
+        <dl className="space-y-3">
+          {linhas.map(({ rotulo, valor, vazio }) => {
+            const preenchido = valor !== undefined && valor !== null && valor !== ''
+            return (
+              <div key={rotulo}>
+                <dt className="text-meta text-muted-foreground">{rotulo}</dt>
+                <dd
+                  className={cn(
+                    'text-corpo break-words',
+                    preenchido ? 'text-foreground' : 'text-muted-foreground',
+                  )}
+                >
+                  {preenchido ? valor : vazio}
+                </dd>
+              </div>
+            )
+          })}
+        </dl>
+      </div>
+    </aside>
+  )
+}
+
 const botaoRodape = 'w-full sm:w-auto'
+
+function ErroDoServidor({ erro }: { readonly erro: string }) {
+  return (
+    <div
+      role="alert"
+      className="bg-destructive-subtle text-destructive-strong ring-destructive/20 text-corpo rounded-controle flex items-start gap-2.5 px-4 py-3 ring-1"
+    >
+      <TriangleAlert className="mt-1 size-4 shrink-0" aria-hidden />
+      <span>{erro}</span>
+    </div>
+  )
+}
 
 /**
  * Base dos modais (UI-03). Fechar por qualquer caminho (Esc, toque fora, X,
@@ -53,6 +119,9 @@ export function ModalPadrao({
   alterado = false,
   oQueSePerde = 'as alterações',
   largura = 'normal',
+  resumo,
+  faltam,
+  paraQue,
   children,
 }: ModalPadraoProps) {
   const [confirmando, setConfirmando] = useState(false)
@@ -76,7 +145,7 @@ export function ModalPadrao({
           <Dialogo.Content
             className={cn(
               'conteudo-modal-padrao bg-card text-foreground sm:rounded-modal sm:border-border fixed inset-0 z-50 flex flex-col outline-none sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[calc(100dvh-4rem)] sm:w-full sm:-translate-x-1/2 sm:-translate-y-1/2 sm:border sm:shadow-xl',
-              largura === 'larga' ? 'sm:max-w-2xl' : 'sm:max-w-lg',
+              resumo ? 'sm:max-w-5xl' : largura === 'larga' ? 'sm:max-w-2xl' : 'sm:max-w-lg',
             )}
             // Sem descrição, o Radix avisa no console: aria-describedby vazio é o pedido dele.
             {...(descricao ? {} : { 'aria-describedby': undefined })}
@@ -101,19 +170,28 @@ export function ModalPadrao({
             </div>
 
             <form onSubmit={enviar} noValidate className="flex min-h-0 flex-1 flex-col">
-              <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5">
-                {erro && (
-                  <div
-                    role="alert"
-                    className="bg-destructive-subtle text-destructive-strong ring-destructive/20 text-corpo rounded-controle flex items-start gap-2.5 px-4 py-3 ring-1"
-                  >
-                    <TriangleAlert className="mt-1 size-4 shrink-0" aria-hidden />
-                    <span>{erro}</span>
+              {resumo ? (
+                <div className="min-h-0 flex-1 overflow-y-auto">
+                  <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_18rem]">
+                    <div className="min-w-0">
+                      {erro && (
+                        <div className="px-5 pt-5">
+                          <ErroDoServidor erro={erro} />
+                        </div>
+                      )}
+                      {children}
+                    </div>
+                    <Resumo {...resumo} />
                   </div>
-                )}
-                {children}
-              </div>
-              <div className="border-border flex flex-col-reverse gap-2 border-t px-5 py-4 sm:flex-row sm:justify-end">
+                </div>
+              ) : (
+                <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5">
+                  {erro && <ErroDoServidor erro={erro} />}
+                  {children}
+                </div>
+              )}
+              {/* Rodapé como na Emater: Cancelar à esquerda; o que falta e a ação à direita. */}
+              <div className="border-border flex flex-col-reverse gap-2 border-t px-5 py-4 sm:flex-row sm:items-center sm:gap-4">
                 <Button
                   type="button"
                   variant="secondary"
@@ -124,15 +202,28 @@ export function ModalPadrao({
                   {rotuloPrincipal ? 'Cancelar' : 'Fechar'}
                 </Button>
                 {rotuloPrincipal && (
-                  <Button
-                    type="submit"
-                    size="lg"
-                    loading={enviando}
-                    disabled={desabilitado || enviando}
-                    className={botaoRodape}
-                  >
-                    {rotuloPrincipal}
-                  </Button>
+                  <div className="flex flex-col gap-2 sm:ml-auto sm:flex-row sm:items-center sm:gap-4">
+                    {faltam !== undefined && paraQue && (
+                      <p
+                        aria-live="polite"
+                        className={cn(
+                          'text-meta',
+                          faltam === 0 ? 'text-success-strong font-medium' : 'text-muted-foreground',
+                        )}
+                      >
+                        {textoDoRodape(faltam, paraQue)}
+                      </p>
+                    )}
+                    <Button
+                      type="submit"
+                      size="lg"
+                      loading={enviando}
+                      disabled={desabilitado || enviando}
+                      className={botaoRodape}
+                    >
+                      {rotuloPrincipal}
+                    </Button>
+                  </div>
                 )}
               </div>
             </form>

@@ -96,8 +96,8 @@ describe('OperacaoFormDialog', () => {
       />,
     )
 
-    expect(screen.getByLabelText('Variedade da cultura')).toBeInTheDocument()
-    expect(screen.getByLabelText('Estimativa (sc/ha)')).toBeInTheDocument()
+    expect(screen.getByLabelText(/Variedade da cultura/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/Estimativa \(sc\/ha\)/)).toBeInTheDocument()
     expect(screen.queryByLabelText('Produto')).not.toBeInTheDocument()
   })
 
@@ -155,7 +155,9 @@ describe('OperacaoFormDialog', () => {
     await usuario.type(screen.getByLabelText('Área (ha)'), '0')
     await usuario.click(screen.getByRole('button', { name: 'Salvar operação' }))
 
-    expect(await screen.findByText('A área precisa ser maior que zero.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('A área precisa ser maior que zero.'),
+    ).toBeInTheDocument()
   })
 
   /*
@@ -164,8 +166,22 @@ describe('OperacaoFormDialog', () => {
    */
   describe('aberto sem talhão definido', () => {
     const talhoes = [
-      { id: 100, farmId: 1, name: 'Talhão Norte', area: 50, crop: null, soilType: 'Argiloso' },
-      { id: 101, farmId: 1, name: 'Talhão Sul', area: 30, crop: null, soilType: 'Argiloso' },
+      {
+        id: 100,
+        farmId: 1,
+        name: 'Talhão Norte',
+        area: 50,
+        crop: null,
+        soilType: 'Argiloso',
+      },
+      {
+        id: 101,
+        farmId: 1,
+        name: 'Talhão Sul',
+        area: 30,
+        crop: null,
+        soilType: 'Argiloso',
+      },
     ]
 
     it('com o talhao ja definido, nao pergunta de novo', () => {
@@ -227,20 +243,61 @@ describe('OperacaoFormDialog', () => {
           aberto
           aoMudarAberto={() => {}}
           talhoes={[
-            { id: 1, farmId: 10, name: 'Talhão 01', area: 50, crop: null, soilType: 'Argiloso' },
-            { id: 2, farmId: 20, name: 'Talhão 01', area: 30, crop: null, soilType: 'Argiloso' },
-            { id: 3, farmId: 10, name: 'Talhão 02', area: 20, crop: null, soilType: 'Argiloso' },
+            {
+              id: 1,
+              farmId: 10,
+              name: 'Talhão 01',
+              area: 50,
+              crop: null,
+              soilType: 'Argiloso',
+            },
+            {
+              id: 2,
+              farmId: 20,
+              name: 'Talhão 01',
+              area: 30,
+              crop: null,
+              soilType: 'Argiloso',
+            },
+            {
+              id: 3,
+              farmId: 10,
+              name: 'Talhão 02',
+              area: 20,
+              crop: null,
+              soilType: 'Argiloso',
+            },
           ]}
           fazendas={[
-            { id: 10, producerId: 1, name: 'Fazenda Boa Vista', city: '', state: '', fieldCount: 2, latitude: null, longitude: null },
-            { id: 20, producerId: 1, name: 'Fazenda Santa Clara', city: '', state: '', fieldCount: 1, latitude: null, longitude: null },
+            {
+              id: 10,
+              producerId: 1,
+              name: 'Fazenda Boa Vista',
+              city: '',
+              state: '',
+              fieldCount: 2,
+              latitude: null,
+              longitude: null,
+            },
+            {
+              id: 20,
+              producerId: 1,
+              name: 'Fazenda Santa Clara',
+              city: '',
+              state: '',
+              fieldCount: 1,
+              latitude: null,
+              longitude: null,
+            },
           ]}
           aoSalvar={vi.fn()}
         />,
       )
 
       await usuario.click(screen.getByLabelText('Fazenda'))
-      await usuario.click(await screen.findByRole('option', { name: 'Fazenda Boa Vista' }))
+      await usuario.click(
+        await screen.findByRole('option', { name: 'Fazenda Boa Vista' }),
+      )
       await usuario.click(screen.getByLabelText('Talhão'))
 
       expect(await screen.findByRole('option', { name: /Talhão 01/ })).toBeInTheDocument()
@@ -265,7 +322,16 @@ describe('OperacaoFormDialog', () => {
           aoMudarAberto={() => {}}
           talhoes={talhoes}
           fazendas={[
-            { id: 1, producerId: 1, name: 'Fazenda Boa Vista', city: '', state: '', fieldCount: 2, latitude: null, longitude: null },
+            {
+              id: 1,
+              producerId: 1,
+              name: 'Fazenda Boa Vista',
+              city: '',
+              state: '',
+              fieldCount: 2,
+              latitude: null,
+              longitude: null,
+            },
           ]}
           dataInicial="2026-09-10"
           aoSalvar={vi.fn()}
@@ -273,7 +339,9 @@ describe('OperacaoFormDialog', () => {
       )
 
       await usuario.click(screen.getByLabelText('Fazenda'))
-      await usuario.click(await screen.findByRole('option', { name: 'Fazenda Boa Vista' }))
+      await usuario.click(
+        await screen.findByRole('option', { name: 'Fazenda Boa Vista' }),
+      )
       await usuario.click(screen.getByLabelText('Talhão'))
       await usuario.click(await screen.findByRole('option', { name: /Talhão Norte/ }))
 
@@ -292,7 +360,16 @@ describe('OperacaoFormDialog', () => {
           aoMudarAberto={() => {}}
           talhoes={talhoes}
           fazendas={[
-            { id: 1, producerId: 1, name: 'Fazenda Boa Vista', city: '', state: '', fieldCount: 2, latitude: null, longitude: null },
+            {
+              id: 1,
+              producerId: 1,
+              name: 'Fazenda Boa Vista',
+              city: '',
+              state: '',
+              fieldCount: 2,
+              latitude: null,
+              longitude: null,
+            },
           ]}
           aoSalvar={vi.fn()}
         />,

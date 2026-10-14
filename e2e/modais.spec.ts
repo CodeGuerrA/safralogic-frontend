@@ -34,7 +34,8 @@ test('no celular ocupa a tela inteira; no computador fica centralizado', async (
   if (width < 640) {
     expect(caixa).toEqual({ x: 0, y: 0, width, height })
   } else {
-    expect(caixa.width).toBeLessThanOrEqual(512)
+    // Cadastro em seções com resumo ao lado (padrão Emater): até max-w-5xl.
+    expect(caixa.width).toBeLessThanOrEqual(1024)
     expect(Math.abs(caixa.x + caixa.width / 2 - width / 2)).toBeLessThan(2)
   }
 })
