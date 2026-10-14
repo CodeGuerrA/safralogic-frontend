@@ -1,13 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarPlus, History, Leaf } from 'lucide-react'
+import { CalendarCheck, CalendarPlus, Sprout } from 'lucide-react'
+import { toast } from 'sonner'
 import { listarCiclosDoTalhao, iniciarCiclo, encerrarCiclo } from '@/api/recursos'
 import { ApiError } from '@/api/client'
 import { formatarData } from '@/lib/formatadores'
-import { Button } from '@/components/ui/button'
-import { Card, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Timeline, TimelineItem, TimelineDot, TimelineTitle, TimelineMeta } from '@/components/ui/timeline'
+import { Secao } from '@/components/Secao'
+import { cn } from '@/lib/utils'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 
 interface PainelCicloProps {
@@ -44,9 +44,10 @@ export function PainelCiclo({ talhaoId, culturaAtual }: PainelCicloProps) {
     setProcessando(true)
     setErro(null)
     try {
-      await iniciarCiclo(talhaoId)
+      const ciclo = await iniciarCiclo(talhaoId)
       await invalidarCiclos()
       setIniciarAberto(false)
+      toast.success('Ciclo iniciado', { description: ciclo?.name })
     } catch (error) {
       setErro(
         error instanceof ApiError ? error.message : 'Não foi possível iniciar o ciclo.',
@@ -64,6 +65,7 @@ export function PainelCiclo({ talhaoId, culturaAtual }: PainelCicloProps) {
       await encerrarCiclo(cicloAtivo.id)
       await invalidarCiclos()
       setEncerrarAberto(false)
+      toast.success('Ciclo encerrado', { description: cicloAtivo.name })
     } catch (error) {
       setErro(
         error instanceof ApiError ? error.message : 'Não foi possível encerrar o ciclo.',
@@ -73,79 +75,65 @@ export function PainelCiclo({ talhaoId, culturaAtual }: PainelCicloProps) {
     }
   }
 
-  let blocoCiclo: ReactNode
+  let conteudo: ReactNode
   if (ciclos.isPending) {
-    blocoCiclo = (
-      <div className="space-y-2">
-        <Skeleton className="h-5 w-48" />
-        <Skeleton className="h-4 w-32" />
-      </div>
-    )
-  } else if (cicloAtivo) {
-    blocoCiclo = (
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="bg-success-subtle text-success-strong grid size-10 shrink-0 place-items-center rounded-full">
-            <Leaf className="size-5" aria-hidden />
-          </span>
-          <div>
-            <p className="font-medium">{cicloAtivo.name}</p>
-            <p className="text-muted-foreground text-sm">
-              Iniciado em {formatarData(cicloAtivo.startDate)} · {cicloAtivo.culture}
-            </p>
-          </div>
-        </div>
-        <Button variant="secondary" size="sm" onClick={() => setEncerrarAberto(true)}>
-          Encerrar ciclo
-        </Button>
-      </div>
+    conteudo = <Skeleton className="rounded-cartao h-20 w-full" />
+  } else if (!cicloAtivo && historico.length === 0) {
+    conteudo = (
+      <p className="bg-card border-border rounded-cartao text-corpo text-muted-foreground border px-4 py-3">
+        {culturaAtual
+          ? 'Nenhum ciclo ainda. Inicie o da safra atual para registrar visitas.'
+          : 'Defina a cultura atual do talhão (em Editar) antes de iniciar um ciclo.'}
+      </p>
     )
   } else {
-    blocoCiclo = (
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-muted-foreground text-sm">Nenhum ciclo ativo neste talhão.</p>
-        <div className="text-right">
-          <Button size="sm" disabled={!culturaAtual} onClick={() => setIniciarAberto(true)}>
-            <CalendarPlus aria-hidden />
-            Iniciar ciclo
-          </Button>
-          {!culturaAtual && (
-            <p className="text-muted-foreground mt-1.5 text-xs">
-              Defina uma cultura atual no talhão antes de iniciar um ciclo.
-            </p>
-          )}
-        </div>
-      </div>
+    conteudo = (
+      <ul className="bg-card border-border rounded-cartao divide-border divide-y border">
+        {[...(cicloAtivo ? [cicloAtivo] : []), ...historico].map((c) => {
+          const ativo = c.status === 'ACTIVE'
+          return (
+            <li key={c.id} className="flex items-center gap-3 px-4 py-3">
+              <Sprout
+                className={cn(
+                  'size-5 shrink-0',
+                  ativo ? 'text-primary' : 'text-muted-foreground',
+                )}
+                aria-hidden
+              />
+              <span className="min-w-0 flex-1">
+                <span className="text-corpo block font-medium">{c.name}</span>
+                <span className="text-meta text-muted-foreground block tabular-nums">
+                  {ativo
+                    ? `Desde ${formatarData(c.startDate)}, em andamento`
+                    : `${formatarData(c.startDate)} a ${formatarData(c.endDate)}`}
+                </span>
+              </span>
+            </li>
+          )
+        })}
+      </ul>
     )
   }
 
   return (
-    <Card>
-      <CardTitle className="mb-3">Ciclo</CardTitle>
-
-      {blocoCiclo}
-
-      {historico.length > 0 && (
-        <div className="border-border mt-5 border-t pt-4">
-          <p className="text-muted-foreground mb-2 flex items-center gap-1.5 text-xs font-medium">
-            <History className="size-3.5" aria-hidden />
-            Histórico de safras
-          </p>
-          <Timeline>
-            {historico.map((c) => (
-              <TimelineItem key={c.id}>
-                <TimelineDot />
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
-                  <TimelineTitle>{c.name}</TimelineTitle>
-                  <TimelineMeta>
-                    {formatarData(c.startDate)} – {formatarData(c.endDate)}
-                  </TimelineMeta>
-                </div>
-              </TimelineItem>
-            ))}
-          </Timeline>
-        </div>
-      )}
+    <Secao
+      titulo="Ciclos de safra"
+      acao={
+        cicloAtivo
+          ? {
+              rotulo: 'Encerrar ciclo',
+              icone: CalendarCheck,
+              aoClicar: () => setEncerrarAberto(true),
+            }
+          : {
+              rotulo: 'Iniciar ciclo',
+              icone: CalendarPlus,
+              aoClicar: () => setIniciarAberto(true),
+              desabilitada: !culturaAtual,
+            }
+      }
+    >
+      {conteudo}
 
       <ConfirmacaoExclusao
         aberto={iniciarAberto}
@@ -180,6 +168,6 @@ export function PainelCiclo({ talhaoId, culturaAtual }: PainelCicloProps) {
         rotuloConfirmar="Encerrar ciclo"
         varianteConfirmar="primary"
       />
-    </Card>
+    </Secao>
   )
 }

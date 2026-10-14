@@ -82,4 +82,29 @@ describe('LocalizacaoDialog', () => {
     )
     expect(aoMudarAberto).not.toHaveBeenCalledWith(false)
   })
+
+  it('mexer na coordenada e apertar Esc pergunta antes de descartar', async () => {
+    const aoMudarAberto = vi.fn()
+    const user = userEvent.setup()
+    renderComProviders(
+      <LocalizacaoDialog
+        aberto
+        aoMudarAberto={aoMudarAberto}
+        fazenda={fazenda}
+        aoSalvar={vi.fn()}
+      />,
+    )
+    expect(
+      screen.getByRole('dialog', { name: 'Marcar a localização da fazenda' }),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByLabelText(/latitude/i))
+    await user.paste('-13.45')
+    await user.keyboard('{Escape}')
+
+    expect(
+      await screen.findByRole('alertdialog', { name: 'Descartar a localização?' }),
+    ).toBeInTheDocument()
+    expect(aoMudarAberto).not.toHaveBeenCalled()
+  })
 })

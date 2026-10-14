@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SafraLogic — Talhão 12</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --canvas: #f5f5f7;
+    --surface: #ffffff;
+    --sidebar: rgba(236, 236, 240, 0.72);
+    --separator: rgba(60, 60, 67, 0.12);
+    --separator-strong: rgba(60, 60, 67, 0.2);
+    --fill: rgba(120, 120, 128, 0.12);
+    --fill-2: rgba(120, 120, 128, 0.08);
+    --label: #1d1d1f;
+    --label-2: #515154;
+    --label-3: #5f5f64;
+    --accent: #047857;
+    --accent-pressed: #03664a;
+    --green: #1e7a3c;
+    --orange: #b25000;
+    --red: #c4001a;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04);
+    --spring: cubic-bezier(.2, 0, 0, 1);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
+    font-optical-sizing: auto;
+    font-size: 14px; line-height: 1.45; letter-spacing: -0.006em;
+    color: var(--label); background: var(--canvas);
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; }
+  svg { flex: none; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .app { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
+
+  /* Sidebar: material translúcido sobre o canvas */
+  aside {
+    position: sticky; top: 0; height: 100vh; padding: 14px 10px;
+    background: var(--sidebar);
+    backdrop-filter: blur(30px) saturate(180%);
+    border-right: 1px solid var(--separator);
+    display: flex; flex-direction: column; gap: 20px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px; }
+  .brand .mk { width: 26px; height: 26px; border-radius: 7px; background: linear-gradient(180deg, #0b8a64, #046a4d); display: grid; place-items: center; box-shadow: inset 0 0.5px 0 rgba(255,255,255,.4); }
+  .brand .mk svg { width: 15px; height: 15px; stroke: #fff; }
+  .brand b { font-size: 15px; font-weight: 600; letter-spacing: -0.015em; }
+  .search { display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 9px; border-radius: 8px; background: var(--fill); color: var(--label-3); }
+  .search svg { width: 14px; height: 14px; stroke: currentColor; }
+  .search kbd { margin-left: auto; font: 500 11.5px inherit; font-family: inherit; color: var(--label-3); }
+  .nav h6 { font-size: 11.5px; font-weight: 600; color: var(--label-3); padding: 0 10px 4px; letter-spacing: 0; }
+  .nav a { display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 10px; border-radius: 8px; color: var(--label); text-decoration: none; transition: background .15s; }
+  .nav a:hover { background: var(--fill-2); }
+  .nav a:active { background: var(--fill); }
+  .nav a svg { width: 17px; height: 17px; stroke: var(--accent); stroke-width: 1.7; }
+  .nav a .n { margin-left: auto; color: var(--label-3); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .nav a.on { background: var(--fill); font-weight: 600; }
+  .nav .sub { margin: 2px 0 2px 19px; padding-left: 12px; border-left: 1px solid var(--separator-strong); }
+  .nav .sub a { height: 27px; font-size: 13px; color: var(--label-2); }
+  .nav .sub a.on { background: transparent; color: var(--label); font-weight: 600; }
+  .me { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; }
+  .me:hover { background: var(--fill-2); }
+  .av { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(180deg, #d8d8dd, #c6c6cc); display: grid; place-items: center; font-size: 12px; font-weight: 600; color: #3a3a3c; }
+  .me span { display: block; font-size: 12px; color: var(--label-3); line-height: 1.2; }
+
+  /* Barra superior translúcida com efeito de borda de rolagem */
+  main { min-width: 0; }
+  .bar {
+    position: sticky; top: 0; z-index: 5; height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 32px;
+    background: rgba(245, 245, 247, 0.8); backdrop-filter: blur(20px) saturate(180%);
+  }
+  .bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -12px; height: 12px; background: linear-gradient(rgba(245,245,247,.8), rgba(245,245,247,0)); pointer-events: none; }
+  .crumb { display: flex; align-items: center; gap: 6px; color: var(--label-3); font-size: 13px; }
+  .crumb a { color: var(--label-2); text-decoration: none; }
+  .crumb svg { width: 12px; height: 12px; stroke: var(--label-3); }
+  .wrap { max-width: 1140px; padding: 8px 32px 64px; }
+
+  /* Cabeçalho */
+  .head { display: flex; align-items: flex-end; gap: 16px; padding: 12px 0 24px; }
+  h1 { font-size: 30px; line-height: 1.1; font-weight: 700; letter-spacing: -0.025em; }
+  .sub-h { margin-top: 6px; color: var(--label-2); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14px; }
+  .sub-h .sep { color: var(--label-3); }
+  .live { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: var(--green); }
+  .live i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(30,122,60,.14); }
+  .actions { margin-left: auto; display: flex; gap: 8px; }
+  .pill { height: 34px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--fill); font-weight: 500; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; transition: transform .1s var(--spring), background .15s; }
+  .pill:hover { background: rgba(120,120,128,.18); }
+  .pill:active { transform: scale(.97); }
+  .pill.primary { background: var(--accent); color: #fff; }
+  .pill.primary:hover { background: var(--accent-pressed); }
+  .pill svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 1.8; }
+  .pill.icon { width: 34px; padding: 0; justify-content: center; }
+
+  /* Hero: satélite + números */
+  .hero { display: grid; grid-template-columns: 1.15fr 1fr; background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; margin-bottom: 28px; }
+  .map { position: relative; min-height: 290px; background: #2d3a2a url(satelite.jpg) center / cover; }
+  .map .pin { position: absolute; left: 52%; top: 48%; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.35); display: grid; place-items: center; transform: translate(-50%, -50%); }
+  .map .pin::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .map .ring { position: absolute; left: 52%; top: 48%; width: 120px; height: 120px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.75); transform: translate(-50%, -50%); }
+  .map .tag { position: absolute; left: 14px; bottom: 14px; padding: 7px 12px; border-radius: 10px; background: rgba(30, 30, 32, 0.55); backdrop-filter: blur(16px) saturate(160%); color: #fff; font-size: 12.5px; font-weight: 500; letter-spacing: 0; }
+  .map .tag small { display: block; font-weight: 400; color: rgba(255,255,255,.75); font-size: 11.5px; }
+  .figs { display: grid; grid-template-columns: 1fr 1fr; }
+  .fig { padding: 20px 22px; border-left: 1px solid var(--separator); }
+  .fig:nth-child(n+3) { border-top: 1px solid var(--separator); }
+  .fig small { color: var(--label-3); font-size: 12.5px; font-weight: 500; }
+  .num { font-size: 36px; line-height: 1.05; font-weight: 600; letter-spacing: -0.03em; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .num sup { font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--label-3); vertical-align: 1.15em; margin-left: 3px; }
+  .num.txt { font-size: 22px; letter-spacing: -0.02em; margin-top: 12px; }
+  .fig p { color: var(--label-2); font-size: 13px; margin-top: 6px; }
+  .fig p.warn { color: var(--orange); font-weight: 500; }
+
+  /* Barra segmentada de estado (DNA EarthEye, só com cor de estado) */
+  .seg { display: flex; gap: 3px; margin-top: 12px; }
+  .seg i { height: 6px; flex: 1; border-radius: 3px; background: var(--fill); }
+  .seg i.done { background: var(--green); }
+  .seg i.today { background: var(--orange); }
+  .legend { display: flex; gap: 12px; margin-top: 8px; font-size: 12px; color: var(--label-3); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend b { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+
+  /* Seções e listas agrupadas (estilo Ajustes) */
+  .cols { display: grid; grid-template-columns: 1fr 340px; gap: 28px; align-items: start; }
+  .sec-h { display: flex; align-items: baseline; gap: 8px; margin: 0 4px 10px; }
+  .sec-h h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .sec-h .c { color: var(--label-3); font-size: 14px; }
+  .sec-h .r { margin-left: auto; }
+  .link { color: var(--accent); font-weight: 500; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; font-size: 14px; }
+  .link svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2; }
+  .group { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; margin-bottom: 28px; }
+  .row { display: flex; align-items: center; gap: 14px; padding: 12px 16px; position: relative; }
+  .row + .row::before { content: ""; position: absolute; top: 0; right: 0; left: 62px; height: 1px; background: var(--separator); }
+  .row.plain + .row.plain::before { left: 16px; }
+  .row:hover { background: rgba(0,0,0,.018); }
+  .ic { width: 32px; height: 32px; border-radius: 9px; background: var(--fill-2); display: grid; place-items: center; }
+  .ic svg { width: 17px; height: 17px; stroke: var(--label-2); stroke-width: 1.7; }
+  .row .t { min-width: 0; }
+  .row .t b { font-weight: 500; display: block; }
+  .row .t span { color: var(--label-3); font-size: 13px; }
+  .row .end { margin-left: auto; display: flex; align-items: center; gap: 10px; color: var(--label-3); font-size: 13px; white-space: nowrap; }
+  .row .end svg.chev { width: 13px; height: 13px; stroke: #c7c7cc; stroke-width: 2.4; }
+  .st { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; }
+  .st i { width: 7px; height: 7px; border-radius: 50%; background: #aeaeb2; }
+  .st.today { color: var(--orange); } .st.today i { background: var(--orange); }
+  .st.done { color: var(--green); } .st.done i { background: var(--green); }
+  .st.wait { color: var(--label-2); }
+  .kv { display: flex; padding: 11px 16px; }
+  .kv span { color: var(--label-3); width: 112px; flex: none; }
+  .empty { padding: 22px 16px; text-align: center; color: var(--label-3); }
+  .empty b { display: block; color: var(--label); font-weight: 500; margin-bottom: 2px; }
+
+  .fab { position: fixed; right: 28px; bottom: 28px; height: 44px; padding: 0 18px 0 14px; border-radius: 999px; background: rgba(29,29,31,.86); backdrop-filter: blur(20px) saturate(160%); color: #fff; display: flex; align-items: center; gap: 8px; font-weight: 500; box-shadow: 0 8px 28px rgba(0,0,0,.2); }
+  .fab svg { width: 17px; height: 17px; stroke: #fff; stroke-width: 1.7; }
+
+  @media (prefers-reduced-transparency: reduce) {
+    aside { background: #ececf0; backdrop-filter: none; }
+    .bar { background: var(--canvas); backdrop-filter: none; }
+  }
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; }
+    aside { display: none; }
+    .bar { padding: 0 16px; }
+    .wrap { padding: 4px 16px 96px; }
+    .head { flex-direction: column; align-items: flex-start; }
+    .actions { margin-left: 0; }
+    h1 { font-size: 26px; }
+    .hero { grid-template-columns: 1fr; }
+    .map { min-height: 190px; }
+    .fig:nth-child(odd) { border-left: 0; }
+    .fig { padding: 16px; }
+    .num { font-size: 30px; }
+    .cols { grid-template-columns: 1fr; }
+    .hide-sm { display: none !important; }
+    .tabbar { display: flex !important; }
+  }
+  .tabbar { display: none; position: fixed; left: 0; right: 0; bottom: 0; height: 74px; padding: 8px 8px 22px; background: rgba(249,249,251,.86); backdrop-filter: blur(20px) saturate(180%); border-top: 1px solid var(--separator); justify-content: space-around; }
+  .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 500; color: var(--label-3); text-decoration: none; }
+  .tabbar a svg { width: 23px; height: 23px; stroke: currentColor; stroke-width: 1.6; }
+  .tabbar a.on { color: var(--accent); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <symbol id="leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></symbol>
+    <symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="farm" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></symbol>
+    <symbol id="doc" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+    <symbol id="calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h8"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+    <symbol id="seed" viewBox="0 0 24 24"><path d="M7 20h10M10 20c5.5-2.5.8-6.4 3-10M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8zM14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></symbol>
+    <symbol id="spray" viewBox="0 0 24 24"><path d="M3 3h.01M7 5h.01M11 7h.01M3 7h.01M7 9h.01M3 11h.01"/><rect x="15" y="5" width="4" height="4" rx="1"/><path d="m19 9 2 2v10a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1V11l2-2"/></symbol>
+    <symbol id="cut" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 19A1.5 1.5 0 0 0 5.8 21h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7 15h10"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M12 3c.4 3.9 2.1 5.6 6 6-3.9.4-5.6 2.1-6 6-.4-3.9-2.1-5.6-6-6 3.9-.4 5.6-2.1 6-6ZM19 15c.2 1.6.9 2.3 2.5 2.5-1.6.2-2.3.9-2.5 2.5-.2-1.6-.9-2.3-2.5-2.5 1.6-.2 2.3-.9 2.5-2.5Z"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <aside>
+    <div class="brand"><div class="mk"><svg><use href="#leaf"/></svg></div><b>SafraLogic</b></div>
+    <div class="search"><svg><use href="#search"/></svg>Buscar<kbd>⌘K</kbd></div>
+    <nav class="nav">
+      <a href="#"><svg><use href="#cal"/></svg>Agendamento<span class="n">8</span></a>
+    </nav>
+    <nav class="nav">
+      <h6>Cadastros</h6>
+      <a href="#"><svg><use href="#users"/></svg>Produtores<span class="n">12</span></a>
+      <a href="#"><svg><use href="#farm"/></svg>Fazendas<span class="n">12</span></a>
+      <a href="#" class="on"><svg><use href="#grid"/></svg>Talhões<span class="n">7</span></a>
+      <div class="sub">
+        <a href="#">Fazenda Boa Vista</a>
+        <a href="#" class="on">Talhão 12 — Soja</a>
+      </div>
+    </nav>
+    <nav class="nav">
+      <h6>Conhecimento</h6>
+      <a href="#"><svg><use href="#book"/></svg>Biblioteca agrícola</a>
+      <a href="#"><svg><use href="#doc"/></svg>Documentação e relatórios</a>
+    </nav>
+    <div class="me"><div class="av">GR</div><div>Guilherme Rubatto<span>Agrônomo</span></div></div>
+  </aside>
+
+  <main>
+    <div class="bar">
+      <div class="crumb"><a href="#">Talhões</a><svg><use href="#chev"/></svg><a href="#">Fazenda Boa Vista</a><svg><use href="#chev"/></svg><span style="color:var(--label)">Talhão 12 — Soja</span></div>
+    </div>
+    <div class="wrap">
+      <div class="head">
+        <div>
+          <h1>Talhão 12 — Soja</h1>
+          <div class="sub-h"><span class="live"><i></i>Safra Soja 2025/26</span><span class="sep hide-sm">·</span><span>Fazenda Boa Vista · João Batista Moreira</span></div>
+        </div>
+        <div class="actions">
+          <button class="pill">Editar</button>
+          <button class="pill primary"><svg><use href="#calc"/></svg>Calculadora</button>
+          <button class="pill icon" aria-label="Mais ações"><svg><use href="#dots"/></svg></button>
+        </div>
+      </div>
+
+      <div class="hero">
+        <div class="map">
+          <div class="ring"></div><div class="pin"></div>
+          <div class="tag">Fazenda Boa Vista<small>Rio Verde, GO</small></div>
+        </div>
+        <div class="figs">
+          <div class="fig"><small>Área</small><div class="num">148,5<sup>ha</sup></div><p>Latossolo</p></div>
+          <div class="fig"><small>Próxima operação</small><div class="num txt">Pulverização</div><p class="warn">Hoje, 06:00</p></div>
+          <div class="fig" style="grid-column: 1 / -1">
+            <small>Operações da safra</small>
+            <div class="num">1<sup>de 3 concluída</sup></div>
+            <div class="seg"><i class="done"></i><i class="today"></i><i></i></div>
+            <div class="legend"><span><b style="background:var(--green)"></b>Concluída</span><span><b style="background:var(--orange)"></b>Hoje</span><span><b style="background:var(--fill)"></b>Pendente</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cols">
+        <div>
+          <div class="sec-h"><h2>Operações</h2><span class="c">3</span><span class="r"><a class="link" href="#"><svg><use href="#plus"/></svg>Nova operação</a></span></div>
+          <div class="group">
+            <div class="row"><div class="ic"><svg><use href="#spray"/></svg></div><div class="t"><b>Pulverização</b><span>02/10/2026 · 06:00</span></div><div class="end"><span class="st today"><i></i>Hoje</span><svg class="chev"><use href="#chev"/></svg></div></div>
+            <div class="row"><div class="ic"><svg><use href="#cut"/></svg></div><div class="t"><b>Colheita</b><span>17/10/2026 · 07:00</span></div><div class="end"><span class="st wait"><i></i>Pendente</span><svg class="chev"><use href="#chev"/></svg></div></div>
+            <div class="row"><div class="ic"><svg><use href="#seed"/></svg></div><div class="t"><b>Plantio</b><span>20/09/2026 · 06:30</span></div><div class="end"><span class="st done"><i></i>Finalizada</span><svg class="chev"><use href="#chev"/></svg></div></div>
+          </div>
+
+          <div class="sec-h"><h2>Visitas técnicas</h2><span class="c">2</span><span class="r"><a class="link" href="#"><svg><use href="#plus"/></svg>Nova visita</a></span></div>
+          <div class="group">
+            <div class="row"><div class="ic"><svg><use href="#eye"/></svg></div><div class="t"><b>Visita de rotina</b><span>18/08/2026 · Inspeção geral do estande e das bordas</span></div><div class="end"><span class="st today"><i></i>Em andamento</span><svg class="chev"><use href="#chev"/></svg></div></div>
+            <div class="row"><div class="ic"><svg><use href="#eye"/></svg></div><div class="t"><b>Monitoramento de pragas — V4</b><span>13/08/2026 · Lagarta-do-cartucho, moderado</span></div><div class="end"><span class="st done"><i></i>Finalizada</span><svg class="chev"><use href="#chev"/></svg></div></div>
+          </div>
+
+          <div class="sec-h"><h2>Análise de solo</h2><span class="r"><a class="link" href="#"><svg><use href="#plus"/></svg>Enviar laudo</a></span></div>
+          <div class="group">
+            <div class="empty"><b>Nenhum laudo ainda</b>Envie o PDF do laboratório e a calculadora usa os teores automaticamente.</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="sec-h"><h2>Ciclo</h2><span class="r"><a class="link" href="#">Encerrar</a></span></div>
+          <div class="group">
+            <div class="row"><div class="ic" style="background:rgba(4,120,87,.1)"><svg style="stroke:var(--accent)"><use href="#leaf"/></svg></div><div class="t"><b>Safra Soja 2025/26</b><span>Desde 01/10/2025</span></div></div>
+            <div class="row"><div class="ic"><svg><use href="#leaf"/></svg></div><div class="t"><b style="font-weight:400">Safra Milho 2024/25 safrinha</b><span>01/10/2024 – 01/03/2025</span></div></div>
+          </div>
+
+          <div class="sec-h"><h2>Detalhes</h2></div>
+          <div class="group">
+            <div class="kv row plain"><span>Produtor</span>João Batista Moreira</div>
+            <div class="kv row plain"><span>Fazenda</span>Fazenda Boa Vista</div>
+            <div class="kv row plain"><span>Município</span>Rio Verde, GO</div>
+            <div class="kv row plain"><span>Cultura</span>Soja</div>
+            <div class="kv row plain"><span>Solo</span>Latossolo</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<div class="fab hide-sm"><svg><use href="#spark"/></svg>Assistente</div>
+<nav class="tabbar">
+  <a href="#"><svg><use href="#cal"/></svg>Agenda</a>
+  <a href="#"><svg><use href="#users"/></svg>Produtores</a>
+  <a href="#" class="on"><svg><use href="#grid"/></svg>Talhões</a>
+  <a href="#"><svg><use href="#spark"/></svg>Assistente</a>
+  <a href="#"><svg><use href="#dots"/></svg>Mais</a>
+</nav>
+</body>
+</html>

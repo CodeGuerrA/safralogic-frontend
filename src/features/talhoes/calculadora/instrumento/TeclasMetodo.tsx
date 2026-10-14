@@ -9,6 +9,22 @@ interface TeclasMetodoProps {
   readonly aoEscolher: (metodo: MetodoId) => void
 }
 
+/** Setas andam em círculo; Home e End vão às pontas. Outra tecla não move. */
+function destinoDaTecla(tecla: string, indice: number, ultimo: number) {
+  switch (tecla) {
+    case 'ArrowRight':
+      return (indice + 1) % (ultimo + 1)
+    case 'ArrowLeft':
+      return (indice - 1 + ultimo + 1) % (ultimo + 1)
+    case 'Home':
+      return 0
+    case 'End':
+      return ultimo
+    default:
+      return null
+  }
+}
+
 /**
  * As teclas de função do instrumento, uma por método, com semântica de tablist
  * (setas, Home e End). A tecla do método da região diz isso em texto — nunca só
@@ -20,16 +36,7 @@ export function TeclasMetodo({ ativo, sugeridos, aoEscolher }: TeclasMetodoProps
 
   function aoTeclar(evento: React.KeyboardEvent, indice: number) {
     const ultimo = METODOS.length - 1
-    const destino =
-      evento.key === 'ArrowRight'
-        ? (indice + 1) % METODOS.length
-        : evento.key === 'ArrowLeft'
-          ? (indice - 1 + METODOS.length) % METODOS.length
-          : evento.key === 'Home'
-            ? 0
-            : evento.key === 'End'
-              ? ultimo
-              : null
+    const destino = destinoDaTecla(evento.key, indice, ultimo)
     if (destino === null) return
     evento.preventDefault()
     aoEscolher(METODOS[destino]!.id)
@@ -81,7 +88,7 @@ export function TeclasMetodo({ ativo, sugeridos, aoEscolher }: TeclasMetodoProps
             )}
             <span className="relative text-sm font-semibold">{metodo.rotulo}</span>
             <span
-              className={`relative text-xs ${selecionado ? 'text-primary-foreground/85' : 'text-muted-foreground'}`}
+              className={`relative text-xs ${selecionado ? 'text-primary-foreground' : 'text-muted-foreground'}`}
             >
               {daRegiao ? 'método da região' : metodo.descricao}
             </span>

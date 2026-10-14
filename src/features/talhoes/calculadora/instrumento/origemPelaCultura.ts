@@ -2,8 +2,10 @@ import { ROTULO_PH_ALVO, type PadroesDaCultura } from '@/api/tipos'
 import { lerDecimal } from '@/lib/formatadores'
 
 /** Campos que a cultura do talhão pode preencher (CALC-09). O PRNT nunca está aqui. */
-export type CampoDaCultura =
-  'targetPh' | 'targetBaseSaturation' | 'limingCrop' | 'cropCycleType' | 'gypsumCrop'
+export type CampoDaCultura = CampoDaCalagem | CampoDoGesso
+
+type CampoDaCalagem = 'targetPh' | 'targetBaseSaturation' | 'limingCrop'
+type CampoDoGesso = 'cropCycleType' | 'gypsumCrop'
 
 export interface OrigemDoValor {
   /** cultura: o valor é o do manual; alterado: o agrônomo trocou; motivo: o manual não dá valor. */
@@ -20,19 +22,17 @@ interface ValorDoManual {
   readonly nota?: string | null
 }
 
+/** O valor do manual, o motivo de o manual não dar valor, ou nada. */
+type DoManual = ValorDoManual | string | null
+
 const ROTULO_CICLO = { ANNUAL: 'ciclo anual', PERENNIAL: 'ciclo perene' } as const
 
-/** O valor que o manual dá para o campo, ou o motivo de não dar; nada quando o campo não é do método da região. */
-function doManual(
-  padroes: PadroesDaCultura,
-  campo: CampoDaCultura,
-  rotular: (valor: string) => string,
-): ValorDoManual | string | null {
+/** Calagem: pH, V2 ou a cultura da tabela; sem calagem na região, o motivo. */
+function daCalagem(padroes: PadroesDaCultura, campo: CampoDaCalagem): DoManual {
   const alvo = padroes.liming
-  const gesso = padroes.gypsum
+  if (!alvo) return padroes.limingReason ?? null
   switch (campo) {
     case 'targetPh':
-      if (!alvo) return padroes.limingReason ?? null
       return alvo.targetPh
         ? {
             valor: alvo.targetPh,
@@ -42,16 +42,14 @@ function doManual(
           }
         : null
     case 'targetBaseSaturation':
-      if (!alvo) return padroes.limingReason ?? null
-      return alvo.targetBaseSaturation != null
-        ? {
+      return alvo.targetBaseSaturation == null
+        ? null
+        : {
             valor: String(alvo.targetBaseSaturation),
             comoTexto: `V2 ${alvo.targetBaseSaturation}%`,
             fonte: alvo.source,
           }
-        : null
     case 'limingCrop':
-      if (!alvo) return padroes.limingReason ?? null
       return alvo.limingCrop
         ? {
             valor: alvo.limingCrop.code,
@@ -59,23 +57,42 @@ function doManual(
             fonte: alvo.source,
           }
         : null
-    case 'cropCycleType':
-      if (!gesso) return padroes.limingReason ?? null
-      return gesso.cropCycleType
-        ? {
-            valor: gesso.cropCycleType,
-            comoTexto: ROTULO_CICLO[gesso.cropCycleType],
-            fonte: gesso.cycleSource ?? '',
-          }
-        : (gesso.cycleReason ?? null)
-    case 'gypsumCrop':
-      if (!gesso) return padroes.limingReason ?? null
-      return {
-        valor: gesso.boletim100Crop,
-        comoTexto: rotular(gesso.boletim100Crop),
-        fonte: gesso.boletim100Source,
-      }
   }
+}
+
+/** Gesso: ciclo da CT 32 ou cultura do Boletim 100. Sem gesso, vale o mesmo motivo da calagem. */
+function doGesso(
+  padroes: PadroesDaCultura,
+  campo: CampoDoGesso,
+  rotular: (valor: string) => string,
+): DoManual {
+  const gesso = padroes.gypsum
+  if (!gesso) return padroes.limingReason ?? null
+  if (campo === 'cropCycleType') {
+    return gesso.cropCycleType
+      ? {
+          valor: gesso.cropCycleType,
+          comoTexto: ROTULO_CICLO[gesso.cropCycleType],
+          fonte: gesso.cycleSource ?? '',
+        }
+      : (gesso.cycleReason ?? null)
+  }
+  return {
+    valor: gesso.boletim100Crop,
+    comoTexto: rotular(gesso.boletim100Crop),
+    fonte: gesso.boletim100Source,
+  }
+}
+
+/** O valor que o manual dá para o campo, ou o motivo de não dar; nada quando o campo não é do método da região. */
+function doManual(
+  padroes: PadroesDaCultura,
+  campo: CampoDaCultura,
+  rotular: (valor: string) => string,
+): DoManual {
+  if (campo === 'cropCycleType' || campo === 'gypsumCrop')
+    return doGesso(padroes, campo, rotular)
+  return daCalagem(padroes, campo)
 }
 
 /** Mesmo valor? O V2 é número digitado: "50,0" e "50" são o mesmo alvo. */

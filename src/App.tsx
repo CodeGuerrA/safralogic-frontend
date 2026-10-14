@@ -7,6 +7,7 @@ import { AppShell } from '@/components/layout/AppShell'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AssistenteProvider } from '@/features/assistente/AssistenteProvider'
 import { Assistente } from '@/features/assistente/Assistente'
+import { Avisos } from '@/components/ui/avisos'
 
 /*
  * Code splitting por rota. Sem isto tudo vira um bundle só: quem abre o login
@@ -57,7 +58,9 @@ const HistoricoCalculosPage = lazy(() =>
   })),
 )
 const BibliotecaAgricolaPage = lazy(() =>
-  import('@/pages/BibliotecaAgricolaPage').then((m) => ({ default: m.BibliotecaAgricolaPage })),
+  import('@/pages/BibliotecaAgricolaPage').then((m) => ({
+    default: m.BibliotecaAgricolaPage,
+  })),
 )
 const PerfilPage = lazy(() =>
   import('@/pages/PerfilPage').then((m) => ({ default: m.PerfilPage })),
@@ -71,6 +74,8 @@ const RevisarLaudoPage = lazy(() =>
 const RelatoriosPage = lazy(() =>
   import('@/pages/RelatoriosPage').then((m) => ({ default: m.RelatoriosPage })),
 )
+// Protótipo do UI-04: com DEV falso o Vite descarta o ramo e o chunk nem é gerado.
+const Prototipo = import.meta.env.DEV ? lazy(() => import('@/prototipo/Prototipo')) : null
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -112,6 +117,7 @@ export default function App() {
                 <Route path="/recuperar-senha" element={<RecuperarSenhaPage />} />
                 <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
                 <Route path="/definir-senha" element={<DefinirSenhaPage />} />
+                {Prototipo && <Route path="/prototipo/*" element={<Prototipo />} />}
 
                 <Route element={<ProtectedRoute />}>
                   <Route element={<AppShell />}>
@@ -147,6 +153,7 @@ export default function App() {
             </Suspense>
 
             <Assistente />
+            <Avisos />
           </AssistenteProvider>
         </AuthProvider>
       </BrowserRouter>

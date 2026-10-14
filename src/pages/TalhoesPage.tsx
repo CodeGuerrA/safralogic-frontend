@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
-import { Plus, Sprout } from 'lucide-react'
+import { Plus } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   listarFazendas,
   listarProdutores,
@@ -11,15 +11,15 @@ import {
 } from '@/api/recursos'
 import type { Talhao } from '@/api/tipos'
 import { ApiError } from '@/api/client'
-import { formatarArea, plural } from '@/lib/formatadores'
+import { contagemDaLista, formatarArea } from '@/lib/formatadores'
 import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
 import { AcoesLinha } from '@/components/AcoesLinha'
 import { TalhaoFormDialog } from '@/features/talhoes/TalhaoFormDialog'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
+import { CabecalhoPagina } from '@/components/CabecalhoPagina'
 
 interface TalhaoNaTela extends Talhao {
   fazenda: string
@@ -27,7 +27,6 @@ interface TalhaoNaTela extends Talhao {
 }
 
 export function TalhoesPage() {
-  const navigate = useNavigate()
   const queryClient = useQueryClient()
 
   const [talhoes, fazendas, produtores] = useQueries({
@@ -61,6 +60,7 @@ export function TalhoesPage() {
       await excluirTalhao(itemExclusao.id)
       await queryClient.invalidateQueries({ queryKey: ['talhoes'] })
       aoMudarExclusaoAberta(false)
+      toast.success('Talhão excluído', { description: itemExclusao.name })
     } catch (error) {
       setErroExclusao(
         error instanceof ApiError ? error.message : 'Não foi possível excluir o talhão.',
@@ -99,16 +99,11 @@ export function TalhoesPage() {
       {
         accessorKey: 'fazenda',
         header: 'Fazenda',
-        cell: ({ row }) => (
-          <span className="text-muted-foreground">{row.original.fazenda}</span>
-        ),
       },
       {
         accessorKey: 'produtor',
         header: 'Produtor',
-        cell: ({ row }) => (
-          <span className="text-muted-foreground">{row.original.produtor}</span>
-        ),
+        meta: { celular: 'oculta' },
       },
       {
         accessorKey: 'area',
@@ -120,22 +115,14 @@ export function TalhoesPage() {
       {
         accessorKey: 'crop',
         header: 'Cultura atual',
+        meta: { celular: 'oculta' },
         cell: ({ row }) =>
-          row.original.crop ? (
-            <Badge variant="success">
-              <Sprout className="size-3.5" aria-hidden />
-              {row.original.crop}
-            </Badge>
-          ) : (
-            <span className="text-muted-foreground text-xs">Sem cultura</span>
-          ),
+          row.original.crop || <span className="text-muted-foreground">Sem cultura</span>,
       },
       {
         accessorKey: 'soilType',
         header: 'Solo',
-        cell: ({ row }) => (
-          <span className="text-muted-foreground text-sm">{row.original.soilType}</span>
-        ),
+        meta: { celular: 'oculta' },
       },
     ],
     [],
@@ -145,7 +132,7 @@ export function TalhoesPage() {
     return (
       <EstadoErro
         titulo="Não deu para carregar os talhões"
-        mensagem={erro.message}
+        erro={erro}
         aoTentarDeNovo={() => {
           void talhoes.refetch()
           void fazendas.refetch()
@@ -157,26 +144,30 @@ export function TalhoesPage() {
 
   const areaTotal = (talhoes.data ?? []).reduce((soma, t) => soma + t.area, 0)
 
+  const total = talhoes.data?.length
+  const contagem = contagemDaLista(total, 'talhão', 'talhões', 'Nenhum cadastrado ainda')
+
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-muted-foreground text-sm">
-          {talhoes.data
-            ? `${talhoes.data.length} ${plural(talhoes.data.length, 'talhão', 'talhões')} · ${formatarArea(areaTotal)} no total`
-            : 'Carregando...'}
-        </p>
-        <Button onClick={abrirCriar}>
-          <Plus aria-hidden />
-          Novo talhão
-        </Button>
-      </div>
+    <div className="w-full max-w-7xl space-y-6">
+      <CabecalhoPagina
+        titulo="Talhões"
+        descricao={total ? `${contagem}, ${formatarArea(areaTotal)} no total` : contagem}
+        acao={
+          total ? (
+            <Button size="lg" onClick={abrirCriar}>
+              <Plus aria-hidden />
+              Cadastrar talhão
+            </Button>
+          ) : null
+        }
+      />
 
       <TabelaDados
         dados={linhas}
         colunas={colunas}
         carregando={talhoes.isPending}
-        placeholderBusca="Buscar por talhão, fazenda, produtor ou cultura..."
-        aoClicarLinha={(talhao) => navigate(`/talhoes/${talhao.id}`)}
+        placeholderBusca="Buscar por talhão, fazenda ou cultura"
+        hrefLinha={(talhao) => `/talhoes/${talhao.id}`}
         acoes={(talhao) => (
           <AcoesLinha
             descricao={talhao.name}
@@ -189,9 +180,9 @@ export function TalhoesPage() {
           descricao:
             'O talhão é onde tudo acontece: visitas, operações, análise de solo e ciclos.',
           acao: (
-            <Button onClick={abrirCriar}>
+            <Button size="lg" onClick={abrirCriar}>
               <Plus aria-hidden />
-              Cadastrar o primeiro
+              Cadastrar o primeiro talhão
             </Button>
           ),
         }}
@@ -201,7 +192,7 @@ export function TalhoesPage() {
         aberto={formAberto}
         aoMudarAberto={aoMudarFormAberto}
         talhao={itemForm}
-        aoSalvar={() => {}}
+        aoSalvar={(talhao) => toast.success('Talhão salvo', { description: talhao.name })}
       />
 
       <ConfirmacaoExclusao
@@ -210,8 +201,8 @@ export function TalhoesPage() {
         titulo="Excluir talhão"
         descricao={
           <>
-            Deseja realmente excluir <strong>{itemExclusao?.name}</strong>? Esta ação não
-            pode ser desfeita.
+            Excluir <strong>{itemExclusao?.name}</strong> apaga também as visitas, as
+            operações e as análises de solo dele. Não dá para desfazer.
           </>
         }
         aoConfirmar={confirmarExclusao}

@@ -85,5 +85,6 @@ export function useLocalizacaoForm(
     salvar,
     salvando,
     erroApi,
+    alterado: latitude !== fazenda.latitude || longitude !== fazenda.longitude,
   }
 }

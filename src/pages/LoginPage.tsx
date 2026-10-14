@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { ArrowRight, Eye, EyeOff, Leaf, Lock, TriangleAlert, User } from 'lucide-react'
+import { Eye, EyeOff, Leaf, Lock, TriangleAlert, User } from 'lucide-react'
 import { useAuth } from '@/features/auth/useAuth'
 import { useLoginForm } from '@/features/auth/useLoginForm'
 import { Button } from '@/components/ui/button'
@@ -38,18 +38,17 @@ export function LoginPage() {
     return sessionStorage.getItem(CHAVE_INTRO) !== '1'
   })
 
+  // Com animação reduzida, a abertura não acontece: calculado, não um setState no efeito.
+  const mostrarIntro = emIntro && !semMovimento
+
   useEffect(() => {
-    if (!emIntro) return
-    if (semMovimento) {
-      setEmIntro(false)
-      return
-    }
+    if (!mostrarIntro) return
     const t = setTimeout(() => {
       sessionStorage.setItem(CHAVE_INTRO, '1')
       setEmIntro(false)
     }, DURACAO_INTRO)
     return () => clearTimeout(t)
-  }, [emIntro, semMovimento])
+  }, [mostrarIntro])
 
   if (isAuthenticated) return <Navigate to="/dashboard" replace />
 
@@ -79,7 +78,7 @@ export function LoginPage() {
     <div className="relative min-h-screen overflow-hidden bg-slate-950">
       {/* Abertura: cortina escura com a marca ao centro, que depois migra para o topo */}
       <AnimatePresence>
-        {emIntro && (
+        {mostrarIntro && (
           <motion.div
             key="cortina"
             aria-hidden
@@ -148,7 +147,7 @@ export function LoginPage() {
 
       <div className="relative mx-auto flex min-h-screen max-w-6xl flex-col px-6 py-10 lg:px-10">
         <header className="flex items-center gap-3 text-white">
-          {!emIntro && (
+          {!mostrarIntro && (
             <motion.div layoutId="marca-safralogic" className="flex items-center gap-3">
               <span className="grid size-10 place-items-center rounded-xl bg-white/10 ring-1 ring-white/20 backdrop-blur-md">
                 <Leaf className="size-5" aria-hidden />
@@ -161,31 +160,15 @@ export function LoginPage() {
         <div className="grid flex-1 items-center gap-12 py-12 lg:grid-cols-2">
           {/* Manifesto */}
           <div className="hidden text-white lg:block">
-            <motion.p
-              custom={0}
-              variants={cascata}
-              initial="oculto"
-              animate={emIntro ? 'oculto' : 'visivel'}
-              className="text-primary-light text-sm font-semibold tracking-[0.2em] uppercase"
-            >
-              Portal do agrônomo
-            </motion.p>
-
-            <h1 className="mt-5 text-5xl leading-[1.05] font-bold tracking-tight xl:text-6xl">
+            <h1 className="text-5xl leading-[1.05] font-bold tracking-tight xl:text-6xl">
               {linhasTitulo.map((linha, i) => (
                 <span key={linha} className="block overflow-hidden pb-1">
                   <motion.span
                     custom={i}
                     variants={linhaMascara}
                     initial="oculto"
-                    animate={emIntro ? 'oculto' : 'visivel'}
-                    /*
-                     * As duas linhas com o mesmo gradiente: começa no verde da
-                     * marca e abre para branco. Tons claros de propósito — é a
-                     * maior tipografia da tela, sobre foto, e acento não pode
-                     * custar legibilidade (fica em ~13-15:1 contra o fundo).
-                     */
-                    className="block bg-gradient-to-r from-emerald-200 via-emerald-100 to-white bg-clip-text text-transparent"
+                    animate={mostrarIntro ? 'oculto' : 'visivel'}
+                    className="block text-white"
                   >
                     {linha}
                   </motion.span>
@@ -197,11 +180,11 @@ export function LoginPage() {
               custom={1}
               variants={cascata}
               initial="oculto"
-              animate={emIntro ? 'oculto' : 'visivel'}
+              animate={mostrarIntro ? 'oculto' : 'visivel'}
               className="mt-6 max-w-md text-lg leading-relaxed text-white/70"
             >
-              Visitas, operações, análise de solo e ciclos — reunidos no mesmo lugar, com
-              o assistente agronômico a um clique.
+              Visitas, operações, laudos e ciclos no mesmo lugar, com o assistente
+              agronômico a um clique.
             </motion.p>
 
             <dl className="mt-10 flex gap-10">
@@ -215,7 +198,7 @@ export function LoginPage() {
                   custom={2 + i}
                   variants={cascata}
                   initial="oculto"
-                  animate={emIntro ? 'oculto' : 'visivel'}
+                  animate={mostrarIntro ? 'oculto' : 'visivel'}
                 >
                   <dt className="text-base font-semibold">{titulo}</dt>
                   <dd className="text-sm text-white/50">{desc}</dd>
@@ -227,27 +210,10 @@ export function LoginPage() {
           {/* Cartão de vidro */}
           <motion.div
             initial={{ opacity: 0, y: semMovimento ? 0 : 30 }}
-            animate={emIntro ? { opacity: 0, y: 30 } : { opacity: 1, y: 0 }}
+            animate={mostrarIntro ? { opacity: 0, y: 30 } : { opacity: 1, y: 0 }}
             transition={{ ...mola, delay: 0.28 }}
-            className="group relative w-full justify-self-center sm:max-w-md"
+            className="relative w-full justify-self-center sm:max-w-md"
           >
-            {/* Halo verde por trás do cartão, que responde ao hover */}
-            <div
-              aria-hidden
-              className="absolute -inset-0.5 rounded-[1.15rem] bg-gradient-to-br from-emerald-400/40 via-emerald-300/10 to-transparent opacity-60 blur-[3px] transition-opacity duration-500 group-hover:opacity-100"
-            />
-
-            {/* Feixes percorrendo a borda (animação em CSS, ver index.css) */}
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -inset-px overflow-hidden rounded-2xl"
-            >
-              <span className="feixe-topo" />
-              <span className="feixe-direita" />
-              <span className="feixe-base" />
-              <span className="feixe-esquerda" />
-            </div>
-
             {/*
               Cartão branco sólido. Ao sair do vidro, TODO texto de dentro
               precisou trocar de cor: era branco sobre escuro e sumiria por
@@ -255,22 +221,13 @@ export function LoginPage() {
               (--foreground, --muted-foreground, --destructive-strong), que já
               são os mesmos do resto do sistema.
             */}
-            <div className="bg-background border-border relative overflow-hidden rounded-2xl border p-8 shadow-2xl">
-              {/* Trama diagonal quase imperceptível — em preto agora, não branco */}
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0 opacity-[0.025]"
-                style={{
-                  backgroundImage:
-                    'linear-gradient(135deg, black 0.5px, transparent 0.5px), linear-gradient(45deg, black 0.5px, transparent 0.5px)',
-                  backgroundSize: '28px 28px',
-                }}
-              />
-
+            <div className="bg-background border-border rounded-modal relative overflow-hidden border p-6 shadow-2xl sm:p-8">
               <div className="relative">
-                <h2 className="text-foreground text-2xl font-bold">Bem-vindo de volta</h2>
-                <p className="text-muted-foreground mt-1.5 text-sm">
-                  Entre para gerenciar suas operações.
+                <h2 className="text-secao text-foreground font-semibold">
+                  Entrar no SafraLogic
+                </h2>
+                <p className="text-corpo text-muted-foreground mt-1">
+                  Use o usuário e a senha que você recebeu.
                 </p>
 
                 <AnimatePresence>
@@ -280,7 +237,7 @@ export function LoginPage() {
                       initial={{ opacity: 0, y: -8 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -8 }}
-                      className="bg-destructive-subtle text-destructive-strong ring-destructive/20 mt-5 flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm ring-1"
+                      className="bg-destructive-subtle text-destructive-strong ring-destructive/20 text-corpo rounded-controle mt-5 flex items-start gap-2.5 px-4 py-3 ring-1"
                     >
                       <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
                       <span>{erroApi}</span>
@@ -308,7 +265,10 @@ export function LoginPage() {
                       />
                     </div>
                     {errors.username && (
-                      <p id="erro-username" className="text-destructive text-xs">
+                      <p
+                        id="erro-username"
+                        className="text-meta text-destructive-strong font-medium"
+                      >
                         {errors.username.message}
                       </p>
                     )}
@@ -344,7 +304,10 @@ export function LoginPage() {
                       </button>
                     </div>
                     {errors.password && (
-                      <p id="erro-password" className="text-destructive text-xs">
+                      <p
+                        id="erro-password"
+                        className="text-meta text-destructive-strong font-medium"
+                      >
                         {errors.password.message}
                       </p>
                     )}
@@ -353,30 +316,27 @@ export function LoginPage() {
                   <div className="flex justify-end">
                     <Link
                       to="/recuperar-senha"
-                      className="text-primary hover:text-primary-hover text-sm font-semibold transition-colors"
+                      className="text-primary hover:text-primary-hover text-meta font-semibold transition-colors"
                     >
-                      Recuperar senha?
+                      Esqueci minha senha
                     </Link>
                   </div>
 
-                  <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.985 }}>
-                    <Button
-                      type="submit"
-                      size="lg"
-                      loading={isSubmitting}
-                      className="w-full"
-                    >
-                      {isSubmitting ? 'Entrando...' : 'Entrar na plataforma'}
-                      {!isSubmitting && <ArrowRight className="opacity-80" aria-hidden />}
-                    </Button>
-                  </motion.div>
+                  <Button
+                    type="submit"
+                    size="lg"
+                    loading={isSubmitting}
+                    className="w-full"
+                  >
+                    {isSubmitting ? 'Entrando...' : 'Entrar'}
+                  </Button>
                 </form>
               </div>
             </div>
           </motion.div>
         </div>
 
-        <p className="text-sm text-white/40">© 2026 SafraLogic</p>
+        <p className="text-meta text-white/60">© 2026 SafraLogic</p>
       </div>
     </div>
   )

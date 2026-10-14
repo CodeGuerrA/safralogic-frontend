@@ -91,7 +91,7 @@ export function CalculadoraTalhao({
           }}
         />
       }
-      painel={(metodo, aoLer) => {
+      renderPainel={(metodo, aoLer) => {
         const Painel = PAINEIS[metodo]
         return (
           <Painel

@@ -5,6 +5,9 @@ import { renderComProviders } from '@/test/render'
 import { PerfilPage } from './PerfilPage'
 import { setTokens, clearTokens } from '@/api/tokens'
 
+const avisoMock = vi.hoisted(() => vi.fn())
+vi.mock('sonner', () => ({ toast: { success: avisoMock } }))
+
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -33,15 +36,32 @@ describe('PerfilPage', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
+    avisoMock.mockClear()
     clearTokens()
   })
 
-  it('mostra o resumo com nome, papel e e-mail vindos do token', () => {
+  it('mostra nome, papel e e-mail vindos do token', () => {
     renderComProviders(<PerfilPage />)
 
-    expect(screen.getByText('Guilherme Rubatto')).toBeInTheDocument()
-    expect(screen.getByText('Agrônomo')).toBeInTheDocument()
-    expect(screen.getAllByText('guilherme@safralogic.com').length).toBeGreaterThan(0)
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Meu perfil' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Guilherme Rubatto, agrônomo')).toBeInTheDocument()
+    expect(screen.getByLabelText('E-mail')).toHaveValue('guilherme@safralogic.com')
+  })
+
+  it('sem nada alterado os dois botões são neutros; o do formulário mexido vira o principal', async () => {
+    const usuario = userEvent.setup()
+    renderComProviders(<PerfilPage />)
+    const salvar = screen.getByRole('button', { name: 'Salvar e-mail' })
+    const trocar = screen.getByRole('button', { name: 'Trocar senha' })
+    expect(salvar).not.toHaveClass('bg-primary')
+    expect(trocar).not.toHaveClass('bg-primary')
+
+    await usuario.type(screen.getByLabelText('Senha atual'), 'a')
+
+    expect(trocar).toHaveClass('bg-primary')
+    expect(salvar).not.toHaveClass('bg-primary')
   })
 
   it('salvar e-mail chama PUT /users/{id}/email e mostra sucesso', async () => {
@@ -54,7 +74,7 @@ describe('PerfilPage', () => {
     await usuario.type(campo, 'novo@safralogic.com')
     await usuario.click(screen.getByRole('button', { name: 'Salvar e-mail' }))
 
-    expect(await screen.findByText('E-mail atualizado.')).toBeInTheDocument()
+    await waitFor(() => expect(avisoMock).toHaveBeenCalledWith('E-mail salvo'))
     const chamada = fetchMock.mock.calls.find(([url]) =>
       String(url).includes('/users/user-7/email'),
     )!
@@ -72,12 +92,14 @@ describe('PerfilPage', () => {
     await usuario.type(screen.getByLabelText('Confirmar nova senha'), 'fraca')
     await usuario.click(screen.getByRole('button', { name: 'Trocar senha' }))
 
-    expect(await screen.findByText('Mínimo de 8 caracteres.')).toBeInTheDocument()
+    expect(await screen.findByText('Use pelo menos 8 caracteres.')).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('troca de senha bem-sucedida chama PATCH e mostra sucesso', async () => {
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(undefined, 204))
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(json(undefined, 204))
     const usuario = userEvent.setup()
     renderComProviders(<PerfilPage />)
 
@@ -86,7 +108,7 @@ describe('PerfilPage', () => {
     await usuario.type(screen.getByLabelText('Confirmar nova senha'), 'NovaSenha1!')
     await usuario.click(screen.getByRole('button', { name: 'Trocar senha' }))
 
-    expect(await screen.findByText('Senha alterada.')).toBeInTheDocument()
+    await waitFor(() => expect(avisoMock).toHaveBeenCalledWith('Senha trocada'))
     const chamada = fetchMock.mock.calls.find(([url]) =>
       String(url).includes('/users/user-7/password'),
     )!

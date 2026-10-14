@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
-import { CalendarClock, LandPlot, TriangleAlert, Users, Warehouse } from 'lucide-react'
+import { CalendarDays, CalendarPlus, List, TriangleAlert } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   excluirOperacao,
   listarFazendas,
@@ -12,21 +14,75 @@ import {
 import { ApiError } from '@/api/client'
 import { paraPayloadReagendamento } from '@/features/operacoes/reagendamento'
 import type { Operacao, Talhao } from '@/api/tipos'
-import { CalendarioOperacoes } from '@/features/operacoes/CalendarioOperacoes'
 import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'
 import { LegendaOperacoes } from '@/features/operacoes/LegendaOperacoes'
 import { DetalheOperacaoDialog } from '@/features/operacoes/DetalheOperacaoDialog'
 import { OperacaoFormDialog } from '@/features/operacoes/OperacaoFormDialog'
-import { ProximasOperacoes } from '@/features/operacoes/ProximasOperacoes'
-import { IndicadorCard } from '@/components/IndicadorCard'
+import { AgendaOperacoes } from '@/features/operacoes/AgendaOperacoes'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { EstadoErro } from '@/components/EstadoErro'
-import { Badge } from '@/components/ui/badge'
-import { Card, CardHeader } from '@/components/ui/card'
+import { Aviso } from '@/components/Aviso'
+import { Secao } from '@/components/Secao'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatarArea } from '@/lib/formatadores'
+import { CabecalhoPagina } from '@/components/CabecalhoPagina'
+import { dataPorExtenso, diasEntre, hojeIso } from '@/lib/datas'
+import { plural } from '@/lib/formatadores'
+import { cn } from '@/lib/utils'
 
-const hojeIso = () => new Date().toISOString().slice(0, 10)
+/*
+ * O calendário do mês é a visão de abertura (pedido do Carlos, 14/10/2026); a
+ * agenda em lista fica em "Ver a agenda". Continua sob demanda (lazy) para não
+ * pesar nas outras telas.
+ */
+const CalendarioOperacoes = lazy(() =>
+  import('@/features/operacoes/CalendarioOperacoes').then((m) => ({
+    default: m.CalendarioOperacoes,
+  })),
+)
+
+/** Ordem da agenda: dia e, dentro do dia, a hora. */
+const porDataEHora = (a: Operacao, b: Operacao) =>
+  `${a.date} ${a.hora}`.localeCompare(`${b.date} ${b.hora}`)
+
+function Indicador({
+  rotulo,
+  valor,
+  apoio,
+  alerta = false,
+  destaque = false,
+  className,
+}: {
+  readonly rotulo: string
+  readonly valor: number | undefined
+  readonly apoio: string
+  readonly alerta?: boolean
+  /** O número que responde "o que faço hoje": maior; os outros ficam densos ao lado. */
+  readonly destaque?: boolean
+  readonly className?: string
+}) {
+  return (
+    <div className={cn(destaque ? 'p-5' : 'px-4 py-5', 'border-border', className)}>
+      <p
+        className={cn(
+          'text-meta',
+          alerta ? 'text-destructive-strong font-medium' : 'text-muted-foreground',
+        )}
+      >
+        {rotulo}
+      </p>
+      <p
+        className={cn(
+          'mt-1 font-semibold tabular-nums',
+          destaque ? 'text-numero' : 'text-titulo',
+        )}
+      >
+        {valor ?? '–'}
+      </p>
+      <p className="text-meta text-muted-foreground mt-1">{apoio}</p>
+    </div>
+  )
+}
 
 export function DashboardPage() {
   const [produtores, fazendas, talhoes, operacoes] = useQueries({
@@ -59,9 +115,14 @@ export function DashboardPage() {
       await excluirOperacao(operacaoParaExcluir.id)
       await queryClient.invalidateQueries({ queryKey: ['operacoes'] })
       setOperacaoParaExcluir(null)
+      toast.success('Operação excluída', {
+        description: APARENCIA_OPERACAO[operacaoParaExcluir.type].rotulo,
+      })
     } catch (error) {
       setErroExclusao(
-        error instanceof ApiError ? error.message : 'Não foi possível excluir a operação.',
+        error instanceof ApiError
+          ? error.message
+          : 'Não foi possível excluir a operação.',
       )
     } finally {
       setExcluindo(false)
@@ -116,10 +177,21 @@ export function DashboardPage() {
     ? (produtores.data ?? []).find((p) => p.id === fazendaDaOperacao.producerId)
     : undefined
 
+  const [parametros, setParametros] = useSearchParams()
+  const verMes = parametros.get('visao') !== 'agenda'
+  const trocarVisao = (mes: boolean) => setParametros(mes ? {} : { visao: 'agenda' })
+
+  const hoje = hojeIso()
   const pendentes = (operacoes.data ?? []).filter((o) => o.status === 'PENDING')
-  const atrasadas = pendentes.filter((o) => o.date < hojeIso()).length
-  const areaTotal = (talhoes.data ?? []).reduce((s, t) => s + t.area, 0)
-  const semTalhao = (fazendas.data ?? []).filter((f) => f.fieldCount === 0).length
+  const paraHoje = pendentes.filter((o) => o.date <= hoje).sort(porDataEHora)
+  const atrasadas = paraHoje.filter((o) => o.date < hoje).length
+  const proximosDias = pendentes
+    .filter((o) => {
+      const dias = diasEntre(hoje, o.date)
+      return dias >= 1 && dias <= 7
+    })
+    .sort(porDataEHora)
+  const abrirDetalhe = (op: Operacao) => setOperacaoDetalhada(op)
 
   function recarregar() {
     void produtores.refetch()
@@ -132,80 +204,100 @@ export function DashboardPage() {
     return (
       <EstadoErro
         titulo="Não deu para carregar o painel"
-        mensagem={erro.message}
+        erro={erro}
         aoTentarDeNovo={recarregar}
       />
     )
   }
 
+  const nenhumaOperacao = !carregando && (operacoes.data ?? []).length === 0
+
   return (
-    <div className="space-y-6">
-      {/*
-        Indicadores com detalhe: o número sozinho informa pouco. "12 fazendas"
-        vira acionável quando diz que 3 estão sem talhão cadastrado.
-      */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <IndicadorCard
-          indice={0}
-          rotulo="Produtores"
-          valor={produtores.data?.length}
-          icone={Users}
-          carregando={carregando}
-        />
-        <IndicadorCard
-          indice={1}
-          rotulo="Fazendas"
-          valor={fazendas.data?.length}
-          detalhe={semTalhao > 0 ? `${semTalhao} sem talhão cadastrado` : undefined}
-          icone={Warehouse}
-          carregando={carregando}
-        />
-        <IndicadorCard
-          indice={2}
-          rotulo="Talhões"
-          valor={talhoes.data?.length}
-          detalhe={areaTotal > 0 ? `${formatarArea(areaTotal)} no total` : undefined}
-          icone={LandPlot}
-          carregando={carregando}
-        />
-        <IndicadorCard
-          indice={3}
-          rotulo="Operações pendentes"
-          valor={pendentes.length}
-          detalhe={atrasadas > 0 ? `${atrasadas} com data vencida` : undefined}
-          icone={atrasadas > 0 ? TriangleAlert : CalendarClock}
-          destaque={atrasadas > 0}
-          carregando={carregando}
-        />
-      </div>
+    <div className="w-full max-w-7xl space-y-6">
+      <CabecalhoPagina
+        titulo="Agendamento"
+        descricao={dataPorExtenso(hoje)}
+        acao={
+          <Button size="lg" onClick={() => setDataNovaOperacao(hoje)}>
+            <CalendarPlus aria-hidden />
+            Agendar operação
+          </Button>
+        }
+      />
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        {/* Calendário */}
-        <Card className="p-4 sm:p-5">
-          {carregando ? (
-            <div className="space-y-3">
-              <Skeleton className="h-9 w-56" />
-              <Skeleton className="h-[520px] w-full" />
-            </div>
-          ) : (
-            <>
-              {(operacoes.data ?? []).length === 0 && (
-                <p className="text-muted-foreground border-border mb-4 rounded-lg border border-dashed px-4 py-3 text-sm">
-                  Nenhuma operação agendada ainda. As que você criar aparecem no
-                  calendário abaixo.
-                </p>
-              )}
+      <section
+        aria-label="Resumo da agenda"
+        className="bg-card border-border rounded-cartao grid grid-cols-3 border sm:grid-cols-[1.6fr_1fr_1fr_1fr]"
+      >
+        <Indicador
+          destaque
+          className="col-span-3 max-sm:border-b sm:col-span-1 sm:border-r"
+          rotulo="Para hoje"
+          valor={carregando ? undefined : paraHoje.length}
+          apoio={
+            atrasadas > 0
+              ? `operações, ${atrasadas} ${plural(atrasadas, 'atrasada', 'atrasadas')}`
+              : 'operações'
+          }
+        />
+        <Indicador
+          rotulo="Nos próximos 7 dias"
+          valor={carregando ? undefined : proximosDias.length}
+          apoio="operações"
+        />
+        <Indicador
+          className="border-l"
+          rotulo="Atrasadas"
+          valor={carregando ? undefined : atrasadas}
+          apoio={atrasadas > 0 ? 'precisam remarcar' : 'tudo em dia'}
+          alerta={atrasadas > 0}
+        />
+        <Indicador
+          className="border-l"
+          rotulo="A fazer"
+          valor={carregando ? undefined : pendentes.length}
+          apoio="no total"
+        />
+      </section>
 
-              {erroRemarcacao && (
-                <div
-                  role="alert"
-                  className="bg-destructive-subtle text-destructive-strong ring-destructive/20 mb-4 flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm ring-1"
-                >
-                  <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-                  <span>{erroRemarcacao}</span>
-                </div>
-              )}
+      {erroRemarcacao && (
+        <div
+          role="alert"
+          className="bg-destructive-subtle text-destructive-strong ring-destructive/20 text-corpo rounded-controle flex items-start gap-2.5 px-4 py-3 ring-1"
+        >
+          <TriangleAlert className="mt-1 size-4 shrink-0" aria-hidden />
+          <span>{erroRemarcacao}</span>
+        </div>
+      )}
 
+      {carregando && <Skeleton className="rounded-cartao h-64 w-full" />}
+
+      {nenhumaOperacao && (
+        <Aviso
+          icone={CalendarDays}
+          titulo="Nenhuma operação agendada"
+          texto="Plantio, pulverização, adubação, calagem e colheita entram na agenda com dia e hora."
+          acao={
+            <Button variant="secondary" onClick={() => setDataNovaOperacao(hoje)}>
+              Agendar a primeira operação
+            </Button>
+          }
+        />
+      )}
+
+      {!carregando && !nenhumaOperacao && verMes && (
+        <Secao
+          titulo="Mês"
+          acao={{
+            rotulo: 'Ver a agenda',
+            icone: List,
+            aoClicar: () => trocarVisao(false),
+          }}
+        >
+          <div className="bg-card border-border rounded-cartao border p-4 sm:p-5">
+            <Suspense
+              fallback={<Skeleton className="rounded-controle h-[620px] w-full" />}
+            >
               <CalendarioOperacoes
                 operacoes={operacoes.data ?? []}
                 talhaoPorId={talhaoPorId}
@@ -217,30 +309,55 @@ export function DashboardPage() {
                   )
                 }
               />
+            </Suspense>
+            <div className="border-border mt-4 border-t pt-4">
+              <LegendaOperacoes />
+            </div>
+          </div>
+        </Secao>
+      )}
 
-              <div className="border-border mt-4 border-t pt-4">
-                <LegendaOperacoes />
-              </div>
-            </>
-          )}
-        </Card>
-
-        {/* Próximas operações */}
-        <Card className="h-fit">
-          <CardHeader>
-            <h2 className="font-semibold">Próximas operações</h2>
-            {!carregando && pendentes.length > 0 && (
-              <Badge>{pendentes.length}</Badge>
+      {!carregando && !nenhumaOperacao && !verMes && (
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+          <Secao titulo="Hoje" contagem={paraHoje.length}>
+            {paraHoje.length > 0 ? (
+              <AgendaOperacoes
+                operacoes={paraHoje}
+                talhaoPorId={talhaoPorId}
+                hoje={hoje}
+                aoAbrir={abrirDetalhe}
+              />
+            ) : (
+              <p className="bg-card border-border rounded-cartao text-corpo text-muted-foreground border px-4 py-3">
+                Nada para hoje.
+              </p>
             )}
-          </CardHeader>
-
-          <ProximasOperacoes
-            operacoes={operacoes.data}
-            talhaoPorId={talhaoPorId}
-            carregando={carregando}
-          />
-        </Card>
-      </div>
+          </Secao>
+          <Secao
+            titulo="Próximos 7 dias"
+            contagem={proximosDias.length}
+            acao={{
+              rotulo: 'Ver o mês',
+              icone: CalendarDays,
+              aoClicar: () => trocarVisao(true),
+            }}
+          >
+            {proximosDias.length > 0 ? (
+              <AgendaOperacoes
+                operacoes={proximosDias}
+                talhaoPorId={talhaoPorId}
+                hoje={hoje}
+                aoAbrir={abrirDetalhe}
+                agruparPorDia
+              />
+            ) : (
+              <p className="bg-card border-border rounded-cartao text-corpo text-muted-foreground border px-4 py-3">
+                Nada nos próximos 7 dias. O mês mostra o que vem depois.
+              </p>
+            )}
+          </Secao>
+        </div>
+      )}
 
       {/*
         Sem fieldId: aqui o calendário é de todos os talhões, então quem escolhe
@@ -279,7 +396,12 @@ export function DashboardPage() {
           cicloAtivoId={
             operacaoEmEdicao.cycleId ? Number(operacaoEmEdicao.cycleId) : null
           }
-          aoSalvar={() => setOperacaoEmEdicao(null)}
+          aoSalvar={(op) => {
+            setOperacaoEmEdicao(null)
+            toast.success('Operação salva', {
+              description: APARENCIA_OPERACAO[op.type].rotulo,
+            })
+          }}
         />
       )}
 
@@ -291,9 +413,13 @@ export function DashboardPage() {
         titulo="Excluir operação"
         descricao={
           <>
-            Deseja realmente excluir esta operação de{' '}
-            <strong>{operacaoParaExcluir ? APARENCIA_OPERACAO[operacaoParaExcluir.type].rotulo : ''}</strong>?
-            Esta ação não pode ser desfeita.
+            Excluir a operação de{' '}
+            <strong>
+              {operacaoParaExcluir
+                ? APARENCIA_OPERACAO[operacaoParaExcluir.type].rotulo
+                : ''}
+            </strong>
+            {'? Não dá para desfazer.'}
           </>
         }
         aoConfirmar={confirmarExclusao}
@@ -309,7 +435,12 @@ export function DashboardPage() {
         talhoes={talhoes.data ?? []}
         fazendas={fazendas.data ?? []}
         dataInicial={dataNovaOperacao ?? undefined}
-        aoSalvar={() => setDataNovaOperacao(null)}
+        aoSalvar={(op) => {
+          setDataNovaOperacao(null)
+          toast.success('Operação agendada', {
+            description: APARENCIA_OPERACAO[op.type].rotulo,
+          })
+        }}
       />
     </div>
   )

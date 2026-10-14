@@ -19,13 +19,24 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* Superfícies e texto — escala slate do legado */
-  --background: #f8fafc; /* legacy --color-bg-light */
-  --foreground: #1e293b; /* legacy --color-text-main */
-  --card: #ffffff; /* legacy --color-surface */
-  --card-foreground: #1e293b;
+  /*
+   * Neutros tingidos de verde (OKLCH, matiz 150, croma 0,004–0,014): quase cinza, mas
+   * da mesma família da marca. Contraste medido (WCAG):
+   *   texto 16,0:1 no fundo · texto secundário 6,3:1 no fundo e 5,9:1 no cinza de apoio
+   *   verde da marca 5,5:1 no branco · branco sobre sucesso 5,0 / alerta 5,2 / erro 6,3
+   *   borda de campo 3,4:1 (WCAG 1.4.11); a borda de divisória (1,3:1) é só decorativa.
+   * Corrige as 7 telas reprovadas no axe: o branco sobre #ef4444 dava 3,76:1.
+   *
+   * Cor com função: verde = ação principal, foco e seleção; sucesso/alerta/erro =
+   * estado. Categoria de operação = ponto colorido + texto escuro, nunca texto branco
+   * sobre a cor da categoria.
+   */
+  --background: #f5f7f5;
+  --foreground: #171c18;
+  --card: #ffffff;
+  --card-foreground: #171c18;
   --popover: #ffffff;
-  --popover-foreground: #1e293b;
+  --popover-foreground: #171c18;
 
   /*
    * Marca — verde.
@@ -37,39 +48,39 @@
    * branco e REPROVA no WCAG AA (mínimo 4,5:1). O 700 dá 5,48:1 e ainda lê
    * como verde — o 800 já escurece demais.
    */
-  --primary: #047857; /* emerald-700 */
+  --primary: #047857;
   --primary-foreground: #ffffff;
-  --primary-hover: #065f46; /* emerald-800 */
+  --primary-hover: #065f46;
   --primary-light: #6ee7b7; /* emerald-300 — para fundo escuro (sidebar, login) */
-  --primary-subtle: #ecfdf5; /* emerald-50 — fundo de destaque */
+  --primary-subtle: #e5f9ee;
 
-  --secondary: #f1f5f9;
-  --secondary-foreground: #1e293b;
+  --secondary: #edf1ee;
+  --secondary-foreground: #171c18;
 
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b; /* legacy --color-text-muted */
+  --muted: #edf1ee;
+  --muted-foreground: #565d57;
 
-  --accent: #ecfdf5;
+  --accent: #e5f9ee;
   --accent-foreground: #065f46;
 
-  --border: #e2e8f0; /* legacy --color-border */
-  --input: #e2e8f0;
+  --border: #dce1dd;
+  --input: #878e88;
   --ring: #047857;
 
-  /* Estados semânticos — cores que o legado já usava nos diagnósticos */
-  --success: #10b981;
+  /* Estados semânticos */
+  --success: #15803d;
   --success-foreground: #ffffff;
-  --success-subtle: #dcfce7;
+  --success-subtle: #e2f9e6;
   --success-strong: #166534;
 
-  --warning: #f59e0b;
+  --warning: #b25000;
   --warning-foreground: #ffffff;
-  --warning-subtle: #fde68a;
+  --warning-subtle: #ffefd7;
   --warning-strong: #92400e;
 
-  --destructive: #ef4444;
+  --destructive: #c4001a;
   --destructive-foreground: #ffffff;
-  --destructive-subtle: #fee2e2;
+  --destructive-subtle: #ffedeb;
   --destructive-strong: #991b1b;
 
   /*
@@ -104,13 +115,12 @@
    */
   --op-outro: #64748b; /* slate-500 */
 
-  /* Sidebar — escura desde o legado (--color-bg-dark, 280px) */
-  --sidebar: #0f172a;
-  --sidebar-foreground: #e2e8f0;
-  --sidebar-muted: #94a3b8; /* legacy --color-text-light */
-  --sidebar-active: #6ee7b7; /* emerald-300: sobre a sidebar escura, o 700 sumiria */
-  --sidebar-border: rgb(255 255 255 / 0.05);
-  --sidebar-width: 280px;
+  /* Barra lateral clara, da mesma família dos neutros (UI-01): a marca fica no item ativo. */
+  --sidebar: #f1f4f2;
+  --sidebar-foreground: #171c18;
+  --sidebar-muted: #565d57;
+  --sidebar-active: #047857;
+  --sidebar-border: #dce1dd;
 
   /*
    * Calculadora Instrumento — visor verde-profundo e fita de papel. Contraste
@@ -198,6 +208,51 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+}
+
+/*
+ * Identidade (UI-04): guia visual em /prototipo (src/prototipo/IdentidadePage.tsx).
+ * Escala de tipo e raio por elemento (text-titulo, rounded-cartao).
+ */
+@theme {
+  --text-legenda: 0.75rem;
+  --text-legenda--line-height: 1rem;
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.125rem;
+  --text-corpo: 0.9375rem;
+  --text-corpo--line-height: 1.5rem;
+  --text-destaque: 1.0625rem;
+  --text-destaque--line-height: 1.5rem;
+  --text-destaque--letter-spacing: -0.005em;
+  --text-secao: 1.25rem;
+  --text-secao--line-height: 1.75rem;
+  --text-secao--letter-spacing: -0.012em;
+  --text-titulo: 1.75rem;
+  --text-titulo--line-height: 2.125rem;
+  --text-titulo--letter-spacing: -0.022em;
+  --text-numero: 2.5rem;
+  --text-numero--line-height: 1;
+  --text-numero--letter-spacing: -0.03em;
+
+  /* Raio por elemento: quanto maior e mais "contêiner", mais arredondado. */
+  --radius-selo: 9999px;
+  --radius-dica: 0.5rem;
+  /* Botão e campo no mesmo canto (8px), como Emater e OrqObras: a ação se lê
+   * como parte do formulário. Pílula fica só para selo de estado. */
+  --radius-controle: 0.5rem;
+  --radius-botao: 0.5rem;
+  --radius-cartao: 1rem;
+  --radius-modal: 1.25rem;
+}
+
+/* Superfícies do navegador também seguem a identidade: seleção e cursor de digitação. */
+::selection {
+  background-color: #c7efd9;
+  color: var(--foreground);
+}
+
+:is(input, textarea) {
+  caret-color: var(--primary);
 }
 
 @layer base {
@@ -335,6 +390,63 @@
     animation: modal-sai 120ms ease-in forwards;
   }
 
+  /* Gaveta (Sheet): entra pelo lado de onde vem; o fundo usa o mesmo overlay do modal. */
+  @keyframes gaveta-entra {
+    from {
+      transform: translateX(var(--gaveta-origem));
+    }
+  }
+
+  @keyframes gaveta-sai {
+    to {
+      transform: translateX(var(--gaveta-origem));
+    }
+  }
+
+  .conteudo-gaveta[data-state='open'] {
+    animation: gaveta-entra 220ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .conteudo-gaveta[data-state='closed'] {
+    animation: gaveta-sai 160ms ease-in forwards;
+  }
+
+  /*
+   * Modal padrão (UI-03): tela cheia no celular, centralizado a partir de sm. Só o
+   * centralizado usa translate(-50%, -50%), então cada tamanho tem a sua animação.
+   */
+  @keyframes modal-sobe {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+
+  @keyframes modal-desce {
+    to {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+
+  .conteudo-modal-padrao[data-state='open'] {
+    animation: modal-sobe 220ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .conteudo-modal-padrao[data-state='closed'] {
+    animation: modal-desce 140ms ease-in forwards;
+  }
+
+  @media (min-width: 40rem) {
+    .conteudo-modal-padrao[data-state='open'] {
+      animation: modal-entra 160ms ease-out;
+    }
+
+    .conteudo-modal-padrao[data-state='closed'] {
+      animation: modal-sai 120ms ease-in forwards;
+    }
+  }
+
   /*
    * Leaflet preso ao próprio contexto de empilhamento.
    *
@@ -377,14 +489,13 @@
     border-color: var(--border);
   }
 
-  /* Cabeçalho dos dias da semana */
+  /* Cabeçalho dos dias da semana: "Dom.", sem caixa alta espaçada (DESIGN.md, tipografia). */
   .calendario-safra .fc-col-header-cell {
     background: var(--muted);
     padding: 0.55rem 0;
-    font-size: 0.6875rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    font-size: var(--text-legenda);
+    font-weight: 600;
+    text-transform: capitalize;
     color: var(--muted-foreground);
   }
 
@@ -395,17 +506,7 @@
    * frame, e 100% de uma linha baixa continua baixo. Quem manda é a altura da
    * LINHA, controlada por `contentHeight` no componente. Aqui fica só o
    * respiro interno e o estado de hover.
-   */
-  .calendario-safra .fc-daygrid-day-frame {
-    padding: 0.25rem;
-    transition: background-color 0.15s ease;
-  }
-
-  .calendario-safra .fc-daygrid-day:hover .fc-daygrid-day-frame {
-    background: var(--muted);
-  }
-
-  /*
+   *
    * O ponteiro é o que conta que o dia abre agendamento e que a pílula pode ser
    * arrastada. Sem isso a seta padrão diz "não há nada para fazer aqui", e o
    * realce de hover sozinho passa por enfeite. `grab`/`grabbing` são os
@@ -413,7 +514,13 @@
    * é entendida sem legenda.
    */
   .calendario-safra .fc-daygrid-day-frame {
+    padding: 0.25rem;
+    transition: background-color 0.15s ease;
     cursor: pointer;
+  }
+
+  .calendario-safra .fc-daygrid-day:hover .fc-daygrid-day-frame {
+    background: var(--muted);
   }
 
   /* Só a pílula que o FullCalendar marcou como arrastável — a concluída não é. */
@@ -425,19 +532,33 @@
     cursor: grabbing;
   }
 
-  /* Dia de outro mês não abre agendamento: o ponteiro não deve prometer isso. */
+  /*
+   * Dia de outro mês fica em segundo plano e não abre agendamento: o ponteiro não
+   * deve prometer isso. Cor secundária no número, e não opacidade: a 40% o número
+   * ficava com 1,2:1 de contraste (AA pede 4,5:1).
+   */
   .calendario-safra .fc-day-other .fc-daygrid-day-frame {
     cursor: default;
   }
 
-  /* Fim de semana em tom levemente distinto, e dias de outro mês esmaecidos. */
+  .calendario-safra .fc-day-other .fc-daygrid-day-number {
+    color: var(--muted-foreground);
+    font-weight: 400;
+  }
+
+  /*
+   * O FullCalendar põe 30% de opacidade no topo desses dias, num CSS que ele injeta
+   * fora das camadas do Tailwind; estilo fora de camada vence qualquer especificidade
+   * aqui dentro, então só !important desfaz.
+   */
+  .calendario-safra .fc-day-other .fc-daygrid-day-top {
+    opacity: 1 !important;
+  }
+
+  /* Fim de semana em tom levemente distinto. */
   .calendario-safra .fc-day-sat .fc-daygrid-day-frame,
   .calendario-safra .fc-day-sun .fc-daygrid-day-frame {
     background: color-mix(in oklab, var(--muted) 45%, transparent);
-  }
-
-  .calendario-safra .fc-day-other .fc-daygrid-day-frame {
-    opacity: 0.4;
   }
 
   .calendario-safra .fc-daygrid-day-number {
@@ -491,14 +612,14 @@
     border-radius: var(--radius-sm);
     background: var(--muted);
     color: var(--muted-foreground);
-    font-size: 0.6875rem;
+    font-size: var(--text-legenda);
     font-weight: 600;
   }
 
   .calendario-safra .fc-popover {
     border-radius: var(--radius-lg);
     border-color: var(--border);
-    box-shadow: 0 10px 30px rgb(0 0 0 / 0.12);
+    box-shadow: var(--shadow-xl);
   }
 
   /* Pulsação do esqueleto de carregamento. Ambiente → CSS (ADR-8). */
@@ -510,92 +631,6 @@
 
   .pulsa {
     animation: pulsa 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  }
-
-  /*
-   * Feixes de luz percorrendo a borda do cartão de login.
-   * Ideia vinda do "Sign In Card" do 21st.dev, reimplementada em CSS: são
-   * quatro barras em movimento contínuo, exatamente o caso que o ADR-8 manda
-   * tirar do JavaScript. Verde, para conversar com a foto do milho.
-   */
-  @keyframes feixe-horizontal {
-    0% {
-      transform: translateX(-100%);
-      opacity: 0;
-    }
-    15%,
-    85% {
-      opacity: 1;
-    }
-    100% {
-      transform: translateX(300%);
-      opacity: 0;
-    }
-  }
-
-  @keyframes feixe-vertical {
-    0% {
-      transform: translateY(-100%);
-      opacity: 0;
-    }
-    15%,
-    85% {
-      opacity: 1;
-    }
-    100% {
-      transform: translateY(300%);
-      opacity: 0;
-    }
-  }
-
-  .feixe-topo,
-  .feixe-base {
-    position: absolute;
-    height: 2px;
-    width: 33%;
-    background: linear-gradient(
-      to right,
-      transparent,
-      var(--color-emerald-200, #a7f3d0),
-      transparent
-    );
-    filter: blur(0.5px);
-    animation: feixe-horizontal 6s ease-in-out infinite;
-  }
-
-  .feixe-direita,
-  .feixe-esquerda {
-    position: absolute;
-    width: 2px;
-    height: 33%;
-    background: linear-gradient(
-      to bottom,
-      transparent,
-      var(--color-emerald-200, #a7f3d0),
-      transparent
-    );
-    filter: blur(0.5px);
-    animation: feixe-vertical 6s ease-in-out infinite;
-  }
-
-  .feixe-topo {
-    top: 0;
-    left: 0;
-  }
-  .feixe-direita {
-    top: 0;
-    right: 0;
-    animation-delay: 1.5s;
-  }
-  .feixe-base {
-    bottom: 0;
-    left: 0;
-    animation-delay: 3s;
-  }
-  .feixe-esquerda {
-    bottom: 0;
-    left: 0;
-    animation-delay: 4.5s;
   }
 
   /* Zoom lento da foto de fundo do login. Uma vez só, sem volta. */
@@ -664,10 +699,6 @@
   body.pref-compact-ui table td {
     padding-top: 0.5rem;
     padding-bottom: 0.5rem;
-  }
-
-  body.pref-hide-header-context .chrome-modulo {
-    display: none;
   }
 }
 

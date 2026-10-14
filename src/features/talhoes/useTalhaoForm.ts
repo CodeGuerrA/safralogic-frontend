@@ -11,14 +11,14 @@ const schema = z.object({
   identification: z
     .string()
     .trim()
-    .min(1, 'A identificação é obrigatória')
-    .max(100, 'Máximo de 100 caracteres'),
+    .min(1, 'Dê um nome ao talhão, como "Talhão 12" ou "Pivô 1".')
+    .max(100, 'Use no máximo 100 caracteres.'),
   area: z.coerce
-    .number({ invalid_type_error: 'Informe a área' })
-    .min(0.01, 'A área deve ser maior que zero'),
+    .number({ invalid_type_error: 'Digite a área do talhão em hectares.' })
+    .min(0.01, 'A área precisa ser maior que zero.'),
   crop: z.string().trim(),
-  soilType: z.string().trim().min(1, 'O tipo de solo é obrigatório'),
-  farmId: z.string().min(1, 'Selecione uma fazenda'),
+  soilType: z.string().trim().min(1, 'Escolha o tipo de solo.'),
+  farmId: z.string().min(1, 'Escolha a fazenda do talhão.'),
 })
 
 type FormData = z.infer<typeof schema>
@@ -93,6 +93,7 @@ export function useTalhaoForm(
     control: form.control,
     errors: form.formState.errors,
     isSubmitting: form.formState.isSubmitting,
+    alterado: form.formState.isDirty,
     onSubmit,
     erroApi,
   }

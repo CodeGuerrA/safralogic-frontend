@@ -46,7 +46,7 @@ describe('LocalizacaoCard', () => {
     expect(screen.queryByText(/localização definida/i)).not.toBeInTheDocument()
   })
 
-  it('com coordenada, mostra o status, a previa do mapa e a coordenada formatada', () => {
+  it('com coordenada, mostra o status, a previa do mapa e a coordenada formatada', async () => {
     render(
       <LocalizacaoCard
         fazenda={{ ...fazendaBase, latitude: -16.600091, longitude: -49.272974 }}
@@ -56,7 +56,10 @@ describe('LocalizacaoCard', () => {
 
     expect(screen.getByText('Localização definida')).toBeInTheDocument()
     expect(screen.getByText('-16.600091, -49.272974')).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: /prévia da localização/i })).toBeInTheDocument()
+    // O mapa (Leaflet) é carregado sob demanda: chega depois do resto do cartão.
+    expect(
+      await screen.findByRole('img', { name: /prévia da localização/i }),
+    ).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: /editar localização/i }),
     ).toBeInTheDocument()

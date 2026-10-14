@@ -12,9 +12,13 @@ const schema = z.object({
   name: z
     .string()
     .trim()
-    .min(2, 'Mínimo de 2 caracteres')
-    .max(100, 'Máximo de 100 caracteres'),
-  email: z.string().trim().min(1, 'O e-mail é obrigatório').email('E-mail inválido'),
+    .min(2, 'Digite o nome completo do produtor ou da empresa.')
+    .max(100, 'Use no máximo 100 caracteres: abrevie o nome da empresa, se precisar.'),
+  email: z
+    .string()
+    .trim()
+    .min(1, 'Digite o e-mail do produtor.')
+    .email('Confira o e-mail: precisa ter @ e o domínio, como nome@fazenda.com.br.'),
   whatsapp: z.string().trim(),
   /*
    * Vazio é válido aqui porque na EDIÇÃO o campo nem existe: o documento é
@@ -42,10 +46,20 @@ function schemaPorModo(ehEdicao: boolean) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['documento'],
-        message: 'Informe um CPF (11 dígitos) ou CNPJ (14 dígitos)',
+        message:
+          digitos.length === 0
+            ? 'Digite o CPF (11 números) ou o CNPJ (14 números).'
+            : `Você digitou ${digitos.length} números. O CPF tem 11 e o CNPJ tem 14.`,
       })
     }
   })
+}
+
+/** O backend separa CPF de CNPJ (DocumentUtils); a tela tem um campo só e decide pelos dígitos. */
+function documentoPorTipo(digitos: string, documento: string) {
+  if (digitos.length === 11) return { cpf: documento }
+  if (digitos.length === 14) return { cnpj: documento }
+  return {}
 }
 
 /**
@@ -107,11 +121,7 @@ export function useProdutorForm(
       name: valores.name,
       email: valores.email,
       whatsapp: valores.whatsapp || undefined,
-      ...(digitos.length === 11
-        ? { cpf: documento }
-        : digitos.length === 14
-          ? { cnpj: documento }
-          : {}),
+      ...documentoPorTipo(digitos, documento),
     }
 
     try {
@@ -129,8 +139,10 @@ export function useProdutorForm(
 
   return {
     register: form.register,
+    control: form.control,
     errors: form.formState.errors,
     isSubmitting: form.formState.isSubmitting,
+    alterado: form.formState.isDirty,
     onSubmit,
     erroApi,
   }

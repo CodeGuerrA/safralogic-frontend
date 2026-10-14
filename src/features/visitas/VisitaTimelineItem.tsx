@@ -38,17 +38,26 @@ export function VisitaTimelineItem({
 
   const intervalo =
     visita.status === 'FINALIZED' && visita.horaFim
-      ? `${visita.horaInicio} – ${visita.horaFim}`
-      : `${visita.horaInicio} – em andamento`
+      ? `das ${visita.horaInicio} às ${visita.horaFim}`
+      : `desde as ${visita.horaInicio}, em andamento`
 
   return (
-    <TimelineItem className="cursor-pointer" onClick={aoAbrir}>
+    <TimelineItem>
       <TimelineDot />
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <TimelineTitle>{visita.title}</TimelineTitle>
+          {/* Botão, e não clique no item inteiro: assim a visita abre também pelo teclado. */}
+          <TimelineTitle>
+            <button
+              type="button"
+              onClick={aoAbrir}
+              className="focus-visible:ring-ring rounded-controle text-left hover:underline focus-visible:ring-2 focus-visible:outline-none"
+            >
+              {visita.title}
+            </button>
+          </TimelineTitle>
           <TimelineMeta className="mt-0.5 block">
-            {formatarData(visita.date)} · {intervalo}
+            {formatarData(visita.date)}, {intervalo}
           </TimelineMeta>
         </div>
         {visita.status === 'FINALIZED' ? (
@@ -87,8 +96,8 @@ export function VisitaTimelineItem({
               <button
                 key={visita.fotos[idx]}
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation()
+                aria-label={`Ver foto ${idx + 1} de ${visita.fotos.length}`}
+                onClick={() => {
                   setIndiceLightbox(idx)
                   setLightboxAberto(true)
                 }}
@@ -96,7 +105,7 @@ export function VisitaTimelineItem({
               >
                 <img
                   src={resultado.data}
-                  alt="Foto da visita"
+                  alt=""
                   className="border-border size-10 cursor-pointer rounded-md border object-cover"
                 />
               </button>

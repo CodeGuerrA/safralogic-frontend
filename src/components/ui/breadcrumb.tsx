@@ -14,7 +14,7 @@ export interface ItemBreadcrumb {
  */
 export function Breadcrumb({ itens }: { readonly itens: ItemBreadcrumb[] }) {
   return (
-    <nav aria-label="Trilha" className="text-muted-foreground flex items-center text-sm">
+    <nav aria-label="Trilha" className="text-meta text-muted-foreground flex flex-wrap items-center">
       {itens.map((item, i) => (
         <span key={item.rotulo} className="flex items-center">
           {i > 0 && <ChevronRight className="mx-1.5 size-3.5 shrink-0" aria-hidden />}

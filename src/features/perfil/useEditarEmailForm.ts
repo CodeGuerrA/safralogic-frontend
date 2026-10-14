@@ -6,13 +6,20 @@ import { ApiError } from '@/api/client'
 import { atualizarEmail } from '@/api/users'
 
 const schema = z.object({
-  email: z.string().trim().min(1, 'O e-mail é obrigatório').email('E-mail inválido'),
+  email: z
+    .string()
+    .trim()
+    .min(1, 'Digite o seu e-mail.')
+    .email('Confira o e-mail: precisa ter @ e o domínio, como nome@fazenda.com.br.'),
 })
 
 type FormData = z.infer<typeof schema>
 
-export function useEditarEmailForm(userId: string, emailAtual: string, aoSucesso: () => void) {
-  const [sucesso, setSucesso] = useState(false)
+export function useEditarEmailForm(
+  userId: string,
+  emailAtual: string,
+  aoSucesso: () => void,
+) {
   const [erroApi, setErroApi] = useState<string | null>(null)
   const form = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -20,11 +27,11 @@ export function useEditarEmailForm(userId: string, emailAtual: string, aoSucesso
   })
 
   const onSubmit = form.handleSubmit(async (valores) => {
-    setSucesso(false)
     setErroApi(null)
     try {
       await atualizarEmail(userId, valores.email)
-      setSucesso(true)
+      // O salvo vira o novo ponto de partida: o botão volta a ser neutro.
+      form.reset(valores)
       aoSucesso()
     } catch (error) {
       setErroApi(
@@ -37,8 +44,8 @@ export function useEditarEmailForm(userId: string, emailAtual: string, aoSucesso
     register: form.register,
     errors: form.formState.errors,
     isSubmitting: form.formState.isSubmitting,
+    alterado: form.formState.isDirty,
     onSubmit,
-    sucesso,
     erroApi,
   }
 }

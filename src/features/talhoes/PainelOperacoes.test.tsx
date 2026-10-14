@@ -78,15 +78,15 @@ describe('PainelOperacoes', () => {
     expect(screen.getByText('Finalizada')).toBeInTheDocument()
   })
 
-  it('"Nova operação" abre o modal de criação', async () => {
+  it('"Agendar operação" abre o modal de criação', async () => {
     mockApi()
     const usuario = userEvent.setup()
     renderComProviders(<PainelOperacoes talhaoId={100} />)
 
     await screen.findByText('Pulverização')
-    await usuario.click(screen.getByRole('button', { name: 'Nova operação' }))
+    await usuario.click(screen.getByRole('button', { name: 'Agendar operação' }))
 
-    expect(screen.getByRole('heading', { name: 'Nova operação' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Agendar operação' })).toBeInTheDocument()
   })
 
   it('finalizar operação pendente confirma e dispara PUT no /finalize certo', async () => {
@@ -98,7 +98,7 @@ describe('PainelOperacoes', () => {
     await usuario.click(within(linha).getByRole('button', { name: /Ações de/ }))
     await usuario.click(await screen.findByRole('menuitem', { name: 'Finalizar' }))
 
-    const dialog = screen.getByRole('dialog')
+    const dialog = screen.getByRole('alertdialog')
     await usuario.click(within(dialog).getByRole('button', { name: 'Finalizar' }))
 
     await waitFor(() => {
@@ -129,7 +129,7 @@ describe('PainelOperacoes', () => {
     await usuario.click(within(linha).getByRole('button', { name: /Ações de/ }))
     await usuario.click(await screen.findByRole('menuitem', { name: 'Excluir' }))
 
-    const dialog = screen.getByRole('dialog')
+    const dialog = screen.getByRole('alertdialog')
     await usuario.click(within(dialog).getByRole('button', { name: 'Excluir' }))
 
     await waitFor(() => {

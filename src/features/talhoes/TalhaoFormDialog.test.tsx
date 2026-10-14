@@ -87,7 +87,7 @@ describe('TalhaoFormDialog', () => {
     await usuario.type(screen.getByLabelText('Identificação'), 'Gleba Nova')
     await usuario.type(screen.getByLabelText('Área (ha)'), '50')
     await usuario.type(screen.getByLabelText('Tipo de solo'), 'Argiloso')
-    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Salvar talhão' }))
 
     await waitFor(() => {
       const chamada = fetchMock.mock.calls.find(
@@ -124,9 +124,11 @@ describe('TalhaoFormDialog', () => {
     await usuario.type(screen.getByLabelText('Identificação'), 'Gleba Nova')
     await usuario.type(screen.getByLabelText('Área (ha)'), '0')
     await usuario.type(screen.getByLabelText('Tipo de solo'), 'Argiloso')
-    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Salvar talhão' }))
 
-    expect(await screen.findByText('A área deve ser maior que zero')).toBeInTheDocument()
+    expect(
+      await screen.findByText('A área precisa ser maior que zero.'),
+    ).toBeInTheDocument()
   })
 
   it('em edição, preenche o form e envia PUT sem farmId', async () => {
@@ -143,7 +145,7 @@ describe('TalhaoFormDialog', () => {
     )
 
     expect(screen.getByDisplayValue('Talhão 12')).toBeInTheDocument()
-    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Salvar talhão' }))
 
     await waitFor(() => {
       const chamada = fetchMock.mock.calls.find(([url]) =>
@@ -158,5 +160,28 @@ describe('TalhaoFormDialog', () => {
     const corpo = JSON.parse(String(chamada[1]?.body))
     expect(corpo.farmId).toBeUndefined()
     expect(corpo.currentCrop).toBe('Soja')
+  })
+
+  it('título diz a ação e Esc com algo digitado pergunta antes de descartar', async () => {
+    mockApi()
+    const aoMudarAberto = vi.fn()
+    const usuario = userEvent.setup()
+    renderComProviders(
+      <TalhaoFormDialog
+        aberto
+        aoMudarAberto={aoMudarAberto}
+        fazendaFixaId={10}
+        aoSalvar={vi.fn()}
+      />,
+    )
+    expect(screen.getByRole('dialog', { name: 'Cadastrar talhão' })).toBeInTheDocument()
+
+    await usuario.type(screen.getByLabelText('Identificação'), 'Ab')
+    await usuario.keyboard('{Escape}')
+
+    expect(
+      await screen.findByRole('alertdialog', { name: 'Descartar o cadastro?' }),
+    ).toBeInTheDocument()
+    expect(aoMudarAberto).not.toHaveBeenCalled()
   })
 })

@@ -71,8 +71,9 @@ describe('TalhaoDetalhePage', () => {
     renderComId('100')
 
     expect(await screen.findByRole('heading', { name: 'Talhão 12' })).toBeInTheDocument()
-    expect(screen.getByText('148,5 ha')).toBeInTheDocument()
-    expect(screen.getByText('Latossolo')).toBeInTheDocument()
+    const resumo = screen.getByRole('region', { name: 'Resumo do talhão' })
+    expect(resumo).toHaveTextContent('Área148,5ha')
+    expect(within(resumo).getByText('Latossolo')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Fazenda Boa Vista' })).toHaveAttribute(
       'href',
       '/fazendas/10',
@@ -87,7 +88,7 @@ describe('TalhaoDetalhePage', () => {
     expect(
       screen.getByText('Inicie um ciclo de safra antes de registrar uma visita.'),
     ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Nova visita/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Registrar visita/ })).toBeDisabled()
   })
 
   it('mostra "talhão não encontrado" para um id inexistente', async () => {
@@ -102,9 +103,10 @@ describe('TalhaoDetalhePage', () => {
     renderComId('100')
 
     await screen.findByRole('heading', { name: 'Talhão 12' })
-    await userEvent.click(screen.getByRole('button', { name: 'Excluir' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Mais ações de Talhão 12' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Excluir talhão' }))
 
-    const dialog = screen.getByRole('dialog')
+    const dialog = screen.getByRole('alertdialog')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Excluir' }))
 
     await waitFor(() => expect(navegarMock).toHaveBeenCalledWith('/fazendas/10'))

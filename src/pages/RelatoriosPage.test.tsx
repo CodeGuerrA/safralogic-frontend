@@ -88,12 +88,62 @@ describe('RelatoriosPage', () => {
     expect(screen.getByText('Guilherme Rubatto')).toBeInTheDocument()
   })
 
+  it('mostra o nome da safra, que só é buscada depois da lista', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input)
+      if (url.includes('/cycles')) {
+        // Chega depois que a tabela já desenhou, como no app (rede de verdade).
+        await new Promise((resolve) => setTimeout(resolve, 300))
+        return json([{ id: 900, name: 'Safra Soja 2025/26', status: 'ACTIVE' }])
+      }
+      if (url.includes('/reports')) return json([{ ...relatorioExistente, cycleId: 900 }])
+      if (url.includes('/fields')) return json([{ id: 100, farmId: 10, name: 'Talhão 12', area: 148.5, crop: 'Soja', soilType: 'Argiloso' }])
+      return json([])
+    })
+    renderComProviders(<RelatoriosPage />)
+
+    expect(await screen.findByText('Safra Soja 2025/26')).toBeInTheDocument()
+  })
+
+  it('a busca acha pelo nome da safra', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input)
+      if (url.includes('/cycles')) return json([{ id: 900, name: 'Safra Soja 2025/26', status: 'ACTIVE' }])
+      if (url.includes('/reports')) return json([{ ...relatorioExistente, cycleId: 900 }])
+      if (url.includes('/fields')) return json([{ id: 100, farmId: 10, name: 'Talhão 12', area: 148.5, crop: 'Soja', soilType: 'Argiloso' }])
+      return json([])
+    })
+    const usuario = userEvent.setup()
+    renderComProviders(<RelatoriosPage />)
+
+    await screen.findByText('Safra Soja 2025/26')
+    await usuario.type(screen.getByRole('searchbox'), '2025/26')
+
+    expect(screen.getByText('Safra Soja 2025/26')).toBeInTheDocument()
+  })
+
   it('talhão começa desabilitado até escolher a fazenda', async () => {
+    mockApi()
+    const usuario = userEvent.setup()
+    renderComProviders(<RelatoriosPage />)
+
+    await screen.findByText('Talhão 12')
+    await usuario.click(screen.getByRole('button', { name: 'Gerar relatório' }))
+    expect(screen.getByLabelText('Talhão')).toBeDisabled()
+  })
+
+  it('as ações da linha dizem de qual relatório são e o nome abre a prévia', async () => {
     mockApi()
     renderComProviders(<RelatoriosPage />)
 
     await screen.findByText('Talhão 12')
-    expect(screen.getByLabelText('Talhão')).toBeDisabled()
+    expect(
+      screen.getAllByRole('button', { name: /^Ações de Relatório de Visita Técnica de / })
+        .length,
+    ).toBeGreaterThan(0)
+    expect(
+      screen.getAllByRole('button', { name: 'Relatório de Visita Técnica' }).length,
+    ).toBeGreaterThan(0)
   })
 
   it('gerar relatório envia farmId, fieldIds e type, e atualiza a lista', async () => {
@@ -102,6 +152,7 @@ describe('RelatoriosPage', () => {
     renderComProviders(<RelatoriosPage />)
 
     await screen.findByText('Talhão 12')
+    await usuario.click(screen.getByRole('button', { name: 'Gerar relatório' }))
 
     await usuario.click(screen.getByLabelText('Fazenda'))
     await usuario.click(await screen.findByRole('option', { name: 'Fazenda Boa Vista' }))

@@ -11,18 +11,18 @@ const schema = z.object({
   name: z
     .string()
     .trim()
-    .min(2, 'Mínimo de 2 caracteres')
-    .max(100, 'Máximo de 100 caracteres'),
+    .min(2, 'Digite o nome da fazenda (pelo menos 2 letras).')
+    .max(100, 'Use no máximo 100 caracteres.'),
   city: z
     .string()
     .trim()
-    .min(2, 'A cidade é obrigatória')
-    .max(100, 'Máximo de 100 caracteres'),
+    .min(2, 'Digite a cidade onde fica a fazenda.')
+    .max(100, 'Use no máximo 100 caracteres.'),
   state: z
     .string()
     .trim()
-    .regex(/^[A-Za-z]{2}$/, 'Informe a UF com 2 letras (ex.: GO)'),
-  producerId: z.string().min(1, 'Selecione um produtor'),
+    .regex(/^[A-Za-z]{2}$/, 'Digite a sigla do estado com 2 letras, como GO.'),
+  producerId: z.string().min(1, 'Escolha o produtor dono da fazenda.'),
 })
 
 type FormData = z.infer<typeof schema>
@@ -94,6 +94,7 @@ export function useFazendaForm(
     control: form.control,
     errors: form.formState.errors,
     isSubmitting: form.formState.isSubmitting,
+    alterado: form.formState.isDirty,
     onSubmit,
     erroApi,
   }

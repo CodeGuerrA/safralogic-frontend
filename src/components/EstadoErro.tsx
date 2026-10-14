@@ -1,31 +1,41 @@
-import { CircleAlert, RotateCw } from 'lucide-react'
+import { RotateCw, WifiOff } from 'lucide-react'
+import { ApiError } from '@/api/client'
 import { Button } from '@/components/ui/button'
+import { Aviso } from './Aviso'
 
 interface EstadoErroProps {
   readonly titulo: string
-  readonly mensagem?: string
+  readonly erro?: unknown
   readonly aoTentarDeNovo: () => void
 }
 
-/**
- * Estado de erro de tela. Extraído porque já era o terceiro lugar com o mesmo
- * bloco copiado (dashboard, produtores, e agora fazendas e talhões) — copiar e
- * alterar 5% é o anti-padrão que o playbook nomeia.
+const SEM_RESPOSTA =
+  'O servidor não respondeu. Confira a internet e tente de novo; se continuar, avise o suporte.'
+
+/*
+ * Só a mensagem de um 4xx diz algo ao usuário (o backend escreve em português o que
+ * está errado). Falha de rede chega como "Failed to fetch" e erro 5xx como "Erro 500":
+ * nos dois casos o que ajuda é o próximo passo.
  */
-export function EstadoErro({ titulo, mensagem, aoTentarDeNovo }: EstadoErroProps) {
+function textoDoErro(erro: unknown) {
+  if (erro instanceof ApiError && erro.status >= 400 && erro.status < 500)
+    return erro.message
+  return SEM_RESPOSTA
+}
+
+/** Estado de erro de tela: o que aconteceu e o próximo passo. */
+export function EstadoErro({ titulo, erro, aoTentarDeNovo }: EstadoErroProps) {
   return (
-    <div className="border-destructive/30 bg-destructive-subtle/40 grid min-h-[45vh] place-items-center rounded-xl border">
-      <div className="max-w-md px-6 text-center">
-        <span className="bg-destructive-subtle text-destructive-strong mx-auto grid size-12 place-items-center rounded-xl">
-          <CircleAlert className="size-6" aria-hidden />
-        </span>
-        <h2 className="mt-4 text-lg font-semibold">{titulo}</h2>
-        {mensagem && <p className="text-muted-foreground mt-2 text-sm">{mensagem}</p>}
-        <Button onClick={aoTentarDeNovo} className="mt-5">
+    <Aviso
+      icone={WifiOff}
+      titulo={titulo}
+      texto={textoDoErro(erro)}
+      acao={
+        <Button variant="secondary" onClick={aoTentarDeNovo}>
           <RotateCw aria-hidden />
           Tentar de novo
         </Button>
-      </div>
-    </div>
+      }
+    />
   )
 }

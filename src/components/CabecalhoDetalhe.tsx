@@ -1,56 +1,96 @@
 import type { ReactNode } from 'react'
+import { Ellipsis, Pencil, Trash2 } from 'lucide-react'
 import { Breadcrumb, type ItemBreadcrumb } from '@/components/ui/breadcrumb'
-import { Avatar } from '@/components/Avatar'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 
 interface CabecalhoDetalheProps {
   readonly itensBreadcrumb: ItemBreadcrumb[]
   readonly nome: string
   readonly subtitulo?: ReactNode
-  readonly acoes: ReactNode
   readonly carregando?: boolean
+  readonly aoEditar: () => void
+  /** A ação principal da ficha (verde); no celular vem primeiro, na largura toda. */
+  readonly acaoPrincipal?: ReactNode
+  readonly aoExcluir: () => void
+  /** "Excluir produtor": a ação destrutiva fica no menu, longe do clique por engano. */
+  readonly rotuloExcluir: string
 }
 
 /**
- * Cabeçalho das telas de detalhe (produtor, fazenda, e depois talhão):
- * trilha + identidade (avatar, nome, subtítulo) + ações, como chrome da
- * página — não mais dentro do mesmo card branco que os dados secundários.
- * Layout adaptado do "Page Header with Breadcrumbs" (catálogo 21st.dev):
- * título e ações na mesma linha, separados por uma régua embaixo.
+ * Cabeçalho das fichas (produtor, fazenda, talhão), como a ficha do protótipo:
+ * trilha, título, uma linha de apoio e as ações. Uma só ação verde; Editar é
+ * neutro e Excluir mora em "Mais ações".
  */
 export function CabecalhoDetalhe({
   itensBreadcrumb,
   nome,
   subtitulo,
-  acoes,
   carregando = false,
+  aoEditar,
+  acaoPrincipal,
+  aoExcluir,
+  rotuloExcluir,
 }: CabecalhoDetalheProps) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <Breadcrumb itens={itensBreadcrumb} />
 
       {carregando ? (
-        <div className="border-border flex items-center gap-4 border-b pb-5">
-          <Skeleton className="size-14 rounded-full" />
-          <div className="space-y-2">
-            <Skeleton className="h-7 w-56" />
-            <Skeleton className="h-4 w-36" />
-          </div>
+        <div className="space-y-2">
+          <Skeleton className="h-8 w-64" />
+          <Skeleton className="h-4 w-48" />
         </div>
       ) : (
-        <div className="border-border flex flex-wrap items-end justify-between gap-4 border-b pb-5">
-          <div className="flex items-center gap-4">
-            <Avatar nome={nome} className="size-14 text-base" />
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight">{nome}</h1>
-              {subtitulo && (
-                <div className="text-muted-foreground mt-0.5 text-sm">{subtitulo}</div>
-              )}
-            </div>
+        <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0 space-y-1.5">
+            <h1 className="text-titulo font-semibold text-balance">{nome}</h1>
+            {subtitulo && (
+              <div className="text-corpo text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
+                {subtitulo}
+              </div>
+            )}
           </div>
-
-          <div className="flex gap-2">{acoes}</div>
-        </div>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              size="lg"
+              onClick={aoEditar}
+              className="flex-1 sm:flex-none"
+            >
+              <Pencil aria-hidden />
+              Editar
+            </Button>
+            {acaoPrincipal && (
+              <div className="order-first w-full *:w-full sm:order-none sm:w-auto sm:*:w-auto">
+                {acaoPrincipal}
+              </div>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                aria-label={`Mais ações de ${nome}`}
+                className="hover:bg-muted border-border focus-visible:ring-ring grid size-12 shrink-0 place-items-center rounded-full border transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              >
+                <Ellipsis className="size-5" aria-hidden />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onSelect={aoExcluir}
+                  className="text-destructive-strong focus:bg-destructive-subtle data-[highlighted]:bg-destructive-subtle"
+                >
+                  <Trash2 className="text-destructive-strong!" aria-hidden />
+                  {rotuloExcluir}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </header>
       )}
     </div>
   )

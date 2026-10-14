@@ -51,9 +51,9 @@ export function AcoesLinha({
       <DropdownMenuTrigger
         aria-label={`Ações de ${descricao}`}
         onClick={(e) => e.stopPropagation()}
-        className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring grid size-8 place-items-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring grid size-10 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
       >
-        <MoreHorizontal className="size-4" aria-hidden />
+        <MoreHorizontal className="size-5" aria-hidden />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
@@ -65,7 +65,7 @@ export function AcoesLinha({
                 {rotulo}
               </DropdownMenuItem>
             ))}
-            <DropdownMenuSeparator />
+            {(aoEditar || aoExcluir) && <DropdownMenuSeparator />}
           </>
         )}
         {aoEditar && (

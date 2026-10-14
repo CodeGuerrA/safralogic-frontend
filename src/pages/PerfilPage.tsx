@@ -1,38 +1,52 @@
-import { CheckCircle2, TriangleAlert } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { TriangleAlert } from 'lucide-react'
+import { toast } from 'sonner'
 import { useAuth } from '@/features/auth/useAuth'
 import { useEditarEmailForm } from '@/features/perfil/useEditarEmailForm'
 import { useTrocarSenhaForm } from '@/features/perfil/useTrocarSenhaForm'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Secao } from '@/components/Secao'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { CabecalhoPagina } from '@/components/CabecalhoPagina'
 
 const PAPEIS: Record<string, string> = {
   AGRONOMO: 'Agrônomo',
   DEV: 'Desenvolvedor',
 }
 
-function iniciais(nome: string) {
-  const partes = nome.trim().split(/\s+/).filter(Boolean)
-  if (partes.length === 0) return '?'
-  const primeira = partes[0]?.[0] ?? ''
-  const ultima = partes.length > 1 ? (partes.at(-1)?.[0] ?? '') : ''
-  return (primeira + ultima).toUpperCase()
-}
-
-function Aviso({ tipo, texto }: { readonly tipo: 'sucesso' | 'erro'; readonly texto: string }) {
-  const Icone = tipo === 'sucesso' ? CheckCircle2 : TriangleAlert
+function ErroDoServidor({ texto }: { readonly texto: string }) {
   return (
     <div
-      role={tipo === 'sucesso' ? 'status' : 'alert'}
-      className={
-        tipo === 'sucesso'
-          ? 'bg-success-subtle text-success-strong ring-success/20 mb-4 flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm ring-1'
-          : 'bg-destructive-subtle text-destructive-strong ring-destructive/20 mb-4 flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm ring-1'
-      }
+      role="alert"
+      className="bg-destructive-subtle text-destructive-strong ring-destructive/20 text-corpo rounded-controle flex items-start gap-2.5 px-4 py-3 ring-1"
     >
-      <Icone className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <TriangleAlert className="mt-1 size-4 shrink-0" aria-hidden />
       <span>{texto}</span>
+    </div>
+  )
+}
+
+function Campo({
+  id,
+  rotulo,
+  erro,
+  children,
+}: {
+  readonly id: string
+  readonly rotulo: string
+  readonly erro?: string
+  readonly children: ReactNode
+}) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{rotulo}</Label>
+      {children}
+      {erro && (
+        <p id={`erro-${id}`} className="text-meta text-destructive-strong font-medium">
+          {erro}
+        </p>
+      )}
     </div>
   )
 }
@@ -42,125 +56,115 @@ export function PerfilPage() {
   const nome = user?.name || 'Usuário'
   const papel = PAPEIS[user?.role ?? ''] ?? user?.role ?? ''
 
-  const email = useEditarEmailForm(user?.userId ?? '', user?.email ?? '', () => {})
-  const senha = useTrocarSenhaForm(user?.userId ?? '')
+  const email = useEditarEmailForm(user?.userId ?? '', user?.email ?? '', () =>
+    toast.success('E-mail salvo'),
+  )
+  const senha = useTrocarSenhaForm(user?.userId ?? '', () =>
+    toast.success('Senha trocada'),
+  )
 
+  /*
+   * Dois formulários independentes, uma ação principal: o botão fica verde só no
+   * formulário que tem alteração. Sem nada digitado, os dois são neutros.
+   */
   return (
-    <div className="max-w-2xl space-y-5">
-      <Card>
-        <div className="flex items-center gap-4">
-          <span className="bg-primary text-primary-foreground grid size-14 shrink-0 place-items-center rounded-full text-lg font-semibold">
-            {iniciais(nome)}
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-base font-semibold">{nome}</p>
-            <p className="text-muted-foreground text-sm">{papel}</p>
-            <p className="text-muted-foreground truncate text-sm">{user?.email}</p>
-          </div>
-        </div>
-      </Card>
+    <div className="w-full max-w-2xl space-y-8">
+      <CabecalhoPagina
+        titulo="Meu perfil"
+        descricao={papel ? `${nome}, ${papel.toLowerCase()}` : nome}
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>E-mail</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {email.sucesso && <Aviso tipo="sucesso" texto="E-mail atualizado." />}
-          {email.erroApi && <Aviso tipo="erro" texto={email.erroApi} />}
-          <form onSubmit={email.onSubmit} noValidate className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="perfil-email">E-mail</Label>
-              <Input
-                id="perfil-email"
-                type="email"
-                invalid={!!email.errors.email}
-                aria-describedby={email.errors.email ? 'erro-perfil-email' : undefined}
-                {...email.register('email')}
-              />
-              {email.errors.email && (
-                <p id="erro-perfil-email" className="text-destructive text-xs">
-                  {email.errors.email.message}
-                </p>
-              )}
-            </div>
-            <Button type="submit" loading={email.isSubmitting}>
-              Salvar e-mail
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+      <Secao titulo="E-mail">
+        <form
+          onSubmit={email.onSubmit}
+          noValidate
+          className="bg-card border-border rounded-cartao space-y-4 border p-5"
+        >
+          {email.erroApi && <ErroDoServidor texto={email.erroApi} />}
+          <Campo id="perfil-email" rotulo="E-mail" erro={email.errors.email?.message}>
+            <Input
+              id="perfil-email"
+              type="email"
+              autoComplete="email"
+              invalid={!!email.errors.email}
+              aria-describedby={email.errors.email ? 'erro-perfil-email' : undefined}
+              {...email.register('email')}
+            />
+          </Campo>
+          <Button
+            type="submit"
+            variant={email.alterado ? 'primary' : 'secondary'}
+            loading={email.isSubmitting}
+          >
+            Salvar e-mail
+          </Button>
+        </form>
+      </Secao>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Segurança</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {senha.sucesso && <Aviso tipo="sucesso" texto="Senha alterada." />}
-          {senha.erroApi && <Aviso tipo="erro" texto={senha.erroApi} />}
-          <form onSubmit={senha.onSubmit} noValidate className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="perfil-senha-atual">Senha atual</Label>
-              <Input
-                id="perfil-senha-atual"
-                type="password"
-                autoComplete="current-password"
-                invalid={!!senha.errors.currentPassword}
-                aria-describedby={
-                  senha.errors.currentPassword ? 'erro-perfil-senha-atual' : undefined
-                }
-                {...senha.register('currentPassword')}
-              />
-              {senha.errors.currentPassword && (
-                <p id="erro-perfil-senha-atual" className="text-destructive text-xs">
-                  {senha.errors.currentPassword.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="perfil-senha-nova">Nova senha</Label>
-              <Input
-                id="perfil-senha-nova"
-                type="password"
-                autoComplete="new-password"
-                invalid={!!senha.errors.newPassword}
-                aria-describedby={
-                  senha.errors.newPassword ? 'erro-perfil-senha-nova' : undefined
-                }
-                {...senha.register('newPassword')}
-              />
-              {senha.errors.newPassword && (
-                <p id="erro-perfil-senha-nova" className="text-destructive text-xs">
-                  {senha.errors.newPassword.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="perfil-senha-confirmar">Confirmar nova senha</Label>
-              <Input
-                id="perfil-senha-confirmar"
-                type="password"
-                autoComplete="new-password"
-                invalid={!!senha.errors.confirmarSenha}
-                aria-describedby={
-                  senha.errors.confirmarSenha ? 'erro-perfil-senha-confirmar' : undefined
-                }
-                {...senha.register('confirmarSenha')}
-              />
-              {senha.errors.confirmarSenha && (
-                <p id="erro-perfil-senha-confirmar" className="text-destructive text-xs">
-                  {senha.errors.confirmarSenha.message}
-                </p>
-              )}
-            </div>
-
-            <Button type="submit" loading={senha.isSubmitting}>
-              Trocar senha
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+      <Secao titulo="Senha">
+        <form
+          onSubmit={senha.onSubmit}
+          noValidate
+          className="bg-card border-border rounded-cartao space-y-4 border p-5"
+        >
+          {senha.erroApi && <ErroDoServidor texto={senha.erroApi} />}
+          <Campo
+            id="perfil-senha-atual"
+            rotulo="Senha atual"
+            erro={senha.errors.currentPassword?.message}
+          >
+            <Input
+              id="perfil-senha-atual"
+              type="password"
+              autoComplete="current-password"
+              invalid={!!senha.errors.currentPassword}
+              aria-describedby={
+                senha.errors.currentPassword ? 'erro-perfil-senha-atual' : undefined
+              }
+              {...senha.register('currentPassword')}
+            />
+          </Campo>
+          <Campo
+            id="perfil-senha-nova"
+            rotulo="Nova senha"
+            erro={senha.errors.newPassword?.message}
+          >
+            <Input
+              id="perfil-senha-nova"
+              type="password"
+              autoComplete="new-password"
+              invalid={!!senha.errors.newPassword}
+              aria-describedby={
+                senha.errors.newPassword ? 'erro-perfil-senha-nova' : undefined
+              }
+              {...senha.register('newPassword')}
+            />
+          </Campo>
+          <Campo
+            id="perfil-senha-confirmar"
+            rotulo="Confirmar nova senha"
+            erro={senha.errors.confirmarSenha?.message}
+          >
+            <Input
+              id="perfil-senha-confirmar"
+              type="password"
+              autoComplete="new-password"
+              invalid={!!senha.errors.confirmarSenha}
+              aria-describedby={
+                senha.errors.confirmarSenha ? 'erro-perfil-senha-confirmar' : undefined
+              }
+              {...senha.register('confirmarSenha')}
+            />
+          </Campo>
+          <Button
+            type="submit"
+            variant={senha.alterado ? 'primary' : 'secondary'}
+            loading={senha.isSubmitting}
+          >
+            Trocar senha
+          </Button>
+        </form>
+      </Secao>
     </div>
   )
 }

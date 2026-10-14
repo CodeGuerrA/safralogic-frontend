@@ -22,6 +22,12 @@ function useValorComAtraso<T>(valor: T, atrasoMs: number): T {
   return estavel
 }
 
+function mensagemDoCalculo(erro: unknown) {
+  return erro instanceof ApiError || erro instanceof Error
+    ? erro.message
+    : 'Não foi possível calcular.'
+}
+
 /**
  * Resultado ao vivo do instrumento: recalcula no backend 300 ms depois que o
  * agrônomo para de digitar. O cálculo é determinístico, então a mesma entrada
@@ -51,11 +57,7 @@ export function useCalculoAoVivo<TEntrada, TResultado>({
       consultaAnterior?.queryKey[1] === chave ? anterior : undefined,
   })
 
-  const erro = consulta.error
-    ? consulta.error instanceof ApiError || consulta.error instanceof Error
-      ? consulta.error.message
-      : 'Não foi possível calcular.'
-    : null
+  const erro = consulta.error ? mensagemDoCalculo(consulta.error) : null
 
   return {
     resultado: entrada === null ? null : (consulta.data ?? null),

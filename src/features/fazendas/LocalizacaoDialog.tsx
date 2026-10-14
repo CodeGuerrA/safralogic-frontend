@@ -1,16 +1,13 @@
-import { TriangleAlert } from 'lucide-react'
 import type { Fazenda } from '@/api/tipos'
 import { useLocalizacaoForm } from './useLocalizacaoForm'
-import { LocalizacaoMapaPicker } from './LocalizacaoMapaPicker'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
+import { lazy, Suspense } from 'react'
+import { Skeleton } from '@/components/ui/skeleton'
+
+/* Leaflet só desce quando o diálogo abre. */
+const LocalizacaoMapaPicker = lazy(() =>
+  import('./LocalizacaoMapaPicker').then((m) => ({ default: m.LocalizacaoMapaPicker })),
+)
+import { ModalPadrao } from '@/components/ui/modal-padrao'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
@@ -36,81 +33,66 @@ export function LocalizacaoDialog({
     salvar,
     salvando,
     erroApi,
+    alterado,
   } = useLocalizacaoForm(fazenda, aberto, (resultado) => {
     aoMudarAberto(false)
     aoSalvar(resultado)
   })
 
   return (
-    <Dialog open={aberto} onOpenChange={aoMudarAberto}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Localização da fazenda</DialogTitle>
-          <DialogDescription>
-            Tentamos centralizar no seu local atual automaticamente. Se não for exato,
-            arraste o pino, clique no mapa, ou digite a coordenada diretamente nos campos abaixo.
-          </DialogDescription>
-        </DialogHeader>
-
-        {erroApi && (
-          <div
-            role="alert"
-            className="bg-destructive-subtle text-destructive-strong ring-destructive/20 mt-2 flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm ring-1"
-          >
-            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-            <span>{erroApi}</span>
-          </div>
-        )}
-
+    <ModalPadrao
+      aberto={aberto}
+      aoMudarAberto={aoMudarAberto}
+      titulo="Marcar a localização da fazenda"
+      descricao="Tentamos centralizar no seu local atual. Se não for exato, arraste o pino, toque no mapa ou digite a coordenada nos campos abaixo."
+      rotuloPrincipal="Salvar localização"
+      aoEnviar={() => void salvar()}
+      enviando={salvando}
+      erro={erroApi}
+      alterado={alterado}
+      oQueSePerde="a localização"
+    >
+      <Suspense fallback={<Skeleton className="rounded-controle h-72 w-full" />}>
         <LocalizacaoMapaPicker
           latitude={latitude}
           longitude={longitude}
           estadoUf={fazenda.state}
           aoMudarCoordenada={definirCoordenada}
         />
+      </Suspense>
 
-        <div className="mt-4 grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="localizacao-latitude">Latitude</Label>
-            <Input
-              id="localizacao-latitude"
-              type="number"
-              step="any"
-              min={-90}
-              max={90}
-              value={latitude ?? ''}
-              onChange={(e) => {
-                const lat = e.target.valueAsNumber
-                definirLatitude(Number.isNaN(lat) ? null : lat)
-              }}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="localizacao-longitude">Longitude</Label>
-            <Input
-              id="localizacao-longitude"
-              type="number"
-              step="any"
-              min={-180}
-              max={180}
-              value={longitude ?? ''}
-              onChange={(e) => {
-                const lon = e.target.valueAsNumber
-                definirLongitude(Number.isNaN(lon) ? null : lon)
-              }}
-            />
-          </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label htmlFor="localizacao-latitude">Latitude</Label>
+          <Input
+            id="localizacao-latitude"
+            type="number"
+            step="any"
+            min={-90}
+            max={90}
+            value={latitude ?? ''}
+            onChange={(e) => {
+              const lat = e.target.valueAsNumber
+              definirLatitude(Number.isNaN(lat) ? null : lat)
+            }}
+          />
         </div>
-
-        <DialogFooter className="mt-5">
-          <Button type="button" variant="secondary" onClick={() => aoMudarAberto(false)}>
-            Cancelar
-          </Button>
-          <Button type="button" loading={salvando} onClick={() => void salvar()}>
-            Salvar localização
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        <div className="space-y-2">
+          <Label htmlFor="localizacao-longitude">Longitude</Label>
+          <Input
+            id="localizacao-longitude"
+            type="number"
+            step="any"
+            min={-180}
+            max={180}
+            value={longitude ?? ''}
+            onChange={(e) => {
+              const lon = e.target.valueAsNumber
+              definirLongitude(Number.isNaN(lon) ? null : lon)
+            }}
+          />
+        </div>
+      </div>
+    </ModalPadrao>
   )
 }

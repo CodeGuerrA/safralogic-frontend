@@ -54,7 +54,7 @@ export function DialogContentAncorado({
     <Primitiva.Portal>
       <Primitiva.Content
         className={cn(
-          'bg-card border-border fixed right-4 bottom-24 z-50 flex max-h-[calc(100vh-7rem)] w-[calc(100vw-2rem)] max-w-md flex-col overflow-hidden rounded-2xl border shadow-2xl outline-none sm:right-7',
+          'bg-card border-border rounded-modal fixed right-4 bottom-4 z-50 flex max-h-[calc(100dvh-6rem)] w-[calc(100vw-2rem)] max-w-md flex-col overflow-hidden border shadow-2xl outline-none sm:right-6 sm:bottom-6 sm:max-h-[calc(100dvh-7rem)]',
           className,
         )}
         {...props}

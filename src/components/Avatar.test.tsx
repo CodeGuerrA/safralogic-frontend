@@ -20,35 +20,9 @@ describe('Avatar', () => {
     expect(renderizar('   ').textContent).toBe('?')
   })
 
-  it('dá SEMPRE a mesma cor ao mesmo nome', () => {
-    const a = renderizar('Agropecuária Santa Clara Ltda').className
-    const b = renderizar('Agropecuária Santa Clara Ltda').className
-    expect(a).toBe(b)
-  })
-
-  it('espalha os nomes pela paleta em vez de agrupar', () => {
-    /*
-     * Soma simples de códigos punha 3 de cada 4 produtores na mesma cor —
-     * nomes brasileiros compartilham muitas letras. Com 12 nomes reais da
-     * base de exemplo, o esperado é usar boa parte das 6 cores.
-     */
-    const nomes = [
-      'João Batista Moreira',
-      'Agropecuária Santa Clara Ltda',
-      'Maria Aparecida Nunes',
-      'Carlos Eduardo Prado',
-      'Fazendas Alvorada S/A',
-      'Sebastião Ferreira Lima',
-      'Rural Boa Esperança ME',
-      'Ana Paula Rezende',
-      'Irmãos Camargo Agrícola',
-      'Roberto Nogueira Filho',
-      'Vale Verde Agronegócios',
-      'Luiz Henrique Barbosa',
-    ]
-    const cores = new Set(
-      nomes.map((n) => renderizar(n).className.match(/bg-op-[a-z]+/)?.[0]),
-    )
-    expect(cores.size).toBeGreaterThanOrEqual(4)
+  it('é neutro: nenhuma cor de operação (texto branco sobre elas reprovava no AA)', () => {
+    const classe = renderizar('Agropecuária Santa Clara Ltda').className
+    expect(classe).not.toMatch(/bg-op-|text-white/)
+    expect(classe).toContain('bg-muted')
   })
 })

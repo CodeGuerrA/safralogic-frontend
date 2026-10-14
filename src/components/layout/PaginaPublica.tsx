@@ -17,7 +17,7 @@ interface PaginaPublicaProps {
  */
 export function PaginaPublica({ titulo, subtitulo, children }: PaginaPublicaProps) {
   return (
-    <div className="bg-slate-950 relative min-h-screen overflow-hidden">
+    <div className="relative min-h-screen overflow-hidden bg-slate-950">
       <div
         aria-hidden
         className="absolute inset-0 bg-gradient-to-br from-slate-950 via-slate-950 to-emerald-950/40"
@@ -31,13 +31,13 @@ export function PaginaPublica({ titulo, subtitulo, children }: PaginaPublicaProp
           <span className="text-xl font-semibold tracking-tight">SafraLogic</span>
         </Link>
 
-        <div className="bg-background border-border w-full rounded-2xl border p-8 shadow-2xl">
-          <h1 className="text-foreground text-2xl font-bold">{titulo}</h1>
-          {subtitulo && <p className="text-muted-foreground mt-1.5 text-sm">{subtitulo}</p>}
+        <div className="bg-background border-border rounded-modal w-full border p-6 shadow-2xl sm:p-8">
+          <h1 className="text-secao text-foreground font-semibold">{titulo}</h1>
+          {subtitulo && <p className="text-corpo text-muted-foreground mt-1">{subtitulo}</p>}
           <div className="mt-6">{children}</div>
         </div>
 
-        <p className="mt-8 text-sm text-white/40">© 2026 SafraLogic</p>
+        <p className="text-meta mt-8 text-white/60">© 2026 SafraLogic</p>
       </div>
     </div>
   )

@@ -1,96 +1,132 @@
-import { NavLink } from 'react-router-dom'
-import { AnimatePresence, motion } from 'motion/react'
+import { NavLink, useMatch } from 'react-router-dom'
 import { Leaf, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
-import { NAVEGACAO } from './navegacao'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { GRUPOS, type ItemNav } from './navegacao'
 import { cn } from '@/lib/utils'
+
+interface NavegacaoProps {
+  readonly recolhida?: boolean
+  /** Na gaveta do celular, escolher um item fecha a gaveta. */
+  readonly aoNavegar?: () => void
+}
+
+function ItemMenu({
+  item: { rota, rotulo, icone: Icone },
+  recolhida,
+  aoNavegar,
+}: NavegacaoProps & { readonly item: ItemNav }) {
+  /*
+   * Ativo calculado aqui, e não pelo className em função do NavLink: recolhido, o
+   * link fica dentro do TooltipTrigger asChild, e o Slot do Radix junta classes como
+   * texto. A função virava a string do próprio código e cada item ganhava a sombra
+   * do ativo. Mesmo critério do NavLink (end: false): /produtores/1 ativa Produtores.
+   */
+  const ativo = useMatch({ path: rota, end: false }) !== null
+
+  const link = (
+    <NavLink
+      to={rota}
+      onClick={aoNavegar}
+      // Recolhido, o ícone é tudo que aparece: o nome vai no aria-label
+      // para o leitor de tela e na dica para quem enxerga.
+      aria-label={recolhida ? rotulo : undefined}
+      className={cn(
+        'text-corpo rounded-controle flex h-10 items-center gap-3 px-3 font-medium transition-colors',
+        recolhida && 'justify-center px-0',
+        ativo
+          ? 'bg-card text-sidebar-foreground ring-sidebar-border shadow-xs ring-1'
+          : 'text-sidebar-muted hover:bg-muted hover:text-sidebar-foreground',
+      )}
+    >
+      <Icone
+        className={cn('size-5 shrink-0', ativo && 'text-sidebar-active')}
+        aria-hidden
+      />
+      {!recolhida && <span className="truncate">{rotulo}</span>}
+    </NavLink>
+  )
+
+  if (!recolhida) return link
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{link}</TooltipTrigger>
+      <TooltipContent side="right">{rotulo}</TooltipContent>
+    </Tooltip>
+  )
+}
+
+export function Navegacao({ recolhida = false, aoNavegar }: NavegacaoProps) {
+  return (
+    <div className="space-y-5">
+      {GRUPOS.map((grupo, i) => (
+        <div key={grupo.titulo ?? i} className="space-y-1">
+          {grupo.titulo &&
+            (recolhida ? (
+              <hr className="border-sidebar-border mx-3 mb-2" />
+            ) : (
+              <p className="text-legenda text-sidebar-muted px-3 pb-1 font-medium">
+                {grupo.titulo}
+              </p>
+            ))}
+          <ul className="space-y-0.5">
+            {grupo.itens.map((item) => (
+              <li key={item.rota}>
+                <ItemMenu item={item} recolhida={recolhida} aoNavegar={aoNavegar} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function Marca({ recolhida = false }: { readonly recolhida?: boolean }) {
+  return (
+    <div
+      className={cn(
+        'flex h-16 items-center gap-2.5 px-3',
+        recolhida && 'justify-center px-0',
+      )}
+    >
+      <span className="bg-primary text-primary-foreground rounded-controle grid size-8 shrink-0 place-items-center">
+        <Leaf className="size-4.5" aria-hidden />
+      </span>
+      {!recolhida && (
+        <span className="text-destaque text-sidebar-foreground font-semibold">
+          SafraLogic
+        </span>
+      )}
+    </div>
+  )
+}
 
 interface SidebarProps {
   readonly recolhida: boolean
   readonly aoAlternar: () => void
-  /** No mobile a sidebar vira gaveta; aqui ela é fechada ao navegar. */
-  readonly aoNavegar?: () => void
 }
 
-export function Sidebar({ recolhida, aoAlternar, aoNavegar }: SidebarProps) {
+export function Sidebar({ recolhida, aoAlternar }: SidebarProps) {
   return (
-    <nav
-      aria-label="Navegação principal"
+    <aside
       className={cn(
-        'bg-sidebar flex h-full flex-col border-r border-white/5 transition-[width] duration-300',
-        recolhida ? 'w-[76px]' : 'w-[280px]',
+        'bg-sidebar border-sidebar-border flex h-full flex-col border-r transition-[width] duration-200',
+        recolhida ? 'w-[4.5rem] px-2' : 'w-72 px-3',
       )}
     >
-      <div className="flex h-16 items-center gap-3 px-4">
-        <span className="bg-primary/15 ring-primary/25 grid size-9 shrink-0 place-items-center rounded-xl ring-1">
-          <Leaf className="text-primary-light size-5" aria-hidden />
-        </span>
-        <AnimatePresence initial={false}>
-          {!recolhida && (
-            <motion.span
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="text-sidebar-foreground truncate text-lg font-semibold tracking-tight"
-            >
-              SafraLogic
-            </motion.span>
-          )}
-        </AnimatePresence>
-      </div>
-
-      <ul className="flex-1 space-y-1 overflow-x-hidden overflow-y-auto px-3 py-4">
-        {NAVEGACAO.filter((item) => !item.foraDoMenu).map(({ rota, rotulo, icone: Icone }) => (
-          <li key={rota}>
-            <NavLink
-              to={rota}
-              onClick={aoNavegar}
-              title={recolhida ? rotulo : undefined}
-              className={({ isActive }) =>
-                cn(
-                  'group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors',
-                  isActive
-                    ? 'text-white'
-                    : 'text-sidebar-muted hover:bg-white/5 hover:text-white',
-                )
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  {/*
-                    Indicador ativo como elemento único que desliza entre os
-                    itens (layoutId), em vez de aparecer e sumir. É o movimento
-                    que informa de onde a seleção veio.
-                  */}
-                  {isActive && (
-                    <motion.span
-                      layoutId="nav-ativo"
-                      className="bg-primary/15 ring-primary/30 absolute inset-0 rounded-lg ring-1"
-                      transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                    />
-                  )}
-                  <Icone
-                    className={cn(
-                      'relative size-5 shrink-0',
-                      isActive && 'text-primary-light',
-                    )}
-                    aria-hidden
-                  />
-                  {!recolhida && (
-                    <span className="relative truncate font-medium">{rotulo}</span>
-                  )}
-                </>
-              )}
-            </NavLink>
-          </li>
-        ))}
-      </ul>
-
-      <div className="border-t border-white/5 p-3">
+      <Marca recolhida={recolhida} />
+      <nav aria-label="Navegação principal" className="flex-1 overflow-y-auto py-3">
+        <Navegacao recolhida={recolhida} />
+      </nav>
+      <div className="border-sidebar-border border-t py-3">
         <button
           type="button"
           onClick={aoAlternar}
           aria-label={recolhida ? 'Expandir menu' : 'Recolher menu'}
-          className="text-sidebar-muted flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-white/5 hover:text-white"
+          className={cn(
+            'text-sidebar-muted hover:bg-muted hover:text-sidebar-foreground text-corpo rounded-controle flex h-10 w-full items-center gap-3 px-3 transition-colors',
+            recolhida && 'justify-center px-0',
+          )}
         >
           {recolhida ? (
             <PanelLeftOpen className="size-5 shrink-0" aria-hidden />
@@ -100,6 +136,6 @@ export function Sidebar({ recolhida, aoAlternar, aoNavegar }: SidebarProps) {
           {!recolhida && <span className="truncate">Recolher menu</span>}
         </button>
       </div>
-    </nav>
+    </aside>
   )
 }

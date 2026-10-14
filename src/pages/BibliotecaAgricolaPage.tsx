@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Plus } from 'lucide-react'
+import { toast } from 'sonner'
 import { listarBibliotecaAgricola, excluirItemBiblioteca } from '@/api/recursos'
-import { ROTULO_TIPO_BIBLIOTECA, type ItemBiblioteca, type TipoItemBiblioteca } from '@/api/tipos'
+import { ROTULO_TIPO_BIBLIOTECA, type ItemBiblioteca } from '@/api/tipos'
 import { ApiError } from '@/api/client'
 import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
@@ -13,17 +14,15 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { ItemBibliotecaFormDialog } from '@/features/biblioteca/ItemBibliotecaFormDialog'
-import { plural } from '@/lib/formatadores'
-
-const VARIANTE_POR_TIPO: Record<TipoItemBiblioteca, 'destructive' | 'warning' | 'default'> = {
-  PEST: 'destructive',
-  DISEASE: 'warning',
-  DEFICIENCY: 'default',
-}
+import { contagemDaLista } from '@/lib/formatadores'
+import { CabecalhoPagina } from '@/components/CabecalhoPagina'
 
 export function BibliotecaAgricolaPage() {
   const queryClient = useQueryClient()
-  const itens = useQuery({ queryKey: ['biblioteca-agricola'], queryFn: listarBibliotecaAgricola })
+  const itens = useQuery({
+    queryKey: ['biblioteca-agricola'],
+    queryFn: listarBibliotecaAgricola,
+  })
 
   const {
     formAberto,
@@ -46,6 +45,7 @@ export function BibliotecaAgricolaPage() {
       await excluirItemBiblioteca(itemExclusao.id)
       await queryClient.invalidateQueries({ queryKey: ['biblioteca-agricola'] })
       aoMudarExclusaoAberta(false)
+      toast.success('Item excluído', { description: itemExclusao.name })
     } catch (error) {
       setErroExclusao(
         error instanceof ApiError ? error.message : 'Não foi possível excluir o item.',
@@ -63,13 +63,13 @@ export function BibliotecaAgricolaPage() {
         cell: ({ row }) => <span className="font-medium">{row.original.name}</span>,
       },
       {
-        accessorKey: 'type',
+        // O rótulo em português, e não o valor da API ("PEST"): é o que a busca compara.
+        id: 'tipo',
         header: 'Tipo',
-        cell: ({ row }) => (
-          <Badge variant={VARIANTE_POR_TIPO[row.original.type]}>
-            {ROTULO_TIPO_BIBLIOTECA[row.original.type]}
-          </Badge>
-        ),
+        accessorFn: (item) => ROTULO_TIPO_BIBLIOTECA[item.type],
+        // Selo neutro: vermelho, laranja e verde são cores de estado e de ação no
+        // sistema, e "praga" não é um erro.
+        cell: ({ getValue }) => <Badge variant="neutro">{getValue() as string}</Badge>,
       },
     ],
     [],
@@ -79,31 +79,39 @@ export function BibliotecaAgricolaPage() {
     return (
       <EstadoErro
         titulo="Não deu para carregar a biblioteca agrícola"
-        mensagem={itens.error.message}
+        erro={itens.error}
         aoTentarDeNovo={() => void itens.refetch()}
       />
     )
   }
 
+  const total = itens.data?.length
+
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-muted-foreground text-sm">
-          {itens.data
-            ? `${itens.data.length} item${plural(itens.data.length, '', 'ns')} no catálogo`
-            : 'Carregando...'}
-        </p>
-        <Button onClick={abrirCriar}>
-          <Plus aria-hidden />
-          Novo item
-        </Button>
-      </div>
+    <div className="w-full max-w-7xl space-y-6">
+      <CabecalhoPagina
+        titulo="Biblioteca agrícola"
+        descricao={contagemDaLista(
+          total,
+          'item no catálogo',
+          'itens no catálogo',
+          'Nenhum item cadastrado ainda',
+        )}
+        acao={
+          total ? (
+            <Button size="lg" onClick={abrirCriar}>
+              <Plus aria-hidden />
+              Cadastrar item
+            </Button>
+          ) : null
+        }
+      />
 
       <TabelaDados
         dados={itens.data}
         colunas={colunas}
         carregando={itens.isPending}
-        placeholderBusca="Buscar por nome..."
+        placeholderBusca="Buscar por nome ou tipo"
         acoes={(item) => (
           <AcoesLinha
             descricao={item.name}
@@ -116,9 +124,9 @@ export function BibliotecaAgricolaPage() {
           descricao:
             'Pragas, doenças e deficiências cadastradas aqui ficam disponíveis para diagnóstico nas visitas técnicas.',
           acao: (
-            <Button onClick={abrirCriar}>
+            <Button size="lg" onClick={abrirCriar}>
               <Plus aria-hidden />
-              Cadastrar o primeiro
+              Cadastrar o primeiro item
             </Button>
           ),
         }}
@@ -128,17 +136,17 @@ export function BibliotecaAgricolaPage() {
         aberto={formAberto}
         aoMudarAberto={aoMudarFormAberto}
         item={itemForm}
-        aoSalvar={() => {}}
+        aoSalvar={(item) => toast.success('Item salvo', { description: item.name })}
       />
 
       <ConfirmacaoExclusao
         aberto={!!itemExclusao}
         aoMudarAberto={aoMudarExclusaoAberta}
-        titulo="Excluir item"
+        titulo="Excluir item da biblioteca"
         descricao={
           <>
-            Deseja realmente excluir <strong>{itemExclusao?.name}</strong>? Ele deixará de
-            aparecer como opção de diagnóstico nas visitas técnicas.
+            <strong>{itemExclusao?.name}</strong> deixa de aparecer como opção de
+            diagnóstico nas visitas técnicas. Não dá para desfazer.
           </>
         }
         aoConfirmar={confirmarExclusao}

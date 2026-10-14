@@ -68,14 +68,13 @@ describe('ProdutorDetalhePage', () => {
     navegarMock.mockClear()
   })
 
-  it('clicar numa fazenda leva ao detalhe dela', async () => {
+  it('cada fazenda é um link para a ficha dela', async () => {
     mockApi()
     renderComId('1')
 
-    const linha = (await screen.findByText('Fazenda Boa Vista')).closest('tr')!
-    await userEvent.click(linha)
-
-    expect(navegarMock).toHaveBeenCalledWith('/fazendas/10')
+    expect(
+      await screen.findByRole('link', { name: /Fazenda Boa Vista/ }),
+    ).toHaveAttribute('href', '/fazendas/10')
   })
 
   it('mostra os dados do produtor formatados', async () => {
@@ -92,7 +91,7 @@ describe('ProdutorDetalhePage', () => {
     expect(screen.getByText('joao@fazenda.com.br')).toBeInTheDocument()
   })
 
-  it('mostra traço quando o produtor não tem e-mail', async () => {
+  it('diz "Sem e-mail" quando o produtor não tem e-mail', async () => {
     mockApi()
     renderComId('2')
 
@@ -100,7 +99,7 @@ describe('ProdutorDetalhePage', () => {
       await screen.findByRole('heading', { name: 'Maria Nunes' }),
     ).toBeInTheDocument()
     const secaoEmail = screen.getByText('E-mail').closest('div')!
-    expect(within(secaoEmail).getByText('—')).toBeInTheDocument()
+    expect(within(secaoEmail).getByText('Sem e-mail')).toBeInTheDocument()
   })
 
   it('lista só as fazendas deste produtor, não as de outro', async () => {
@@ -124,9 +123,15 @@ describe('ProdutorDetalhePage', () => {
     renderComId('1')
 
     await screen.findByRole('heading', { name: 'João Batista Moreira' })
-    await userEvent.click(screen.getByRole('button', { name: 'Excluir' }))
+    // Excluir fica em "Mais ações", longe do clique por engano.
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Mais ações de João Batista Moreira' }),
+    )
+    await userEvent.click(
+      await screen.findByRole('menuitem', { name: 'Excluir produtor' }),
+    )
 
-    const dialog = screen.getByRole('dialog')
+    const dialog = screen.getByRole('alertdialog')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Excluir' }))
 
     await waitFor(() => expect(navegarMock).toHaveBeenCalledWith('/produtores'))

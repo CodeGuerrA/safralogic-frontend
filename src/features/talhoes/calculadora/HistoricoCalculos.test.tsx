@@ -30,12 +30,34 @@ function pagina(
 }
 
 /** Responde a lista do histórico em JSON e os downloads como arquivo. */
+const CSV = 'id;metodo\n6;SMP'
+
+/*
+ * Confere o conteúdo salvo, não a classe: o Response do Node devolve o Blob do
+ * Node, que não é instância do Blob do jsdom, então `expect.any(Blob)` reprovava
+ * mesmo com o arquivo certo.
+ */
+async function conteudoSalvo(nome: string) {
+  await waitFor(() =>
+    expect(salvarBlobComoArquivo).toHaveBeenCalledWith(expect.anything(), nome),
+  )
+  const [blob] = vi.mocked(salvarBlobComoArquivo).mock.calls.find(([, n]) => n === nome)!
+  return blob.text()
+}
+
 function servidor(registros: unknown[], download: Response | null = null) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation((entrada) => {
     const url = String(entrada instanceof Request ? entrada.url : entrada)
     if (url.includes('/reports/')) {
+      // Corpo em texto, não `new Blob(...)`: o Response do Node não reconhece o
+      // Blob do jsdom e mandaria a string "[object Blob]" no lugar do arquivo.
+      const csv = url.endsWith('/csv')
       return Promise.resolve(
-        download ?? new Response(new Blob(['%PDF']), { status: 200 }),
+        download ??
+          new Response(csv ? CSV : '%PDF', {
+            status: 200,
+            headers: { 'Content-Type': csv ? 'text/csv' : 'application/pdf' },
+          }),
       )
     }
     return Promise.resolve(
@@ -140,24 +162,14 @@ describe('HistoricoCalculos', () => {
         name: 'Baixar PDF do cálculo de Calagem (índice SMP)',
       }),
     )
-    await waitFor(() =>
-      expect(salvarBlobComoArquivo).toHaveBeenCalledWith(
-        expect.any(Blob),
-        'recomendacao-calculo-6.pdf',
-      ),
-    )
+    expect(await conteudoSalvo('recomendacao-calculo-6.pdf')).toBe('%PDF')
     expect(fetch).toHaveBeenCalledWith(
       expect.stringContaining('/reports/soil-calculations/6/pdf'),
       expect.anything(),
     )
 
     await usuario.click(screen.getByRole('button', { name: 'Exportar CSV' }))
-    await waitFor(() =>
-      expect(salvarBlobComoArquivo).toHaveBeenCalledWith(
-        expect.any(Blob),
-        'calculos-talhao-7.csv',
-      ),
-    )
+    expect(await conteudoSalvo('calculos-talhao-7.csv')).toBe(CSV)
   })
 
   it('download que falha avisa sem sumir com a lista', async () => {

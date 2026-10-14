@@ -51,16 +51,16 @@ describe('PainelAnaliseSolo', () => {
     expect(screen.getByText('10/08/2026')).toBeInTheDocument()
   })
 
-  it('"Enviar PDF" abre o modal de upload', async () => {
+  it('"Enviar laudo" abre o modal de envio', async () => {
     mockApi()
     const usuario = userEvent.setup()
     renderComProviders(<PainelAnaliseSolo talhaoId={100} />)
 
     await screen.findByText('laudo-2026-08.pdf')
-    await usuario.click(screen.getByRole('button', { name: 'Enviar PDF' }))
+    await usuario.click(screen.getByRole('button', { name: 'Enviar laudo' }))
 
     expect(
-      screen.getByRole('heading', { name: 'Enviar análise de solo' }),
+      screen.getByRole('dialog', { name: 'Enviar laudo' }),
     ).toBeInTheDocument()
   })
 
@@ -88,7 +88,7 @@ describe('PainelAnaliseSolo', () => {
     await usuario.click(within(linha).getByRole('button', { name: /Ações de/ }))
     await usuario.click(await screen.findByRole('menuitem', { name: 'Excluir' }))
 
-    const dialog = screen.getByRole('dialog')
+    const dialog = screen.getByRole('alertdialog')
     await usuario.click(within(dialog).getByRole('button', { name: 'Excluir' }))
 
     await waitFor(() => {

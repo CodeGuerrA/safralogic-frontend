@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { campoConfirmacaoSenha, campoEmail, SENHAS_DIFERENTES, senhasConferem } from '@/lib/validacoes'
 import { CheckCircle2, TriangleAlert } from 'lucide-react'
 import { resetPassword } from '@/api/auth'
 import { ApiError } from '@/api/client'
@@ -13,15 +14,15 @@ import { Label } from '@/components/ui/label'
 
 const schema = z
   .object({
-    email: z.string().min(1, 'Informe seu e-mail.').email('E-mail inválido.'),
-    code: z.string().regex(/^\d{6}$/, 'O código tem 6 dígitos.'),
-    newPassword: z.string().min(6, 'A senha deve ter no mínimo 6 caracteres.'),
-    confirmarSenha: z.string().min(1, 'Confirme a nova senha.'),
+    email: campoEmail(),
+    code: z
+      .string()
+      .regex(/^\d{6}$/, 'Digite os 6 números do código que chegou no seu e-mail.'),
+    // A redefinição por código aceita 6 caracteres (ResetPasswordRequest no backend).
+    newPassword: z.string().min(6, 'Use pelo menos 6 caracteres.'),
+    confirmarSenha: campoConfirmacaoSenha(),
   })
-  .refine((dados) => dados.newPassword === dados.confirmarSenha, {
-    message: 'As senhas não coincidem.',
-    path: ['confirmarSenha'],
-  })
+  .refine(senhasConferem, SENHAS_DIFERENTES)
 
 type FormData = z.infer<typeof schema>
 
@@ -69,7 +70,7 @@ export function RedefinirSenhaPage() {
   if (concluido) {
     return (
       <PaginaPublica titulo="Senha redefinida">
-        <output className="bg-success-subtle text-success-strong ring-success/20 flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm ring-1">
+        <output className="bg-success-subtle text-success-strong ring-success/20 text-corpo rounded-controle flex items-start gap-2.5 px-4 py-3 ring-1">
           <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>Pronto! Redirecionando para o login...</span>
         </output>
@@ -85,7 +86,7 @@ export function RedefinirSenhaPage() {
       {erroApi && (
         <div
           role="alert"
-          className="bg-destructive-subtle text-destructive-strong ring-destructive/20 mb-5 flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm ring-1"
+          className="bg-destructive-subtle text-destructive-strong ring-destructive/20 text-corpo rounded-controle mb-5 flex items-start gap-2.5 px-4 py-3 ring-1"
         >
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>{erroApi}</span>
@@ -104,7 +105,7 @@ export function RedefinirSenhaPage() {
             {...register('email')}
           />
           {formState.errors.email && (
-            <p id="erro-email" className="text-destructive text-xs">
+            <p id="erro-email" className="text-meta text-destructive-strong font-medium">
               {formState.errors.email.message}
             </p>
           )}
@@ -122,7 +123,7 @@ export function RedefinirSenhaPage() {
             {...register('code')}
           />
           {formState.errors.code && (
-            <p id="erro-code" className="text-destructive text-xs">
+            <p id="erro-code" className="text-meta text-destructive-strong font-medium">
               {formState.errors.code.message}
             </p>
           )}
@@ -139,7 +140,7 @@ export function RedefinirSenhaPage() {
             {...register('newPassword')}
           />
           {formState.errors.newPassword && (
-            <p id="erro-newPassword" className="text-destructive text-xs">
+            <p id="erro-newPassword" className="text-meta text-destructive-strong font-medium">
               {formState.errors.newPassword.message}
             </p>
           )}
@@ -158,7 +159,7 @@ export function RedefinirSenhaPage() {
             {...register('confirmarSenha')}
           />
           {formState.errors.confirmarSenha && (
-            <p id="erro-confirmarSenha" className="text-destructive text-xs">
+            <p id="erro-confirmarSenha" className="text-meta text-destructive-strong font-medium">
               {formState.errors.confirmarSenha.message}
             </p>
           )}

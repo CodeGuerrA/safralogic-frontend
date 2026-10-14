@@ -39,7 +39,7 @@ describe('ProdutorFormDialog', () => {
     await usuario.type(screen.getByLabelText('Nome'), 'Novo Produtor')
     await usuario.type(screen.getByLabelText('CPF ou CNPJ'), '12345678901')
     await usuario.type(screen.getByLabelText('E-mail'), 'novo@produtor.com')
-    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Salvar produtor' }))
 
     await waitFor(() => expect(aoSalvar).toHaveBeenCalled())
 
@@ -65,7 +65,7 @@ describe('ProdutorFormDialog', () => {
     await usuario.type(screen.getByLabelText('Nome'), 'Empresa X')
     await usuario.type(screen.getByLabelText('CPF ou CNPJ'), '12345678000199')
     await usuario.type(screen.getByLabelText('E-mail'), 'contato@empresax.com')
-    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Salvar produtor' }))
 
     await waitFor(() => {
       const chamada = fetchMock.mock.calls.find(([url]) =>
@@ -93,10 +93,10 @@ describe('ProdutorFormDialog', () => {
     await usuario.type(screen.getByLabelText('Nome'), 'Alguém')
     await usuario.type(screen.getByLabelText('CPF ou CNPJ'), '123')
     await usuario.type(screen.getByLabelText('E-mail'), 'a@a.com')
-    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Salvar produtor' }))
 
     expect(
-      await screen.findByText('Informe um CPF (11 dígitos) ou CNPJ (14 dígitos)'),
+      await screen.findByText('Você digitou 3 números. O CPF tem 11 e o CNPJ tem 14.'),
     ).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
   })
@@ -119,7 +119,7 @@ describe('ProdutorFormDialog', () => {
     expect(screen.getByDisplayValue('João Batista Moreira')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Editar produtor' })).toBeInTheDocument()
 
-    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Salvar produtor' }))
 
     await waitFor(() => {
       const chamada = fetchMock.mock.calls.find(([url]) =>
@@ -143,7 +143,7 @@ describe('ProdutorFormDialog', () => {
     await usuario.type(screen.getByLabelText('Nome'), 'Alguém')
     await usuario.type(screen.getByLabelText('CPF ou CNPJ'), '12345678901')
     await usuario.type(screen.getByLabelText('E-mail'), 'a@a.com')
-    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Salvar produtor' }))
 
     expect(await screen.findByText('E-mail já cadastrado.')).toBeInTheDocument()
     expect(aoSalvar).not.toHaveBeenCalled()
@@ -195,7 +195,7 @@ describe('ProdutorFormDialog', () => {
 
     await usuario.clear(screen.getByLabelText('E-mail'))
     await usuario.type(screen.getByLabelText('E-mail'), 'novo@fazenda.com.br')
-    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Salvar produtor' }))
 
     await waitFor(() => {
       const chamada = fetchMock.mock.calls.find(([url]) =>
@@ -212,5 +212,22 @@ describe('ProdutorFormDialog', () => {
     // Nada de documento no corpo: o backend entende isso como "manter".
     expect(corpo.cpf).toBeUndefined()
     expect(corpo.cnpj).toBeUndefined()
+  })
+
+  it('título diz a ação e Esc com algo digitado pergunta antes de descartar', async () => {
+    const aoMudarAberto = vi.fn()
+    const usuario = userEvent.setup()
+    renderComProviders(
+      <ProdutorFormDialog aberto aoMudarAberto={aoMudarAberto} aoSalvar={vi.fn()} />,
+    )
+    expect(screen.getByRole('dialog', { name: 'Cadastrar produtor' })).toBeInTheDocument()
+
+    await usuario.type(screen.getByLabelText('Nome'), 'Jo')
+    await usuario.keyboard('{Escape}')
+
+    expect(
+      await screen.findByRole('alertdialog', { name: 'Descartar o cadastro?' }),
+    ).toBeInTheDocument()
+    expect(aoMudarAberto).not.toHaveBeenCalled()
   })
 })

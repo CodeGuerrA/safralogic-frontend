@@ -30,6 +30,10 @@ describe('useCalculoAoVivo', () => {
 
   /* Digitação: só a última entrada, 300 ms depois de parar, vira chamada. */
   it('digitacao_esperaParardeDigitarEChamaUmaVezSo', async () => {
+    // Relógio só anda quando o teste manda. Com shouldAdvanceTime (modo 'interval') ele
+    // também andava com o tempo real, e numa máquina carregada os 300 ms venciam antes
+    // da asserção de "ainda não chamou": o teste falhava de vez em quando.
+    vi.setTimerTickMode('manual')
     const calcular = vi.fn().mockResolvedValue({ dose: 3 })
     const { rerender } = renderHook(
       ({ entrada }) => useCalculoAoVivo({ chave: 'calagem', entrada, calcular }),
@@ -45,7 +49,7 @@ describe('useCalculoAoVivo', () => {
     expect(calcular).not.toHaveBeenCalled()
 
     await act(() => vi.advanceTimersByTimeAsync(1))
-    await waitFor(() => expect(calcular).toHaveBeenCalledTimes(1))
+    expect(calcular).toHaveBeenCalledTimes(1)
     expect(calcular).toHaveBeenCalledWith({ prnt: 85 })
   })
 

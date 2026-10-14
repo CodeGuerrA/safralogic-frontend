@@ -1,14 +1,20 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, Search } from 'lucide-react'
-import { excluirVisita, finalizarVisita, listarCiclosDoTalhao, listarVisitasDoTalhao } from '@/api/recursos'
+import { ClipboardList, Search, SearchX } from 'lucide-react'
+import { toast } from 'sonner'
+import {
+  excluirVisita,
+  finalizarVisita,
+  listarCiclosDoTalhao,
+  listarVisitasDoTalhao,
+} from '@/api/recursos'
 import type { Visita } from '@/api/tipos'
 import { ApiError } from '@/api/client'
 import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { Button } from '@/components/ui/button'
-import { Card, CardHeader, CardTitle } from '@/components/ui/card'
-import { Empty, EmptyContent, EmptyMedia, EmptyTitle, EmptyDescription } from '@/components/ui/empty'
+import { Aviso } from '@/components/Aviso'
+import { Secao } from '@/components/Secao'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Timeline } from '@/components/ui/timeline'
@@ -37,7 +43,9 @@ export function PainelVisitas({ talhaoId }: PainelVisitasProps) {
     () =>
       (visitas.data ?? [])
         .slice()
-        .sort((a, b) => `${b.date}${b.horaInicio}`.localeCompare(`${a.date}${a.horaInicio}`)),
+        .sort((a, b) =>
+          `${b.date}${b.horaInicio}`.localeCompare(`${a.date}${a.horaInicio}`),
+        ),
     [visitas.data],
   )
 
@@ -45,7 +53,9 @@ export function PainelVisitas({ talhaoId }: PainelVisitasProps) {
     const termo = busca.trim().toLowerCase()
     if (!termo) return visitasDoTalhao
     return visitasDoTalhao.filter((v) =>
-      `${v.title} ${v.atividades} ${v.proximasEtapas} ${v.date}`.toLowerCase().includes(termo),
+      `${v.title} ${v.atividades} ${v.proximasEtapas} ${v.date}`
+        .toLowerCase()
+        .includes(termo),
     )
   }, [visitasDoTalhao, busca])
 
@@ -74,6 +84,7 @@ export function PainelVisitas({ talhaoId }: PainelVisitasProps) {
       await excluirVisita(itemExclusao.id)
       await queryClient.invalidateQueries({ queryKey: ['visitas', talhaoId] })
       aoMudarExclusaoAberta(false)
+      toast.success('Visita excluída', { description: itemExclusao.title })
     } catch (error) {
       setErroExclusao(
         error instanceof ApiError ? error.message : 'Não foi possível excluir a visita.',
@@ -91,9 +102,12 @@ export function PainelVisitas({ talhaoId }: PainelVisitasProps) {
       await finalizarVisita(finalizarAlvo.id)
       await queryClient.invalidateQueries({ queryKey: ['visitas', talhaoId] })
       setFinalizarAlvo(null)
+      toast.success('Visita finalizada', { description: finalizarAlvo.title })
     } catch (error) {
       setErroFinalizar(
-        error instanceof ApiError ? error.message : 'Não foi possível finalizar a visita.',
+        error instanceof ApiError
+          ? error.message
+          : 'Não foi possível finalizar a visita.',
       )
     } finally {
       setFinalizando(false)
@@ -108,66 +122,65 @@ export function PainelVisitas({ talhaoId }: PainelVisitasProps) {
         <Skeleton className="h-16 w-full" />
       </div>
     )
+  } else if (busca && visitasFiltradas.length === 0) {
+    listaOuEstado = (
+      <Aviso
+        icone={SearchX}
+        titulo={`Nada encontrado para “${busca}”`}
+        texto="Busque pelo título, por uma atividade ou pela data."
+        acao={
+          <Button variant="secondary" onClick={() => setBusca('')}>
+            Limpar busca
+          </Button>
+        }
+      />
+    )
   } else if (visitasFiltradas.length === 0) {
     listaOuEstado = (
-      <Empty>
-        <EmptyContent>
-          <EmptyMedia>
-            <Search className="size-6" aria-hidden />
-          </EmptyMedia>
-          <EmptyTitle className="text-sm">
-            {busca ? 'Nenhuma visita encontrada' : 'Nenhuma visita registrada'}
-          </EmptyTitle>
-          <EmptyDescription>
-            {busca
-              ? 'Ajuste a busca ou limpe o filtro.'
-              : 'Diagnóstico, fotos e recomendações de campo entram aqui.'}
-          </EmptyDescription>
-        </EmptyContent>
-      </Empty>
+      <Aviso
+        icone={ClipboardList}
+        titulo="Nenhuma visita registrada"
+        texto="Diagnóstico, fotos e recomendações de campo entram aqui."
+      />
     )
   } else {
     listaOuEstado = (
-      <Timeline>
-        {visitasFiltradas.map((v) => (
-          <VisitaTimelineItem
-            key={v.id}
-            visita={v}
-            aoAbrir={() => abrirEditar(v)}
-            aoFinalizar={() => setFinalizarAlvo(v)}
-            aoExcluir={() => abrirExclusao(v)}
-          />
-        ))}
-      </Timeline>
+      <div className="bg-card border-border rounded-cartao border p-5">
+        <Timeline>
+          {visitasFiltradas.map((v) => (
+            <VisitaTimelineItem
+              key={v.id}
+              visita={v}
+              aoAbrir={() => abrirEditar(v)}
+              aoFinalizar={() => setFinalizarAlvo(v)}
+              aoExcluir={() => abrirExclusao(v)}
+            />
+          ))}
+        </Timeline>
+      </div>
     )
   }
 
+  const semCiclo = !cicloAtivoId && !ciclos.isPending
+
   return (
-    <Card>
-      <CardHeader className="mb-3 flex-wrap items-start">
-        <CardTitle>
-          Visitas técnicas
-          {!visitas.isPending && (
-            <span className="text-muted-foreground ml-1.5 font-normal">
-              ({visitasDoTalhao.length})
-            </span>
-          )}
-        </CardTitle>
-        <div className="text-right">
-          <Button size="sm" disabled={!cicloAtivoId} onClick={abrirCriar}>
-            <Plus aria-hidden />
-            Nova visita
-          </Button>
-          {!cicloAtivoId && !ciclos.isPending && (
-            <p className="text-muted-foreground mt-1.5 text-xs">
-              Inicie um ciclo de safra antes de registrar uma visita.
-            </p>
-          )}
-        </div>
-      </CardHeader>
+    <Secao
+      titulo="Visitas técnicas"
+      contagem={visitas.isPending ? undefined : visitasDoTalhao.length}
+      acao={{
+        rotulo: 'Registrar visita',
+        aoClicar: abrirCriar,
+        desabilitada: !cicloAtivoId,
+      }}
+    >
+      {semCiclo && (
+        <p className="text-meta text-muted-foreground">
+          Inicie um ciclo de safra antes de registrar uma visita.
+        </p>
+      )}
 
       {visitasDoTalhao.length > 0 && (
-        <div className="relative mb-4 max-w-sm">
+        <div className="relative w-full sm:max-w-sm">
           <Search
             className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
             aria-hidden
@@ -175,8 +188,9 @@ export function PainelVisitas({ talhaoId }: PainelVisitasProps) {
           <Input
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar por título, atividade ou data..."
-            className="pl-9"
+            type="search"
+            placeholder="Buscar por título, atividade ou data"
+            className="text-corpo rounded-controle pl-10"
             aria-label="Buscar visitas"
           />
         </div>
@@ -189,7 +203,9 @@ export function PainelVisitas({ talhaoId }: PainelVisitasProps) {
         aoMudarAberto={aoMudarFormAberto}
         visita={itemForm}
         fieldId={talhaoId}
-        aoSalvar={() => {}}
+        aoSalvar={(visita) =>
+          toast.success('Visita salva', { description: visita.title })
+        }
       />
 
       <ConfirmacaoExclusao
@@ -198,8 +214,8 @@ export function PainelVisitas({ talhaoId }: PainelVisitasProps) {
         titulo="Excluir visita"
         descricao={
           <>
-            Deseja realmente excluir <strong>{itemExclusao?.title}</strong>? Esta ação não pode
-            ser desfeita.
+            Excluir <strong>{itemExclusao?.title}</strong> apaga também as fotos dela. Não
+            dá para desfazer.
           </>
         }
         aoConfirmar={confirmarExclusao}
@@ -213,8 +229,8 @@ export function PainelVisitas({ talhaoId }: PainelVisitasProps) {
         titulo="Finalizar visita"
         descricao={
           <>
-            Encerrar <strong>{finalizarAlvo?.title}</strong>? A hora de término será registrada
-            automaticamente.
+            Encerrar <strong>{finalizarAlvo?.title}</strong>? A hora de término será
+            registrada automaticamente.
           </>
         }
         aoConfirmar={confirmarFinalizar}
@@ -223,6 +239,6 @@ export function PainelVisitas({ talhaoId }: PainelVisitasProps) {
         rotuloConfirmar="Finalizar"
         varianteConfirmar="primary"
       />
-    </Card>
+    </Secao>
   )
 }

@@ -53,6 +53,12 @@ function formatarDataBr(iso: string) {
   return dia && mes && ano ? `${dia}/${mes}/${ano}` : iso
 }
 
+/** "12/10/2026 às 07:00", ou só a data quando a operação não tem hora. */
+function dataEHora(data: string, hora?: string | null) {
+  const comHora = hora ? ` às ${hora}` : ''
+  return `${formatarDataBr(data)}${comHora}`
+}
+
 /**
  * Detalhe da operação, aberto ao clicar na pílula do calendário.
  *
@@ -143,7 +149,7 @@ export function DetalheOperacaoDialog({
           <ItemContexto
             icone={Clock}
             rotulo="Data / Hora"
-            valor={`${formatarDataBr(operacao.date)}${operacao.hora ? ` às ${operacao.hora}` : ''}`}
+            valor={dataEHora(operacao.date, operacao.hora)}
           />
         </div>
 

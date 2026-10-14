@@ -1,24 +1,23 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Mail, Plus } from 'lucide-react'
+import { toast } from 'sonner'
 import { listarFazendas, listarProdutores, excluirProdutor } from '@/api/recursos'
 import type { Produtor } from '@/api/tipos'
 import { ApiError } from '@/api/client'
-import { formatarTelefone, plural } from '@/lib/formatadores'
+import { contagemDaLista, formatarTelefone } from '@/lib/formatadores'
 import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
 import { AcoesLinha } from '@/components/AcoesLinha'
 import { Avatar } from '@/components/Avatar'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { CabecalhoPagina } from '@/components/CabecalhoPagina'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { ProdutorFormDialog } from '@/features/produtores/ProdutorFormDialog'
 
 export function ProdutoresPage() {
-  const navigate = useNavigate()
   const queryClient = useQueryClient()
 
   const [produtores, fazendas] = useQueries({
@@ -51,6 +50,7 @@ export function ProdutoresPage() {
       await excluirProdutor(itemExclusao.id)
       await queryClient.invalidateQueries({ queryKey: ['produtores'] })
       aoMudarExclusaoAberta(false)
+      toast.success('Produtor excluído', { description: itemExclusao.name })
     } catch (error) {
       setErroExclusao(
         error instanceof ApiError
@@ -77,10 +77,10 @@ export function ProdutoresPage() {
         accessorKey: 'name',
         header: 'Produtor',
         cell: ({ row }) => (
-          <div className="flex items-center gap-2.5">
+          <span className="flex min-w-0 items-center gap-3">
             <Avatar nome={row.original.name} />
-            <span className="font-medium">{row.original.name}</span>
-          </div>
+            <span className="truncate font-medium">{row.original.name}</span>
+          </span>
         ),
       },
       {
@@ -93,27 +93,32 @@ export function ProdutoresPage() {
       {
         accessorKey: 'email',
         header: 'E-mail',
+        meta: { celular: 'oculta' },
         cell: ({ row }) =>
           row.original.email ? (
             <a
               href={`mailto:${row.original.email}`}
-              onClick={(e) => e.stopPropagation()}
               className="text-primary hover:text-primary-hover inline-flex items-center gap-1.5 transition-colors"
             >
               <Mail className="size-3.5" aria-hidden />
               {row.original.email}
             </a>
           ) : (
-            <span className="text-muted-foreground">—</span>
+            <span className="text-muted-foreground">Sem e-mail</span>
           ),
       },
       {
         id: 'fazendas',
         header: 'Fazendas',
         enableSorting: false,
+        meta: { celular: 'oculta' },
         cell: ({ row }) => {
           const total = fazendasPorProdutor.get(row.original.id) ?? 0
-          return <Badge>{total}</Badge>
+          return total === 0 ? (
+            <span className="text-muted-foreground">Nenhuma</span>
+          ) : (
+            <span className="tabular-nums">{total}</span>
+          )
         },
       },
     ],
@@ -124,7 +129,7 @@ export function ProdutoresPage() {
     return (
       <EstadoErro
         titulo="Não deu para carregar os produtores"
-        mensagem={erro.message}
+        erro={erro}
         aoTentarDeNovo={() => {
           void produtores.refetch()
           void fazendas.refetch()
@@ -133,26 +138,35 @@ export function ProdutoresPage() {
     )
   }
 
+  const total = produtores.data?.length
+
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-muted-foreground text-sm">
-          {produtores.data
-            ? `${produtores.data.length} produtor${plural(produtores.data.length, '', 'es')} cadastrado${plural(produtores.data.length, '', 's')}`
-            : 'Carregando...'}
-        </p>
-        <Button onClick={abrirCriar}>
-          <Plus aria-hidden />
-          Novo produtor
-        </Button>
-      </div>
+    <div className="w-full max-w-7xl space-y-6">
+      <CabecalhoPagina
+        titulo="Produtores"
+        descricao={contagemDaLista(
+          total,
+          'produtor cadastrado',
+          'produtores cadastrados',
+          'Nenhum cadastrado ainda',
+        )}
+        acao={
+          total ? (
+            <Button size="lg" onClick={abrirCriar}>
+              <Plus aria-hidden />
+              Cadastrar produtor
+            </Button>
+          ) : null
+        }
+      />
 
       <TabelaDados
         dados={produtores.data}
         colunas={colunas}
         carregando={produtores.isPending}
-        placeholderBusca="Buscar por nome, documento ou e-mail..."
-        aoClicarLinha={(produtor) => navigate(`/produtores/${produtor.id}`)}
+        placeholderBusca="Buscar por nome, telefone ou e-mail"
+        recuoCelular
+        hrefLinha={(produtor) => `/produtores/${produtor.id}`}
         acoes={(produtor) => (
           <AcoesLinha
             descricao={produtor.name}
@@ -163,11 +177,11 @@ export function ProdutoresPage() {
         vazio={{
           titulo: 'Nenhum produtor cadastrado',
           descricao:
-            'Os produtores são a base do sistema: fazendas e talhões ficam vinculados a eles.',
+            'Comece pelo produtor: depois dele vêm as fazendas, os talhões e as recomendações.',
           acao: (
-            <Button onClick={abrirCriar}>
+            <Button size="lg" onClick={abrirCriar}>
               <Plus aria-hidden />
-              Cadastrar o primeiro
+              Cadastrar o primeiro produtor
             </Button>
           ),
         }}
@@ -177,7 +191,9 @@ export function ProdutoresPage() {
         aberto={formAberto}
         aoMudarAberto={aoMudarFormAberto}
         produtor={itemForm}
-        aoSalvar={() => {}}
+        aoSalvar={(produtor) =>
+          toast.success('Produtor salvo', { description: produtor.name })
+        }
       />
 
       <ConfirmacaoExclusao
@@ -186,8 +202,8 @@ export function ProdutoresPage() {
         titulo="Excluir produtor"
         descricao={
           <>
-            Deseja realmente excluir <strong>{itemExclusao?.name}</strong>? Esta ação
-            excluirá todas as fazendas e dados associados a ele e não pode ser desfeita.
+            Excluir <strong>{itemExclusao?.name}</strong> apaga também as fazendas, os
+            talhões e tudo o que foi registrado neles. Não dá para desfazer.
           </>
         }
         aoConfirmar={confirmarExclusao}

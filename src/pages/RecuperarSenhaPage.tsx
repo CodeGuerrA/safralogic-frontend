@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { campoEmail } from '@/lib/validacoes'
 import { ArrowRight, MailCheck, TriangleAlert } from 'lucide-react'
 import { forgotPassword } from '@/api/auth'
 import { ApiError } from '@/api/client'
@@ -12,17 +13,17 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 const schema = z.object({
-  email: z.string().min(1, 'Informe seu e-mail.').email('E-mail inválido.'),
+  email: campoEmail(),
 })
 
 type FormData = z.infer<typeof schema>
 
 function mensagemErro(error: unknown): string {
   if (!(error instanceof ApiError)) {
-    return 'Não foi possível conectar ao servidor. Verifique se o backend está no ar.'
+    return 'O servidor não respondeu. Confira a internet e tente de novo; se continuar, avise o suporte.'
   }
-  if (error.status === 404) return 'E-mail não cadastrado.'
-  if (error.status === 400) return 'Dados inválidos. Confira o e-mail informado.'
+  if (error.status === 404) return 'Não há conta com esse e-mail. Confira se digitou o mesmo do cadastro.'
+  if (error.status === 400) return 'Confira o e-mail digitado.'
   return error.message
 }
 
@@ -50,7 +51,7 @@ export function RecuperarSenhaPage() {
   if (enviado) {
     return (
       <PaginaPublica titulo="Verifique seu e-mail">
-        <output className="bg-success-subtle text-success-strong ring-success/20 flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm ring-1">
+        <output className="bg-success-subtle text-success-strong ring-success/20 text-corpo rounded-controle flex items-start gap-2.5 px-4 py-3 ring-1">
           <MailCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>Se o e-mail estiver cadastrado, você receberá um código de recuperação.</span>
         </output>
@@ -65,7 +66,7 @@ export function RecuperarSenhaPage() {
           </Button>
           <Link
             to="/login"
-            className="text-muted-foreground hover:text-foreground block text-center text-sm transition-colors"
+            className="text-meta text-muted-foreground hover:text-foreground block text-center font-medium transition-colors"
           >
             Voltar para o login
           </Link>
@@ -82,7 +83,7 @@ export function RecuperarSenhaPage() {
       {erroApi && (
         <div
           role="alert"
-          className="bg-destructive-subtle text-destructive-strong ring-destructive/20 mb-5 flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm ring-1"
+          className="bg-destructive-subtle text-destructive-strong ring-destructive/20 text-corpo rounded-controle mb-5 flex items-start gap-2.5 px-4 py-3 ring-1"
         >
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>{erroApi}</span>
@@ -101,7 +102,7 @@ export function RecuperarSenhaPage() {
             {...register('email')}
           />
           {formState.errors.email && (
-            <p id="erro-email" className="text-destructive text-xs">
+            <p id="erro-email" className="text-meta text-destructive-strong font-medium">
               {formState.errors.email.message}
             </p>
           )}
@@ -113,7 +114,7 @@ export function RecuperarSenhaPage() {
 
         <Link
           to="/login"
-          className="text-muted-foreground hover:text-foreground block text-center text-sm transition-colors"
+          className="text-meta text-muted-foreground hover:text-foreground block text-center font-medium transition-colors"
         >
           Voltar para o login
         </Link>

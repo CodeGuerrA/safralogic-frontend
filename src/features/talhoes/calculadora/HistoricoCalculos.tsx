@@ -1,6 +1,14 @@
 import { useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookOpen, Download, Eye, FileSpreadsheet, Loader2, Trash2 } from 'lucide-react'
+import {
+  BookOpen,
+  Calculator,
+  Download,
+  Eye,
+  FileSpreadsheet,
+  Loader2,
+  Trash2,
+} from 'lucide-react'
 import {
   baixarCsvCalculos,
   baixarPdfCalculo,
@@ -15,12 +23,17 @@ import { fixarCasas, formatarDataHora, formatarDecimal } from '@/lib/formatadore
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Empty, EmptyDescription, EmptyTitle } from '@/components/ui/empty'
+import { Aviso } from '@/components/Aviso'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { Paginacao } from '@/components/Paginacao'
 import { PreviewPdfDialog } from '../PreviewPdfDialog'
 
 /** Número que resume cada método — é o que o agrônomo procura na lista. */
+/** Número ou texto do snapshot; qualquer outra coisa (objeto, ausente) vira vazio, nunca "[object Object]". */
+function texto(valor: unknown) {
+  return typeof valor === 'number' || typeof valor === 'string' ? String(valor) : ''
+}
+
 function resumo(calculo: CalculoAgronomico): { valor: string; unidade: string } {
   const resultado = calculo.result
   if (
@@ -35,7 +48,7 @@ function resumo(calculo: CalculoAgronomico): { valor: string; unidade: string } 
     }
   }
   if (calculo.method === 'GYPSUM_CLAY_CONTENT' || calculo.method === 'GYPSUM_BOLETIM_100') {
-    return { valor: String(resultado.dosePerHectareKg ?? ''), unidade: 'kg/ha de gesso' }
+    return { valor: texto(resultado.dosePerHectareKg), unidade: 'kg/ha de gesso' }
   }
   if (calculo.method === 'CATION_BALANCE') {
     // O snapshot guarda cada indicador como objeto; Ca/Mg é a relação que o agrônomo procura primeiro.
@@ -44,7 +57,7 @@ function resumo(calculo: CalculoAgronomico): { valor: string; unidade: string } 
       | undefined
     return { valor: fixarCasas(caMg?.value, 1) ?? '', unidade: 'de relação Ca/Mg' }
   }
-  return { valor: String(resultado.baseSaturation ?? ''), unidade: '% de saturação por bases' }
+  return { valor: texto(resultado.baseSaturation), unidade: '% de saturação por bases' }
 }
 
 /** Dez por página, como as tabelas do app. */
@@ -129,13 +142,12 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
 
   if (lista.length === 0) {
     return (
-      <Empty>
-        <EmptyTitle>Nenhum cálculo salvo</EmptyTitle>
-        <EmptyDescription>
-          Calcule na calculadora do talhão e use &quot;Salvar no histórico&quot; para manter o
-          histórico com a metodologia usada.
-        </EmptyDescription>
-      </Empty>
+      // O próximo passo ("Abrir a calculadora") já é a ação do cabeçalho da página.
+      <Aviso
+        icone={Calculator}
+        titulo="Nenhum cálculo salvo"
+        texto="Na calculadora, depois de calcular, use “Salvar no histórico”: o cálculo fica aqui com o método e o manual usados."
+      />
     )
   }
 
@@ -249,7 +261,7 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
                   Metodologia registrada
                 </summary>
                 <div className="text-muted-foreground mt-2 space-y-1.5 text-xs">
-                  <p className="text-foreground font-mono text-[0.7rem] break-words">
+                  <p className="text-foreground text-legenda font-mono break-words">
                     {calculo.formula}
                   </p>
                   <p>{calculo.source}</p>
@@ -263,7 +275,7 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
       <Paginacao
         pagina={pagina}
         totalPaginas={totalPaginas}
-        resumo={<>{totalItens} cálculos</>}
+        resumo={`${totalItens} cálculos`}
         aoAnterior={() => setPagina((atual) => Math.max(atual - 1, 0))}
         aoProxima={() => setPagina((atual) => atual + 1)}
       />

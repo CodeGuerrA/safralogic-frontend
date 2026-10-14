@@ -1,14 +1,9 @@
 import type { ReactNode } from 'react'
+import * as Alerta from '@radix-ui/react-alert-dialog'
 import { TriangleAlert } from 'lucide-react'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button-variants'
+import { cn } from '@/lib/utils'
 
 interface ConfirmacaoExclusaoProps {
   readonly aberto: boolean
@@ -29,6 +24,11 @@ interface ConfirmacaoExclusaoProps {
  * "tem certeza?" antes (exclusão de produtor/fazenda/talhão, e agora
  * iniciar/encerrar ciclo). Mecânica sempre igual: título, aviso, cancelar
  * ou confirmar.
+ *
+ * AlertDialog do Radix (mesmo do "Descartar ...?" do ModalPadrao): o leitor de tela
+ * anuncia como alerta e o toque fora não fecha por engano. O botão de confirmar é um
+ * Button comum, e não Alerta.Action, que fecharia na hora: o diálogo fica aberto
+ * enquanto exclui e se der erro.
  */
 export function ConfirmacaoExclusao({
   aberto,
@@ -42,37 +42,47 @@ export function ConfirmacaoExclusao({
   varianteConfirmar = 'destructive',
 }: ConfirmacaoExclusaoProps) {
   return (
-    <Dialog open={aberto} onOpenChange={aoMudarAberto}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{titulo}</DialogTitle>
-          <DialogDescription>{descricao}</DialogDescription>
-        </DialogHeader>
+    <Alerta.Root open={aberto} onOpenChange={aoMudarAberto}>
+      <Alerta.Portal>
+        <Alerta.Overlay className="overlay-modal fixed inset-0 z-50 bg-black/50" />
+        <Alerta.Content className="conteudo-modal bg-card text-foreground border-border rounded-modal fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 border p-5 shadow-xl">
+          <Alerta.Title className="text-destaque font-semibold">{titulo}</Alerta.Title>
+          <Alerta.Description className="text-corpo text-muted-foreground mt-1">
+            {descricao}
+          </Alerta.Description>
 
-        {erro && (
-          <div
-            role="alert"
-            className="bg-destructive-subtle text-destructive-strong ring-destructive/20 mt-4 flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm ring-1"
-          >
-            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-            <span>{erro}</span>
+          {erro && (
+            <div
+              role="alert"
+              className="bg-destructive-subtle text-destructive-strong ring-destructive/20 text-corpo rounded-controle mt-4 flex items-start gap-2.5 px-4 py-3 ring-1"
+            >
+              <TriangleAlert className="mt-1 size-4 shrink-0" aria-hidden />
+              <span>{erro}</span>
+            </div>
+          )}
+
+          <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Alerta.Cancel
+              className={cn(
+                buttonVariants({ variant: 'secondary', size: 'lg' }),
+                'w-full sm:w-auto',
+              )}
+            >
+              Cancelar
+            </Alerta.Cancel>
+            <Button
+              type="button"
+              size="lg"
+              variant={varianteConfirmar}
+              loading={excluindo}
+              onClick={aoConfirmar}
+              className="w-full sm:w-auto"
+            >
+              {rotuloConfirmar}
+            </Button>
           </div>
-        )}
-
-        <DialogFooter>
-          <Button type="button" variant="secondary" onClick={() => aoMudarAberto(false)}>
-            Cancelar
-          </Button>
-          <Button
-            type="button"
-            variant={varianteConfirmar}
-            loading={excluindo}
-            onClick={aoConfirmar}
-          >
-            {rotuloConfirmar}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </Alerta.Content>
+      </Alerta.Portal>
+    </Alerta.Root>
   )
 }

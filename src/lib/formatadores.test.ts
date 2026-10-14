@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  contagemDaLista,
   formatarArea,
   formatarData,
   formatarDecimal,
@@ -109,5 +110,38 @@ describe('lerDecimal', () => {
 
   it('lê o negativo para a validação dizer que não pode', () => {
     expect(lerDecimal('-1')).toEqual({ tipo: 'numero', valor: -1 })
+  })
+
+  it('aceita o número a meio caminho da digitação e recusa o que não tem dígito', () => {
+    expect(lerDecimal('5,')).toEqual({ tipo: 'numero', valor: 5 })
+    expect(lerDecimal('-5.')).toEqual({ tipo: 'numero', valor: -5 })
+    expect(lerDecimal('-,5')).toEqual({ tipo: 'numero', valor: -0.5 })
+    expect(lerDecimal('-')).toEqual({ tipo: 'invalido' })
+    expect(lerDecimal('-,')).toEqual({ tipo: 'invalido' })
+    expect(lerDecimal('5-')).toEqual({ tipo: 'invalido' })
+  })
+
+  /* Hotspot S5852: a regex antiga levava tempo quadrático (~1 s com 40 mil dígitos). */
+  it('responde na hora mesmo com texto enorme que não fecha', () => {
+    const inicio = performance.now()
+    expect(lerDecimal(`${'1'.repeat(40_000)}x`)).toEqual({ tipo: 'invalido' })
+    expect(performance.now() - inicio).toBeLessThan(50)
+  })
+})
+
+describe('contagemDaLista', () => {
+  const contar = (total: number | undefined) =>
+    contagemDaLista(
+      total,
+      'fazenda cadastrada',
+      'fazendas cadastradas',
+      'Nenhuma cadastrada ainda',
+    )
+
+  it('diz que está carregando, que está vazia ou quantos são', () => {
+    expect(contar(undefined)).toBe('Carregando...')
+    expect(contar(0)).toBe('Nenhuma cadastrada ainda')
+    expect(contar(1)).toBe('1 fazenda cadastrada')
+    expect(contar(12)).toBe('12 fazendas cadastradas')
   })
 })

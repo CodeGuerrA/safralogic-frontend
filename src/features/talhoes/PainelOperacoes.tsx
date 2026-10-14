@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
-import { Plus } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   listarOperacoes,
   listarCiclosDoTalhao,
@@ -17,7 +17,8 @@ import { AcoesLinha } from '@/components/AcoesLinha'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardHeader, CardTitle } from '@/components/ui/card'
+import { Secao } from '@/components/Secao'
+import { SeloOperacao } from '@/features/operacoes/SeloOperacao'
 import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'
 import { OperacaoFormDialog } from '@/features/operacoes/OperacaoFormDialog'
 
@@ -67,6 +68,9 @@ export function PainelOperacoes({ talhaoId }: PainelOperacoesProps) {
       await excluirOperacao(itemExclusao.id)
       await queryClient.invalidateQueries({ queryKey: ['operacoes'] })
       aoMudarExclusaoAberta(false)
+      toast.success('Operação excluída', {
+        description: APARENCIA_OPERACAO[itemExclusao.type].rotulo,
+      })
     } catch (error) {
       setErroExclusao(
         error instanceof ApiError
@@ -86,6 +90,9 @@ export function PainelOperacoes({ talhaoId }: PainelOperacoesProps) {
       await finalizarOperacao(finalizarAlvo.id)
       await queryClient.invalidateQueries({ queryKey: ['operacoes'] })
       setFinalizarAlvo(null)
+      toast.success('Operação finalizada', {
+        description: APARENCIA_OPERACAO[finalizarAlvo.type].rotulo,
+      })
     } catch (error) {
       setErroFinalizar(
         error instanceof ApiError
@@ -102,29 +109,21 @@ export function PainelOperacoes({ talhaoId }: PainelOperacoesProps) {
       {
         accessorKey: 'type',
         header: 'Tipo',
-        cell: ({ row }) => {
-          const aparencia = APARENCIA_OPERACAO[row.original.type]
-          const Icone = aparencia.icone
-          return (
-            <Badge variant="solid" className={aparencia.classeFundo}>
-              <Icone className="size-3.5" aria-hidden />
-              {aparencia.rotulo}
-            </Badge>
-          )
-        },
+        cell: ({ row }) => <SeloOperacao tipo={row.original.type} />,
       },
       {
         accessorKey: 'date',
         header: 'Data',
         cell: ({ row }) => (
           <span className="tabular-nums">
-            {formatarData(row.original.date)} · {row.original.hora}
+            {formatarData(row.original.date)} às {row.original.hora}
           </span>
         ),
       },
       {
         accessorKey: 'area',
         header: 'Área',
+        meta: { celular: 'oculta' },
         cell: ({ row }) => (
           <span className="tabular-nums">{formatarArea(row.original.area)}</span>
         ),
@@ -144,27 +143,16 @@ export function PainelOperacoes({ talhaoId }: PainelOperacoesProps) {
   )
 
   return (
-    <Card>
-      <CardHeader className="mb-3 flex-wrap">
-        <CardTitle>
-          Operações
-          {!operacoes.isPending && (
-            <span className="text-muted-foreground ml-1.5 font-normal">
-              ({operacoesDoTalhao.length})
-            </span>
-          )}
-        </CardTitle>
-        <Button size="sm" onClick={abrirCriar}>
-          <Plus aria-hidden />
-          Nova operação
-        </Button>
-      </CardHeader>
-
+    <Secao
+      titulo="Operações"
+      contagem={operacoes.isPending ? undefined : operacoesDoTalhao.length}
+      acao={{ rotulo: 'Agendar operação', aoClicar: abrirCriar }}
+    >
       <TabelaDados
         dados={operacoesDoTalhao}
         colunas={colunas}
         carregando={operacoes.isPending}
-        placeholderBusca="Buscar por tipo, produto ou equipamento..."
+        placeholderBusca="Buscar por tipo ou data"
         acoes={(op) => (
           <AcoesLinha
             descricao={`${APARENCIA_OPERACAO[op.type].rotulo} de ${formatarData(op.date)}`}
@@ -181,9 +169,8 @@ export function PainelOperacoes({ talhaoId }: PainelOperacoesProps) {
           titulo: 'Nenhuma operação registrada',
           descricao: 'Plantio, pulverização, adubação, colheita e calagem entram aqui.',
           acao: (
-            <Button onClick={abrirCriar}>
-              <Plus aria-hidden />
-              Registrar a primeira
+            <Button variant="secondary" onClick={abrirCriar}>
+              Agendar a primeira operação
             </Button>
           ),
         }}
@@ -195,7 +182,11 @@ export function PainelOperacoes({ talhaoId }: PainelOperacoesProps) {
         operacao={itemForm}
         fieldId={talhaoId}
         cicloAtivoId={cicloAtivoId}
-        aoSalvar={() => {}}
+        aoSalvar={(op) =>
+          toast.success('Operação salva', {
+            description: APARENCIA_OPERACAO[op.type].rotulo,
+          })
+        }
       />
 
       <ConfirmacaoExclusao
@@ -204,9 +195,11 @@ export function PainelOperacoes({ talhaoId }: PainelOperacoesProps) {
         titulo="Excluir operação"
         descricao={
           <>
-            Deseja realmente excluir esta operação de{' '}
-            <strong>{itemExclusao && APARENCIA_OPERACAO[itemExclusao.type].rotulo}</strong>?
-            Esta ação não pode ser desfeita.
+            Excluir a operação de{' '}
+            <strong>
+              {itemExclusao && APARENCIA_OPERACAO[itemExclusao.type].rotulo}
+            </strong>
+            {'? Não dá para desfazer.'}
           </>
         }
         aoConfirmar={confirmarExclusao}
@@ -233,6 +226,6 @@ export function PainelOperacoes({ talhaoId }: PainelOperacoesProps) {
         rotuloConfirmar="Finalizar"
         varianteConfirmar="primary"
       />
-    </Card>
+    </Secao>
   )
 }

@@ -22,6 +22,14 @@ const TECLA_DO_METODO: Record<string, MetodoId> = {
   LIMING_ALUMINUM_CALCIUM_MAGNESIUM: 'calagem-mg',
 }
 
+/** A lista de métodos aceitos, se vier; senão o método padrão da região; senão nenhum. */
+function metodosAceitos(
+  regiao: Pick<RegiaoManual, 'limingMethod' | 'acceptedLimingMethods'> | null | undefined,
+) {
+  if (regiao?.acceptedLimingMethods?.length) return regiao.acceptedLimingMethods
+  return regiao?.limingMethod ? [regiao.limingMethod] : []
+}
+
 /**
  * Teclas dos métodos de calagem que o manual da região indica, o padrão primeiro
  * (MG indica dois). A regra UF → métodos mora no backend (SoilRegion, via
@@ -30,10 +38,7 @@ const TECLA_DO_METODO: Record<string, MetodoId> = {
 export function teclasDaRegiao(
   regiao: Pick<RegiaoManual, 'limingMethod' | 'acceptedLimingMethods'> | null | undefined,
 ): MetodoId[] {
-  const codigos = regiao?.acceptedLimingMethods?.length
-    ? regiao.acceptedLimingMethods
-    : regiao?.limingMethod
-      ? [regiao.limingMethod]
-      : []
-  return codigos.map((codigo) => TECLA_DO_METODO[codigo]).filter((tecla) => !!tecla)
+  return metodosAceitos(regiao)
+    .map((codigo) => TECLA_DO_METODO[codigo])
+    .filter((tecla) => !!tecla)
 }

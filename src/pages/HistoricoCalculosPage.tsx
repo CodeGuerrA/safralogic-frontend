@@ -25,7 +25,7 @@ export function HistoricoCalculosPage() {
     return (
       <EstadoErro
         titulo="Não deu para abrir o histórico"
-        mensagem={erro.message}
+        erro={erro}
         aoTentarDeNovo={tentarDeNovo}
       />
     )
@@ -34,7 +34,7 @@ export function HistoricoCalculosPage() {
   if (naoEncontrado) return <TalhaoNaoEncontrado />
 
   return (
-    <div className="space-y-6">
+    <div className="w-full max-w-7xl space-y-6">
       <CabecalhoDoTalhao
         talhaoId={talhaoId}
         talhao={talhao}

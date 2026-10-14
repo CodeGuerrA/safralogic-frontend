@@ -77,7 +77,7 @@ describe('FazendaFormDialog', () => {
     await usuario.type(screen.getByLabelText('Nome'), 'Fazenda Nova')
     await usuario.type(screen.getByLabelText('Cidade'), 'Rio Verde')
     await usuario.type(screen.getByLabelText('UF'), 'go')
-    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Salvar fazenda' }))
 
     await waitFor(() => {
       const chamada = fetchMock.mock.calls.find(
@@ -114,10 +114,10 @@ describe('FazendaFormDialog', () => {
     await usuario.type(screen.getByLabelText('Nome'), 'Fazenda Nova')
     await usuario.type(screen.getByLabelText('Cidade'), 'Rio Verde')
     await usuario.type(screen.getByLabelText('UF'), 'g')
-    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Salvar fazenda' }))
 
     expect(
-      await screen.findByText('Informe a UF com 2 letras (ex.: GO)'),
+      await screen.findByText('Digite a sigla do estado com 2 letras, como GO.'),
     ).toBeInTheDocument()
   })
 
@@ -135,7 +135,7 @@ describe('FazendaFormDialog', () => {
     )
 
     expect(screen.getByDisplayValue('Fazenda Boa Vista')).toBeInTheDocument()
-    await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Salvar fazenda' }))
 
     await waitFor(() => {
       const chamada = fetchMock.mock.calls.find(([url]) =>
@@ -149,5 +149,28 @@ describe('FazendaFormDialog', () => {
     )!
     const corpo = JSON.parse(String(chamada[1]?.body))
     expect(corpo.producerId).toBeUndefined()
+  })
+
+  it('título diz a ação e Esc com algo digitado pergunta antes de descartar', async () => {
+    mockApi()
+    const aoMudarAberto = vi.fn()
+    const usuario = userEvent.setup()
+    renderComProviders(
+      <FazendaFormDialog
+        aberto
+        aoMudarAberto={aoMudarAberto}
+        produtorFixoId={1}
+        aoSalvar={vi.fn()}
+      />,
+    )
+    expect(screen.getByRole('dialog', { name: 'Cadastrar fazenda' })).toBeInTheDocument()
+
+    await usuario.type(screen.getByLabelText('Nome'), 'Ab')
+    await usuario.keyboard('{Escape}')
+
+    expect(
+      await screen.findByRole('alertdialog', { name: 'Descartar o cadastro?' }),
+    ).toBeInTheDocument()
+    expect(aoMudarAberto).not.toHaveBeenCalled()
   })
 })

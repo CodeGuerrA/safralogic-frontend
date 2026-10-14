@@ -30,10 +30,10 @@ describe('LoginPage', () => {
     const fetchSpy = mockFetch(200, {})
     renderComProviders(<LoginPage />)
 
-    await user.click(screen.getByRole('button', { name: /entrar na plataforma/i }))
+    await user.click(screen.getByRole('button', { name: /^entrar$/i }))
 
-    expect(await screen.findByText('Informe seu usuário.')).toBeInTheDocument()
-    expect(screen.getByText('A senha é obrigatória.')).toBeInTheDocument()
+    expect(await screen.findByText('Digite o seu usuário.')).toBeInTheDocument()
+    expect(screen.getByText('Digite a sua senha.')).toBeInTheDocument()
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
@@ -42,7 +42,7 @@ describe('LoginPage', () => {
     mockFetch(200, {})
     renderComProviders(<LoginPage />)
 
-    await user.click(screen.getByRole('button', { name: /entrar na plataforma/i }))
+    await user.click(screen.getByRole('button', { name: /^entrar$/i }))
 
     await waitFor(() => {
       expect(screen.getByLabelText('Usuário')).toHaveAttribute('aria-invalid', 'true')
@@ -60,7 +60,7 @@ describe('LoginPage', () => {
 
     await user.type(screen.getByLabelText('Usuário'), 'agronomo')
     await user.type(screen.getByLabelText('Senha'), 'senha-errada')
-    await user.click(screen.getByRole('button', { name: /entrar na plataforma/i }))
+    await user.click(screen.getByRole('button', { name: /^entrar$/i }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Usuário ou senha incorretos.',
@@ -74,7 +74,7 @@ describe('LoginPage', () => {
 
     await user.type(screen.getByLabelText('Usuário'), 'agronomo')
     await user.type(screen.getByLabelText('Senha'), 'senha')
-    await user.click(screen.getByRole('button', { name: /entrar na plataforma/i }))
+    await user.click(screen.getByRole('button', { name: /^entrar$/i }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       /não foi possível conectar ao servidor/i,
@@ -118,7 +118,7 @@ describe('LoginPage', () => {
 
     await user.type(screen.getByLabelText('Usuário'), 'agronomo')
     await user.type(screen.getByLabelText('Senha'), 'senha-temporaria')
-    await user.click(screen.getByRole('button', { name: /entrar na plataforma/i }))
+    await user.click(screen.getByRole('button', { name: /^entrar$/i }))
 
     await waitFor(() => {
       expect(sessionStorage.getItem('safraLogic_set_password_userId')).toBe('user-999')
@@ -133,7 +133,7 @@ describe('LoginPage', () => {
 
     await user.type(screen.getByLabelText('Usuário'), 'agronomo')
     await user.type(screen.getByLabelText('Senha'), 'senha-certa')
-    await user.click(screen.getByRole('button', { name: /entrar na plataforma/i }))
+    await user.click(screen.getByRole('button', { name: /^entrar$/i }))
 
     await waitFor(() => {
       expect(sessionStorage.getItem('safraLogic_access_token')).toBe('acesso-123')

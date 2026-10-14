@@ -111,31 +111,33 @@ describe('FazendaDetalhePage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Fazenda Boa Vista' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('Rio Verde / GO')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'João Batista Moreira' })).toHaveAttribute(
-      'href',
-      '/produtores/1',
-    )
+    const dados = screen
+      .getByRole('heading', { name: 'Dados da fazenda' })
+      .closest('section')!
+    expect(within(dados).getByText('Rio Verde, GO')).toBeInTheDocument()
+    expect(
+      within(dados).getByRole('link', { name: 'João Batista Moreira' }),
+    ).toHaveAttribute('href', '/produtores/1')
   })
 
-  it('clicar num talhão leva ao detalhe dele', async () => {
+  it('cada talhão é um link para a ficha dele', async () => {
     mockApi()
     renderComId('10')
 
-    const linha = (await screen.findByText('Talhão 12')).closest('tr')!
-    await userEvent.click(linha)
-
-    expect(navegarMock).toHaveBeenCalledWith('/talhoes/100')
+    expect(await screen.findByRole('link', { name: /Talhão 12/ })).toHaveAttribute(
+      'href',
+      '/talhoes/100',
+    )
   })
 
-  it('"Novo talhão" abre o modal de criação sem seletor de fazenda', async () => {
+  it('"Cadastrar talhão" abre o modal de criação sem seletor de fazenda', async () => {
     mockApi()
     renderComId('10')
 
     await screen.findByText('Talhão 12')
-    await userEvent.click(screen.getByRole('button', { name: 'Novo talhão' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cadastrar talhão' }))
 
-    expect(screen.getByRole('heading', { name: 'Novo talhão' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Cadastrar talhão' })).toBeInTheDocument()
     expect(screen.queryByLabelText('Fazenda')).not.toBeInTheDocument()
   })
 
@@ -168,9 +170,14 @@ describe('FazendaDetalhePage', () => {
     renderComId('10')
 
     await screen.findByRole('heading', { name: 'Fazenda Boa Vista' })
-    await userEvent.click(screen.getByRole('button', { name: 'Excluir' }))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Mais ações de Fazenda Boa Vista' }),
+    )
+    await userEvent.click(
+      await screen.findByRole('menuitem', { name: 'Excluir fazenda' }),
+    )
 
-    const dialog = screen.getByRole('dialog')
+    const dialog = screen.getByRole('alertdialog')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Excluir' }))
 
     await waitFor(() => expect(navegarMock).toHaveBeenCalledWith('/produtores/1'))
@@ -201,7 +208,9 @@ describe('FazendaDetalhePage', () => {
     expect(
       screen.getByText('Esta fazenda ainda não foi localizada no mapa.'),
     ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /marcar localização/i })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /marcar localização/i }),
+    ).toBeInTheDocument()
   })
 
   it('abre o dialogo de localizacao ao clicar em marcar localizacao', async () => {
@@ -211,7 +220,9 @@ describe('FazendaDetalhePage', () => {
     await screen.findByRole('heading', { name: 'Fazenda Boa Vista' })
     await userEvent.click(screen.getByRole('button', { name: /marcar localização/i }))
 
-    expect(screen.getByRole('dialog', { name: /localização da fazenda/i })).toBeInTheDocument()
+    expect(
+      screen.getByRole('dialog', { name: /localização da fazenda/i }),
+    ).toBeInTheDocument()
   })
 
   it('com coordenada salva, mostra o valor e o botao diz "Editar localização"', async () => {
@@ -232,7 +243,8 @@ describe('FazendaDetalhePage', () => {
           },
         ])
       }
-      if (url.includes('/producers')) return json([{ id: 1, name: 'João Batista Moreira' }])
+      if (url.includes('/producers'))
+        return json([{ id: 1, name: 'João Batista Moreira' }])
       return json([])
     })
     renderComId('10')
@@ -241,8 +253,10 @@ describe('FazendaDetalhePage', () => {
     expect(screen.getByText('-13.452134, -56.089201')).toBeInTheDocument()
     expect(screen.getByText('Localização definida')).toBeInTheDocument()
     expect(
-      screen.getByRole('img', { name: /prévia da localização/i }),
+      await screen.findByRole('img', { name: /prévia da localização/i }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /editar localização/i })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /editar localização/i }),
+    ).toBeInTheDocument()
   })
 })

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
-import { Download, Eye, Send } from 'lucide-react'
+import { Download, Eye, FilePlus, Send } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   baixarPdfRelatorio,
   listarCiclosDoTalhao,
@@ -11,15 +12,23 @@ import {
   listarTalhoes,
 } from '@/api/recursos'
 import { ROTULO_TIPO_RELATORIO, type Produtor, type Relatorio } from '@/api/tipos'
-import { formatarDataHora, plural } from '@/lib/formatadores'
+import { contagemDaLista, formatarDataHora } from '@/lib/formatadores'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EnviarRelatorioDialog } from '@/features/relatorios/EnviarRelatorioDialog'
-import { GerarRelatorioCard } from '@/features/relatorios/GerarRelatorioCard'
+import { GerarRelatorioDialog } from '@/features/relatorios/GerarRelatorioDialog'
+import { AcoesLinha } from '@/components/AcoesLinha'
 import { PreviewPdfDialog } from '@/features/talhoes/PreviewPdfDialog'
 import { salvarBlobComoArquivo } from '@/lib/arquivo'
+import { CabecalhoPagina } from '@/components/CabecalhoPagina'
+
+/** Relatório com os nomes que vêm de outros recursos, cruzados antes de ir para a tabela. */
+interface RelatorioNaTela extends Relatorio {
+  rotulo: string
+  talhao: string
+  safra: string
+}
 
 export function RelatoriosPage() {
   const relatorios = useQuery({ queryKey: ['relatorios'], queryFn: listarRelatorios })
@@ -28,6 +37,7 @@ export function RelatoriosPage() {
   const produtores = useQuery({ queryKey: ['produtores'], queryFn: listarProdutores })
   const [previewAlvo, setPreviewAlvo] = useState<Relatorio | null>(null)
   const [envioAlvo, setEnvioAlvo] = useState<Relatorio | null>(null)
+  const [gerarAberto, setGerarAberto] = useState(false)
 
   const fieldIdsComCiclo = useMemo(() => {
     const ids = new Set<number>()
@@ -68,8 +78,39 @@ export function RelatoriosPage() {
     return mapa
   }, [talhoes.data, fazendas.data, produtores.data])
 
-  const colunas = useMemo<ColumnDef<Relatorio, unknown>[]>(
+  /*
+   * Nomes cruzados nos dados, como em fazendas e talhões: a busca da tabela compara o
+   * valor de cada coluna, então "Safra Soja" e o nome do talhão também são buscáveis.
+   */
+  const linhas = useMemo<RelatorioNaTela[] | undefined>(
+    () =>
+      relatorios.data?.map((r) => ({
+        ...r,
+        rotulo: ROTULO_TIPO_RELATORIO[r.type],
+        talhao: nomeTalhao.get(r.fieldId) ?? 'Talhão removido',
+        safra: (r.cycleId ? nomeCiclo.get(r.cycleId) : undefined) ?? '',
+      })),
+    [relatorios.data, nomeTalhao, nomeCiclo],
+  )
+
+  const colunas = useMemo<ColumnDef<RelatorioNaTela, unknown>[]>(
     () => [
+      {
+        accessorKey: 'rotulo',
+        header: 'Relatório',
+        cell: ({ row }) => <span className="font-medium">{row.original.rotulo}</span>,
+      },
+      {
+        accessorKey: 'talhao',
+        header: 'Talhão',
+      },
+      {
+        accessorKey: 'safra',
+        header: 'Safra',
+        meta: { celular: 'oculta' },
+        cell: ({ row }) =>
+          row.original.safra || <span className="text-muted-foreground">Sem safra</span>,
+      },
       {
         accessorKey: 'createdAt',
         header: 'Gerado em',
@@ -78,91 +119,89 @@ export function RelatoriosPage() {
         ),
       },
       {
-        accessorKey: 'type',
-        header: 'Tipo',
-        cell: ({ row }) => <Badge>{ROTULO_TIPO_RELATORIO[row.original.type]}</Badge>,
-      },
-      {
-        id: 'talhao',
-        header: 'Talhão',
-        cell: ({ row }) => nomeTalhao.get(row.original.fieldId) ?? '—',
-      },
-      {
-        id: 'safra',
-        header: 'Safra',
-        cell: ({ row }) =>
-          row.original.cycleId ? (nomeCiclo.get(row.original.cycleId) ?? '—') : '—',
-      },
-      {
         accessorKey: 'generatedByName',
         header: 'Responsável',
+        meta: { celular: 'oculta' },
       },
     ],
-    [nomeTalhao, nomeCiclo],
+    [],
   )
 
   if (relatorios.error) {
     return (
       <EstadoErro
         titulo="Não deu para carregar os relatórios"
-        mensagem={relatorios.error.message}
+        erro={relatorios.error}
         aoTentarDeNovo={() => void relatorios.refetch()}
       />
     )
   }
 
-  return (
-    <div className="space-y-5">
-      <GerarRelatorioCard aoGerar={() => {}} />
+  const total = relatorios.data?.length
+  const botaoGerar = (rotulo: string) => (
+    <Button size="lg" onClick={() => setGerarAberto(true)}>
+      <FilePlus aria-hidden />
+      {rotulo}
+    </Button>
+  )
 
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-muted-foreground text-sm">
-          {relatorios.data
-            ? `${relatorios.data.length} relatório${plural(relatorios.data.length, '', 's')}`
-            : 'Carregando...'}
-        </p>
-      </div>
+  return (
+    <div className="w-full max-w-7xl space-y-6">
+      <CabecalhoPagina
+        titulo="Documentação e relatórios"
+        descricao={contagemDaLista(
+          total,
+          'relatório gerado',
+          'relatórios gerados',
+          'Nenhum relatório gerado ainda',
+        )}
+        acao={total ? botaoGerar('Gerar relatório') : null}
+      />
 
       <TabelaDados
-        dados={relatorios.data}
+        dados={linhas}
         colunas={colunas}
         carregando={relatorios.isPending}
-        placeholderBusca="Buscar por tipo, talhão ou responsável..."
+        placeholderBusca="Buscar por relatório, talhão ou safra"
+        aoClicarLinha={setPreviewAlvo}
         acoes={(relatorio) => (
-          <div className="flex items-center justify-end gap-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Visualizar"
-              onClick={() => setPreviewAlvo(relatorio)}
-            >
-              <Eye className="size-4" aria-hidden />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Baixar"
-              onClick={() => void baixarEDisparar(relatorio)}
-            >
-              <Download className="size-4" aria-hidden />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Enviar"
-              onClick={() => setEnvioAlvo(relatorio)}
-            >
-              <Send className="size-4" aria-hidden />
-            </Button>
-          </div>
+          <AcoesLinha
+            descricao={`${ROTULO_TIPO_RELATORIO[relatorio.type]} de ${formatarDataHora(relatorio.createdAt)}`}
+            acoesExtras={[
+              {
+                rotulo: 'Ver PDF',
+                icone: Eye,
+                aoSelecionar: () => setPreviewAlvo(relatorio),
+              },
+              {
+                rotulo: 'Baixar PDF',
+                icone: Download,
+                aoSelecionar: () => void baixarEDisparar(relatorio),
+              },
+              {
+                rotulo: 'Enviar ao produtor',
+                icone: Send,
+                aoSelecionar: () => setEnvioAlvo(relatorio),
+              },
+            ]}
+          />
         )}
         vazio={{
-          titulo: 'Nenhum relatório gerado até o momento',
-          descricao: 'Gere o primeiro relatório preenchendo o formulário acima.',
+          titulo: 'Nenhum relatório gerado ainda',
+          descricao:
+            'O relatório junta as visitas, as operações e as análises de um talhão num PDF para o produtor.',
+          acao: botaoGerar('Gerar o primeiro relatório'),
         }}
+      />
+
+      <GerarRelatorioDialog
+        aberto={gerarAberto}
+        aoMudarAberto={setGerarAberto}
+        aoGerar={(relatorio) =>
+          toast.success('Relatório gerado', {
+            description: ROTULO_TIPO_RELATORIO[relatorio.type],
+          })
+        }
       />
 
       <PreviewPdfDialog
@@ -177,9 +216,15 @@ export function RelatoriosPage() {
         aoMudarAberto={(aberto) => !aberto && setEnvioAlvo(null)}
         relatorio={envioAlvo}
         nomeTalhao={envioAlvo ? (nomeTalhao.get(envioAlvo.fieldId) ?? '') : ''}
-        nomeProdutor={envioAlvo ? (produtorDoTalhao.get(envioAlvo.fieldId)?.name ?? '') : ''}
-        whatsappProdutor={envioAlvo ? (produtorDoTalhao.get(envioAlvo.fieldId)?.whatsapp ?? '') : ''}
-        emailProdutor={envioAlvo ? (produtorDoTalhao.get(envioAlvo.fieldId)?.email ?? '') : ''}
+        nomeProdutor={
+          envioAlvo ? (produtorDoTalhao.get(envioAlvo.fieldId)?.name ?? '') : ''
+        }
+        whatsappProdutor={
+          envioAlvo ? (produtorDoTalhao.get(envioAlvo.fieldId)?.whatsapp ?? '') : ''
+        }
+        emailProdutor={
+          envioAlvo ? (produtorDoTalhao.get(envioAlvo.fieldId)?.email ?? '') : ''
+        }
       />
     </div>
   )

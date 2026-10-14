@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -25,9 +25,13 @@ export function LightboxFotoDialog({
 }: LightboxFotoDialogProps) {
   const [indice, setIndice] = useState(indiceInicial)
 
-  useEffect(() => {
+  // Abrir de novo (ou em outra foto) começa pela foto escolhida; ajuste durante a
+  // renderização, sem efeito (react.dev, "You Might Not Need an Effect").
+  const [origem, setOrigem] = useState({ indiceInicial, aberto })
+  if (origem.indiceInicial !== indiceInicial || origem.aberto !== aberto) {
+    setOrigem({ indiceInicial, aberto })
     setIndice(indiceInicial)
-  }, [indiceInicial, aberto])
+  }
 
   const foto = fotos[indice]
   if (!aberto || !foto) return null

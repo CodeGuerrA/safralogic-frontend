@@ -36,7 +36,7 @@ export function ListaMensagens() {
     <div ref={containerRef} role="log" className="relative flex-1 space-y-3 overflow-y-auto px-4 py-4">
       {mensagens.length === 0 ? (
         <div className="flex flex-col items-center gap-4 px-2 py-6 text-center">
-          <h2 className="from-primary to-op-colheita bg-gradient-to-r bg-clip-text text-lg font-semibold text-balance text-transparent">
+          <h2 className="text-destaque text-foreground font-semibold text-balance">
             Como posso ajudar na sua safra?
           </h2>
           <p className="text-muted-foreground max-w-xs text-sm">
@@ -51,9 +51,9 @@ export function ListaMensagens() {
       {digitando && (
         <div role="status" aria-live="polite" className="flex items-center px-1">
           <span className="bg-muted flex items-center gap-1 rounded-full px-3 py-2">
-            <span className="bg-muted-foreground/50 size-1.5 animate-bounce rounded-full [animation-delay:-0.3s]" />
-            <span className="bg-muted-foreground/50 size-1.5 animate-bounce rounded-full [animation-delay:-0.15s]" />
-            <span className="bg-muted-foreground/50 size-1.5 animate-bounce rounded-full" />
+            <span className="bg-muted-foreground/50 size-1.5 animate-pulse rounded-full [animation-delay:-0.3s]" />
+            <span className="bg-muted-foreground/50 size-1.5 animate-pulse rounded-full [animation-delay:-0.15s]" />
+            <span className="bg-muted-foreground/50 size-1.5 animate-pulse rounded-full" />
           </span>
           <span className="sr-only">Pensando...</span>
         </div>

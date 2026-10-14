@@ -1,15 +1,8 @@
-import { TriangleAlert } from 'lucide-react'
+import { useWatch } from 'react-hook-form'
 import type { Produtor } from '@/api/tipos'
 import { useProdutorForm } from './useProdutorForm'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
+import { ModalPadrao } from '@/components/ui/modal-padrao'
+import { FormSection } from '@/components/ui/form-section'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
@@ -21,86 +14,137 @@ interface ProdutorFormDialogProps {
   readonly aoSalvar: (produtor: Produtor) => void
 }
 
+function digitosDoDocumento(documento: string | undefined) {
+  return (documento ?? '').replaceAll(/\D/g, '').length
+}
+
 export function ProdutorFormDialog({
   aberto,
   aoMudarAberto,
   produtor = null,
   aoSalvar,
 }: ProdutorFormDialogProps) {
-  const { register, errors, isSubmitting, onSubmit, erroApi } = useProdutorForm(
-    produtor,
-    aberto,
-    (resultado) => {
+  const { register, control, errors, isSubmitting, alterado, onSubmit, erroApi } =
+    useProdutorForm(produtor, aberto, (resultado) => {
       aoMudarAberto(false)
       aoSalvar(resultado)
-    },
-  )
+    })
+  const [nome, documento, whatsapp, email] = useWatch({
+    control,
+    name: ['name', 'documento', 'whatsapp', 'email'],
+  })
+
+  const documentoCompleto = [11, 14].includes(digitosDoDocumento(documento))
+  const faltam =
+    (nome?.trim().length >= 2 ? 0 : 1) +
+    (email?.trim() ? 0 : 1) +
+    (produtor || documentoCompleto ? 0 : 1)
 
   return (
-    <Dialog open={aberto} onOpenChange={aoMudarAberto}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{produtor ? 'Editar produtor' : 'Novo produtor'}</DialogTitle>
-          <DialogDescription>
-            {produtor
-              ? 'Atualize os dados do produtor.'
-              : 'Produtores são a base do sistema: fazendas e talhões ficam vinculados a eles.'}
-          </DialogDescription>
-        </DialogHeader>
+    <ModalPadrao
+      aberto={aberto}
+      aoMudarAberto={aoMudarAberto}
+      titulo={produtor ? 'Editar produtor' : 'Cadastrar produtor'}
+      descricao={
+        produtor
+          ? 'Atualize os dados do produtor.'
+          : 'Produtores são a base do sistema: fazendas e talhões ficam vinculados a eles.'
+      }
+      rotuloPrincipal="Salvar produtor"
+      aoEnviar={onSubmit}
+      enviando={isSubmitting}
+      erro={erroApi}
+      alterado={alterado}
+      oQueSePerde={produtor ? 'as alterações' : 'o cadastro'}
+      faltam={faltam}
+      paraQue="salvar o produtor"
+      resumo={{
+        titulo: 'Resumo do produtor',
+        linhas: [
+          { rotulo: 'Nome', valor: nome?.trim(), vazio: 'Digite o nome' },
+          ...(produtor
+            ? []
+            : [
+                {
+                  rotulo: 'Documento',
+                  valor: documentoCompleto
+                    ? digitosDoDocumento(documento) === 11
+                      ? 'CPF informado'
+                      : 'CNPJ informado'
+                    : undefined,
+                  vazio: 'Digite o CPF ou o CNPJ',
+                },
+              ]),
+          { rotulo: 'WhatsApp', valor: whatsapp?.trim(), vazio: 'Sem WhatsApp' },
+          { rotulo: 'E-mail', valor: email?.trim(), vazio: 'Digite o e-mail' },
+          {
+            rotulo: 'Depois de salvar',
+            valor: 'O produtor aparece na lista e já pode receber fazendas.',
+            vazio: '',
+          },
+        ],
+      }}
+    >
+      <FormSection
+        number={1}
+        title="Quem é o produtor"
+        description="O nome como aparece nos relatórios e o documento de quem responde pela produção."
+      >
+        <div className="space-y-2">
+          <Label htmlFor="produtor-name">Nome</Label>
+          <Input
+            id="produtor-name"
+            invalid={!!errors.name}
+            aria-describedby={errors.name ? 'erro-produtor-name' : undefined}
+            {...register('name')}
+          />
+          {errors.name && (
+            <p id="erro-produtor-name" className="text-meta text-destructive-strong font-medium">
+              {errors.name.message}
+            </p>
+          )}
+        </div>
 
-        {erroApi && (
-          <div
-            role="alert"
-            className="bg-destructive-subtle text-destructive-strong ring-destructive/20 mt-4 flex items-start gap-2.5 rounded-lg px-4 py-3 text-sm ring-1"
-          >
-            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-            <span>{erroApi}</span>
-          </div>
-        )}
-
-        <form onSubmit={onSubmit} noValidate className="mt-5 space-y-4">
+        {/*
+          Só na criação. O documento é guardado como hash irreversível (HMAC
+          com pepper, por LGPD), então não há como exibi-lo para conferência
+          na edição — e o campo vinha preenchido com a máscara, que travava
+          qualquer alteração de nome, e-mail ou WhatsApp.
+        */}
+        {!produtor && (
           <div className="space-y-2">
-            <Label htmlFor="produtor-name">Nome</Label>
+            <Label htmlFor="produtor-documento">CPF ou CNPJ</Label>
             <Input
-              id="produtor-name"
-              invalid={!!errors.name}
-              aria-describedby={errors.name ? 'erro-produtor-name' : undefined}
-              {...register('name')}
+              id="produtor-documento"
+              inputMode="numeric"
+              placeholder="000.000.000-00"
+              invalid={!!errors.documento}
+              aria-describedby={errors.documento ? 'erro-produtor-documento' : undefined}
+              {...register('documento')}
             />
-            {errors.name && (
-              <p id="erro-produtor-name" className="text-destructive text-xs">
-                {errors.name.message}
+            {errors.documento && (
+              <p
+                id="erro-produtor-documento"
+                className="text-meta text-destructive-strong font-medium"
+              >
+                {errors.documento.message}
               </p>
             )}
           </div>
+        )}
+      </FormSection>
 
-          {/*
-            Só na criação. O documento é guardado como hash irreversível (HMAC
-            com pepper, por LGPD), então não há como exibi-lo para conferência
-            na edição — e o campo vinha preenchido com a máscara, que travava
-            qualquer alteração de nome, e-mail ou WhatsApp.
-          */}
-          {!produtor && (
-            <div className="space-y-2">
-              <Label htmlFor="produtor-documento">CPF ou CNPJ</Label>
-              <Input
-                id="produtor-documento"
-                placeholder="000.000.000-00"
-                invalid={!!errors.documento}
-                aria-describedby={errors.documento ? 'erro-produtor-documento' : undefined}
-                {...register('documento')}
-              />
-              {errors.documento && (
-                <p id="erro-produtor-documento" className="text-destructive text-xs">
-                  {errors.documento.message}
-                </p>
-              )}
-            </div>
-          )}
-
+      <FormSection
+        number={2}
+        title="Contato"
+        description="Por onde o produtor recebe a recomendação e os relatórios."
+      >
+        <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="produtor-whatsapp">WhatsApp</Label>
-            <Input id="produtor-whatsapp" {...register('whatsapp')} />
+            <Label htmlFor="produtor-whatsapp">
+              WhatsApp <span className="text-muted-foreground font-normal">(opcional)</span>
+            </Label>
+            <Input id="produtor-whatsapp" type="tel" inputMode="tel" {...register('whatsapp')} />
           </div>
 
           <div className="space-y-2">
@@ -113,26 +157,13 @@ export function ProdutorFormDialog({
               {...register('email')}
             />
             {errors.email && (
-              <p id="erro-produtor-email" className="text-destructive text-xs">
+              <p id="erro-produtor-email" className="text-meta text-destructive-strong font-medium">
                 {errors.email.message}
               </p>
             )}
           </div>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => aoMudarAberto(false)}
-            >
-              Cancelar
-            </Button>
-            <Button type="submit" loading={isSubmitting}>
-              Salvar
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+        </div>
+      </FormSection>
+    </ModalPadrao>
   )
 }
