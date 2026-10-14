@@ -100,7 +100,7 @@ export function TalhaoDetalhePage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="w-full max-w-7xl space-y-6">
       <CabecalhoDetalhe
         itensBreadcrumb={[
           {

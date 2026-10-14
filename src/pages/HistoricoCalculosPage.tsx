@@ -34,7 +34,7 @@ export function HistoricoCalculosPage() {
   if (naoEncontrado) return <TalhaoNaoEncontrado />
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="w-full max-w-7xl space-y-6">
       <CabecalhoDoTalhao
         talhaoId={talhaoId}
         talhao={talhao}

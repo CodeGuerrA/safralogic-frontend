@@ -197,7 +197,7 @@ export function DashboardPage() {
   const nenhumaOperacao = !carregando && (operacoes.data ?? []).length === 0
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="w-full max-w-7xl space-y-6">
       <CabecalhoPagina
         titulo="Agendamento"
         descricao={dataPorExtenso(hoje)}

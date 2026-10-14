@@ -68,7 +68,7 @@ export function PerfilPage() {
    * formulário que tem alteração. Sem nada digitado, os dois são neutros.
    */
   return (
-    <div className="mx-auto max-w-2xl space-y-8">
+    <div className="w-full max-w-2xl space-y-8">
       <CabecalhoPagina
         titulo="Meu perfil"
         descricao={papel ? `${nome}, ${papel.toLowerCase()}` : nome}
