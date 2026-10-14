@@ -35,7 +35,7 @@ export function ResumoTalhao({ talhao }: { readonly talhao: Talhao }) {
   return (
     <section
       aria-label="Resumo do talhão"
-      className="bg-card border-border rounded-cartao divide-border grid border max-sm:divide-y sm:grid-cols-3 sm:divide-x"
+      className="bg-card border-border rounded-cartao divide-border grid border max-sm:divide-y sm:grid-cols-[1fr_1.5fr_1fr] sm:divide-x"
     >
       <div className="p-5">
         <p className="text-meta text-muted-foreground">Área</p>
@@ -52,7 +52,8 @@ export function ResumoTalhao({ talhao }: { readonly talhao: Talhao }) {
         <p className="text-meta text-muted-foreground">Próxima operação</p>
         {proxima ? (
           <>
-            <p className="text-secao mt-1 font-semibold">
+            {/* O que pede ação domina a faixa; área e progresso ficam de apoio. */}
+            <p className="text-titulo mt-1 font-semibold">
               {APARENCIA_OPERACAO[proxima.type].rotulo}
             </p>
             <p
