@@ -18,7 +18,9 @@ const schema = z.object({
     .string()
     .trim()
     .min(1, 'Digite o e-mail do produtor.')
-    .email('Confira o e-mail: precisa ter @ e o domínio, como nome@fazenda.com.br.'),
+    .pipe(
+      z.email('Confira o e-mail: precisa ter @ e o domínio, como nome@fazenda.com.br.'),
+    ),
   whatsapp: z.string().trim(),
   /*
    * Vazio é válido aqui porque na EDIÇÃO o campo nem existe: o documento é
@@ -44,7 +46,7 @@ function schemaPorModo(ehEdicao: boolean) {
     const digitos = valores.documento.replaceAll(/\D/g, '')
     if (digitos.length !== 11 && digitos.length !== 14) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['documento'],
         message:
           digitos.length === 0

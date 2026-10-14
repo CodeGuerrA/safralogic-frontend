@@ -207,7 +207,7 @@ function lerCampos(
 
 /** Erro do schema só entra no campo que ainda não está pendente nem com erro de formato. */
 function juntarErrosDoSchema(
-  problemas: readonly z.ZodIssue[],
+  problemas: readonly z.core.$ZodIssue[],
   pendencias: readonly CampoPendente[],
   erros: Partial<Record<CampoNumerico, string>>,
 ) {
@@ -222,7 +222,7 @@ function juntarErrosDoSchema(
  * Lê os campos do método e valida com o schema do método — a mesma regra de
  * limites que espelha a Bean Validation do backend, sem uma segunda cópia aqui.
  */
-function montar<S extends z.ZodTypeAny, T>(
+function montar<S extends z.ZodType, T>(
   entradas: EntradasCalculadora,
   campos: readonly CampoNumerico[],
   obrigatorios: readonly CampoNumerico[],

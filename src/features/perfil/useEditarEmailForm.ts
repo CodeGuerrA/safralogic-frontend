@@ -10,7 +10,9 @@ const schema = z.object({
     .string()
     .trim()
     .min(1, 'Digite o seu e-mail.')
-    .email('Confira o e-mail: precisa ter @ e o domínio, como nome@fazenda.com.br.'),
+    .pipe(
+      z.email('Confira o e-mail: precisa ter @ e o domínio, como nome@fazenda.com.br.'),
+    ),
 })
 
 type FormData = z.infer<typeof schema>

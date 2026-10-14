@@ -61,7 +61,12 @@ export function Registrador({
       <div className="flex items-baseline justify-between gap-3">
         <Label htmlFor={id}>
           {rotulo}
-          {unidade && <span className="sr-only"> em {unidade}</span>}
+          {unidade && (
+            <>
+              {' '}
+              <span className="sr-only">em {unidade}</span>
+            </>
+          )}
         </Label>
         {faixa && (
           <span id={`${id}-faixa`} className="text-muted-foreground text-xs tabular-nums">
