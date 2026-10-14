@@ -1,11 +1,16 @@
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Plus } from 'lucide-react'
+import { buttonVariants } from '@/components/ui/button-variants'
 
 interface SecaoProps {
   readonly titulo: string
   readonly contagem?: number
-  /** Ação da seção: neutra, para não competir com a ação principal da ficha. */
+  /**
+   * Ação da seção: botão secundário (contornado), para não competir com a ação
+   * principal da ficha. Sem borda ele só parecia botão no hover, e no celular
+   * não existe hover.
+   */
   readonly acao?: {
     rotulo: string
     aoClicar: () => void
@@ -39,7 +44,7 @@ export function Secao({ titulo, contagem, acao, extras, children }: SecaoProps) 
               type="button"
               onClick={acao.aoClicar}
               disabled={acao.desabilitada}
-              className="disabled:text-muted-foreground text-corpo text-foreground hover:bg-muted rounded-botao focus-visible:ring-ring inline-flex h-10 items-center gap-1.5 px-3 font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:hover:bg-transparent"
+              className={buttonVariants({ variant: 'secondary', size: 'sm' })}
             >
               <Icone className="size-4" aria-hidden />
               {acao.rotulo}
