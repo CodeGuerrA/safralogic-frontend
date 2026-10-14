@@ -18,6 +18,10 @@ function digitosDoDocumento(documento: string | undefined) {
   return (documento ?? '').replaceAll(/\D/g, '').length
 }
 
+function documentoInformado(documento: string | undefined) {
+  return digitosDoDocumento(documento) === 11 ? 'CPF informado' : 'CNPJ informado'
+}
+
 export function ProdutorFormDialog({
   aberto,
   aoMudarAberto,
@@ -67,11 +71,7 @@ export function ProdutorFormDialog({
             : [
                 {
                   rotulo: 'Documento',
-                  valor: documentoCompleto
-                    ? digitosDoDocumento(documento) === 11
-                      ? 'CPF informado'
-                      : 'CNPJ informado'
-                    : undefined,
+                  valor: documentoCompleto ? documentoInformado(documento) : undefined,
                   vazio: 'Digite o CPF ou o CNPJ',
                 },
               ]),

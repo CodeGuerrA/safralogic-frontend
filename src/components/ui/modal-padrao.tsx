@@ -99,6 +99,8 @@ function ErroDoServidor({ erro }: { readonly erro: string }) {
   )
 }
 
+const LARGURA_MAXIMA = { normal: 'sm:max-w-lg', larga: 'sm:max-w-2xl' }
+
 /**
  * Base dos modais (UI-03). Fechar por qualquer caminho (Esc, toque fora, X,
  * Cancelar) passa por `pedirFechamento`: com alteração não salva, pergunta antes.
@@ -145,7 +147,7 @@ export function ModalPadrao({
           <Dialogo.Content
             className={cn(
               'conteudo-modal-padrao bg-card text-foreground sm:rounded-modal sm:border-border fixed inset-0 z-50 flex flex-col outline-none sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[calc(100dvh-4rem)] sm:w-full sm:-translate-x-1/2 sm:-translate-y-1/2 sm:border sm:shadow-xl',
-              resumo ? 'sm:max-w-5xl' : largura === 'larga' ? 'sm:max-w-2xl' : 'sm:max-w-lg',
+              resumo ? 'sm:max-w-5xl' : LARGURA_MAXIMA[largura],
             )}
             // Sem descrição, o Radix avisa no console: aria-describedby vazio é o pedido dele.
             {...(descricao ? {} : { 'aria-describedby': undefined })}
