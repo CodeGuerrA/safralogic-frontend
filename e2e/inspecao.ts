@@ -7,6 +7,7 @@ export interface Problema {
     | 'cortado'
     | 'sobreposicao'
     | 'coberto-por-fixo'
+    | 'alvo-pequeno'
   detalhe: string
 }
 
@@ -161,6 +162,19 @@ export function inspecionar(page: Page): Promise<Inspecao> {
           tipo: 'cortado',
           detalhe: `${descrever(el)} cortado pelo contêiner`,
         })
+      }
+    }
+
+    // Abaixo de 1024 px o uso é por toque: todo alvo precisa de 44 × 44 px (método do Carlos).
+    if (larguraTela < 1024) {
+      for (const el of interativos) {
+        const r = el.getBoundingClientRect()
+        if (Math.round(r.width) < 44 || Math.round(r.height) < 44) {
+          problemas.push({
+            tipo: 'alvo-pequeno',
+            detalhe: `${descrever(el)} tem ${Math.round(r.width)}×${Math.round(r.height)}px`,
+          })
+        }
       }
     }
 

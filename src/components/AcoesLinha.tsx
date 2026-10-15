@@ -51,7 +51,7 @@ export function AcoesLinha({
       <DropdownMenuTrigger
         aria-label={`Ações de ${descricao}`}
         onClick={(e) => e.stopPropagation()}
-        className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring grid size-10 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring grid size-10 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none max-lg:size-11"
       >
         <MoreHorizontal className="size-5" aria-hidden />
       </DropdownMenuTrigger>

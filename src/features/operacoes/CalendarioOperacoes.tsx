@@ -184,7 +184,7 @@ export function CalendarioOperacoes({
                 onClick={() => trocarVisao(valor)}
                 aria-pressed={visao === valor}
                 className={cn(
-                  'rounded-md px-3 py-1 text-xs font-medium transition-colors',
+                  'rounded-md px-3 py-1 text-xs font-medium transition-colors max-lg:min-h-11',
                   visao === valor
                     ? 'bg-card text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground',

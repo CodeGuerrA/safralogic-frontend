@@ -285,7 +285,7 @@ export function LoginPage() {
                         id="password"
                         type={mostrarSenha ? 'text' : 'password'}
                         autoComplete="current-password"
-                        className="bg-card pr-10 pl-9"
+                        className="bg-card pr-12 pl-9"
                         invalid={!!errors.password}
                         aria-describedby={errors.password ? 'erro-password' : undefined}
                         {...register('password')}
@@ -294,7 +294,7 @@ export function LoginPage() {
                         type="button"
                         onClick={alternarSenha}
                         aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
-                        className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 -translate-y-1/2 rounded p-1.5 transition-colors"
+                        className="text-muted-foreground hover:text-foreground absolute top-1/2 right-0 grid size-11 -translate-y-1/2 place-items-center rounded transition-colors"
                       >
                         {mostrarSenha ? (
                           <EyeOff className="size-4" aria-hidden />
@@ -316,7 +316,7 @@ export function LoginPage() {
                   <div className="flex justify-end">
                     <Link
                       to="/recuperar-senha"
-                      className="text-primary hover:text-primary-hover text-meta font-semibold transition-colors"
+                      className="text-primary hover:text-primary-hover text-meta font-semibold transition-colors max-lg:inline-flex max-lg:min-h-11 max-lg:items-center"
                     >
                       Esqueci minha senha
                     </Link>

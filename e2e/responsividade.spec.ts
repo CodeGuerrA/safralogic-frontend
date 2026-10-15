@@ -8,7 +8,7 @@ for (const tela of TELAS) {
     const largura = info.project.use.viewport?.width ?? 0
     test.fixme(
       PENDENTES[tela.nome]?.includes(largura) ?? false,
-      'falha conhecida no relatório "antes" do UI-02',
+      'falha conhecida, com o motivo em PENDENTES (e2e/telas.ts)',
     )
 
     await prepararSessao(page, tela)

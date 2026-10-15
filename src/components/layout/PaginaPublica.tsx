@@ -24,7 +24,7 @@ export function PaginaPublica({ titulo, subtitulo, children }: PaginaPublicaProp
       />
 
       <div className="relative mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-6 py-10">
-        <Link to="/login" className="mb-8 flex items-center gap-3 text-white">
+        <Link to="/login" className="mb-8 flex min-h-11 items-center gap-3 text-white">
           <span className="grid size-10 place-items-center rounded-xl bg-white/10 ring-1 ring-white/20">
             <Leaf className="size-5" aria-hidden />
           </span>
