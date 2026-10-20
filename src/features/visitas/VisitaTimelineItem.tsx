@@ -51,7 +51,7 @@ export function VisitaTimelineItem({
             <button
               type="button"
               onClick={aoAbrir}
-              className="focus-visible:ring-ring rounded-controle text-left hover:underline focus-visible:ring-2 focus-visible:outline-none"
+              className="focus-visible:ring-ring rounded-controle text-left hover:underline focus-visible:ring-2 focus-visible:outline-none max-lg:min-h-11"
             >
               {visita.title}
             </button>

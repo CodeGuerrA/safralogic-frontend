@@ -6,7 +6,7 @@ import { CELULAR, COMPUTADOR, TELAS } from './telas'
 /*
  * Prints de antes e depois do redesenho (UI-04), por tela, em celular e computador.
  * Só roda com PRINTS_DIR: `PRINTS_DIR=docs/redesenho/telas/antes npx playwright test
- * e2e/prints.spec.ts --project=w390 --project=w1366`. TELA filtra uma tela só.
+ * e2e/prints.spec.ts --project=w390 --project=w1440`. TELA filtra uma tela só.
  */
 const DIR = process.env.PRINTS_DIR
 

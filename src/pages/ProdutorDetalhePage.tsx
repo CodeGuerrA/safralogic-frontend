@@ -188,7 +188,7 @@ export function ProdutorDetalhePage() {
                   valor: produtor.email ? (
                     <a
                       href={`mailto:${produtor.email}`}
-                      className="text-primary hover:text-primary-hover inline-flex items-center gap-1.5 break-all transition-colors"
+                      className="text-primary hover:text-primary-hover inline-flex items-center gap-1.5 break-all transition-colors max-lg:min-h-11"
                     >
                       <Mail className="size-3.5 shrink-0" aria-hidden />
                       {produtor.email}

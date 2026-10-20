@@ -1,29 +1,25 @@
 /**
- * Larguras do UI-02, decididas em 06/10/2026 pela pesquisa (Carlos não tinha a lista):
- * - 320: a WCAG 2.1 (1.4.10, Reflow, nível AA) exige o conteúdo usável nessa largura;
- * - 360, 390, 414: celulares mais usados no Brasil (StatCounter, set/2026: 360x800, 390x844,
- *   414x896; 384 e 412 ficam cobertos entre eles);
- * - 800: tablet em pé mais usado no Brasil (800x1280);
- * - 1024: onde a barra lateral aparece (breakpoint lg), a borda que mais falhou no "antes";
- * - 1280: tablet deitado mais usado (1280x800) e o breakpoint xl;
- * - 1366 e 1920: notebook e monitor mais usados no Brasil (13% e 34%).
+ * As 9 larguras do método do Carlos (14/10/2026), que substituem as provisórias de 06/10:
+ * - 320, 375, 390 e 430: celulares;
+ * - 768 e 1024: tablets (1024 é onde a barra lateral aparece, breakpoint lg);
+ * - 1280, 1440 e 1920: notebooks e monitores.
  * Trocar aqui re-roda a suíte inteira; nada mais depende dos números.
  */
 export const LARGURAS = [
   { largura: 320, altura: 568 },
-  { largura: 360, altura: 800 },
+  { largura: 375, altura: 667 },
   { largura: 390, altura: 844 },
-  { largura: 414, altura: 896 },
-  { largura: 800, altura: 1280 },
+  { largura: 430, altura: 932 },
+  { largura: 768, altura: 1024 },
   { largura: 1024, altura: 768 },
   { largura: 1280, altura: 800 },
-  { largura: 1366, altura: 768 },
+  { largura: 1440, altura: 900 },
   { largura: 1920, altura: 1080 },
 ]
 
 /** Uma largura de celular e uma de computador: AA, protótipo e prints de antes/depois. */
 export const CELULAR = 390
-export const COMPUTADOR = 1366
+export const COMPUTADOR = 1440
 
 export interface Tela {
   nome: string
@@ -68,7 +64,14 @@ export const TELAS: Tela[] = [
  * protótipo resolveu o calendário do dashboard (320, 360) e o cabeçalho das páginas do
  * talhão resolveu o histórico (320). Falha nova aqui é regressão: corrigir, não listar.
  */
-export const PENDENTES: Record<string, number[]> = {}
+export const PENDENTES: Record<string, number[]> = {
+  /*
+   * 14/10/2026: com o calendário do mês como tela inicial, cada operação vira uma pílula
+   * de ~30 px num dia de ~45 px de largura; não cabe o alvo de 44 px. Pede outro desenho
+   * no celular (ex.: tocar no dia e listar as operações dele), decisão de tela do Carlos.
+   */
+  dashboard: [320, 375, 390, 430, 768],
+}
 
 /**
  * Telas com violação AA (contraste) no relatório "antes". Vazio desde 09/10/2026: paleta

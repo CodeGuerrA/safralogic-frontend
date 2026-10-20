@@ -312,7 +312,7 @@ export function RevisarLaudoPage() {
                     aria-pressed={ativa}
                     onClick={() => setCamadaAtiva(indice)}
                     className={cn(
-                      'focus-visible:ring-primary/30 inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors focus-visible:ring-4 focus-visible:outline-none',
+                      'focus-visible:ring-primary/30 inline-flex h-10 items-center gap-2 rounded-full max-lg:h-11 border px-4 text-sm font-medium transition-colors focus-visible:ring-4 focus-visible:outline-none',
                       ativa
                         ? 'border-primary bg-primary-subtle text-foreground'
                         : 'border-border bg-card text-muted-foreground hover:text-foreground',

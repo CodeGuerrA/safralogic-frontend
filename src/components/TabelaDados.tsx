@@ -138,17 +138,22 @@ export function TabelaDados<T>({
 
   function conteudoPrincipal(item: T, conteudo: ReactNode) {
     const classe =
-      'focus-visible:ring-ring rounded-controle -mx-1 block max-w-full min-w-0 px-1 text-left focus-visible:ring-2 focus-visible:outline-none'
+      'focus-visible:ring-ring rounded-controle -mx-1 block max-w-full min-w-0 px-1 text-left focus-visible:ring-2 focus-visible:outline-none max-lg:min-h-11 max-lg:content-center'
     if (hrefLinha) {
       return (
-        <Link to={hrefLinha(item)} className={classe}>
+        <Link to={hrefLinha(item)} className={classe} data-principal>
           {conteudo}
         </Link>
       )
     }
     if (aoClicarLinha) {
       return (
-        <button type="button" onClick={() => aoClicarLinha(item)} className={classe}>
+        <button
+          type="button"
+          onClick={() => aoClicarLinha(item)}
+          className={classe}
+          data-principal
+        >
           {conteudo}
         </button>
       )
@@ -196,7 +201,12 @@ export function TabelaDados<T>({
       ) : (
         <div className="border-border bg-card rounded-cartao overflow-hidden border">
           <div className="relative w-full md:overflow-x-auto">
-            <table role="table" className="text-corpo w-full max-md:block">
+            {/* Abaixo de 1024 px o uso é por toque: link e botão das células (e-mail, ações)
+                ganham 44 px de altura. A coluna principal tem a própria regra. */}
+            <table
+              role="table"
+              className="text-corpo w-full max-md:block max-lg:[&_td_:is(a,button):not([data-principal])]:inline-flex max-lg:[&_td_:is(a,button):not([data-principal])]:min-h-11 max-lg:[&_td_:is(a,button):not([data-principal])]:min-w-11 max-lg:[&_td_:is(a,button):not([data-principal])]:items-center max-lg:[&_td_:is(a,button):not([data-principal])]:justify-center"
+            >
               <thead role="rowgroup" className="max-md:hidden">
                 {tabela.getHeaderGroups().map((grupo) => (
                   <tr role="row" key={grupo.id} className="border-border border-b">
@@ -212,7 +222,7 @@ export function TabelaDados<T>({
                           <button
                             type="button"
                             onClick={header.column.getToggleSortingHandler()}
-                            className="hover:text-foreground flex items-center gap-1.5 transition-colors"
+                            className="hover:text-foreground flex items-center gap-1.5 transition-colors max-lg:min-h-11"
                             aria-label={`Ordenar por ${String(header.column.columnDef.header)}`}
                           >
                             {rotulo}

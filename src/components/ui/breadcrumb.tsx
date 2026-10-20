@@ -19,7 +19,10 @@ export function Breadcrumb({ itens }: { readonly itens: ItemBreadcrumb[] }) {
         <span key={item.rotulo} className="flex items-center">
           {i > 0 && <ChevronRight className="mx-1.5 size-3.5 shrink-0" aria-hidden />}
           {item.para ? (
-            <Link to={item.para} className="hover:text-foreground transition-colors">
+            <Link
+              to={item.para}
+              className="hover:text-foreground transition-colors max-lg:inline-flex max-lg:min-h-11 max-lg:items-center"
+            >
               {item.rotulo}
             </Link>
           ) : (

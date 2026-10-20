@@ -192,7 +192,7 @@ export function FazendaDetalhePage() {
                     valor: produtor ? (
                       <Link
                         to={`/produtores/${produtor.id}`}
-                        className="text-primary hover:text-primary-hover"
+                        className="text-primary hover:text-primary-hover max-lg:inline-flex max-lg:min-h-11 max-lg:items-center"
                       >
                         {produtor.name}
                       </Link>

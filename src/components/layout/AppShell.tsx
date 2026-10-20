@@ -56,7 +56,7 @@ function BotaoAssistente() {
       id={ID_BOTAO_ASSISTENTE}
       onClick={aberto ? fechar : abrir}
       aria-expanded={aberto}
-      className="text-corpo hover:bg-muted rounded-botao border-border relative inline-flex h-10 items-center gap-2 border px-3 font-medium transition-colors sm:px-4"
+      className="text-corpo hover:bg-muted rounded-botao border-border relative inline-flex h-10 min-w-10 items-center justify-center gap-2 border px-3 font-medium transition-colors max-lg:h-11 max-lg:min-w-11 sm:px-4"
     >
       <Sparkles className="text-primary size-4" aria-hidden />
       <span className="sr-only sm:not-sr-only">Assistente</span>

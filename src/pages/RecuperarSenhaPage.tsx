@@ -66,7 +66,7 @@ export function RecuperarSenhaPage() {
           </Button>
           <Link
             to="/login"
-            className="text-meta text-muted-foreground hover:text-foreground block text-center font-medium transition-colors"
+            className="text-meta text-muted-foreground hover:text-foreground block text-center font-medium transition-colors max-lg:flex max-lg:min-h-11 max-lg:items-center max-lg:justify-center"
           >
             Voltar para o login
           </Link>
@@ -114,7 +114,7 @@ export function RecuperarSenhaPage() {
 
         <Link
           to="/login"
-          className="text-meta text-muted-foreground hover:text-foreground block text-center font-medium transition-colors"
+          className="text-meta text-muted-foreground hover:text-foreground block text-center font-medium transition-colors max-lg:flex max-lg:min-h-11 max-lg:items-center max-lg:justify-center"
         >
           Voltar para o login
         </Link>
