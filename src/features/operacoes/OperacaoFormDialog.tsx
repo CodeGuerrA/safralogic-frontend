@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Controller } from 'react-hook-form'
 import { useQuery } from '@tanstack/react-query'
 import { listarCiclosDoTalhao } from '@/api/recursos'
-import type { Fazenda, Operacao, Talhao } from '@/api/tipos'
+import type { Fazenda, Operacao, Talhao, TipoOperacao } from '@/api/tipos'
 import { formatarArea, formatarData } from '@/lib/formatadores'
 import { useOperacaoForm } from './useOperacaoForm'
 import { APARENCIA_OPERACAO, TIPOS_OPERACAO } from './aparencia'
@@ -38,6 +38,71 @@ interface OperacaoFormDialogProps {
   /** Data já preenchida ao criar — o dia clicado no calendário. */
   readonly dataInicial?: string
   readonly aoSalvar: (operacao: Operacao) => void
+}
+
+const TEXTOS = {
+  criar: {
+    titulo: 'Agendar operação',
+    descricao: 'Fica registrada como pendente: finalize depois de realizada.',
+    oQueSePerde: 'a operação',
+    paraQue: 'agendar a operação',
+  },
+  editar: {
+    titulo: 'Editar operação',
+    descricao: 'Atualize os dados da operação.',
+    oQueSePerde: 'as alterações',
+    paraQue: 'salvar a operação',
+  },
+}
+
+interface EscolhasDaOperacao {
+  readonly tipo?: TipoOperacao
+  readonly rotuloTalhao: string
+  readonly talhaoDaPagina: boolean
+  readonly temTalhao: boolean
+  readonly data?: string
+  readonly hora?: string
+  readonly area?: number
+}
+
+/**
+ * Resumo ao lado do formulário e quantos obrigatórios faltam: os do schema
+ * (o tipo já nasce preenchido) mais o talhão, que fica fora do formulário mas é
+ * necessário para salvar.
+ */
+function resumoDaOperacao(e: EscolhasDaOperacao) {
+  const area =
+    e.area !== undefined && Number.isFinite(e.area) && e.area > 0 ? e.area : undefined
+  const quando = [e.data ? formatarData(e.data) : '', e.hora ? `às ${e.hora}` : '']
+    .filter(Boolean)
+    .join(' ')
+  const faltam = [e.temTalhao, !!e.data, !!e.hora, area !== undefined].filter(
+    (ok) => !ok,
+  ).length
+  const linhas = [
+    {
+      rotulo: 'Tipo',
+      valor: e.tipo ? APARENCIA_OPERACAO[e.tipo].rotulo : undefined,
+      vazio: 'Escolha o tipo',
+    },
+    {
+      rotulo: 'Talhão',
+      valor: e.rotuloTalhao || (e.talhaoDaPagina ? 'Talhão desta página' : undefined),
+      vazio: 'Escolha a fazenda e o talhão',
+    },
+    { rotulo: 'Data e horário', valor: quando, vazio: 'Escolha a data e o horário' },
+    {
+      rotulo: 'Área',
+      valor: area === undefined ? undefined : formatarArea(area),
+      vazio: 'Digite a área em hectares',
+    },
+    {
+      rotulo: 'Depois de salvar',
+      valor: 'A operação entra na agenda e no talhão como pendente.',
+      vazio: '',
+    },
+  ]
+  return { faltam, linhas }
 }
 
 export function OperacaoFormDialog({
@@ -119,34 +184,23 @@ export function OperacaoFormDialog({
 
   const fazendaNome = (fazendas ?? []).find((f) => f.id === fazendaEscolhida)?.name
   const talhaoNome = (talhoes ?? []).find((t) => t.id === talhaoEfetivo)?.name
-  const areaValida = Number.isFinite(areaDigitada) && areaDigitada > 0
-
-  // Obrigatórios pelo schema (tipo já nasce preenchido) mais o talhão, que
-  // fica fora do formulário mas é necessário para salvar.
-  const faltam =
-    (talhaoEfetivo === null ? 1 : 0) +
-    (dataSelecionada ? 0 : 1) +
-    (horaSelecionada ? 0 : 1) +
-    (areaValida ? 0 : 1)
-
-  const rotuloTalhao = [fazendaNome, talhaoNome].filter(Boolean).join(' / ')
-  const quando = [
-    dataSelecionada ? formatarData(dataSelecionada) : '',
-    horaSelecionada ? `às ${horaSelecionada}` : '',
-  ]
-    .filter(Boolean)
-    .join(' ')
+  const { faltam, linhas } = resumoDaOperacao({
+    tipo: tipoSelecionado,
+    rotuloTalhao: [fazendaNome, talhaoNome].filter(Boolean).join(' / '),
+    talhaoDaPagina: !precisaEscolherTalhao,
+    temTalhao: talhaoEfetivo !== null,
+    data: dataSelecionada,
+    hora: horaSelecionada,
+    area: areaDigitada,
+  })
+  const textos = operacao ? TEXTOS.editar : TEXTOS.criar
 
   return (
     <ModalPadrao
       aberto={aberto}
       aoMudarAberto={aoMudarAberto}
-      titulo={operacao ? 'Editar operação' : 'Agendar operação'}
-      descricao={
-        operacao
-          ? 'Atualize os dados da operação.'
-          : 'Fica registrada como pendente: finalize depois de realizada.'
-      }
+      titulo={textos.titulo}
+      descricao={textos.descricao}
       rotuloPrincipal="Salvar operação"
       aoEnviar={onSubmit}
       enviando={isSubmitting}
@@ -155,42 +209,10 @@ export function OperacaoFormDialog({
       desabilitado={talhaoEfetivo === null}
       erro={erroApi}
       alterado={alterado || fazendaEscolhida !== null}
-      oQueSePerde={operacao ? 'as alterações' : 'a operação'}
+      oQueSePerde={textos.oQueSePerde}
       faltam={faltam}
-      paraQue={operacao ? 'salvar a operação' : 'agendar a operação'}
-      resumo={{
-        titulo: 'Resumo da operação',
-        linhas: [
-          {
-            rotulo: 'Tipo',
-            valor: tipoSelecionado
-              ? APARENCIA_OPERACAO[tipoSelecionado].rotulo
-              : undefined,
-            vazio: 'Escolha o tipo',
-          },
-          {
-            rotulo: 'Talhão',
-            valor:
-              rotuloTalhao || (fieldId !== undefined ? 'Talhão desta página' : undefined),
-            vazio: 'Escolha a fazenda e o talhão',
-          },
-          {
-            rotulo: 'Data e horário',
-            valor: quando,
-            vazio: 'Escolha a data e o horário',
-          },
-          {
-            rotulo: 'Área',
-            valor: areaValida ? formatarArea(areaDigitada) : undefined,
-            vazio: 'Digite a área em hectares',
-          },
-          {
-            rotulo: 'Depois de salvar',
-            valor: 'A operação entra na agenda e no talhão como pendente.',
-            vazio: '',
-          },
-        ],
-      }}
+      paraQue={textos.paraQue}
+      resumo={{ titulo: 'Resumo da operação', linhas }}
     >
       <FormSection
         number={1}
