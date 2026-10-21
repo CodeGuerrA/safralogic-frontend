@@ -44,7 +44,7 @@ export function SheetContent({
         {children}
         <Primitiva.Close
           aria-label="Fechar"
-          className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring absolute top-3 right-3 grid size-10 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
+          className="absolute top-3 right-3 grid size-11 place-items-center rounded-full opacity-80 transition hover:bg-black/10 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-current focus-visible:outline-none"
         >
           <X className="size-5" aria-hidden />
         </Primitiva.Close>

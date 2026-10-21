@@ -29,6 +29,9 @@ colors:
   op-calagem: "#e11d48"
   op-outro: "#64748b"
   visor: "#0b2e22"
+  moldura: "#0d3b2a"
+  moldura-texto-secundario: "#c3d3cb"
+  moldura-selecionado: "#1d5640"
 typography:
   numero:
     fontFamily: "Inter Variable, system-ui, sans-serif"
@@ -232,8 +235,14 @@ ligados, cada um um link), `ResumoTalhao` / faixa de indicadores (número grande
 `ConfirmacaoExclusao` é `AlertDialog` (anunciado como alerta, toque fora não fecha).
 
 ### Navegação
-Barra lateral clara em grupos (Cadastros, Conhecimento), recolhível com dica no foco; gaveta no
-celular. O assistente fica no cabeçalho.
+Moldura verde (`moldura`): a barra do topo e a barra lateral na mesma cor, com o conteúdo num
+painel claro de canto arredondado (`rounded-tl-modal`, só no computador). Pedido do Carlos em
+15/10/2026, na referência que ele fez para a Asbraer: o sistema estava "só uma cor". Texto branco
+(12,6:1), secundário `moldura-texto-secundario` (7,9:1), item ativo em `moldura-selecionado` com o
+ícone em `primary-light`. Na moldura o anel de foco é branco (classe `.moldura`). Itens em grupos
+(Cadastros, Conhecimento), recolhível com dica no foco; gaveta verde no celular. O assistente fica
+no cabeçalho. O protótipo do UI-04 (`/prototipo`) mantém a barra clara aprovada
+(`.identidade-aprovada`).
 
 ### Avisos
 `sonner` (ADR-14), um só no app: verbo no particípio ("Laudo enviado"). Erro não vai em aviso:

@@ -34,8 +34,8 @@ function ItemMenu({
         'text-corpo rounded-controle flex h-10 items-center gap-3 px-3 font-medium transition-colors',
         recolhida && 'justify-center px-0',
         ativo
-          ? 'bg-card text-sidebar-foreground ring-sidebar-border shadow-xs ring-1'
-          : 'text-sidebar-muted hover:bg-muted hover:text-sidebar-foreground',
+          ? 'bg-sidebar-selecionado text-sidebar-foreground'
+          : 'text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground',
       )}
     >
       <Icone
@@ -64,9 +64,12 @@ export function Navegacao({ recolhida = false, aoNavegar }: NavegacaoProps) {
             (recolhida ? (
               <hr className="border-sidebar-border mx-3 mb-2" />
             ) : (
-              <p className="text-legenda text-sidebar-muted px-3 pb-1 font-medium">
-                {grupo.titulo}
-              </p>
+              <>
+                <hr className="border-sidebar-border mx-3 mb-4" />
+                <p className="text-legenda text-sidebar-muted px-3 pb-1 font-medium">
+                  {grupo.titulo}
+                </p>
+              </>
             ))}
           <ul className="space-y-0.5">
             {grupo.itens.map((item) => (
@@ -89,7 +92,7 @@ export function Marca({ recolhida = false }: { readonly recolhida?: boolean }) {
         recolhida && 'justify-center px-0',
       )}
     >
-      <span className="bg-primary text-primary-foreground rounded-controle grid size-8 shrink-0 place-items-center">
+      <span className="bg-sidebar-selecionado text-sidebar-active rounded-controle grid size-8 shrink-0 place-items-center">
         <Leaf className="size-4.5" aria-hidden />
       </span>
       {!recolhida && (
@@ -110,7 +113,7 @@ export function Sidebar({ recolhida, aoAlternar }: SidebarProps) {
   return (
     <aside
       className={cn(
-        'bg-sidebar border-sidebar-border flex h-full flex-col border-r transition-[width] duration-200',
+        'bg-sidebar moldura flex h-full flex-col transition-[width] duration-200',
         recolhida ? 'w-[4.5rem] px-2' : 'w-72 px-3',
       )}
     >
@@ -124,7 +127,7 @@ export function Sidebar({ recolhida, aoAlternar }: SidebarProps) {
           onClick={aoAlternar}
           aria-label={recolhida ? 'Expandir menu' : 'Recolher menu'}
           className={cn(
-            'text-sidebar-muted hover:bg-muted hover:text-sidebar-foreground text-corpo rounded-controle flex h-10 w-full items-center gap-3 px-3 transition-colors',
+            'text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground text-corpo rounded-controle flex h-10 w-full items-center gap-3 px-3 transition-colors',
             recolhida && 'justify-center px-0',
           )}
         >

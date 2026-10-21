@@ -115,12 +115,18 @@
    */
   --op-outro: #64748b; /* slate-500 */
 
-  /* Barra lateral clara, da mesma família dos neutros (UI-01): a marca fica no item ativo. */
-  --sidebar: #f1f4f2;
-  --sidebar-foreground: #171c18;
-  --sidebar-muted: #565d57;
-  --sidebar-active: #047857;
-  --sidebar-border: #dce1dd;
+  /*
+   * Moldura verde (barra do topo + barra lateral), com o conteúdo num painel claro:
+   * pedido do Carlos em 15/10/2026 ("só uma cor"), na referência que ele fez para a
+   * Asbraer. Texto branco 12,6:1 no fundo; texto secundário 7,9:1; ícone ativo 9,5:1.
+   */
+  --sidebar: #0d3b2a;
+  --sidebar-foreground: #ffffff;
+  --sidebar-muted: #c3d3cb;
+  --sidebar-active: #6ee7b7;
+  --sidebar-border: #24503f;
+  --sidebar-hover: #164a36;
+  --sidebar-selecionado: #1d5640;
 
   /*
    * Calculadora Instrumento — visor verde-profundo e fita de papel. Contraste
@@ -192,6 +198,8 @@
   --color-sidebar-muted: var(--sidebar-muted);
   --color-sidebar-active: var(--sidebar-active);
   --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-selecionado: var(--sidebar-selecionado);
 
   --color-visor: var(--visor);
   --color-visor-foreground: var(--visor-foreground);
@@ -273,6 +281,20 @@
    */
   :focus-visible {
     @apply outline-ring outline-2 outline-offset-2;
+  }
+
+  /* O protótipo do UI-04 é o registro do que foi aprovado: mantém a barra lateral clara. */
+  .identidade-aprovada {
+    --sidebar: #f1f4f2;
+    --sidebar-foreground: #171c18;
+    --sidebar-muted: #565d57;
+    --sidebar-active: #047857;
+    --sidebar-border: #dce1dd;
+  }
+
+  /* Na moldura verde o anel verde some: lá ele é branco. */
+  .moldura :focus-visible {
+    @apply outline-white;
   }
 
   /*

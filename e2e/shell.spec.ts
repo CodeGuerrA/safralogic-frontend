@@ -43,8 +43,8 @@ test('recolhido, o Tab mostra o nome de cada item', async ({ page }, info) => {
   await fazendas.focus()
 
   await expect(page.getByRole('tooltip')).toHaveText('Fazendas')
-  await expect(fazendas).not.toHaveClass(/bg-card/)
-  await expect(page.getByRole('link', { name: 'Produtores' })).toHaveClass(/bg-card/)
+  await expect(fazendas).not.toHaveClass(/bg-sidebar-selecionado/)
+  await expect(page.getByRole('link', { name: 'Produtores' })).toHaveClass(/bg-sidebar-selecionado/)
 
   await page.reload()
   await expect(page.getByRole('button', { name: 'Expandir menu' })).toBeVisible()

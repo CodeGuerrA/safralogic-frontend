@@ -56,9 +56,9 @@ function BotaoAssistente() {
       id={ID_BOTAO_ASSISTENTE}
       onClick={aberto ? fechar : abrir}
       aria-expanded={aberto}
-      className="text-corpo hover:bg-muted rounded-botao border-border relative inline-flex h-10 min-w-10 items-center justify-center gap-2 border px-3 font-medium transition-colors max-lg:h-11 max-lg:min-w-11 sm:px-4"
+      className="text-corpo hover:bg-sidebar-hover rounded-botao border-sidebar-border relative inline-flex h-10 min-w-10 items-center justify-center gap-2 border px-3 font-medium transition-colors max-lg:h-11 max-lg:min-w-11 sm:px-4"
     >
-      <Sparkles className="text-primary size-4" aria-hidden />
+      <Sparkles className="text-sidebar-active size-4" aria-hidden />
       <span className="sr-only sm:not-sr-only">Assistente</span>
       {naoLidas > 0 && (
         <span className="bg-destructive text-destructive-foreground text-legenda absolute -top-1.5 -right-1.5 grid min-w-5 place-items-center rounded-full px-1 font-semibold">
@@ -95,13 +95,16 @@ export function AppShell() {
   return (
     <TooltipProvider>
       <Sheet open={gavetaAberta} onOpenChange={setGavetaAberta}>
-        <div className="bg-background flex h-screen overflow-hidden">
+        <div className="bg-sidebar flex h-screen overflow-hidden">
           <div className="hidden shrink-0 lg:block">
             <Sidebar recolhida={recolhida} aoAlternar={() => setRecolhida((v) => !v)} />
           </div>
 
           {/* Celular e tablet: gaveta. Esc, toque fora e foco preso vêm do Radix. */}
-          <SheetContent lado="esquerda" className="bg-sidebar px-3 lg:hidden">
+          <SheetContent
+            lado="esquerda"
+            className="bg-sidebar text-sidebar-foreground moldura px-3 lg:hidden"
+          >
             <SheetTitle className="sr-only">Menu</SheetTitle>
             <SheetDescription className="sr-only">
               Navegação principal do SafraLogic
@@ -113,11 +116,11 @@ export function AppShell() {
           </SheetContent>
 
           <div className="flex min-w-0 flex-1 flex-col">
-            <header className="border-border bg-background flex h-16 shrink-0 items-center gap-2 border-b px-4 sm:gap-3 sm:px-6">
+            <header className="bg-sidebar text-sidebar-foreground moldura flex h-16 shrink-0 items-center gap-2 px-4 sm:gap-3 sm:px-6">
               {/* SheetTrigger, não botão solto: o Radix só devolve o foco ao próprio gatilho. */}
               <SheetTrigger
                 aria-label="Abrir menu"
-                className="hover:bg-muted -ml-2 grid size-11 shrink-0 place-items-center rounded-full transition-colors lg:hidden"
+                className="hover:bg-sidebar-hover -ml-2 grid size-11 shrink-0 place-items-center rounded-full transition-colors lg:hidden"
               >
                 <Menu className="size-5" aria-hidden />
               </SheetTrigger>
@@ -128,9 +131,18 @@ export function AppShell() {
 
               <BotaoAssistente />
 
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className="text-corpo hover:bg-sidebar-hover rounded-botao border-sidebar-border hidden h-10 items-center gap-2 border px-4 font-medium transition-colors max-lg:h-11 sm:inline-flex"
+              >
+                <LogOut className="size-4" aria-hidden />
+                Sair
+              </button>
+
               <DropdownMenu>
-                <DropdownMenuTrigger className="hover:bg-muted focus-visible:ring-ring rounded-botao flex items-center gap-2.5 py-1 pr-1 pl-1 transition-colors focus-visible:ring-2 focus-visible:outline-none sm:pr-3">
-                  <span className="bg-muted text-foreground text-meta grid size-9 shrink-0 place-items-center rounded-full font-semibold">
+                <DropdownMenuTrigger className="hover:bg-sidebar-hover rounded-botao flex items-center gap-2.5 py-1 pr-1 pl-1 transition-colors focus-visible:ring-2 focus-visible:outline-none sm:pr-3">
+                  <span className="bg-sidebar-selecionado text-sidebar-foreground text-meta grid size-9 shrink-0 place-items-center rounded-full font-semibold">
                     {iniciais(nome)}
                   </span>
                   <span className="hidden text-left sm:block">
@@ -138,9 +150,7 @@ export function AppShell() {
                       {nome}
                     </span>
                     {papel && (
-                      <span className="text-meta text-muted-foreground block">
-                        {papel}
-                      </span>
+                      <span className="text-meta text-sidebar-muted block">{papel}</span>
                     )}
                   </span>
                 </DropdownMenuTrigger>
@@ -184,7 +194,7 @@ export function AppShell() {
               (como os textos sr-only). Sem ele, eles se posicionam pela página inteira, o
               documento cresce além do h-screen e aparece uma segunda rolagem na janela.
             */}
-            <main className="relative flex-1 overflow-y-auto p-4 sm:p-6">
+            <main className="bg-background lg:rounded-tl-modal relative flex-1 overflow-y-auto p-4 sm:p-6">
               <Outlet />
             </main>
           </div>

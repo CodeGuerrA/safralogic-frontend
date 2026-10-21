@@ -181,7 +181,7 @@ export function ShellPrototipo() {
   return (
     <TooltipProvider>
       <Sheet open={gavetaAberta} onOpenChange={setGavetaAberta}>
-        <div className="bg-background flex h-full">
+        <div className="bg-background identidade-aprovada flex h-full">
           <aside
             className={cn(
               'bg-sidebar border-sidebar-border hidden shrink-0 flex-col border-r transition-[width] duration-200 lg:flex',
@@ -213,7 +213,7 @@ export function ShellPrototipo() {
             </div>
           </aside>
 
-          <SheetContent lado="esquerda" className="bg-sidebar px-3">
+          <SheetContent lado="esquerda" className="bg-sidebar identidade-aprovada px-3">
             <SheetTitle className="sr-only">Menu</SheetTitle>
             <SheetDescription className="sr-only">
               Navegação principal do SafraLogic
