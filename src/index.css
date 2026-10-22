@@ -623,6 +623,14 @@
     padding: 0;
   }
 
+  /* Abaixo de 1024 px o uso é por toque: a pílula da operação ganha 44 px de altura. */
+  @media (max-width: 1023.98px) {
+    .calendario-safra .fc-daygrid-event-harness > .fc-daygrid-event {
+      display: flex;
+      min-height: 2.75rem;
+    }
+  }
+
   .calendario-safra .fc-event:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 1px;

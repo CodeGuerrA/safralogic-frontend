@@ -104,7 +104,9 @@ describe('DashboardPage', () => {
     })
 
     it('"Hoje" junta a de hoje e a atrasada; a concluída não aparece', async () => {
-      renderComProviders(<DashboardPage />, { initialEntries: ['/dashboard?visao=agenda'] })
+      renderComProviders(<DashboardPage />, {
+        initialEntries: ['/dashboard?visao=agenda'],
+      })
 
       const hoje = (await screen.findByRole('heading', { name: /^Hoje/ })).closest(
         'section',
@@ -115,8 +117,27 @@ describe('DashboardPage', () => {
       expect(within(hoje).queryByText('Plantio')).not.toBeInTheDocument()
     })
 
+    it('no celular abre na agenda: o dia do mês não cabe o toque de 44 px', async () => {
+      const original = globalThis.matchMedia
+      globalThis.matchMedia = ((consulta: string) => ({
+        ...original(consulta),
+        matches: consulta.includes('max-width'),
+      })) as typeof globalThis.matchMedia
+      try {
+        renderComProviders(<DashboardPage />)
+
+        expect(await screen.findByRole('heading', { name: /^Hoje/ })).toBeInTheDocument()
+        expect(screen.queryByRole('heading', { name: 'Mês' })).not.toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Ver o mês' })).toBeInTheDocument()
+      } finally {
+        globalThis.matchMedia = original
+      }
+    })
+
     it('"Próximos 7 dias" agrupa por dia', async () => {
-      renderComProviders(<DashboardPage />, { initialEntries: ['/dashboard?visao=agenda'] })
+      renderComProviders(<DashboardPage />, {
+        initialEntries: ['/dashboard?visao=agenda'],
+      })
 
       const proximos = (
         await screen.findByRole('heading', { name: /^Próximos 7 dias/ })
