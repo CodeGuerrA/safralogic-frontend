@@ -1,0 +1,17 @@
+# Mesma régua do envio manual: lint, testes de unidade e build (o build roda o tsc -b).
+# Entrou depois que a main ficou 6 dias sem compilar sem ninguém ver (out/2026).
+name: ci
+on: [push, pull_request]
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
