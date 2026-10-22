@@ -19,6 +19,7 @@ import { LegendaOperacoes } from '@/features/operacoes/LegendaOperacoes'
 import { DetalheOperacaoDialog } from '@/features/operacoes/DetalheOperacaoDialog'
 import { OperacaoFormDialog } from '@/features/operacoes/OperacaoFormDialog'
 import { AgendaOperacoes } from '@/features/operacoes/AgendaOperacoes'
+import { useCelular } from '@/lib/useCelular'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Aviso } from '@/components/Aviso'
@@ -82,6 +83,13 @@ function Indicador({
       <p className="text-meta text-muted-foreground mt-1">{apoio}</p>
     </div>
   )
+}
+
+/** Sem escolha na URL, o mês abre no tablet e no computador e a agenda no celular. */
+function abreNoMes(visao: string | null, celular: boolean) {
+  if (visao === 'mes') return true
+  if (visao === 'agenda') return false
+  return !celular
 }
 
 export function DashboardPage() {
@@ -178,8 +186,14 @@ export function DashboardPage() {
     : undefined
 
   const [parametros, setParametros] = useSearchParams()
-  const verMes = parametros.get('visao') !== 'agenda'
-  const trocarVisao = (mes: boolean) => setParametros(mes ? {} : { visao: 'agenda' })
+  /*
+   * O mês é a tela inicial no tablet e no computador (pedido do Carlos, 14/10). No
+   * celular o dia da grade tem ~41 px e a operação não cabe no toque de 44 px: lá a
+   * agenda abre primeiro, e o mês continua a um toque em "Ver o mês".
+   */
+  const celular = useCelular()
+  const verMes = abreNoMes(parametros.get('visao'), celular)
+  const trocarVisao = (mes: boolean) => setParametros({ visao: mes ? 'mes' : 'agenda' })
 
   const hoje = hojeIso()
   const pendentes = (operacoes.data ?? []).filter((o) => o.status === 'PENDING')

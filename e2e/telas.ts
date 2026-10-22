@@ -64,14 +64,7 @@ export const TELAS: Tela[] = [
  * protótipo resolveu o calendário do dashboard (320, 360) e o cabeçalho das páginas do
  * talhão resolveu o histórico (320). Falha nova aqui é regressão: corrigir, não listar.
  */
-export const PENDENTES: Record<string, number[]> = {
-  /*
-   * 14/10/2026: com o calendário do mês como tela inicial, cada operação vira uma pílula
-   * de ~30 px num dia de ~45 px de largura; não cabe o alvo de 44 px. Pede outro desenho
-   * no celular (ex.: tocar no dia e listar as operações dele), decisão de tela do Carlos.
-   */
-  dashboard: [320, 375, 390, 430, 768],
-}
+export const PENDENTES: Record<string, number[]> = {}
 
 /**
  * Telas com violação AA (contraste) no relatório "antes". Vazio desde 09/10/2026: paleta
