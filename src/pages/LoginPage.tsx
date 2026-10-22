@@ -149,7 +149,7 @@ export function LoginPage() {
         <header className="flex items-center gap-3 text-white">
           {!mostrarIntro && (
             <motion.div layoutId="marca-safralogic" className="flex items-center gap-3">
-              <span className="grid size-10 place-items-center rounded-xl bg-white/10 ring-1 ring-white/20 backdrop-blur-md">
+              <span className="grid size-10 place-items-center rounded-xl bg-white/10 ring-1 ring-white/20">
                 <Leaf className="size-5" aria-hidden />
               </span>
               <span className="text-xl font-semibold tracking-tight">SafraLogic</span>

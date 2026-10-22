@@ -21,24 +21,9 @@ export function JanelaAssistente() {
           evento.preventDefault()
           document.getElementById(ID_BOTAO_ASSISTENTE)?.focus()
         }}
-        className="bg-card/90 border-border/60 backdrop-blur-xl"
+        className="bg-card border-border"
       >
-        {/*
-         * Vidro fosco de verdade, não cosmético: dois blobs estáticos (verde
-         * da marca + dourado de colheita) borrados atrás do cartão inteiro,
-         * não só de um card interno. Estáticos de propósito — profundidade
-         * sem o custo (e a distração) de animação contínua.
-         */}
-        <div
-          aria-hidden
-          className="bg-primary/25 pointer-events-none absolute -top-16 -left-16 size-56 rounded-full blur-[100px]"
-        />
-        <div
-          aria-hidden
-          className="bg-op-colheita/20 pointer-events-none absolute -right-16 -bottom-24 size-56 rounded-full blur-[100px]"
-        />
-
-        <div className="border-border/60 relative flex items-center justify-between border-b px-4 py-3">
+        <div className="border-border flex items-center justify-between border-b px-4 py-3">
           <div className="flex items-center gap-2.5">
             <span className="bg-primary-subtle grid size-8 place-items-center rounded-lg">
               <Leaf className="text-primary size-4" aria-hidden />
@@ -49,7 +34,7 @@ export function JanelaAssistente() {
             type="button"
             onClick={fechar}
             aria-label="Fechar assistente"
-            className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-lg p-1.5 transition-colors"
+            className="text-muted-foreground hover:bg-muted hover:text-foreground grid size-9 place-items-center rounded-lg transition-colors max-lg:size-11"
           >
             <X className="size-4" aria-hidden />
           </button>
