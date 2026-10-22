@@ -85,6 +85,13 @@ function Indicador({
   )
 }
 
+/** Sem escolha na URL, o mês abre no tablet e no computador e a agenda no celular. */
+function abreNoMes(visao: string | null, celular: boolean) {
+  if (visao === 'mes') return true
+  if (visao === 'agenda') return false
+  return !celular
+}
+
 export function DashboardPage() {
   const [produtores, fazendas, talhoes, operacoes] = useQueries({
     queries: [
@@ -185,8 +192,7 @@ export function DashboardPage() {
    * agenda abre primeiro, e o mês continua a um toque em "Ver o mês".
    */
   const celular = useCelular()
-  const visao = parametros.get('visao')
-  const verMes = visao === 'mes' || (visao !== 'agenda' && !celular)
+  const verMes = abreNoMes(parametros.get('visao'), celular)
   const trocarVisao = (mes: boolean) => setParametros({ visao: mes ? 'mes' : 'agenda' })
 
   const hoje = hojeIso()
