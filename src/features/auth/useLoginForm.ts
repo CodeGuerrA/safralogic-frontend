@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { ApiError } from '@/api/client'
 import { useAuth } from './useAuth'
-import { guardarUserIdTrocaSenha } from './trocaSenha'
+import { guardarTrocaSenha } from './trocaSenha'
 
 const schema = z.object({
   username: z.string().min(1, 'Digite o seu usuário.'),
@@ -55,7 +55,7 @@ export function useLoginForm() {
       if (error instanceof ApiError && error.status === 428) {
         const corpo = error.details as { userId?: string } | undefined
         if (corpo?.userId) {
-          guardarUserIdTrocaSenha(corpo.userId)
+          guardarTrocaSenha(corpo.userId, data.password)
           navigate('/definir-senha', { replace: true })
           return
         }

@@ -3,6 +3,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderComProviders } from '@/test/render'
 import { LoginPage } from './LoginPage'
+import { obterSenhaTemporaria } from '@/features/auth/trocaSenha'
 
 function mockFetch(status: number, body: unknown) {
   return vi.spyOn(globalThis, 'fetch').mockResolvedValue(
@@ -113,7 +114,11 @@ describe('LoginPage', () => {
 
   it('428 (senha temporária) guarda o userId em vez de mostrar erro de credencial', async () => {
     const user = userEvent.setup()
-    mockFetch(428, { isSuccess: false, isPasswordChangeRequired: true, userId: 'user-999' })
+    mockFetch(428, {
+      isSuccess: false,
+      isPasswordChangeRequired: true,
+      userId: 'user-999',
+    })
     renderComProviders(<LoginPage />)
 
     await user.type(screen.getByLabelText('Usuário'), 'agronomo')
@@ -124,6 +129,10 @@ describe('LoginPage', () => {
       expect(sessionStorage.getItem('safraLogic_set_password_userId')).toBe('user-999')
     })
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    // A senha temporária segue em memória para a prova do primeiro acesso, nunca em storage.
+    expect(obterSenhaTemporaria()).toBe('senha-temporaria')
+    expect(JSON.stringify({ ...sessionStorage })).not.toContain('senha-temporaria')
+    expect(JSON.stringify({ ...localStorage })).not.toContain('senha-temporaria')
   })
 
   it('guarda os tokens e não deixa o refresh de fora', async () => {
