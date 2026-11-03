@@ -43,3 +43,7 @@ geral.
 
 Também corrigido: "hoje" era calculado em UTC (`toISOString`), e depois das 21h no Brasil a
 operação de hoje aparecia como de amanhã (`src/lib/datas.ts`).
+
+## Revisão de 03/11/2026: abas Agenda e Mês
+
+A troca de visão saiu dos botões "Ver o mês" e "Ver a agenda" (cada um num cabeçalho de seção) e virou as abas Agenda e Mês de uma superfície, no padrão das fichas; as listas de Hoje e Próximos 7 dias perderam a moldura própria; o título do mês sobe só a primeira letra ("Novembro de 2026"). Commit `99ffdff`.
