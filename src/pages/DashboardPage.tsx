@@ -197,7 +197,7 @@ export function DashboardPage() {
    */
   const celular = useCelular()
   const verMes = abreNoMes(parametros.get('visao'), celular)
-  // replace: trocar de visão não empilha histórico, como as abas das fichas.
+  // Empilha histórico de propósito: o Voltar do navegador volta da visão do mês para a agenda.
   const trocarVisao = (visao: string) =>
     setParametros(
       (atuais) => {
@@ -205,7 +205,7 @@ export function DashboardPage() {
         novos.set('visao', visao)
         return novos
       },
-      { replace: true, preventScrollReset: true },
+      { preventScrollReset: true },
     )
 
   const hoje = hojeIso()
