@@ -3,6 +3,7 @@ import { Ellipsis, Pencil, Trash2 } from 'lucide-react'
 import { Breadcrumb, type ItemBreadcrumb } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { cn } from '@/lib/utils'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,6 +22,11 @@ interface CabecalhoDetalheProps {
   readonly aoExcluir: () => void
   /** "Excluir produtor": a ação destrutiva fica no menu, longe do clique por engano. */
   readonly rotuloExcluir: string
+  /**
+   * "Editar talhão": com ele, Editar sai do topo e vira o primeiro item de "Mais
+   * ações" (ficha em abas, em que cada aba já tem a sua ação).
+   */
+  readonly rotuloEditarNoMenu?: string
 }
 
 /**
@@ -37,6 +43,7 @@ export function CabecalhoDetalhe({
   acaoPrincipal,
   aoExcluir,
   rotuloExcluir,
+  rotuloEditarNoMenu,
 }: CabecalhoDetalheProps) {
   return (
     <div className="space-y-4">
@@ -48,7 +55,15 @@ export function CabecalhoDetalhe({
           <Skeleton className="h-4 w-48" />
         </div>
       ) : (
-        <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        // Só o menu ••• de ação (ficha em abas): ele fica na linha do título também no celular.
+        <header
+          className={cn(
+            'flex gap-4',
+            acaoPrincipal || !rotuloEditarNoMenu
+              ? 'flex-col lg:flex-row lg:items-end lg:justify-between'
+              : 'flex-row items-start justify-between',
+          )}
+        >
           <div className="min-w-0 space-y-1.5">
             <h1 className="text-titulo font-semibold text-balance">{nome}</h1>
             {subtitulo && (
@@ -58,15 +73,17 @@ export function CabecalhoDetalhe({
             )}
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button
-              variant="secondary"
-              size="lg"
-              onClick={aoEditar}
-              className="flex-1 sm:flex-none"
-            >
-              <Pencil aria-hidden />
-              Editar
-            </Button>
+            {!rotuloEditarNoMenu && (
+              <Button
+                variant="secondary"
+                size="lg"
+                onClick={aoEditar}
+                className="flex-1 sm:flex-none"
+              >
+                <Pencil aria-hidden />
+                Editar
+              </Button>
+            )}
             {acaoPrincipal && (
               <div className="order-first w-full *:w-full sm:order-none sm:w-auto sm:*:w-auto">
                 {acaoPrincipal}
@@ -75,11 +92,17 @@ export function CabecalhoDetalhe({
             <DropdownMenu>
               <DropdownMenuTrigger
                 aria-label={`Mais ações de ${nome}`}
-                className="hover:bg-muted border-border focus-visible:ring-ring grid size-12 shrink-0 place-items-center rounded-full border transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                className="hover:bg-muted border-border focus-visible:ring-ring rounded-botao grid size-12 shrink-0 place-items-center border transition-colors focus-visible:ring-2 focus-visible:outline-none"
               >
                 <Ellipsis className="size-5" aria-hidden />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                {rotuloEditarNoMenu && (
+                  <DropdownMenuItem onSelect={aoEditar}>
+                    <Pencil aria-hidden />
+                    {rotuloEditarNoMenu}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem
                   onSelect={aoExcluir}
                   className="text-destructive-strong focus:bg-destructive-subtle data-[highlighted]:bg-destructive-subtle"

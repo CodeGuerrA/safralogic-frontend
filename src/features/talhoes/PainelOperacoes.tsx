@@ -17,16 +17,19 @@ import { AcoesLinha } from '@/components/AcoesLinha'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Secao } from '@/components/Secao'
+import { BotaoDaSecao, Secao, type AcaoDaSecao } from '@/components/Secao'
+import { EstadoErro } from '@/components/EstadoErro'
 import { SeloOperacao } from '@/features/operacoes/SeloOperacao'
 import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'
 import { OperacaoFormDialog } from '@/features/operacoes/OperacaoFormDialog'
 
 interface PainelOperacoesProps {
   readonly talhaoId: number
+  /** Na aba própria: o título fica com a aba e a ação da seção vira a principal (verde). */
+  readonly emAba?: boolean
 }
 
-export function PainelOperacoes({ talhaoId }: PainelOperacoesProps) {
+export function PainelOperacoes({ talhaoId, emAba = false }: PainelOperacoesProps) {
   const queryClient = useQueryClient()
   const operacoes = useQuery({ queryKey: ['operacoes'], queryFn: listarOperacoes })
   const ciclos = useQuery({
@@ -142,39 +145,57 @@ export function PainelOperacoes({ talhaoId }: PainelOperacoesProps) {
     [],
   )
 
+  const agendar: AcaoDaSecao = {
+    rotulo: 'Agendar operação',
+    aoClicar: abrirCriar,
+    principal: emAba,
+  }
+
+  // Na aba, o botão vai para a linha da busca: uma faixa de controles só.
   return (
     <Secao
       titulo="Operações"
+      tituloOculto={emAba}
       contagem={operacoes.isPending ? undefined : operacoesDoTalhao.length}
-      acao={{ rotulo: 'Agendar operação', aoClicar: abrirCriar }}
+      acao={emAba ? undefined : agendar}
     >
-      <TabelaDados
-        dados={operacoesDoTalhao}
-        colunas={colunas}
-        carregando={operacoes.isPending}
-        placeholderBusca="Buscar por tipo ou data"
-        acoes={(op) => (
-          <AcoesLinha
-            descricao={`${APARENCIA_OPERACAO[op.type].rotulo} de ${formatarData(op.date)}`}
-            aoEditar={() => abrirEditar(op)}
-            aoExcluir={() => abrirExclusao(op)}
-            acaoExtra={
-              op.status === 'PENDING'
-                ? { rotulo: 'Finalizar', aoSelecionar: () => setFinalizarAlvo(op) }
-                : undefined
-            }
-          />
-        )}
-        vazio={{
-          titulo: 'Nenhuma operação registrada',
-          descricao: 'Plantio, pulverização, adubação, colheita e calagem entram aqui.',
-          acao: (
-            <Button variant="secondary" onClick={abrirCriar}>
-              Agendar a primeira operação
-            </Button>
-          ),
-        }}
-      />
+      {operacoes.isError ? (
+        <EstadoErro
+          titulo="Não deu para carregar as operações"
+          erro={operacoes.error}
+          aoTentarDeNovo={() => void operacoes.refetch()}
+        />
+      ) : (
+        <TabelaDados
+          dados={operacoesDoTalhao}
+          colunas={colunas}
+          carregando={operacoes.isPending}
+          placeholderBusca="Buscar por tipo ou data"
+          ferramentas={emAba && <BotaoDaSecao acao={agendar} />}
+          acoes={(op) => (
+            <AcoesLinha
+              descricao={`${APARENCIA_OPERACAO[op.type].rotulo} de ${formatarData(op.date)}`}
+              aoEditar={() => abrirEditar(op)}
+              aoExcluir={() => abrirExclusao(op)}
+              acaoExtra={
+                op.status === 'PENDING'
+                  ? { rotulo: 'Finalizar', aoSelecionar: () => setFinalizarAlvo(op) }
+                  : undefined
+              }
+            />
+          )}
+          vazio={{
+            titulo: 'Nenhuma operação registrada',
+            descricao: 'Plantio, pulverização, adubação, colheita e calagem entram aqui.',
+            // Na aba, o botão verde do topo já agenda: o vazio não repete a ação.
+            acao: emAba ? undefined : (
+              <Button variant="secondary" onClick={abrirCriar}>
+                Agendar a primeira operação
+              </Button>
+            ),
+          }}
+        />
+      )}
 
       <OperacaoFormDialog
         aberto={formAberto}

@@ -8,12 +8,19 @@ import { formatarData } from '@/lib/formatadores'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Secao } from '@/components/Secao'
 import { cn } from '@/lib/utils'
+import { useMoldura } from '@/components/ui/superficie'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
+import { Button } from '@/components/ui/button'
+import { EstadoErro } from '@/components/EstadoErro'
 
 interface PainelCicloProps {
   readonly talhaoId: number
   /** Backend recusa iniciar ciclo (422) sem cultura definida no talhão. */
   readonly culturaAtual: string | null
+  /** Na aba própria: o título fica com a aba e iniciar vira a ação principal (verde); encerrar fica contornado, por fechar a safra. */
+  readonly emAba?: boolean
+  /** Sem cultura não há safra: o painel oferece abrir a edição do talhão, em vez de mandar procurar. */
+  readonly aoDefinirCultura?: () => void
 }
 
 /**
@@ -21,8 +28,14 @@ interface PainelCicloProps {
  * formulário — o backend não expõe edição de ciclo, só criar (nome e data
  * gerados automaticamente a partir da cultura) e finalizar (data de hoje).
  */
-export function PainelCiclo({ talhaoId, culturaAtual }: PainelCicloProps) {
+export function PainelCiclo({
+  talhaoId,
+  culturaAtual,
+  emAba = false,
+  aoDefinirCultura,
+}: PainelCicloProps) {
   const queryClient = useQueryClient()
+  const moldura = useMoldura()
   const ciclos = useQuery({
     queryKey: ['ciclos', talhaoId],
     queryFn: () => listarCiclosDoTalhao(talhaoId),
@@ -47,10 +60,10 @@ export function PainelCiclo({ talhaoId, culturaAtual }: PainelCicloProps) {
       const ciclo = await iniciarCiclo(talhaoId)
       await invalidarCiclos()
       setIniciarAberto(false)
-      toast.success('Ciclo iniciado', { description: ciclo?.name })
+      toast.success('Safra iniciada', { description: ciclo?.name })
     } catch (error) {
       setErro(
-        error instanceof ApiError ? error.message : 'Não foi possível iniciar o ciclo.',
+        error instanceof ApiError ? error.message : 'Não foi possível iniciar a safra.',
       )
     } finally {
       setProcessando(false)
@@ -65,10 +78,10 @@ export function PainelCiclo({ talhaoId, culturaAtual }: PainelCicloProps) {
       await encerrarCiclo(cicloAtivo.id)
       await invalidarCiclos()
       setEncerrarAberto(false)
-      toast.success('Ciclo encerrado', { description: cicloAtivo.name })
+      toast.success('Safra encerrada', { description: cicloAtivo.name })
     } catch (error) {
       setErro(
-        error instanceof ApiError ? error.message : 'Não foi possível encerrar o ciclo.',
+        error instanceof ApiError ? error.message : 'Não foi possível encerrar a safra.',
       )
     } finally {
       setProcessando(false)
@@ -76,19 +89,39 @@ export function PainelCiclo({ talhaoId, culturaAtual }: PainelCicloProps) {
   }
 
   let conteudo: ReactNode
-  if (ciclos.isPending) {
+  if (ciclos.isError) {
+    conteudo = (
+      <EstadoErro
+        titulo="Não deu para carregar as safras"
+        erro={ciclos.error}
+        aoTentarDeNovo={() => void ciclos.refetch()}
+      />
+    )
+  } else if (ciclos.isPending) {
     conteudo = <Skeleton className="rounded-cartao h-20 w-full" />
   } else if (!cicloAtivo && historico.length === 0) {
     conteudo = (
-      <p className="bg-card border-border rounded-cartao text-corpo text-muted-foreground border px-4 py-3">
-        {culturaAtual
-          ? 'Nenhum ciclo ainda. Inicie o da safra atual para registrar visitas.'
-          : 'Defina a cultura atual do talhão (em Editar) antes de iniciar um ciclo.'}
-      </p>
+      <div
+        className={cn(
+          moldura,
+          'flex flex-wrap items-center justify-between gap-3 px-4 py-3',
+        )}
+      >
+        <p className="text-corpo text-muted-foreground">
+          {culturaAtual
+            ? 'Nenhuma safra ainda. Inicie a safra atual para registrar visitas.'
+            : 'Defina a cultura do talhão antes de iniciar a safra.'}
+        </p>
+        {!culturaAtual && aoDefinirCultura && (
+          <Button variant="secondary" onClick={aoDefinirCultura}>
+            Definir cultura
+          </Button>
+        )}
+      </div>
     )
   } else {
     conteudo = (
-      <ul className="bg-card border-border rounded-cartao divide-border divide-y border">
+      <ul className={cn(moldura, 'divide-border divide-y')}>
         {[...(cicloAtivo ? [cicloAtivo] : []), ...historico].map((c) => {
           const ativo = c.status === 'ACTIVE'
           return (
@@ -117,19 +150,21 @@ export function PainelCiclo({ talhaoId, culturaAtual }: PainelCicloProps) {
 
   return (
     <Secao
-      titulo="Ciclos de safra"
+      titulo="Safras"
+      tituloOculto={emAba}
       acao={
         cicloAtivo
           ? {
-              rotulo: 'Encerrar ciclo',
+              rotulo: 'Encerrar safra',
               icone: CalendarCheck,
               aoClicar: () => setEncerrarAberto(true),
             }
           : {
-              rotulo: 'Iniciar ciclo',
+              rotulo: 'Iniciar safra',
               icone: CalendarPlus,
               aoClicar: () => setIniciarAberto(true),
               desabilitada: !culturaAtual,
+              principal: emAba,
             }
       }
     >
@@ -138,34 +173,34 @@ export function PainelCiclo({ talhaoId, culturaAtual }: PainelCicloProps) {
       <ConfirmacaoExclusao
         aberto={iniciarAberto}
         aoMudarAberto={setIniciarAberto}
-        titulo="Iniciar ciclo"
+        titulo="Iniciar safra"
         descricao={
           <>
-            Iniciar um novo ciclo de <strong>{culturaAtual}</strong> para este talhão? O
+            Iniciar uma nova safra de <strong>{culturaAtual}</strong> para este talhão? O
             nome e a data de início são gerados automaticamente.
           </>
         }
         aoConfirmar={confirmarIniciar}
         excluindo={processando}
         erro={erro}
-        rotuloConfirmar="Iniciar ciclo"
+        rotuloConfirmar="Iniciar safra"
         varianteConfirmar="primary"
       />
 
       <ConfirmacaoExclusao
         aberto={encerrarAberto}
         aoMudarAberto={setEncerrarAberto}
-        titulo="Encerrar ciclo"
+        titulo="Encerrar safra"
         descricao={
           <>
             Encerrar <strong>{cicloAtivo?.name}</strong>? A data de colheita será
-            preenchida com a data de hoje e ele vai para o histórico.
+            preenchida com a data de hoje e ela vai para o histórico.
           </>
         }
         aoConfirmar={confirmarEncerrar}
         excluindo={processando}
         erro={erro}
-        rotuloConfirmar="Encerrar ciclo"
+        rotuloConfirmar="Encerrar safra"
         varianteConfirmar="primary"
       />
     </Secao>

@@ -37,7 +37,7 @@ function tituloDialog(somenteLeitura: boolean, visita: Visita | null | undefined
 function descricaoDialog(somenteLeitura: boolean, visita: Visita | null | undefined) {
   if (somenteLeitura) return 'Visita finalizada — somente leitura.'
   if (visita) return 'Atualize os dados da visita técnica.'
-  return 'Requer ciclo ativo no talhão.'
+  return 'Inicie a safra do talhão antes de registrar uma visita.'
 }
 
 function dataBr(iso: string | undefined) {
@@ -186,12 +186,15 @@ export function VisitaFormDialog({
           },
           {
             rotulo: 'Fotos',
-            valor: fotosAtivas ? textoDeContagem(fotosAtivas, 'foto', 'fotos') : undefined,
+            valor: fotosAtivas
+              ? textoDeContagem(fotosAtivas, 'foto', 'fotos')
+              : undefined,
             vazio: 'Sem fotos',
           },
           {
             rotulo: 'Depois de salvar',
-            valor: 'A visita entra na linha do tempo do talhão e pode ser finalizada depois.',
+            valor:
+              'A visita entra na linha do tempo do talhão e pode ser finalizada depois.',
             vazio: '',
           },
         ],
@@ -215,7 +218,10 @@ export function VisitaFormDialog({
               {...form.register('title')}
             />
             {form.formState.errors.title && (
-              <p id="erro-visita-title" className="text-meta text-destructive-strong font-medium">
+              <p
+                id="erro-visita-title"
+                className="text-meta text-destructive-strong font-medium"
+              >
                 {form.formState.errors.title.message}
               </p>
             )}
@@ -227,11 +233,16 @@ export function VisitaFormDialog({
               type="date"
               disabled={somenteLeitura || !!visita}
               invalid={!!form.formState.errors.date}
-              aria-describedby={form.formState.errors.date ? 'erro-visita-date' : undefined}
+              aria-describedby={
+                form.formState.errors.date ? 'erro-visita-date' : undefined
+              }
               {...form.register('date')}
             />
             {form.formState.errors.date && (
-              <p id="erro-visita-date" className="text-meta text-destructive-strong font-medium">
+              <p
+                id="erro-visita-date"
+                className="text-meta text-destructive-strong font-medium"
+              >
                 {form.formState.errors.date.message}
               </p>
             )}
@@ -246,7 +257,8 @@ export function VisitaFormDialog({
       >
         <div className="space-y-2">
           <Label htmlFor="visita-diagnostico">
-            Diagnóstico geral <span className="text-muted-foreground font-normal">(opcional)</span>
+            Diagnóstico geral{' '}
+            <span className="text-muted-foreground font-normal">(opcional)</span>
           </Label>
           <Textarea
             id="visita-diagnostico"
@@ -263,7 +275,8 @@ export function VisitaFormDialog({
 
         <div className="space-y-2">
           <Label htmlFor="visita-atividades">
-            Atividades realizadas <span className="text-muted-foreground font-normal">(opcional)</span>
+            Atividades realizadas{' '}
+            <span className="text-muted-foreground font-normal">(opcional)</span>
           </Label>
           <Textarea
             id="visita-atividades"
@@ -281,7 +294,8 @@ export function VisitaFormDialog({
       >
         <div className="space-y-2">
           <Label htmlFor="visita-proximas-etapas">
-            Próximas etapas <span className="text-muted-foreground font-normal">(opcional)</span>
+            Próximas etapas{' '}
+            <span className="text-muted-foreground font-normal">(opcional)</span>
           </Label>
           <Textarea
             id="visita-proximas-etapas"

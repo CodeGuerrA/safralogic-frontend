@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { useMoldura } from '@/components/ui/superficie'
 
 interface AvisoProps {
   readonly icone: LucideIcon
@@ -13,10 +14,12 @@ interface AvisoProps {
 
 /** Estado de tela sem conteúdo (vazio, erro, busca sem resultado), no padrão do protótipo. */
 export function Aviso({ icone: Icone, titulo, texto, acao, className }: AvisoProps) {
+  const moldura = useMoldura()
   return (
     <div
       className={cn(
-        'bg-card border-border rounded-cartao flex flex-col items-center border px-6 py-14 text-center',
+        moldura,
+        'flex flex-col items-center px-6 py-14 text-center',
         className,
       )}
     >

@@ -128,12 +128,14 @@ test('talhão: operação, visita, laudo e ciclo', async ({ page }) => {
   await operacao.getByRole('button', { name: 'Salvar operação' }).click()
   await esperarAviso(page, 'Operação salva')
 
+  await page.getByRole('tab', { name: /Visitas/ }).click()
   const visita = await abrirModal(page, 'Registrar visita', 'Registrar visita')
   await visita.locator('#visita-title').fill('Visita Aviso')
   await visita.locator('#visita-date').fill('2026-11-21')
   await visita.getByRole('button', { name: 'Salvar visita' }).click()
   await esperarAviso(page, 'Visita salva', 'Visita Aviso')
 
+  await page.getByRole('tab', { name: /Laudos/ }).click()
   const laudo = await abrirModal(page, 'Enviar laudo', 'Enviar laudo')
   await laudo.locator('#analise-solo-arquivo').setInputFiles({
     name: 'laudo-aviso.pdf',
@@ -143,12 +145,13 @@ test('talhão: operação, visita, laudo e ciclo', async ({ page }) => {
   await laudo.getByRole('button', { name: 'Enviar laudo' }).click()
   await esperarAviso(page, 'Laudo enviado', 'laudo-aviso.pdf')
 
-  await page.getByRole('button', { name: 'Encerrar ciclo' }).click()
+  await page.getByRole('tab', { name: /Safras/ }).click()
+  await page.getByRole('button', { name: 'Encerrar safra' }).click()
   await page
     .getByRole('alertdialog')
-    .getByRole('button', { name: 'Encerrar ciclo' })
+    .getByRole('button', { name: 'Encerrar safra' })
     .click()
-  await esperarAviso(page, 'Ciclo encerrado')
+  await esperarAviso(page, 'Safra encerrada')
 })
 
 test('agendamento: agendar operação pelo calendário', async ({ page }) => {
@@ -208,6 +211,7 @@ test('talhão: finalizar e excluir operação e visita, excluir laudo, iniciar c
   await page.getByRole('alertdialog').getByRole('button', { name: 'Excluir' }).click()
   await esperarAviso(page, 'Operação excluída')
 
+  await page.getByRole('tab', { name: /Visitas/ }).click()
   const visita = await abrirModal(page, 'Registrar visita', 'Registrar visita')
   await visita.locator('#visita-title').fill('Visita Aviso')
   await visita.locator('#visita-date').fill('2026-11-21')
@@ -228,22 +232,24 @@ test('talhão: finalizar e excluir operação e visita, excluir laudo, iniciar c
   await page.getByRole('alertdialog').getByRole('button', { name: 'Excluir' }).click()
   await esperarAviso(page, 'Visita excluída')
 
+  await page.getByRole('tab', { name: /Laudos/ }).click()
   await acaoDaLinha(page, /^Ações de .*\.pdf$/, /Excluir/)
   await page.getByRole('alertdialog').getByRole('button', { name: 'Excluir' }).click()
   await esperarAviso(page, 'Laudo excluído')
 
-  await page.getByRole('button', { name: 'Encerrar ciclo' }).click()
+  await page.getByRole('tab', { name: /Safras/ }).click()
+  await page.getByRole('button', { name: 'Encerrar safra' }).click()
   await page
     .getByRole('alertdialog')
-    .getByRole('button', { name: 'Encerrar ciclo' })
+    .getByRole('button', { name: 'Encerrar safra' })
     .click()
-  await esperarAviso(page, 'Ciclo encerrado')
-  await page.getByRole('button', { name: 'Iniciar ciclo' }).click()
+  await esperarAviso(page, 'Safra encerrada')
+  await page.getByRole('button', { name: 'Iniciar safra' }).click()
   await page
     .getByRole('alertdialog')
-    .getByRole('button', { name: 'Iniciar ciclo' })
+    .getByRole('button', { name: 'Iniciar safra' })
     .click()
-  await esperarAviso(page, 'Ciclo iniciado')
+  await esperarAviso(page, 'Safra iniciada')
 })
 
 test('biblioteca: excluir', async ({ page }) => {

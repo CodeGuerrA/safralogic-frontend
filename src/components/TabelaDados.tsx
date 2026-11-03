@@ -15,6 +15,7 @@ import { ArrowDown, ArrowUp, ChevronsUpDown, Inbox, Search, SearchX } from 'luci
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useMoldura } from '@/components/ui/superficie'
 import { cn } from '@/lib/utils'
 import { Aviso } from '@/components/Aviso'
 import { Paginacao } from '@/components/Paginacao'
@@ -54,6 +55,8 @@ interface TabelaDadosProps<T> {
   readonly acoes?: (item: T) => ReactNode
   /** No celular, alinha as outras colunas com o nome quando a 1ª tem avatar. */
   readonly recuoCelular?: boolean
+  /** Botões na linha da busca, à direita (a ação da aba, quando a tabela ocupa a aba sozinha). */
+  readonly ferramentas?: ReactNode
 }
 
 /*
@@ -100,8 +103,10 @@ export function TabelaDados<T>({
   porPagina = 10,
   acoes,
   recuoCelular = false,
+  ferramentas,
 }: TabelaDadosProps<T>) {
   const navigate = useNavigate()
+  const moldura = useMoldura()
   const [busca, setBusca] = useState('')
   const [ordenacao, setOrdenacao] = useState<SortingState>([])
 
@@ -126,13 +131,20 @@ export function TabelaDados<T>({
 
   // Estado vazio de verdade: nunca houve registro.
   if (semRegistroNenhum && vazio) {
-    return (
+    const aviso = (
       <Aviso
         icone={Inbox}
         titulo={vazio.titulo}
         texto={vazio.descricao}
         acao={vazio.acao}
       />
+    )
+    if (!ferramentas) return aviso
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap justify-end gap-2">{ferramentas}</div>
+        {aviso}
+      </div>
     )
   }
 
@@ -185,6 +197,12 @@ export function TabelaDados<T>({
             {totalFiltrado} de {dados?.length ?? 0}
           </output>
         )}
+
+        {ferramentas && (
+          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+            {ferramentas}
+          </div>
+        )}
       </div>
 
       {buscaSemResultado ? (
@@ -199,7 +217,7 @@ export function TabelaDados<T>({
           }
         />
       ) : (
-        <div className="border-border bg-card rounded-cartao overflow-hidden border">
+        <div className={cn(moldura, 'overflow-hidden')}>
           <div className="relative w-full md:overflow-x-auto">
             {/* Abaixo de 1024 px o uso é por toque: link e botão das células (e-mail, ações)
                 ganham 44 px de altura. A coluna principal tem a própria regra. */}
