@@ -131,15 +131,6 @@ export function AppShell() {
 
               <BotaoAssistente />
 
-              <button
-                type="button"
-                onClick={() => void signOut()}
-                className="text-corpo hover:bg-sidebar-hover rounded-botao border-sidebar-border hidden h-10 items-center gap-2 border px-4 font-medium transition-colors max-lg:h-11 sm:inline-flex"
-              >
-                <LogOut className="size-4" aria-hidden />
-                Sair
-              </button>
-
               <DropdownMenu>
                 <DropdownMenuTrigger className="hover:bg-sidebar-hover rounded-botao flex items-center gap-2.5 py-1 pr-1 pl-1 transition-colors focus-visible:ring-2 focus-visible:outline-none sm:pr-3">
                   <span className="bg-sidebar-selecionado text-sidebar-foreground text-meta grid size-9 shrink-0 place-items-center rounded-full font-semibold">
