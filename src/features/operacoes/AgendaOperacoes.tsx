@@ -4,6 +4,7 @@ import type { Operacao, Talhao } from '@/api/tipos'
 import { diasEntre } from '@/lib/datas'
 import { formatarData, plural } from '@/lib/formatadores'
 import { cn } from '@/lib/utils'
+import { useMoldura } from '@/components/ui/superficie'
 import { APARENCIA_OPERACAO } from './aparencia'
 
 interface AgendaOperacoesProps {
@@ -102,8 +103,10 @@ export function AgendaOperacoes({
   aoAbrir,
   agruparPorDia = false,
 }: AgendaOperacoesProps) {
+  // Dentro da superfície do agendamento, a lista não desenha moldura (sem cartão no cartão).
+  const moldura = useMoldura()
   return (
-    <ul className="bg-card border-border rounded-cartao divide-border divide-y overflow-hidden border">
+    <ul className={cn(moldura, 'divide-border divide-y overflow-hidden')}>
       {operacoes.map((op, i) => {
         const novoDia = agruparPorDia && op.date !== operacoes[i - 1]?.date
         return (

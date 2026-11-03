@@ -162,7 +162,10 @@ export function CalendarioOperacoes({
           >
             <ChevronRight />
           </Button>
-          <h2 className="ml-2 text-lg font-semibold capitalize">{titulo}</h2>
+          {/* Só a primeira letra: "capitalize" fazia "Novembro De 2026". */}
+          <h2 className="ml-2 text-lg font-semibold">
+            {titulo.charAt(0).toUpperCase() + titulo.slice(1)}
+          </h2>
         </div>
 
         <div className="flex items-center gap-2">
