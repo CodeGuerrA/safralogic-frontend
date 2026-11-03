@@ -19,3 +19,7 @@ Tipo: Documento (instrumento: visor, teclas de método e fita de cálculo, desen
 
 O instrumento (visor escuro, fita) não foi redesenhado: já segue a identidade e foi validado na
 rodada de agosto. Mexer nele sem pedido seria fora do escopo.
+
+## Revisão de 03/11/2026: antipadrões
+
+Sem frase embaixo do título (só o dado do talhão); exemplo nos campos como "ex.: 2,5", para não parecer valor digitado; laudo e teores numa superfície só; histórico numa superfície com linhas por filete e 20 por página. Commit `419c4f3`.
