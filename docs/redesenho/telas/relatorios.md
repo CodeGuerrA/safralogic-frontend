@@ -35,3 +35,7 @@ flowchart LR
 
 O formulário de gerar relatório virou modal padrão (UI-03): tela cheia no celular e pergunta antes
 de descartar.
+
+## Revisão de 03/11/2026: superfície
+
+A lista entrou numa superfície branca, com a busca e o botão verde "Gerar relatório" na mesma linha (também no estado vazio, no lugar de "Gerar o primeiro relatório"), 20 por página e do mais recente ao mais antigo. A paginação é no cliente; no servidor fica para quando o backend entrar. Commit `564a7a9`.
