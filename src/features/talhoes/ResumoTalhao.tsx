@@ -1,24 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { listarOperacoes } from '@/api/recursos'
 import type { Operacao, Talhao } from '@/api/tipos'
-import { formatarData } from '@/lib/formatadores'
 import { hojeIso } from '@/lib/datas'
 import { cn } from '@/lib/utils'
 import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'
-
-/** A pendente mais próxima a partir de hoje; atrasadas também contam (ainda não foram feitas). */
-function proximaOperacao(operacoes: Operacao[]) {
-  return operacoes
-    .filter((o) => o.status === 'PENDING')
-    .sort((a, b) => `${a.date} ${a.hora}`.localeCompare(`${b.date} ${b.hora}`))[0]
-}
-
-function quando(operacao: Operacao) {
-  const hoje = hojeIso()
-  if (operacao.date === hoje) return `Hoje, às ${operacao.hora}`
-  if (operacao.date < hoje) return `Atrasada, era ${formatarData(operacao.date)}`
-  return `${formatarData(operacao.date)}, às ${operacao.hora}`
-}
+import {
+  estaAtrasada,
+  proximaOperacao,
+  quandoAcontece,
+} from '@/features/operacoes/situacao'
 
 /** O que falta, com o atraso escrito: "3 a fazer, 2 atrasadas" ou "Todas feitas". */
 function situacaoDasPendentes(pendentes: readonly Operacao[], atrasadas: number) {
@@ -38,9 +28,9 @@ export function ResumoTalhao({ talhao }: { readonly talhao: Talhao }) {
   const doTalhao = (operacoes.data ?? []).filter((o) => o.fieldId === talhao.id)
   const concluidas = doTalhao.filter((o) => o.status === 'COMPLETED').length
   const pendentes = doTalhao.filter((o) => o.status === 'PENDING')
-  const atrasadas = pendentes.filter((o) => o.date < hojeIso()).length
+  const atrasadas = pendentes.filter((o) => estaAtrasada(o)).length
   const proxima = proximaOperacao(doTalhao)
-  const atrasada = proxima && proxima.date < hojeIso()
+  const atrasada = proxima && estaAtrasada(proxima)
   const hoje = proxima?.date === hojeIso()
 
   return (
@@ -78,7 +68,7 @@ export function ResumoTalhao({ talhao }: { readonly talhao: Talhao }) {
                     : 'text-muted-foreground',
               )}
             >
-              {quando(proxima)}
+              {quandoAcontece(proxima)}
             </p>
           </>
         ) : (

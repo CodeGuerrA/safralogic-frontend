@@ -4,6 +4,8 @@ import { Badge } from '@/components/ui/badge'
 import { Secao } from '@/components/Secao'
 import { lazy, Suspense } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useMoldura } from '@/components/ui/superficie'
+import { cn } from '@/lib/utils'
 
 /* Leaflet (~450 KB) só desce quando a fazenda tem localização para mostrar. */
 const LocalizacaoPreview = lazy(() =>
@@ -13,6 +15,8 @@ const LocalizacaoPreview = lazy(() =>
 interface LocalizacaoCardProps {
   readonly fazenda: Fazenda
   readonly aoEditar: () => void
+  /** Na aba própria: o título fica com a aba e a ação vira a principal (verde). */
+  readonly emAba?: boolean
 }
 
 /**
@@ -20,22 +24,25 @@ interface LocalizacaoCardProps {
  * foi localizada e onde ela fica. Editar é sempre pelo diálogo — aqui só se
  * consulta.
  */
-export function LocalizacaoCard({ fazenda, aoEditar }: LocalizacaoCardProps) {
+export function LocalizacaoCard({ fazenda, aoEditar, emAba = false }: LocalizacaoCardProps) {
   const { latitude, longitude } = fazenda
   const temLocalizacao = latitude !== null && longitude !== null
+  const moldura = useMoldura()
 
   return (
-    // Rótulo nunca é só "Editar": já existe um "Editar" (a fazenda inteira) no
-    // cabeçalho, e dois controles com o mesmo nome deixam o leitor de tela ambíguo.
+    // Rótulo nunca é só "Editar": "Editar fazenda" também existe, e dois controles
+    // com o mesmo nome deixam o leitor de tela ambíguo.
     <Secao
       titulo="Localização"
+      tituloOculto={emAba}
       acao={{
         rotulo: temLocalizacao ? 'Editar localização' : 'Marcar localização',
         icone: temLocalizacao ? Pencil : MapPin,
         aoClicar: aoEditar,
+        principal: emAba,
       }}
     >
-      <div className="bg-card border-border rounded-cartao border p-4">
+      <div className={cn(moldura, moldura && 'p-4')}>
         {temLocalizacao ? (
           <>
             {/* Ícone + texto, nunca só a cor verde (WCAG 1.4.1). */}

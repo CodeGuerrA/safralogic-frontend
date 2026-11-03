@@ -168,6 +168,7 @@ test('agendamento: agendar operação pelo calendário', async ({ page }) => {
 
 test('fazenda: localização e exclusão pela ficha', async ({ page }) => {
   await abrir(page, '/fazendas/10')
+  await page.getByRole('tab', { name: /Localização/ }).click()
   const modal = await abrirModal(
     page,
     'Marcar localização',
