@@ -96,7 +96,7 @@ describe('PainelVisitas', () => {
     const botao = await screen.findByRole('button', { name: /Registrar visita/ })
     expect(botao).toBeDisabled()
     expect(
-      await screen.findByText('Inicie um ciclo de safra antes de registrar uma visita.'),
+      await screen.findByText('Inicie a safra do talhão antes de registrar uma visita.'),
     ).toBeInTheDocument()
   })
 

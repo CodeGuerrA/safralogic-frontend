@@ -69,7 +69,7 @@ export function PainelGessagem(props: PropsPainel) {
                 value={manual.id}
                 checked={entradas.gypsumMethod === manual.id}
                 onChange={() => alterar({ gypsumMethod: manual.id })}
-                className="accent-primary mt-1 size-4 shrink-0 cursor-pointer focus-visible:outline-none"
+                className="accent-primary focus-visible:ring-ring mt-1 size-4 shrink-0 cursor-pointer focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
               />
               <span className="space-y-0.5">
                 <span className="text-foreground block text-sm font-semibold">

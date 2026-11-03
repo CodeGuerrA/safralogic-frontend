@@ -79,7 +79,7 @@ export function Registrador({
           id={id}
           type="text"
           inputMode="decimal"
-          autoComplete="off"
+          autoComplete="off" // design-ok: valor de laudo; o navegador sugeriria números de outros laudos
           spellCheck={false}
           value={valor}
           placeholder={exemplo}

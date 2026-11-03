@@ -20,6 +20,14 @@ function quando(operacao: Operacao) {
   return `${formatarData(operacao.date)}, às ${operacao.hora}`
 }
 
+/** O que falta, com o atraso escrito: "3 a fazer, 2 atrasadas" ou "Todas feitas". */
+function situacaoDasPendentes(pendentes: readonly Operacao[], atrasadas: number) {
+  if (pendentes.length === 0) return 'Todas feitas'
+  const aFazer = `${pendentes.length} a fazer`
+  if (atrasadas === 0) return aFazer
+  return `${aFazer}, ${atrasadas} ${atrasadas === 1 ? 'atrasada' : 'atrasadas'}`
+}
+
 /**
  * Faixa de resumo do talhão, como no protótipo: área, próxima operação e quantas
  * operações já foram feitas. Lê a mesma consulta do painel de operações (mesma
@@ -29,8 +37,11 @@ export function ResumoTalhao({ talhao }: { readonly talhao: Talhao }) {
   const operacoes = useQuery({ queryKey: ['operacoes'], queryFn: listarOperacoes })
   const doTalhao = (operacoes.data ?? []).filter((o) => o.fieldId === talhao.id)
   const concluidas = doTalhao.filter((o) => o.status === 'COMPLETED').length
+  const pendentes = doTalhao.filter((o) => o.status === 'PENDING')
+  const atrasadas = pendentes.filter((o) => o.date < hojeIso()).length
   const proxima = proximaOperacao(doTalhao)
   const atrasada = proxima && proxima.date < hojeIso()
+  const hoje = proxima?.date === hojeIso()
 
   return (
     <section
@@ -59,7 +70,12 @@ export function ResumoTalhao({ talhao }: { readonly talhao: Talhao }) {
             <p
               className={cn(
                 'text-meta mt-1 font-medium',
-                atrasada ? 'text-destructive-strong' : 'text-warning-strong',
+                // Cor só no que pede ação: atrasada em vermelho, hoje em alerta, futura neutra.
+                atrasada
+                  ? 'text-destructive-strong'
+                  : hoje
+                    ? 'text-warning-strong'
+                    : 'text-muted-foreground',
               )}
             >
               {quando(proxima)}
@@ -81,23 +97,26 @@ export function ResumoTalhao({ talhao }: { readonly talhao: Talhao }) {
           </span>
         </p>
         {doTalhao.length > 0 && (
-          <div className="mt-3 flex h-2 gap-1" aria-hidden>
-            {/* Feitas primeiro: a barra enche da esquerda para a direita. */}
-            {[...doTalhao]
-              .sort(
-                (a, b) =>
-                  Number(b.status === 'COMPLETED') - Number(a.status === 'COMPLETED'),
-              )
-              .map((o) => (
-                <span
-                  key={o.id}
-                  className={cn(
-                    'flex-1 rounded-full',
-                    o.status === 'COMPLETED' ? 'bg-success' : 'bg-input',
-                  )}
-                />
-              ))}
-          </div>
+          <>
+            {/* Uma barra contínua, na proporção do que foi feito: um traço por operação
+                virava risquinhos a partir de umas 10 operações. O número já está escrito acima. */}
+            <div className="bg-input mt-3 h-2 overflow-hidden rounded-full" aria-hidden>
+              <div
+                className="bg-success h-full rounded-full"
+                style={{ width: `${(concluidas / doTalhao.length) * 100}%` }}
+              />
+            </div>
+            <p
+              className={cn(
+                'text-meta mt-2 tabular-nums',
+                atrasadas > 0
+                  ? 'text-destructive-strong font-medium'
+                  : 'text-muted-foreground',
+              )}
+            >
+              {situacaoDasPendentes(pendentes, atrasadas)}
+            </p>
+          </>
         )}
       </div>
     </section>

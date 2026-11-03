@@ -1,16 +1,24 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Calculator, SearchX } from 'lucide-react'
-import { listarFazendas, listarTalhoes, excluirTalhao } from '@/api/recursos'
+import {
+  listarFazendas,
+  listarTalhoes,
+  excluirTalhao,
+  listarOperacoes,
+  listarVisitasDoTalhao,
+  listarAnalisesSolo,
+  listarCiclosDoTalhao,
+} from '@/api/recursos'
 import { ApiError } from '@/api/client'
 import { toast } from 'sonner'
 import { EstadoErro } from '@/components/EstadoErro'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { Button } from '@/components/ui/button'
 import { Aviso } from '@/components/Aviso'
-import { DadosFicha } from '@/components/DadosFicha'
-import { Secao } from '@/components/Secao'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Superficie } from '@/components/ui/superficie'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { CabecalhoDetalhe } from '@/components/CabecalhoDetalhe'
 import { TalhaoFormDialog } from '@/features/talhoes/TalhaoFormDialog'
@@ -20,19 +28,46 @@ import { PainelAnaliseSolo } from '@/features/talhoes/PainelAnaliseSolo'
 import { PainelVisitas } from '@/features/visitas/PainelVisitas'
 import { ResumoTalhao } from '@/features/talhoes/ResumoTalhao'
 
+const ABAS = ['operacoes', 'visitas', 'laudos', 'safras'] as const
+type Aba = (typeof ABAS)[number]
+
+function abaDoEndereco(valor: string | null): Aba {
+  return ABAS.find((aba) => aba === valor) ?? 'operacoes'
+}
+
+/** Contagem ao lado do nome da aba; some enquanto carrega, em vez de mostrar 0. */
+function Contagem({ valor }: { readonly valor: number | undefined }) {
+  if (valor === undefined) return null
+  return <span className="text-muted-foreground font-normal tabular-nums">{valor}</span>
+}
+
 /**
- * Perfil do talhão. Mesmo padrão de join no cliente de ProdutorDetalhePage e
+ * Perfil do talhão, em abas: cada assunto (operações, visitas, laudos, safras)
+ * na sua aba, com a sua única ação. Fazenda, cultura, solo e área já estão na
+ * trilha, no subtítulo e no resumo, por isso não têm aba própria. A aba aberta
+ * fica no endereço (?aba=visitas), para o link e o voltar do navegador abrirem
+ * no mesmo lugar. Mesmo padrão de join no cliente de ProdutorDetalhePage e
  * FazendaDetalhePage.
- *
- * Base do talhão + ciclo de safra + operações + análise de solo. Visitas
- * técnicas fica para uma fase seguinte (decisão do Rubatto em 17/08/2026 —
- * é a maior sub-área sozinha, com upload de foto e assistente de IA).
  */
 export function TalhaoDetalhePage() {
   const { id } = useParams<{ id: string }>()
   const talhaoId = Number(id)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const [parametros, setParametros] = useSearchParams()
+  const aba = abaDoEndereco(parametros.get('aba'))
+
+  // replace: trocar de aba não empilha histórico; os outros parâmetros do endereço ficam.
+  function trocarAba(valor: string) {
+    setParametros(
+      (atuais) => {
+        const novos = new URLSearchParams(atuais)
+        novos.set('aba', valor)
+        return novos
+      },
+      { replace: true, preventScrollReset: true },
+    )
+  }
 
   const [talhoes, fazendas] = useQueries({
     queries: [
@@ -40,6 +75,25 @@ export function TalhaoDetalhePage() {
       { queryKey: ['fazendas'], queryFn: listarFazendas },
     ],
   })
+
+  // As mesmas chaves dos painéis: as contagens das abas não fazem requisição a mais.
+  const [operacoes, visitas, laudos, ciclos] = useQueries({
+    queries: [
+      { queryKey: ['operacoes'], queryFn: listarOperacoes },
+      { queryKey: ['visitas', talhaoId], queryFn: () => listarVisitasDoTalhao(talhaoId) },
+      {
+        queryKey: ['analises-solo', talhaoId],
+        queryFn: () => listarAnalisesSolo(talhaoId),
+      },
+      { queryKey: ['ciclos', talhaoId], queryFn: () => listarCiclosDoTalhao(talhaoId) },
+    ],
+  })
+  const contagens: Record<Aba, number | undefined> = {
+    operacoes: operacoes.data?.filter((o) => o.fieldId === talhaoId).length,
+    visitas: visitas.data?.length,
+    laudos: laudos.data?.length,
+    safras: ciclos.data?.length,
+  }
 
   const erro = talhoes.error ?? fazendas.error
   const carregando = talhoes.isPending
@@ -118,17 +172,7 @@ export function TalhaoDetalhePage() {
         }
         carregando={carregando}
         aoEditar={() => setEditarAberto(true)}
-        acaoPrincipal={
-          talhao && (
-            <Link
-              to={`/talhoes/${talhao.id}/calculadora`}
-              className={buttonVariants({ size: 'lg' })}
-            >
-              <Calculator aria-hidden />
-              Abrir calculadora
-            </Link>
-          )
-        }
+        rotuloEditarNoMenu="Editar talhão"
         aoExcluir={() => setExcluirAberto(true)}
         rotuloExcluir="Excluir talhão"
       />
@@ -137,30 +181,58 @@ export function TalhaoDetalhePage() {
         <>
           <ResumoTalhao talhao={talhao} />
 
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            <div className="min-w-0 space-y-8">
-              <PainelOperacoes talhaoId={talhao.id} />
-              <PainelVisitas talhaoId={talhao.id} />
-              <PainelAnaliseSolo talhaoId={talhao.id} />
-            </div>
-            <div className="min-w-0 space-y-8">
-              <PainelCiclo talhaoId={talhao.id} culturaAtual={talhao.crop} />
-              <Secao titulo="Dados do talhão">
-                <DadosFicha
-                  itens={[
-                    { rotulo: 'Fazenda', valor: fazenda?.name ?? 'Não encontrada' },
-                    {
-                      rotulo: 'Cultura atual',
-                      valor: talhao.crop || (
-                        <span className="text-muted-foreground">Sem cultura</span>
-                      ),
-                    },
-                    { rotulo: 'Solo', valor: talhao.soilType },
-                  ]}
+          <Tabs asChild value={aba} onValueChange={trocarAba}>
+            <Superficie>
+              <TabsList aria-label="Assuntos do talhão">
+                <TabsTrigger value="operacoes">
+                  Operações <Contagem valor={contagens.operacoes} />
+                </TabsTrigger>
+                <TabsTrigger value="visitas">
+                  Visitas <Contagem valor={contagens.visitas} />
+                </TabsTrigger>
+                <TabsTrigger value="laudos">
+                  Laudos e cálculo <Contagem valor={contagens.laudos} />
+                </TabsTrigger>
+                <TabsTrigger value="safras">
+                  Safras <Contagem valor={contagens.safras} />
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="operacoes">
+                <PainelOperacoes talhaoId={talhao.id} emAba />
+              </TabsContent>
+              <TabsContent value="visitas">
+                <PainelVisitas
+                  talhaoId={talhao.id}
+                  emAba
+                  aoIrParaSafras={() => trocarAba('safras')}
                 />
-              </Secao>
-            </div>
-          </div>
+              </TabsContent>
+              <TabsContent value="laudos">
+                <PainelAnaliseSolo
+                  talhaoId={talhao.id}
+                  emAba
+                  acaoPrincipal={
+                    <Link
+                      to={`/talhoes/${talhao.id}/calculadora`}
+                      className={buttonVariants()}
+                    >
+                      <Calculator aria-hidden />
+                      Abrir calculadora
+                    </Link>
+                  }
+                />
+              </TabsContent>
+              <TabsContent value="safras">
+                <PainelCiclo
+                  talhaoId={talhao.id}
+                  culturaAtual={talhao.crop}
+                  emAba
+                  aoDefinirCultura={() => setEditarAberto(true)}
+                />
+              </TabsContent>
+            </Superficie>
+          </Tabs>
         </>
       )}
 

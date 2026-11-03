@@ -37,7 +37,7 @@ export function DropdownMenuItem({
   return (
     <Primitiva.Item
       className={cn(
-        'flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors outline-none',
+        'flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors outline-none', // design-ok: o foco do item é o fundo destacado (data-highlighted), padrão de menu WAI-ARIA
         'focus:bg-muted data-[highlighted]:bg-muted',
         '[&_svg]:text-muted-foreground [&_svg]:size-4',
         className,

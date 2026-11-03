@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Download, FileText, Stethoscope, Upload } from 'lucide-react'
@@ -17,7 +17,8 @@ import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Secao } from '@/components/Secao'
+import { BotaoDaSecao, Secao, type AcaoDaSecao } from '@/components/Secao'
+import { EstadoErro } from '@/components/EstadoErro'
 import { UploadAnaliseSoloDialog } from './UploadAnaliseSoloDialog'
 import { PreviewPdfDialog } from './PreviewPdfDialog'
 import { DiagnosticoLaudoDialog } from './DiagnosticoLaudoDialog'
@@ -66,9 +67,17 @@ const LEITURA: Record<
 
 interface PainelAnaliseSoloProps {
   readonly talhaoId: number
+  /** Na aba própria: o título fica com a aba e a ação da seção vira a principal (verde). */
+  readonly emAba?: boolean
+  /** Ação verde ao lado de "Enviar laudo" (a calculadora); com ela, enviar fica contornado. */
+  readonly acaoPrincipal?: ReactNode
 }
 
-export function PainelAnaliseSolo({ talhaoId }: PainelAnaliseSoloProps) {
+export function PainelAnaliseSolo({
+  talhaoId,
+  emAba = false,
+  acaoPrincipal,
+}: PainelAnaliseSoloProps) {
   const queryClient = useQueryClient()
   const analises = useQuery({
     queryKey: ['analises-solo', talhaoId],
@@ -131,58 +140,81 @@ export function PainelAnaliseSolo({ talhaoId }: PainelAnaliseSoloProps) {
     [],
   )
 
+  const enviar: AcaoDaSecao = {
+    rotulo: 'Enviar laudo',
+    icone: Upload,
+    aoClicar: () => setUploadAberto(true),
+    principal: emAba && !acaoPrincipal,
+  }
+
+  // Na aba, os botões vão para a linha da busca: uma faixa de controles só.
   return (
     <Secao
       titulo="Laudos"
+      tituloOculto={emAba}
+      extras={emAba ? undefined : acaoPrincipal}
       contagem={analises.isPending ? undefined : (analises.data ?? []).length}
-      acao={{
-        rotulo: 'Enviar laudo',
-        icone: Upload,
-        aoClicar: () => setUploadAberto(true),
-      }}
+      acao={emAba ? undefined : enviar}
     >
-      <TabelaDados
-        dados={analises.data}
-        colunas={colunas}
-        carregando={analises.isPending}
-        placeholderBusca="Buscar pelo nome do arquivo"
-        aoClicarLinha={(analise) => setPreviewAlvo(analise)}
-        acoes={(analise) => (
-          <AcoesLinha
-            descricao={analise.fileName}
-            aoExcluir={() => setExclusaoAlvo(analise)}
-            acoesExtras={[
-              {
-                rotulo: 'Baixar',
-                icone: Download,
-                aoSelecionar: () => void baixar(analise),
-              },
-              // Só laudo lido tem camada para diagnosticar (INT-02).
-              ...(analise.extractionStatus === 'EXTRACTED' ||
-              analise.extractionStatus === 'REVIEWED'
-                ? [
-                    {
-                      rotulo: 'Gerar diagnóstico',
-                      icone: Stethoscope,
-                      aoSelecionar: () => setDiagnosticoAlvo(analise),
-                    },
-                  ]
-                : []),
-            ]}
-          />
-        )}
-        vazio={{
-          titulo: 'Nenhum laudo enviado',
-          descricao:
-            'Envie o PDF que o laboratório mandou: a leitura dele preenche a calculadora.',
-          acao: (
-            <Button variant="secondary" onClick={() => setUploadAberto(true)}>
-              <Upload aria-hidden />
-              Enviar o primeiro laudo
-            </Button>
-          ),
-        }}
-      />
+      {analises.isError ? (
+        <EstadoErro
+          titulo="Não deu para carregar os laudos"
+          erro={analises.error}
+          aoTentarDeNovo={() => void analises.refetch()}
+        />
+      ) : (
+        <TabelaDados
+          dados={analises.data}
+          colunas={colunas}
+          carregando={analises.isPending}
+          placeholderBusca="Buscar pelo nome do arquivo"
+          ferramentas={
+            emAba && (
+              <>
+                <BotaoDaSecao acao={enviar} tamanho="md" />
+                {acaoPrincipal}
+              </>
+            )
+          }
+          aoClicarLinha={(analise) => setPreviewAlvo(analise)}
+          acoes={(analise) => (
+            <AcoesLinha
+              descricao={analise.fileName}
+              aoExcluir={() => setExclusaoAlvo(analise)}
+              acoesExtras={[
+                {
+                  rotulo: 'Baixar',
+                  icone: Download,
+                  aoSelecionar: () => void baixar(analise),
+                },
+                // Só laudo lido tem camada para diagnosticar (INT-02).
+                ...(analise.extractionStatus === 'EXTRACTED' ||
+                analise.extractionStatus === 'REVIEWED'
+                  ? [
+                      {
+                        rotulo: 'Gerar diagnóstico',
+                        icone: Stethoscope,
+                        aoSelecionar: () => setDiagnosticoAlvo(analise),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          )}
+          vazio={{
+            titulo: 'Nenhum laudo enviado',
+            descricao:
+              'Envie o PDF que o laboratório mandou: a leitura dele preenche a calculadora.',
+            // Na aba, "Enviar laudo" já está no topo: o vazio não repete a ação.
+            acao: emAba ? undefined : (
+              <Button variant="secondary" onClick={() => setUploadAberto(true)}>
+                <Upload aria-hidden />
+                Enviar o primeiro laudo
+              </Button>
+            ),
+          }}
+        />
+      )}
 
       <UploadAnaliseSoloDialog
         aberto={uploadAberto}

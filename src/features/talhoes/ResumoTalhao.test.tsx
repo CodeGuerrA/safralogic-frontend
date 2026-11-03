@@ -37,7 +37,10 @@ function operacao(parcial: Partial<Operacao>): Operacao {
 
 /** O backend manda `time` com segundos; listarOperacoes converte para `hora`. */
 function mockOperacoes(operacoes: Operacao[]) {
-  const doBackend = operacoes.map(({ hora, ...resto }) => ({ ...resto, time: `${hora}:00` }))
+  const doBackend = operacoes.map(({ hora, ...resto }) => ({
+    ...resto,
+    time: `${hora}:00`,
+  }))
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(
     new Response(JSON.stringify(doBackend), {
       status: 200,
@@ -92,5 +95,19 @@ describe('ResumoTalhao', () => {
     renderComProviders(<ResumoTalhao talhao={talhao} />)
 
     expect(await screen.findByText('Nenhuma agendada')).toBeInTheDocument()
+    expect(screen.getByText('Todas feitas')).toBeInTheDocument()
+  })
+
+  it('com muitas operações, conta as feitas, as que faltam e as atrasadas', async () => {
+    const feitas = [1, 2, 3].map((id) => operacao({ id, status: 'COMPLETED' }))
+    const atrasadas = [4, 5].map((id) => operacao({ id, date: '2026-10-01' }))
+    const futuras = [6, 7, 8, 9, 10, 11, 12].map((id) =>
+      operacao({ id, date: '2026-11-20' }),
+    )
+    mockOperacoes([...feitas, ...atrasadas, ...futuras])
+    renderComProviders(<ResumoTalhao talhao={talhao} />)
+
+    expect(await screen.findByText('9 a fazer, 2 atrasadas')).toBeInTheDocument()
+    expect(screen.getByText('de 12')).toBeInTheDocument()
   })
 })

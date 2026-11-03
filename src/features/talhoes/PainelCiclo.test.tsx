@@ -16,27 +16,25 @@ describe('PainelCiclo', () => {
     vi.restoreAllMocks()
   })
 
-  it('sem ciclo ativo, mostra "Iniciar ciclo" habilitado quando há cultura', async () => {
+  it('sem ciclo ativo, mostra "Iniciar safra" habilitado quando há cultura', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json([]))
 
     renderComProviders(<PainelCiclo talhaoId={100} culturaAtual="Soja" />)
 
-    const botao = await screen.findByRole('button', { name: 'Iniciar ciclo' })
+    const botao = await screen.findByRole('button', { name: 'Iniciar safra' })
     expect(botao).not.toBeDisabled()
   })
 
-  it('sem cultura definida, desabilita "Iniciar ciclo" e explica o porquê', async () => {
+  it('sem cultura definida, desabilita "Iniciar safra" e explica o porquê', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json([]))
 
     renderComProviders(<PainelCiclo talhaoId={100} culturaAtual={null} />)
 
-    const botao = await screen.findByRole('button', { name: 'Iniciar ciclo' })
+    const botao = await screen.findByRole('button', { name: 'Iniciar safra' })
     expect(botao).toBeDisabled()
     // O botão já existe enquanto a lista de ciclos carrega; o motivo vem depois dela.
     expect(
-      await screen.findByText(
-        'Defina a cultura atual do talhão (em Editar) antes de iniciar um ciclo.',
-      ),
+      await screen.findByText('Defina a cultura do talhão antes de iniciar a safra.'),
     ).toBeInTheDocument()
   })
 
@@ -59,7 +57,7 @@ describe('PainelCiclo', () => {
 
     expect(await screen.findByText('Safra Soja 2025/26')).toBeInTheDocument()
     expect(screen.getByText('Desde 01/10/2025, em andamento')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Encerrar ciclo' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Encerrar safra' })).toBeInTheDocument()
   })
 
   it('mostra o histórico de safras encerradas', async () => {
@@ -104,9 +102,9 @@ describe('PainelCiclo', () => {
 
     renderComProviders(<PainelCiclo talhaoId={100} culturaAtual="Soja" />)
 
-    await usuario.click(await screen.findByRole('button', { name: 'Iniciar ciclo' }))
+    await usuario.click(await screen.findByRole('button', { name: 'Iniciar safra' }))
     const dialog = screen.getByRole('alertdialog')
-    await usuario.click(within(dialog).getByRole('button', { name: 'Iniciar ciclo' }))
+    await usuario.click(within(dialog).getByRole('button', { name: 'Iniciar safra' }))
 
     await waitFor(() => {
       const chamada = fetchMock.mock.calls.find(
@@ -148,9 +146,9 @@ describe('PainelCiclo', () => {
 
     renderComProviders(<PainelCiclo talhaoId={100} culturaAtual="Soja" />)
 
-    await usuario.click(await screen.findByRole('button', { name: 'Encerrar ciclo' }))
+    await usuario.click(await screen.findByRole('button', { name: 'Encerrar safra' }))
     const dialog = screen.getByRole('alertdialog')
-    await usuario.click(within(dialog).getByRole('button', { name: 'Encerrar ciclo' }))
+    await usuario.click(within(dialog).getByRole('button', { name: 'Encerrar safra' }))
 
     await waitFor(() => {
       const chamada = fetchMock.mock.calls.find(

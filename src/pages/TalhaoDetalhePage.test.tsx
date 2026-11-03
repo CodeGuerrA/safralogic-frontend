@@ -53,9 +53,9 @@ function mockApi(ciclos: unknown[] = []) {
   })
 }
 
-function renderComId(id: string) {
+function renderComId(id: string, busca = '') {
   return renderComProviders(<TalhaoDetalhePage />, {
-    initialEntries: [`/talhoes/${id}`],
+    initialEntries: [`/talhoes/${id}${busca}`],
     caminhoRota: '/talhoes/:id',
   })
 }
@@ -80,13 +80,28 @@ describe('TalhaoDetalhePage', () => {
     )
   })
 
-  it('mostra o painel de visitas com o gate de ciclo ativo', async () => {
+  it('abre na aba de operações; a aba vem do endereço e muda pelo clique', async () => {
     mockApi()
     renderComId('100')
 
+    expect(await screen.findByRole('tab', { name: /Operações/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    await userEvent.click(screen.getByRole('tab', { name: /Laudos e cálculo/ }))
+    expect(screen.getByRole('link', { name: /Abrir calculadora/ })).toHaveAttribute(
+      'href',
+      '/talhoes/100/calculadora',
+    )
+  })
+
+  it('mostra o painel de visitas com o gate de ciclo ativo', async () => {
+    mockApi()
+    renderComId('100', '?aba=visitas')
+
     expect(await screen.findByText('Nenhuma visita registrada')).toBeInTheDocument()
     expect(
-      screen.getByText('Inicie um ciclo de safra antes de registrar uma visita.'),
+      screen.getByText('Inicie a safra do talhão antes de registrar uma visita.'),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Registrar visita/ })).toBeDisabled()
   })

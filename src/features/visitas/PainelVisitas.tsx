@@ -14,19 +14,31 @@ import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { Button } from '@/components/ui/button'
 import { Aviso } from '@/components/Aviso'
-import { Secao } from '@/components/Secao'
+import { EstadoErro } from '@/components/EstadoErro'
+import { BotaoDaSecao, Secao, type AcaoDaSecao } from '@/components/Secao'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Timeline } from '@/components/ui/timeline'
+import { useMoldura } from '@/components/ui/superficie'
+import { cn } from '@/lib/utils'
 import { VisitaFormDialog } from './VisitaFormDialog'
 import { VisitaTimelineItem } from './VisitaTimelineItem'
 
 interface PainelVisitasProps {
   readonly talhaoId: number
+  /** Na aba própria: o título fica com a aba e a ação da seção vira a principal (verde). */
+  readonly emAba?: boolean
+  /** Sem safra ativa não há visita: o painel leva à aba Safras, em vez de mandar procurar. */
+  readonly aoIrParaSafras?: () => void
 }
 
-export function PainelVisitas({ talhaoId }: PainelVisitasProps) {
+export function PainelVisitas({
+  talhaoId,
+  emAba = false,
+  aoIrParaSafras,
+}: PainelVisitasProps) {
   const queryClient = useQueryClient()
+  const moldura = useMoldura()
   const visitas = useQuery({
     queryKey: ['visitas', talhaoId],
     queryFn: () => listarVisitasDoTalhao(talhaoId),
@@ -115,7 +127,15 @@ export function PainelVisitas({ talhaoId }: PainelVisitasProps) {
   }
 
   let listaOuEstado: ReactNode
-  if (visitas.isPending) {
+  if (visitas.isError) {
+    listaOuEstado = (
+      <EstadoErro
+        titulo="Não deu para carregar as visitas"
+        erro={visitas.error}
+        aoTentarDeNovo={() => void visitas.refetch()}
+      />
+    )
+  } else if (visitas.isPending) {
     listaOuEstado = (
       <div className="space-y-3">
         <Skeleton className="h-16 w-full" />
@@ -145,7 +165,7 @@ export function PainelVisitas({ talhaoId }: PainelVisitasProps) {
     )
   } else {
     listaOuEstado = (
-      <div className="bg-card border-border rounded-cartao border p-5">
+      <div className={cn(moldura, moldura && 'p-5')}>
         <Timeline>
           {visitasFiltradas.map((v) => (
             <VisitaTimelineItem
@@ -163,36 +183,56 @@ export function PainelVisitas({ talhaoId }: PainelVisitasProps) {
 
   const semCiclo = !cicloAtivoId && !ciclos.isPending
 
+  const registrar: AcaoDaSecao = {
+    rotulo: 'Registrar visita',
+    aoClicar: abrirCriar,
+    desabilitada: !cicloAtivoId,
+    principal: emAba,
+  }
+  const comBusca = visitasDoTalhao.length > 0
+
+  // Na aba, o botão vai para a linha da busca: uma faixa de controles só.
   return (
     <Secao
       titulo="Visitas técnicas"
+      tituloOculto={emAba}
       contagem={visitas.isPending ? undefined : visitasDoTalhao.length}
-      acao={{
-        rotulo: 'Registrar visita',
-        aoClicar: abrirCriar,
-        desabilitada: !cicloAtivoId,
-      }}
+      acao={emAba && comBusca ? undefined : registrar}
     >
       {semCiclo && (
-        <p className="text-meta text-muted-foreground">
-          Inicie um ciclo de safra antes de registrar uma visita.
-        </p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <p className="text-corpo text-muted-foreground">
+            Inicie a safra do talhão antes de registrar uma visita.
+          </p>
+          {aoIrParaSafras && (
+            <Button variant="secondary" size="sm" onClick={aoIrParaSafras}>
+              Ir para Safras
+            </Button>
+          )}
+        </div>
       )}
 
-      {visitasDoTalhao.length > 0 && (
-        <div className="relative w-full sm:max-w-sm">
-          <Search
-            className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-            aria-hidden
-          />
-          <Input
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            type="search"
-            placeholder="Buscar por título, atividade ou data"
-            className="text-corpo rounded-controle pl-10"
-            aria-label="Buscar visitas"
-          />
+      {comBusca && (
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative w-full sm:max-w-sm">
+            <Search
+              className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+              aria-hidden
+            />
+            <Input
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              type="search"
+              placeholder="Buscar por título, atividade ou data"
+              className="text-corpo rounded-controle pl-10"
+              aria-label="Buscar visitas"
+            />
+          </div>
+          {emAba && (
+            <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+              <BotaoDaSecao acao={registrar} />
+            </div>
+          )}
         </div>
       )}
 
