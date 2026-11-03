@@ -226,8 +226,11 @@ as outras embaixo; `meta.celular: 'oculta'` tira uma coluna). A 1ª coluna é li
 Vazio, busca sem resultado e erro no `Aviso`, sempre com o próximo passo.
 
 ### Fichas
-`Secao` (título, contagem, ação neutra), `DadosFicha` (rótulo e valor), `ListaFicha` (itens
-ligados, cada um um link), `ResumoTalhao` / faixa de indicadores (número grande + rótulo).
+`Secao` (título, contagem, ação neutra), faixa de resumo (`ResumoTalhao`, `ResumoFazenda`,
+`ResumoProdutor`: número grande, rótulo, e "Precisa de atenção" em vermelho só com atraso) e a
+`Superficie` (branca, com abas `Tabs` ou `SuperficieTitulo`) em que tabela, lista e aviso perdem a
+própria moldura (`useMoldura`). A lista de filhos (talhões da fazenda, fazendas do produtor) é
+`TabelaDados` com atrasados no topo, busca, 20 por página e a ação na linha da busca.
 
 ### Modais
 `ModalPadrao`: tela cheia no celular, cabeçalho e rodapé fixos; fechar com alteração pergunta
