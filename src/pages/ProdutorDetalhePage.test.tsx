@@ -142,7 +142,8 @@ describe('ProdutorDetalhePage', () => {
 
     const links = screen.getAllByRole('link', { name: /Fazenda Boa Vista|Sítio Recanto/ })
     expect(links[0]).toHaveTextContent('Sítio Recanto')
-    expect(screen.getByText('1 atrasada')).toBeInTheDocument()
+    // Uma no resumo e outra na linha da fazenda.
+    expect(screen.getAllByText('1 operação atrasada')).toHaveLength(2)
   })
 
   it('lista só as fazendas deste produtor, não as de outro', async () => {

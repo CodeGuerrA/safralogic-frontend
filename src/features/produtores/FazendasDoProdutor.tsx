@@ -6,6 +6,7 @@ import { hojeIso } from '@/lib/datas'
 import { TabelaDados } from '@/components/TabelaDados'
 import { BotaoDaSecao } from '@/components/Secao'
 import { estaAtrasada } from '@/features/operacoes/situacao'
+import { CelulaAtrasos } from '@/features/operacoes/CelulasDeSituacao'
 
 interface LinhaFazenda {
   readonly id: number
@@ -103,15 +104,7 @@ export function FazendasDoProdutor({
       {
         accessorKey: 'atrasadas',
         header: 'Operações',
-        cell: ({ row }) =>
-          row.original.atrasadas > 0 ? (
-            <span className="text-destructive-strong font-medium tabular-nums">
-              {row.original.atrasadas}{' '}
-              {plural(row.original.atrasadas, 'atrasada', 'atrasadas')}
-            </span>
-          ) : (
-            <span className="text-muted-foreground">Em dia</span>
-          ),
+        cell: ({ row }) => <CelulaAtrasos atrasadas={row.original.atrasadas} />,
       },
     ],
     [],
