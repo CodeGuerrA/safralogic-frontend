@@ -19,12 +19,14 @@ function json(body: unknown) {
   })
 }
 
-function mockApi() {
+function mockApi({ talhoes = [] as unknown[], operacoes = [] as unknown[] } = {}) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = String(input)
     if (init?.method === 'DELETE') {
       return new Response(null, { status: 204 })
     }
+    if (url.includes('/operations')) return json(operacoes)
+    if (url.includes('/fields')) return json(talhoes)
     if (url.includes('/producers')) {
       return json([
         {
@@ -100,6 +102,47 @@ describe('ProdutorDetalhePage', () => {
     ).toBeInTheDocument()
     const secaoEmail = screen.getByText('E-mail').closest('div')!
     expect(within(secaoEmail).getByText('Sem e-mail')).toBeInTheDocument()
+  })
+
+  it('a fazenda com operação atrasada pede atenção no resumo e sobe para o topo', async () => {
+    mockApi({
+      talhoes: [
+        {
+          id: 100,
+          farmId: 11,
+          identification: 'Talhão 1',
+          area: 40,
+          soilType: 'Latossolo',
+        },
+        {
+          id: 101,
+          farmId: 10,
+          identification: 'Talhão 2',
+          area: 60,
+          soilType: 'Latossolo',
+        },
+      ],
+      operacoes: [
+        {
+          id: 1,
+          fieldId: 100,
+          type: 'LIMING',
+          status: 'PENDING',
+          date: '2026-01-05',
+          time: '06:00:00',
+        },
+      ],
+    })
+    renderComId('1')
+
+    const resumo = await screen.findByRole('region', { name: 'Resumo do produtor' })
+    expect(await within(resumo).findByText('1 operação atrasada')).toBeInTheDocument()
+    expect(within(resumo).getByText('na Sítio Recanto')).toBeInTheDocument()
+    expect(resumo).toHaveTextContent('100ha')
+
+    const links = screen.getAllByRole('link', { name: /Fazenda Boa Vista|Sítio Recanto/ })
+    expect(links[0]).toHaveTextContent('Sítio Recanto')
+    expect(screen.getByText('1 atrasada')).toBeInTheDocument()
   })
 
   it('lista só as fazendas deste produtor, não as de outro', async () => {
