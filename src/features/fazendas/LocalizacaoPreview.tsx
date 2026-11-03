@@ -37,7 +37,7 @@ function CentralizaEm({ latitude, longitude }: LocalizacaoPreviewProps) {
 export function LocalizacaoPreview({ latitude, longitude }: LocalizacaoPreviewProps) {
   return (
     <div
-      className="border-border h-44 w-full overflow-hidden rounded-lg border"
+      className="border-border rounded-controle h-44 w-full overflow-hidden border sm:h-80"
       role="img"
       aria-label={`Prévia da localização da fazenda no mapa: latitude ${latitude.toFixed(6)}, longitude ${longitude.toFixed(6)}.`}
     >

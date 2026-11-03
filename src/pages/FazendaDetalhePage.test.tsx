@@ -35,11 +35,14 @@ function json(body: unknown) {
   })
 }
 
-function mockApi() {
+function mockApi(operacoes: unknown[] = []) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = String(input)
     if (init?.method === 'DELETE') {
       return new Response(null, { status: 204 })
+    }
+    if (url.includes('/operations')) {
+      return json(operacoes)
     }
     if (url.includes('/farms')) {
       return json([
@@ -91,9 +94,9 @@ function mockApi() {
   })
 }
 
-function renderComId(id: string) {
+function renderComId(id: string, busca = '') {
   return renderComProviders(<FazendaDetalhePage />, {
-    initialEntries: [`/fazendas/${id}`],
+    initialEntries: [`/fazendas/${id}${busca}`],
     caminhoRota: '/fazendas/:id',
   })
 }
@@ -104,20 +107,53 @@ describe('FazendaDetalhePage', () => {
     navegarMock.mockClear()
   })
 
-  it('mostra os dados da fazenda e o link para o produtor', async () => {
+  it('mostra de quem é e onde fica, com o link para o produtor e a área no resumo', async () => {
     mockApi()
     renderComId('10')
 
     expect(
       await screen.findByRole('heading', { name: 'Fazenda Boa Vista' }),
     ).toBeInTheDocument()
-    const dados = screen
-      .getByRole('heading', { name: 'Dados da fazenda' })
-      .closest('section')!
-    expect(within(dados).getByText('Rio Verde, GO')).toBeInTheDocument()
     expect(
-      within(dados).getByRole('link', { name: 'João Batista Moreira' }),
-    ).toHaveAttribute('href', '/produtores/1')
+      screen.getByText('De João Batista Moreira, em Rio Verde, GO'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'João Batista Moreira' })).toHaveAttribute(
+      'href',
+      '/produtores/1',
+    )
+    const resumo = screen.getByRole('region', { name: 'Resumo da fazenda' })
+    expect(resumo).toHaveTextContent('240,5ha')
+    expect(resumo).toHaveTextContent('em 2 talhões')
+  })
+
+  it('o atrasado pede atenção no resumo e sobe para o topo da lista', async () => {
+    mockApi([
+      {
+        id: 1,
+        fieldId: 101,
+        type: 'SPRAYING',
+        status: 'PENDING',
+        date: '2026-01-05',
+        time: '06:00:00',
+      },
+      {
+        id: 2,
+        fieldId: 100,
+        type: 'PLANTING',
+        status: 'COMPLETED',
+        date: '2026-01-02',
+        time: '06:00:00',
+      },
+    ])
+    renderComId('10')
+
+    const resumo = await screen.findByRole('region', { name: 'Resumo da fazenda' })
+    expect(await within(resumo).findByText('1 operação atrasada')).toBeInTheDocument()
+    expect(within(resumo).getByText('no Talhão 13')).toBeInTheDocument()
+
+    const links = screen.getAllByRole('link', { name: /Talhão 1[23]/ })
+    expect(links[0]).toHaveTextContent('Talhão 13')
+    expect(screen.getByText('Atrasada, era 05/01/2026')).toBeInTheDocument()
   })
 
   it('cada talhão é um link para a ficha dele', async () => {
@@ -202,7 +238,7 @@ describe('FazendaDetalhePage', () => {
 
   it('sem coordenada, o card de localizacao convida a marcar no mapa', async () => {
     mockApi()
-    renderComId('10')
+    renderComId('10', '?aba=localizacao')
 
     await screen.findByRole('heading', { name: 'Fazenda Boa Vista' })
     expect(
@@ -215,7 +251,7 @@ describe('FazendaDetalhePage', () => {
 
   it('abre o dialogo de localizacao ao clicar em marcar localizacao', async () => {
     mockApi()
-    renderComId('10')
+    renderComId('10', '?aba=localizacao')
 
     await screen.findByRole('heading', { name: 'Fazenda Boa Vista' })
     await userEvent.click(screen.getByRole('button', { name: /marcar localização/i }))
@@ -247,7 +283,7 @@ describe('FazendaDetalhePage', () => {
         return json([{ id: 1, name: 'João Batista Moreira' }])
       return json([])
     })
-    renderComId('10')
+    renderComId('10', '?aba=localizacao')
 
     await screen.findByRole('heading', { name: 'Fazenda Boa Vista' })
     expect(screen.getByText('-13.452134, -56.089201')).toBeInTheDocument()
