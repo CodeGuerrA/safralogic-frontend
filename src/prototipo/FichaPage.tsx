@@ -134,7 +134,7 @@ export function FichaPage() {
             <span className="size-3.5 rounded-full bg-white ring-4 ring-black/30" />
           </span>
           <figcaption className="text-legenda absolute right-3 bottom-3 left-3 flex flex-wrap items-end justify-between gap-2 text-white">
-            <span className="rounded-dica bg-black/65 px-2.5 py-1.5 backdrop-blur-sm">
+            <span className="rounded-dica bg-black/65 px-2.5 py-1.5 backdrop-blur-sm"> {/* design-ok: rótulo por cima do mapa; o desfoque mantém o texto legível sobre a imagem */}
               <span className="text-meta block font-semibold">
                 Localização da Fazenda Boa Vista
               </span>

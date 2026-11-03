@@ -56,7 +56,7 @@ export function CampoDaRevisao({
             id={id}
             type="text"
             inputMode="decimal"
-            autoComplete="off"
+            autoComplete="off" // design-ok: valor de laudo; o navegador sugeriria números de outros laudos
             value={rascunho.texto}
             onChange={(e) => aoMudar({ ...rascunho, texto: e.target.value })}
             placeholder="Não consta"

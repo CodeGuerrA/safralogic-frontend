@@ -48,7 +48,7 @@ const COMPONENTES: Components = {
   blockquote: ({ children, ...props }) => (
     <blockquote
       {...props}
-      className="border-primary/40 text-muted-foreground my-2 border-l-2 pl-3 italic"
+      className="border-border text-muted-foreground my-2 border-l-2 pl-3 italic" // design-ok: citação neutra (blockquote), o caso que o antipadrão 11 permite
     >
       {children}
     </blockquote>

@@ -83,7 +83,7 @@ export function SelectItem({
   return (
     <Primitiva.Item
       className={cn(
-        'relative flex cursor-pointer items-center rounded-lg py-2 pr-3 pl-8 text-sm outline-none select-none',
+        'relative flex cursor-pointer items-center rounded-lg py-2 pr-3 pl-8 text-sm outline-none select-none', // design-ok: o foco da opção é o fundo destacado (data-highlighted), padrão de listbox WAI-ARIA
         'data-[highlighted]:bg-muted data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         className,
       )}

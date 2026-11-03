@@ -229,7 +229,7 @@ export function ListaPage({
                   >
                     <a
                       href="#ficha"
-                      className="flex min-w-0 items-center gap-3 focus-visible:outline-none"
+                      className="focus-visible:ring-ring rounded-controle flex min-w-0 items-center gap-3 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                     >
                       <span
                         className="bg-muted text-meta grid size-10 shrink-0 place-items-center rounded-full font-semibold"
