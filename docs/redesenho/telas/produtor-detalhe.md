@@ -1,5 +1,9 @@
 # Ficha do produtor
 
+> Revisada em 03/11/2026 (commit `c9e2d14`): resumo com o que pede atenção e o contato, e as
+> fazendas em tabela. O registro do UI-04 abaixo fica como histórico; o que vale hoje está em
+> [Revisão de 03/11/2026](#revisão-de-03112026-resumo-e-fazendas).
+
 Referência: página "Ficha" do protótipo aprovado e o
 [quadro do UI-04](../../../.impeccable/refs/quadro-ui04.md#ficha).
 
@@ -30,3 +34,13 @@ flowchart LR
 | Confirmação após salvar | Aviso ao salvar, excluir e cadastrar o item filho | código |
 | Palavras do agrônomo | "Sem e-mail", "Sem cidade", "Nenhum talhão" no lugar de "—"; título único (o "h1" duplo saiu) | testes de página |
 | AA e UI-02 | Sem violação; sem falha nas 9 larguras | `e2e/` |
+
+## Revisão de 03/11/2026: resumo e fazendas
+
+| O que mudou | Como ficou | Evidência |
+|---|---|---|
+| Topo | Só o menu ••• (Editar produtor, Excluir produtor); o subtítulo "N fazendas" saiu | `CabecalhoDetalhe` |
+| Resumo | Área total com fazendas e talhões; "Precisa de atenção" com as operações atrasadas e as fazendas; contato (WhatsApp e e-mail) | `ProdutorDetalhePage.test.tsx` |
+| Fazendas | Tabela numa superfície com título: nome e cidade, talhões, área, "1 atrasada" ou "Em dia"; atrasadas no topo, busca, 20 por página, "Cadastrar fazenda" na linha da busca | `FazendasDoProdutor.tsx` |
+| Contato | A seção separada saiu; o contato está no resumo | print |
+| Referências | As mesmas da ficha da fazenda (lista de filhos com situação) | entrega de 03/11/2026 |

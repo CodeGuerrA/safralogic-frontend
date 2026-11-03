@@ -1,26 +1,32 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Mail, Plus, SearchX, Warehouse } from 'lucide-react'
+import { ArrowLeft, SearchX } from 'lucide-react'
 import { toast } from 'sonner'
-import { listarFazendas, listarProdutores, excluirProdutor } from '@/api/recursos'
+import {
+  listarFazendas,
+  listarProdutores,
+  listarTalhoes,
+  listarOperacoes,
+  excluirProdutor,
+} from '@/api/recursos'
 import type { Fazenda } from '@/api/tipos'
 import { ApiError } from '@/api/client'
-import { contagemDaLista, formatarTelefone, plural } from '@/lib/formatadores'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Aviso } from '@/components/Aviso'
-import { Secao } from '@/components/Secao'
-import { DadosFicha } from '@/components/DadosFicha'
-import { ListaFicha } from '@/components/ListaFicha'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
+import { Superficie, SuperficieTitulo } from '@/components/ui/superficie'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { CabecalhoDetalhe } from '@/components/CabecalhoDetalhe'
 import { ProdutorFormDialog } from '@/features/produtores/ProdutorFormDialog'
 import { FazendaFormDialog } from '@/features/fazendas/FazendaFormDialog'
+import { ResumoProdutor } from '@/features/produtores/ResumoProdutor'
+import { FazendasDoProdutor } from '@/features/produtores/FazendasDoProdutor'
 
 /**
- * Perfil do produtor + fazendas dele.
+ * Perfil do produtor + fazendas dele. O resumo traz o tamanho, o que pede
+ * atenção e o contato; a superfície traz as fazendas com as atrasadas no
+ * topo, busca e 20 por página. Editar e Excluir ficam no menu •••.
  *
  * Segue o mesmo join no cliente das listagens (ProdutoresPage, FazendasPage):
  * os dois recursos já são buscados por elas com a mesma queryKey, então
@@ -33,14 +39,17 @@ export function ProdutorDetalhePage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
-  const [produtores, fazendas] = useQueries({
+  const [produtores, fazendas, talhoes, operacoes] = useQueries({
     queries: [
       { queryKey: ['produtores'], queryFn: listarProdutores },
       { queryKey: ['fazendas'], queryFn: listarFazendas },
+      { queryKey: ['talhoes'], queryFn: listarTalhoes },
+      { queryKey: ['operacoes'], queryFn: listarOperacoes },
     ],
   })
 
-  const erro = produtores.error ?? fazendas.error
+  // Sem talhões e operações, o resumo e a lista diriam "Em dia" sem ser verdade: erro também.
+  const erro = produtores.error ?? fazendas.error ?? talhoes.error ?? operacoes.error
   const carregando = produtores.isPending
 
   const produtor = produtores.data?.find((p) => p.id === produtorId)
@@ -75,6 +84,15 @@ export function ProdutorDetalhePage() {
     () => (fazendas.data ?? []).filter((f) => f.producerId === produtorId),
     [fazendas.data, produtorId],
   )
+  const talhoesDoProdutor = useMemo(() => {
+    const ids = new Set(fazendasDoProdutor.map((f) => f.id))
+    return (talhoes.data ?? []).filter((t) => ids.has(t.farmId))
+  }, [talhoes.data, fazendasDoProdutor])
+  const operacoesDoProdutor = useMemo(() => {
+    if (!operacoes.data) return undefined
+    const ids = new Set(talhoesDoProdutor.map((t) => t.id))
+    return operacoes.data.filter((o) => ids.has(o.fieldId))
+  }, [operacoes.data, talhoesDoProdutor])
 
   if (erro) {
     return (
@@ -84,6 +102,8 @@ export function ProdutorDetalhePage() {
         aoTentarDeNovo={() => {
           void produtores.refetch()
           void fazendas.refetch()
+          void talhoes.refetch()
+          void operacoes.refetch()
         }}
       />
     )
@@ -116,92 +136,41 @@ export function ProdutorDetalhePage() {
           { rotulo: produtor?.name ?? '' },
         ]}
         nome={produtor?.name ?? ''}
-        subtitulo={
-          fazendas.data &&
-          contagemDaLista(
-            totalFazendas,
-            'fazenda',
-            'fazendas',
-            'Nenhuma fazenda cadastrada',
-          )
-        }
         carregando={carregando}
         aoEditar={() => setEditarAberto(true)}
-        acaoPrincipal={
-          <Button size="lg" onClick={cadastrarFazenda}>
-            <Plus aria-hidden />
-            Cadastrar fazenda
-          </Button>
-        }
+        rotuloEditarNoMenu="Editar produtor"
         aoExcluir={() => setExcluirAberto(true)}
         rotuloExcluir="Excluir produtor"
       />
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <Secao titulo="Fazendas" contagem={fazendas.data ? totalFazendas : undefined}>
-          {fazendas.isPending && <Skeleton className="rounded-cartao h-32 w-full" />}
-          {fazendas.data && totalFazendas === 0 && (
-            <Aviso
-              icone={Warehouse}
-              titulo="Nenhuma fazenda cadastrada"
-              texto="Cada fazenda agrupa os talhões do produtor."
-              acao={
-                <Button variant="secondary" onClick={cadastrarFazenda}>
-                  <Plus aria-hidden />
-                  Cadastrar a primeira fazenda
-                </Button>
-              }
-            />
-          )}
-          {totalFazendas > 0 && (
-            <ListaFicha
-              itens={fazendasDoProdutor.map((f) => ({
-                chave: f.id,
-                href: `/fazendas/${f.id}`,
-                titulo: f.name,
-                detalhe: [f.city, f.state].filter(Boolean).join(', ') || 'Sem cidade',
-                lateral:
-                  f.fieldCount === 0
-                    ? 'Nenhum talhão'
-                    : `${f.fieldCount} ${plural(f.fieldCount, 'talhão', 'talhões')}`,
-              }))}
-            />
-          )}
-        </Secao>
+      {produtor && (
+        <>
+          <ResumoProdutor
+            produtor={produtor}
+            fazendas={fazendasDoProdutor}
+            talhoes={talhoesDoProdutor}
+            operacoes={operacoesDoProdutor}
+          />
 
-        {produtor && (
-          <Secao titulo="Contato">
-            <DadosFicha
-              itens={[
-                {
-                  rotulo: 'WhatsApp',
-                  valor: produtor.whatsapp ? (
-                    <span className="tabular-nums">
-                      {formatarTelefone(produtor.whatsapp)}
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground">Sem WhatsApp</span>
-                  ),
-                },
-                {
-                  rotulo: 'E-mail',
-                  valor: produtor.email ? (
-                    <a
-                      href={`mailto:${produtor.email}`}
-                      className="text-primary hover:text-primary-hover inline-flex items-center gap-1.5 break-all transition-colors max-lg:min-h-11"
-                    >
-                      <Mail className="size-3.5 shrink-0" aria-hidden />
-                      {produtor.email}
-                    </a>
-                  ) : (
-                    <span className="text-muted-foreground">Sem e-mail</span>
-                  ),
-                },
-              ]}
+          <Superficie>
+            <SuperficieTitulo
+              titulo="Fazendas"
+              contagem={fazendas.data ? totalFazendas : undefined}
             />
-          </Secao>
-        )}
-      </div>
+            <div className="p-4 sm:p-6">
+              <FazendasDoProdutor
+                fazendas={fazendasDoProdutor}
+                talhoes={talhoesDoProdutor}
+                operacoes={operacoesDoProdutor}
+                carregando={
+                  fazendas.isPending || talhoes.isPending || operacoes.isPending
+                }
+                aoCadastrar={cadastrarFazenda}
+              />
+            </div>
+          </Superficie>
+        </>
+      )}
 
       {produtor && (
         <>
