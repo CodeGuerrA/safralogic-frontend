@@ -222,7 +222,7 @@ export function Visor({
     <section
       aria-label={metodo}
       aria-busy={desatualizado}
-      className="bg-visor text-visor-foreground relative overflow-hidden rounded-2xl px-5 pt-5 pb-4 shadow-[0_12px_32px_-12px_rgb(11_46_34/0.55)] sm:px-7 sm:pt-6"
+      className="bg-visor text-visor-foreground rounded-cartao relative overflow-hidden px-5 pt-5 pb-4 shadow-[0_12px_32px_-12px_rgb(11_46_34/0.55)] sm:px-7 sm:pt-6"
     >
       {desatualizado && (
         <span

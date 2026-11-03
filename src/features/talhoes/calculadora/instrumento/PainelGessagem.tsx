@@ -9,7 +9,7 @@ import {
 } from '@/api/recursos'
 import type { CicloCultura, MetodoGesso, UnidadeCation } from '@/api/tipos'
 import { Label } from '@/components/ui/label'
-import { CLASSE_SUPERFICIE_PAINEL } from './PaineisAmostra'
+import { CLASSE_PAINEL } from './PaineisAmostra'
 import { CampoArgila } from './CampoArgila'
 import { CamposPreco } from './CamposPreco'
 import { OrigemDaCultura } from './OrigemDaCultura'
@@ -54,7 +54,7 @@ const MANUAIS: readonly { id: MetodoGesso; titulo: string; descricao: string }[]
 export function PainelGessagem(props: PropsPainel) {
   const { entradas, alterar, gessoDaRegiao } = props
   return (
-    <div className={CLASSE_SUPERFICIE_PAINEL}>
+    <div className={CLASSE_PAINEL}>
       <fieldset className={CLASSE_GRUPO}>
         <legend className={CLASSE_LEGENDA}>Manual do gesso</legend>
         <div className="grid gap-2 sm:grid-cols-2">

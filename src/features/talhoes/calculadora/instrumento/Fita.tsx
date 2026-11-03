@@ -108,7 +108,7 @@ export function Fita({ passos, metodo, desatualizado, total, acao }: FitaProps) 
         aria-hidden
         className="h-2 bg-[radial-gradient(circle_at_6px_0,transparent_4px,var(--fita)_4.5px)] bg-[length:12px_8px] bg-repeat-x"
       />
-      <div className="bg-fita border-fita-borda rounded-b-2xl border border-t-0 px-5 pt-3 pb-5 shadow-[0_8px_24px_-16px_rgb(15_23_42/0.35)]">
+      <div className="bg-fita border-fita-borda rounded-b-cartao border border-t-0 px-5 pt-3 pb-5 shadow-[0_8px_24px_-16px_rgb(15_23_42/0.35)]">
         <header className="flex items-start gap-2.5">
           <ReceiptText className="text-primary mt-0.5 size-5 shrink-0" aria-hidden />
           <div className="min-w-0">
@@ -126,8 +126,7 @@ export function Fita({ passos, metodo, desatualizado, total, acao }: FitaProps) 
         {passos.length === 0 ? (
           <>
             <p className="text-muted-foreground mt-6 mb-2 text-sm leading-relaxed">
-              A fita imprime cada passo da conta, com os números do laudo e o manual de
-              cada linha, assim que houver dados suficientes para calcular.
+              A conta aparece aqui, passo a passo, quando o visor tiver resultado.
             </p>
             {acao && <div className="mt-4">{acao}</div>}
           </>

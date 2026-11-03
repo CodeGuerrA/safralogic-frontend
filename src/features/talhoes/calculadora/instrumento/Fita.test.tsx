@@ -48,10 +48,10 @@ describe('Fita', () => {
     expect(linhas[1]).toHaveTextContent('Circular Técnica 33 (Embrapa Cerrados)')
   })
 
-  it('semPassos_explicaQueAFitaImprimeQuandoHouverDados', () => {
+  it('semPassos_dizQueAContaApareceComOResultado', () => {
     render(<Fita passos={[]} metodo={null} desatualizado={false} />)
 
-    expect(screen.getByText(/imprime cada passo da conta/)).toBeInTheDocument()
+    expect(screen.getByText(/A conta aparece aqui, passo a passo/)).toBeInTheDocument()
     expect(screen.queryByRole('list', { name: /Passo a passo/ })).not.toBeInTheDocument()
   })
 

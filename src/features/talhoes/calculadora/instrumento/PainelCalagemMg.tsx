@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label'
 import { CampoArgila } from './CampoArgila'
 import { CamposAmostra } from './CamposAmostra'
 import { CamposCalcario } from './CamposCalcario'
-import { CLASSE_SUPERFICIE_PAINEL } from './PaineisAmostra'
+import { CLASSE_PAINEL } from './PaineisAmostra'
 import { Registrador } from './Registrador'
 import { OrigemDaCultura } from './OrigemDaCultura'
 import { comoDigitado, montarCalagemMg } from './entradas'
@@ -89,7 +89,7 @@ export function PainelCalagemMg({
   }
 
   return (
-    <div className={CLASSE_SUPERFICIE_PAINEL}>
+    <div className={CLASSE_PAINEL}>
       <CamposAmostra
         entradas={entradas}
         alterar={alterar}

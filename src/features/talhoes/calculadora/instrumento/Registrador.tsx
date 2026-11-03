@@ -82,7 +82,8 @@ export function Registrador({
           autoComplete="off" // design-ok: valor de laudo; o navegador sugeriria números de outros laudos
           spellCheck={false}
           value={valor}
-          placeholder={exemplo}
+          // "ex.: 2,5": o número sozinho em cinza parecia já digitado, com o visor pedindo o campo.
+          placeholder={exemplo && /\d/.test(exemplo) ? `ex.: ${exemplo}` : exemplo}
           onChange={(evento) => aoMudar(evento.target.value)}
           onBlur={() => setTocado(true)}
           invalid={mostrarErro}

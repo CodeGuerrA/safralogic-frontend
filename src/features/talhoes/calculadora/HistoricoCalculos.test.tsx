@@ -191,7 +191,7 @@ describe('HistoricoCalculos', () => {
   })
 
   /* O backend pagina; sem isso, do 21º cálculo em diante sumia da tela sem aviso. */
-  it('pagina o histórico de dez em dez', async () => {
+  it('pagina o histórico de vinte em vinte', async () => {
     const usuario = userEvent.setup()
     const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation((entrada) => {
       const url = String(entrada)
@@ -207,9 +207,11 @@ describe('HistoricoCalculos', () => {
 
     renderComProviders(<HistoricoCalculos talhaoId={7} />)
 
-    expect(await screen.findByText(/11 cálculos salvos/)).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: /Cálculos salvos\s*11/ }),
+    ).toBeInTheDocument()
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/fields/7/agro-calculations?page=0&size=10'),
+      expect.stringContaining('/fields/7/agro-calculations?page=0&size=20'),
       expect.anything(),
     )
     expect(screen.getByText(/Página/)).toHaveTextContent('Página 1 de 2')
@@ -217,7 +219,7 @@ describe('HistoricoCalculos', () => {
 
     await waitFor(() =>
       expect(fetch).toHaveBeenCalledWith(
-        expect.stringContaining('page=1&size=10'),
+        expect.stringContaining('page=1&size=20'),
         expect.anything(),
       ),
     )

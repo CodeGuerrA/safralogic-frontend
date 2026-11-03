@@ -11,8 +11,8 @@ import { leituraBalanco, leituraIndices } from './leituras'
 import type { PropsPainel } from './painel'
 import { usePainelAoVivo } from './usePainelAoVivo'
 
-export const CLASSE_SUPERFICIE_PAINEL =
-  'bg-card border-border space-y-5 rounded-2xl border p-5 sm:p-6'
+/** Corpo do painel: a superfície branca é do instrumento, junto com o laudo. */
+export const CLASSE_PAINEL = 'space-y-5'
 
 /** Índices do complexo sortivo: só a amostra, sem calcário nem cultura. */
 export function PainelIndices({
@@ -34,7 +34,7 @@ export function PainelIndices({
     aoLer,
   })
   return (
-    <div className={CLASSE_SUPERFICIE_PAINEL}>
+    <div className={CLASSE_PAINEL}>
       <CamposAmostra entradas={entradas} alterar={alterar} erros={montagem.erros} />
     </div>
   )
@@ -60,7 +60,7 @@ export function PainelBalanco({
     aoLer,
   })
   return (
-    <div className={CLASSE_SUPERFICIE_PAINEL}>
+    <div className={CLASSE_PAINEL}>
       <CamposAmostra entradas={entradas} alterar={alterar} erros={montagem.erros} />
     </div>
   )

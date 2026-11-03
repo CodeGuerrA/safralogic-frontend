@@ -76,8 +76,7 @@ export function CalculadoraTalhaoPage() {
           talhao && (
             <>
               {talhao.name}, {formatarArea(talhao.area)}
-              {uf ? `, fazenda em ${uf}` : ''}. Cada número sai com o passo a passo e o
-              manual da conta.
+              {uf ? `, fazenda em ${uf}` : ''}
             </>
           )
         }
@@ -95,11 +94,11 @@ export function CalculadoraTalhaoPage() {
       {esperandoRegiao || !talhao ? (
         <div className="grid gap-5 lg:grid-cols-12" aria-busy="true">
           <div className="space-y-4 lg:col-span-7 xl:col-span-8">
-            <Skeleton className="h-44 w-full rounded-2xl" />
-            <Skeleton className="h-14 w-full rounded-xl" />
-            <Skeleton className="h-72 w-full rounded-2xl" />
+            <Skeleton className="rounded-cartao h-44 w-full" />
+            <Skeleton className="rounded-cartao h-14 w-full" />
+            <Skeleton className="rounded-cartao h-72 w-full" />
           </div>
-          <Skeleton className="h-80 w-full rounded-2xl lg:col-span-5 xl:col-span-4" />
+          <Skeleton className="rounded-cartao h-80 w-full lg:col-span-5 xl:col-span-4" />
         </div>
       ) : (
         <CalculadoraTalhao

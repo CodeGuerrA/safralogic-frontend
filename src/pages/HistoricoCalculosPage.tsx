@@ -41,14 +41,7 @@ export function HistoricoCalculosPage() {
         fazenda={fazenda}
         trilha={[{ rotulo: 'Calculadora', para: calculadora }, { rotulo: 'Histórico' }]}
         titulo="Histórico de cálculos"
-        descricao={
-          talhao && (
-            <>
-              {talhao.name}. Os cálculos salvos, do mais recente ao mais antigo, com o
-              método e o manual usados em cada um.
-            </>
-          )
-        }
+        descricao={talhao?.name}
         acao={
           <Link
             to={calculadora}
