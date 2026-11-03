@@ -108,7 +108,7 @@ export function SeletorAnaliseExtraida({
   )
 
   return (
-    <div className="border-border bg-muted/40 space-y-3 rounded-lg border p-4">
+    <div className="space-y-3">
       <div className="space-y-2">
         <Label htmlFor={`${idPrefixo}-analise`}>Preencher a partir de um laudo</Label>
         <select

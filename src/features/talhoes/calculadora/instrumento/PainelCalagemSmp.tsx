@@ -4,7 +4,7 @@ import { ROTULO_PH_ALVO, type PhAlvo } from '@/api/tipos'
 import { Label } from '@/components/ui/label'
 import { CamposCalcario } from './CamposCalcario'
 import { OrigemDaCultura } from './OrigemDaCultura'
-import { CLASSE_SUPERFICIE_PAINEL } from './PaineisAmostra'
+import { CLASSE_PAINEL } from './PaineisAmostra'
 import { Registrador } from './Registrador'
 import { montarCalagemSmp } from './entradas'
 import { avisoAtipico, textoFaixa, useFaixasPlausiveis } from './faixas'
@@ -52,7 +52,7 @@ export function PainelCalagemSmp({
     aoLer,
   })
   return (
-    <div className={CLASSE_SUPERFICIE_PAINEL}>
+    <div className={CLASSE_PAINEL}>
       <fieldset className={CLASSE_GRUPO}>
         <legend className={CLASSE_LEGENDA}>Laudo e cultura</legend>
         <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">

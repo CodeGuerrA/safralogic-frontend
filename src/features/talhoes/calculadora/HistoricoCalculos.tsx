@@ -26,6 +26,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Aviso } from '@/components/Aviso'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { Paginacao } from '@/components/Paginacao'
+import { Superficie } from '@/components/ui/superficie'
 import { PreviewPdfDialog } from '../PreviewPdfDialog'
 
 /** Número que resume cada método — é o que o agrônomo procura na lista. */
@@ -61,7 +62,7 @@ function resumo(calculo: CalculoAgronomico): { valor: string; unidade: string } 
 }
 
 /** Dez por página, como as tabelas do app. */
-const POR_PAGINA = 10
+const POR_PAGINA = 20
 
 /** O mesmo nome que o backend dá ao anexo: só o id, nunca texto digitado. */
 function nomePdf(calculo: CalculoAgronomico): string {
@@ -152,12 +153,15 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-muted-foreground text-sm">
-          {totalItens === 1 ? '1 cálculo salvo' : `${totalItens} cálculos salvos`}. O
-          PDF leva a fita completa e o espaço para a sua assinatura e o CREA.
-        </p>
+    // Uma superfície: contagem e exportação no alto, cálculos separados por filete, sem cartão por linha.
+    <Superficie>
+      <div className="bg-muted/60 border-border flex min-h-12 flex-wrap items-center justify-between gap-3 border-b px-4 py-2 sm:px-6">
+        <h2 className="text-corpo font-medium">
+          Cálculos salvos
+          <span className="text-muted-foreground ml-2 font-normal tabular-nums">
+            {totalItens}
+          </span>
+        </h2>
         <Button
           variant="secondary"
           size="sm"
@@ -180,15 +184,15 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
         </Button>
       </div>
       {erroDownload && (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-destructive px-4 pt-3 text-sm sm:px-6">
           {erroDownload}
         </p>
       )}
-      <ul className="space-y-3">
+      <ul className="divide-border divide-y">
         {lista.map((calculo) => {
           const { valor, unidade } = resumo(calculo)
           return (
-            <li key={calculo.id} className="border-border rounded-lg border p-4">
+            <li key={calculo.id} className="px-4 py-4 sm:px-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -272,13 +276,15 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
         })}
       </ul>
 
-      <Paginacao
-        pagina={pagina}
-        totalPaginas={totalPaginas}
-        resumo={`${totalItens} cálculos`}
-        aoAnterior={() => setPagina((atual) => Math.max(atual - 1, 0))}
-        aoProxima={() => setPagina((atual) => atual + 1)}
-      />
+      <div className="border-border border-t px-4 py-3 empty:hidden sm:px-6">
+        <Paginacao
+          pagina={pagina}
+          totalPaginas={totalPaginas}
+          resumo={`${totalItens} cálculos`}
+          aoAnterior={() => setPagina((atual) => Math.max(atual - 1, 0))}
+          aoProxima={() => setPagina((atual) => atual + 1)}
+        />
+      </div>
 
       <PreviewPdfDialog
         aberto={!!previewAlvo}
@@ -302,6 +308,6 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
         excluindo={excluindo}
         erro={erroExclusao}
       />
-    </div>
+    </Superficie>
   )
 }

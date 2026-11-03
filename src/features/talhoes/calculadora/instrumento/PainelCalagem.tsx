@@ -3,7 +3,7 @@ import { calcularCalagem, salvarCalagem } from '@/api/recursos'
 import { CamposAmostra } from './CamposAmostra'
 import { CamposCalcario } from './CamposCalcario'
 import { OrigemDaCultura } from './OrigemDaCultura'
-import { CLASSE_SUPERFICIE_PAINEL } from './PaineisAmostra'
+import { CLASSE_PAINEL } from './PaineisAmostra'
 import { Registrador } from './Registrador'
 import { montarCalagem } from './entradas'
 import { leituraCalagem } from './leituras'
@@ -38,7 +38,7 @@ export function PainelCalagem({
     aoLer,
   })
   return (
-    <div className={CLASSE_SUPERFICIE_PAINEL}>
+    <div className={CLASSE_PAINEL}>
       <CamposAmostra entradas={entradas} alterar={alterar} erros={montagem.erros} />
       <fieldset className={CLASSE_GRUPO}>
         <legend className={CLASSE_LEGENDA}>Cultura</legend>

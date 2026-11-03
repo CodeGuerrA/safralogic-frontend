@@ -90,9 +90,17 @@ export function Instrumento({ metodosDaRegiao, laudo, renderPainel }: Instrument
           />
         </div>
         <TeclasMetodo ativo={ativo} sugeridos={metodosDaRegiao} aoEscolher={escolher} />
-        {laudo}
-        <div role="tabpanel" id={`painel-${ativo}`} aria-labelledby={`tecla-${ativo}`}>
-          {renderPainel(ativo, setLeitura)}
+        {/* Laudo e campos do método numa superfície só, separados por filete. */}
+        <div className="bg-card border-border rounded-cartao divide-border divide-y border">
+          {laudo && <div className="p-5 empty:hidden sm:p-6">{laudo}</div>}
+          <div
+            role="tabpanel"
+            id={`painel-${ativo}`}
+            aria-labelledby={`tecla-${ativo}`}
+            className="p-5 sm:p-6"
+          >
+            {renderPainel(ativo, setLeitura)}
+          </div>
         </div>
       </div>
       <div className="lg:col-span-5 xl:col-span-4">
