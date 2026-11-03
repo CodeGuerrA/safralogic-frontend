@@ -1,9 +1,7 @@
-import { createContext, useContext, type ComponentProps } from 'react'
+import type { ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
-
-const DentroDaSuperficie = createContext(false)
-
-const MOLDURA = 'bg-card border-border rounded-cartao border'
+// Contexto e hook ficam em arquivo próprio: este exporta só componentes (Fast Refresh).
+import { DentroDaSuperficie, MOLDURA } from './moldura'
 
 /**
  * Superfície branca de conteúdo (a "pasta" das abas da ficha). O que fica
@@ -43,9 +41,4 @@ export function SuperficieTitulo({
       </h2>
     </div>
   )
-}
-
-/** Classes da moldura de um bloco: a moldura de cartão fora da superfície, nada dentro dela. */
-export function useMoldura() {
-  return useContext(DentroDaSuperficie) ? '' : MOLDURA
 }

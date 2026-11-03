@@ -4,7 +4,7 @@ import type { Operacao, Talhao } from '@/api/tipos'
 import { diasEntre } from '@/lib/datas'
 import { formatarData, plural } from '@/lib/formatadores'
 import { cn } from '@/lib/utils'
-import { useMoldura } from '@/components/ui/superficie'
+import { useMoldura } from '@/components/ui/moldura'
 import { APARENCIA_OPERACAO } from './aparencia'
 
 interface AgendaOperacoesProps {

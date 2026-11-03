@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Secao } from '@/components/Secao'
 import { lazy, Suspense } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useMoldura } from '@/components/ui/superficie'
+import { useMoldura } from '@/components/ui/moldura'
 import { cn } from '@/lib/utils'
 
 /* Leaflet (~450 KB) só desce quando a fazenda tem localização para mostrar. */
