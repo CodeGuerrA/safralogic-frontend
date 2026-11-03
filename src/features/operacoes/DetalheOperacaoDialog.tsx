@@ -1,4 +1,4 @@
-import { CircleCheck, Clock, LandPlot, Pencil, Trash2, User, Warehouse } from 'lucide-react'
+import { CircleCheck, Clock, LandPlot, Pencil, RotateCcw, Trash2, User, Warehouse } from 'lucide-react'
 import type { Fazenda, Operacao, Produtor, Talhao } from '@/api/tipos'
 import { formatarArea } from '@/lib/formatadores'
 import { APARENCIA_OPERACAO } from './aparencia'
@@ -21,6 +21,8 @@ interface DetalheOperacaoDialogProps {
   readonly produtor?: Produtor
   readonly aoFechar: () => void
   readonly aoEditar: () => void
+  /** Finalizada é só leitura: no lugar de Editar, ela oferece reabrir. */
+  readonly aoReabrir: () => void
   readonly aoExcluir: () => void
 }
 
@@ -73,6 +75,7 @@ export function DetalheOperacaoDialog({
   produtor,
   aoFechar,
   aoEditar,
+  aoReabrir,
   aoExcluir,
 }: DetalheOperacaoDialogProps) {
   if (!operacao) return null
@@ -176,10 +179,17 @@ export function DetalheOperacaoDialog({
           <Button variant="secondary" size="sm" onClick={aoFechar}>
             Fechar
           </Button>
-          <Button size="sm" onClick={aoEditar}>
-            <Pencil aria-hidden />
-            Editar
-          </Button>
+          {concluida ? (
+            <Button size="sm" onClick={aoReabrir}>
+              <RotateCcw aria-hidden />
+              Reabrir operação
+            </Button>
+          ) : (
+            <Button size="sm" onClick={aoEditar}>
+              <Pencil aria-hidden />
+              Editar
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

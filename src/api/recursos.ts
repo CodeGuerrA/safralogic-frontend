@@ -346,6 +346,12 @@ export async function finalizarOperacao(id: number): Promise<Operacao> {
   return paraOperacao(finalizada)
 }
 
+/** Volta a operação finalizada para pendente, para corrigir e finalizar de novo. */
+export async function reabrirOperacao(id: number): Promise<Operacao> {
+  const reaberta = await api.put<OperacaoApi>(`/operations/${id}/reopen`)
+  return paraOperacao(reaberta)
+}
+
 export interface ReagendamentoPayload {
   /** ISO date, ex: 2026-08-27 */
   date: string

@@ -61,6 +61,7 @@ function renderizar(props: Partial<Parameters<typeof DetalheOperacaoDialog>[0]> 
       produtor={produtor}
       aoFechar={vi.fn()}
       aoEditar={vi.fn()}
+      aoReabrir={vi.fn()}
       aoExcluir={vi.fn()}
       {...props}
     />,
@@ -140,6 +141,15 @@ describe('DetalheOperacaoDialog', () => {
 
     await usuario.click(screen.getByRole('button', { name: /excluir/i }))
     expect(aoExcluir).toHaveBeenCalledOnce()
+  })
+
+  it('finalizada oferece reabrir no lugar de editar', async () => {
+    const aoReabrir = vi.fn()
+    renderizar({ operacao: { ...operacao, status: 'COMPLETED' }, aoReabrir })
+
+    expect(screen.queryByRole('button', { name: /Editar/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Reabrir operação/ }))
+    expect(aoReabrir).toHaveBeenCalledOnce()
   })
 
   it('sem operacao selecionada, nao renderiza nada', () => {

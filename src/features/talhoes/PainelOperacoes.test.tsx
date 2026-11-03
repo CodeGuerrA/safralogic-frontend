@@ -17,6 +17,16 @@ function mockApi() {
     if (url.includes('/operations') && init?.method === 'DELETE') {
       return new Response(null, { status: 204 })
     }
+    if (url.includes('/reopen')) {
+      return json({
+        id: 501,
+        fieldId: 100,
+        type: 'HARVESTING',
+        status: 'PENDING',
+        date: '2026-08-10',
+        time: '07:00:00',
+      })
+    }
     if (url.includes('/finalize')) {
       return json({
         id: 500,
@@ -118,6 +128,27 @@ describe('PainelOperacoes', () => {
     await usuario.click(within(linha).getByRole('button', { name: /Ações de/ }))
 
     expect(screen.queryByRole('menuitem', { name: 'Finalizar' })).not.toBeInTheDocument()
+  })
+
+  it('operação finalizada é só leitura: sem Editar, com Reabrir que chama o /reopen', async () => {
+    const fetchMock = mockApi()
+    const usuario = userEvent.setup()
+    renderComProviders(<PainelOperacoes talhaoId={100} />)
+
+    const linha = (await screen.findByText('Colheita')).closest('tr')!
+    await usuario.click(within(linha).getByRole('button', { name: /Ações de/ }))
+    expect(screen.queryByRole('menuitem', { name: /Editar/ })).not.toBeInTheDocument()
+    await usuario.click(await screen.findByRole('menuitem', { name: 'Reabrir operação' }))
+
+    const dialog = screen.getByRole('alertdialog')
+    await usuario.click(within(dialog).getByRole('button', { name: 'Reabrir' }))
+
+    await waitFor(() => {
+      const chamada = fetchMock.mock.calls.find(([url]) =>
+        String(url).endsWith('/operations/501/reopen'),
+      )
+      expect(chamada).toBeDefined()
+    })
   })
 
   it('excluir operação confirma e dispara DELETE', async () => {
