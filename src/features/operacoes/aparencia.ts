@@ -1,9 +1,9 @@
 import {
   Droplets,
   Mountain,
-  Scissors,
   Sprout,
   SprayCan,
+  Wheat,
   Wrench,
   type LucideIcon,
 } from 'lucide-react'
@@ -39,7 +39,7 @@ export const APARENCIA_OPERACAO: Record<TipoOperacao, AparenciaOperacao> = {
     rotulo: 'Colheita',
     cor: 'var(--op-colheita)',
     classeFundo: 'bg-op-colheita',
-    icone: Scissors,
+    icone: Wheat,
   },
   SPRAYING: {
     rotulo: 'Pulverização',
