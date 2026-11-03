@@ -22,9 +22,10 @@ function json(body: unknown) {
   })
 }
 
-function mockApi() {
+function mockApi(operacoes: unknown[] = []) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url = String(input)
+    if (url.includes('/operations')) return json(operacoes)
     if (url.includes('/producers')) {
       return json([
         { id: 1, name: 'João Batista' },
@@ -146,5 +147,24 @@ describe('FazendasPage', () => {
         timeout: 5000,
       }),
     ).toBeInTheDocument()
+  })
+
+  it('a fazenda com operação atrasada sobe para o topo, com "1 atrasada"', async () => {
+    mockApi([
+      {
+        id: 1,
+        fieldId: 100,
+        type: 'LIMING',
+        status: 'PENDING',
+        date: '2026-01-05',
+        time: '06:00:00',
+      },
+    ])
+    renderComProviders(<FazendasPage />)
+
+    expect(await screen.findByText('1 operação atrasada')).toBeInTheDocument()
+    expect(screen.getByText('Operações em dia')).toBeInTheDocument()
+    const links = screen.getAllByRole('link', { name: /Boa Vista|Sem Talhao/ })
+    expect(links[0]).toHaveTextContent('Boa Vista')
   })
 })

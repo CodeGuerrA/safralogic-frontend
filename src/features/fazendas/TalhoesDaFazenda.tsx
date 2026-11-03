@@ -3,15 +3,10 @@ import type { ColumnDef } from '@tanstack/react-table'
 import type { Operacao, Talhao } from '@/api/tipos'
 import { formatarArea, plural } from '@/lib/formatadores'
 import { hojeIso } from '@/lib/datas'
-import { cn } from '@/lib/utils'
 import { TabelaDados } from '@/components/TabelaDados'
 import { BotaoDaSecao } from '@/components/Secao'
-import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'
-import {
-  estaAtrasada,
-  proximaOperacao,
-  quandoAcontece,
-} from '@/features/operacoes/situacao'
+import { estaAtrasada, proximaOperacao } from '@/features/operacoes/situacao'
+import { CelulaProximaOperacao } from '@/features/operacoes/CelulasDeSituacao'
 
 interface LinhaTalhao {
   readonly id: number
@@ -99,30 +94,7 @@ export function TalhoesDaFazenda({
         header: 'Próxima operação',
         accessorFn: (linha) =>
           linha.proxima ? `${linha.proxima.date} ${linha.proxima.hora}` : '~',
-        cell: ({ row }) => {
-          const { proxima } = row.original
-          if (!proxima) {
-            return <span className="text-muted-foreground">Nenhuma agendada</span>
-          }
-          const atrasada = estaAtrasada(proxima)
-          return (
-            <span className="block">
-              <span className="block">{APARENCIA_OPERACAO[proxima.type].rotulo}</span>
-              <span
-                className={cn(
-                  'text-meta block tabular-nums',
-                  atrasada
-                    ? 'text-destructive-strong font-medium'
-                    : proxima.date === hojeIso()
-                      ? 'text-warning-strong font-medium'
-                      : 'text-muted-foreground',
-                )}
-              >
-                {quandoAcontece(proxima)}
-              </span>
-            </span>
-          )
-        },
+        cell: ({ row }) => <CelulaProximaOperacao operacao={row.original.proxima} />,
       },
       {
         id: 'operacoes',

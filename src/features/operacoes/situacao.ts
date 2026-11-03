@@ -39,3 +39,12 @@ export function pendentesNosProximosDias(
     return distancia >= 0 && distancia <= dias
   })
 }
+
+/** Quantas operações atrasadas cada talhão tem (fieldId → quantidade); quem não tem, não entra. */
+export function atrasadasPorTalhao(operacoes: readonly Operacao[], hoje = hojeIso()) {
+  const contagem = new Map<number, number>()
+  for (const o of operacoes) {
+    if (estaAtrasada(o, hoje)) contagem.set(o.fieldId, (contagem.get(o.fieldId) ?? 0) + 1)
+  }
+  return contagem
+}

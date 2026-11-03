@@ -19,9 +19,10 @@ function json(body: unknown) {
   })
 }
 
-function mockApi() {
+function mockApi(operacoes: unknown[] = []) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url = String(input)
+    if (url.includes('/operations')) return json(operacoes)
     if (url.includes('/producers')) return json([{ id: 1, name: 'João Batista' }])
     if (url.includes('/farms')) {
       return json([{ id: 10, producerId: 1, name: 'Boa Vista', fieldCount: 2 }])
@@ -122,5 +123,23 @@ describe('TalhoesPage', () => {
     renderComProviders(<TalhoesPage />)
 
     expect(await screen.findByText(/^1 talhão, /)).toBeInTheDocument()
+  })
+
+  it('o talhão com operação atrasada sobe para o topo, com o atraso escrito', async () => {
+    mockApi([
+      {
+        id: 1,
+        fieldId: 101,
+        type: 'LIMING',
+        status: 'PENDING',
+        date: '2026-01-05',
+        time: '06:00:00',
+      },
+    ])
+    renderComProviders(<TalhoesPage />)
+
+    expect(await screen.findByText('Atrasada, era 05/01/2026')).toBeInTheDocument()
+    const links = screen.getAllByRole('link', { name: /Talhão 12|Órfão/ })
+    expect(links[0]).toHaveTextContent('Órfão')
   })
 })

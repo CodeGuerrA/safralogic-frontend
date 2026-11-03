@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
-import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   listarFazendas,
   listarProdutores,
   listarTalhoes,
+  listarOperacoes,
   excluirFazenda,
 } from '@/api/recursos'
 import type { Fazenda } from '@/api/tipos'
@@ -16,7 +16,10 @@ import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
 import { AcoesLinha } from '@/components/AcoesLinha'
-import { Button } from '@/components/ui/button'
+import { BotaoDaSecao } from '@/components/Secao'
+import { Superficie } from '@/components/ui/superficie'
+import { atrasadasPorTalhao } from '@/features/operacoes/situacao'
+import { CelulaAtrasos } from '@/features/operacoes/CelulasDeSituacao'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { FazendaFormDialog } from '@/features/fazendas/FazendaFormDialog'
 import { CabecalhoPagina } from '@/components/CabecalhoPagina'
@@ -25,20 +28,23 @@ import { CabecalhoPagina } from '@/components/CabecalhoPagina'
 interface FazendaNaTela extends Fazenda {
   produtor: string
   areaTotal: number
+  atrasadas: number
 }
 
 export function FazendasPage() {
   const queryClient = useQueryClient()
 
-  const [fazendas, produtores, talhoes] = useQueries({
+  const [fazendas, produtores, talhoes, operacoes] = useQueries({
     queries: [
       { queryKey: ['fazendas'], queryFn: listarFazendas },
       { queryKey: ['produtores'], queryFn: listarProdutores },
       { queryKey: ['talhoes'], queryFn: listarTalhoes },
+      { queryKey: ['operacoes'], queryFn: listarOperacoes },
     ],
   })
 
-  const erro = fazendas.error ?? produtores.error ?? talhoes.error
+  // Sem as operações a coluna diria "Em dia" sem ser verdade: erro também.
+  const erro = fazendas.error ?? produtores.error ?? talhoes.error ?? operacoes.error
 
   const {
     formAberto,
@@ -82,16 +88,27 @@ export function FazendasPage() {
     const nomePorProdutor = new Map((produtores.data ?? []).map((p) => [p.id, p.name]))
 
     const areaPorFazenda = new Map<number, number>()
+    const atrasadasPorFazenda = new Map<number, number>()
+    const porTalhao = atrasadasPorTalhao(operacoes.data ?? [])
     for (const t of talhoes.data ?? []) {
       areaPorFazenda.set(t.farmId, (areaPorFazenda.get(t.farmId) ?? 0) + t.area)
+      const atrasadas = porTalhao.get(t.id) ?? 0
+      atrasadasPorFazenda.set(
+        t.farmId,
+        (atrasadasPorFazenda.get(t.farmId) ?? 0) + atrasadas,
+      )
     }
 
-    return (fazendas.data ?? []).map((f) => ({
-      ...f,
-      produtor: nomePorProdutor.get(f.producerId) ?? '—',
-      areaTotal: areaPorFazenda.get(f.id) ?? 0,
-    }))
-  }, [fazendas.data, produtores.data, talhoes.data])
+    // Quem tem atraso primeiro; o resto em ordem de nome.
+    return (fazendas.data ?? [])
+      .map((f) => ({
+        ...f,
+        produtor: nomePorProdutor.get(f.producerId) ?? '—',
+        areaTotal: areaPorFazenda.get(f.id) ?? 0,
+        atrasadas: atrasadasPorFazenda.get(f.id) ?? 0,
+      }))
+      .sort((a, b) => b.atrasadas - a.atrasadas || a.name.localeCompare(b.name, 'pt-BR'))
+  }, [fazendas.data, produtores.data, talhoes.data, operacoes.data])
 
   const colunas = useMemo<ColumnDef<FazendaNaTela, unknown>[]>(
     () => [
@@ -135,6 +152,11 @@ export function FazendasPage() {
             <span className="text-muted-foreground">Sem talhão</span>
           ),
       },
+      {
+        accessorKey: 'atrasadas',
+        header: 'Operações',
+        cell: ({ row }) => <CelulaAtrasos atrasadas={row.original.atrasadas} />,
+      },
     ],
     [],
   )
@@ -148,6 +170,7 @@ export function FazendasPage() {
           void fazendas.refetch()
           void produtores.refetch()
           void talhoes.refetch()
+          void operacoes.refetch()
         }}
       />
     )
@@ -165,40 +188,39 @@ export function FazendasPage() {
           'fazendas cadastradas',
           'Nenhuma cadastrada ainda',
         )}
-        acao={
-          total ? (
-            <Button size="lg" onClick={abrirCriar}>
-              <Plus aria-hidden />
-              Cadastrar fazenda
-            </Button>
-          ) : null
-        }
       />
 
-      <TabelaDados
-        dados={linhas}
-        colunas={colunas}
-        carregando={fazendas.isPending}
-        placeholderBusca="Buscar por fazenda, produtor ou cidade"
-        hrefLinha={(fazenda) => `/fazendas/${fazenda.id}`}
-        acoes={(fazenda) => (
-          <AcoesLinha
-            descricao={fazenda.name}
-            aoEditar={() => abrirEditar(fazenda)}
-            aoExcluir={() => abrirExclusao(fazenda)}
-          />
-        )}
-        vazio={{
-          titulo: 'Nenhuma fazenda cadastrada',
-          descricao: 'Cada fazenda pertence a um produtor e agrupa os talhões dele.',
-          acao: (
-            <Button size="lg" onClick={abrirCriar}>
-              <Plus aria-hidden />
-              Cadastrar a primeira fazenda
-            </Button>
-          ),
-        }}
-      />
+      {/* A lista numa superfície: busca e o único botão verde na mesma linha. */}
+      <Superficie className="p-4 sm:p-6">
+        <TabelaDados
+          dados={linhas}
+          colunas={colunas}
+          carregando={fazendas.isPending || talhoes.isPending || operacoes.isPending}
+          porPagina={20}
+          ferramentas={
+            <BotaoDaSecao
+              acao={{
+                rotulo: 'Cadastrar fazenda',
+                aoClicar: abrirCriar,
+                principal: true,
+              }}
+            />
+          }
+          placeholderBusca="Buscar por fazenda, produtor ou cidade"
+          hrefLinha={(fazenda) => `/fazendas/${fazenda.id}`}
+          acoes={(fazenda) => (
+            <AcoesLinha
+              descricao={fazenda.name}
+              aoEditar={() => abrirEditar(fazenda)}
+              aoExcluir={() => abrirExclusao(fazenda)}
+            />
+          )}
+          vazio={{
+            titulo: 'Nenhuma fazenda cadastrada',
+            descricao: 'Cada fazenda pertence a um produtor e agrupa os talhões dele.',
+          }}
+        />
+      </Superficie>
 
       <FazendaFormDialog
         aberto={formAberto}
