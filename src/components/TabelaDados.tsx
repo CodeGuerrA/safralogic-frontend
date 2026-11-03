@@ -15,7 +15,7 @@ import { ArrowDown, ArrowUp, ChevronsUpDown, Inbox, Search, SearchX } from 'luci
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useMoldura } from '@/components/ui/superficie'
+import { useMoldura } from '@/components/ui/moldura'
 import { cn } from '@/lib/utils'
 import { Aviso } from '@/components/Aviso'
 import { Paginacao } from '@/components/Paginacao'
