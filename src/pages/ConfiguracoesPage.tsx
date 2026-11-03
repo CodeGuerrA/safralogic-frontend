@@ -5,7 +5,7 @@ import {
   salvarPreferencias,
   type Preferencias,
 } from '@/features/configuracoes/preferencias'
-import { Secao } from '@/components/Secao'
+import { Superficie, SuperficieTitulo } from '@/components/ui/superficie'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
 import { CabecalhoPagina } from '@/components/CabecalhoPagina'
@@ -41,14 +41,16 @@ export function ConfiguracoesPage() {
 
   return (
     <div className="w-full max-w-2xl space-y-8">
-      <CabecalhoPagina
-        titulo="Configurações"
-        descricao="Valem para este navegador e mudam na hora."
-      />
-      <Secao titulo="Preferências">
-        <ul className="bg-card border-border rounded-cartao divide-border divide-y border">
+      <CabecalhoPagina titulo="Configurações" />
+      {/* "Deste navegador" no título da faixa: a regra fica onde a pessoa liga as chaves. */}
+      <Superficie>
+        <SuperficieTitulo titulo="Preferências deste navegador" />
+        <ul className="divide-border divide-y">
           {OPCOES.map(({ chave, titulo, descricao }) => (
-            <li key={chave} className="flex items-center justify-between gap-4 px-5 py-4">
+            <li
+              key={chave}
+              className="flex items-center justify-between gap-4 px-4 py-4 sm:px-6"
+            >
               <div className="min-w-0">
                 <Label htmlFor={`pref-${chave}`} className="text-corpo font-medium">
                   {titulo}
@@ -69,7 +71,7 @@ export function ConfiguracoesPage() {
             </li>
           ))}
         </ul>
-      </Secao>
+      </Superficie>
     </div>
   )
 }
