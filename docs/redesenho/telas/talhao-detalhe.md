@@ -63,7 +63,7 @@ flowchart LR
 | Topo | Só o menu ••• (Editar talhão, Excluir talhão); a calculadora foi para a aba Laudos e cálculo | `CabecalhoDetalhe` (`rotuloEditarNoMenu`) |
 | Abas | Operações, Visitas, Laudos e cálculo, Safras, numa superfície branca; a aberta fica no endereço (`?aba=`) | `TalhaoDetalhePage.test.tsx` |
 | Ação por aba | Um botão verde na linha da busca; o vazio não repete a ação | `Secao` (`BotaoDaSecao`), `TabelaDados` (`ferramentas`) |
-| Sem cartão dentro de cartão | Dentro da `Superficie`, tabela, ficha, lista e aviso perdem a moldura (`useMoldura`) | `src/components/ui/superficie.tsx` |
+| Sem cartão dentro de cartão | Dentro da `Superficie`, tabela, ficha, lista e aviso perdem a moldura (`useMoldura`) | `src/components/ui/superficie.tsx`, `src/components/ui/moldura.ts` |
 | Dados do talhão | A seção saiu: fazenda, cultura, solo e área já estão na trilha, no subtítulo e no resumo | crítica do impeccable (24/40) |
 | Palavras | "Ciclo" virou "safra" nos textos (Iniciar safra, Safra encerrada) | `PainelCiclo.test.tsx` |
 | Estados | Erro de consulta com "Tentar de novo" em cada aba; "Ir para Safras" e "Definir cultura" quando falta algo antes | testes dos painéis |
