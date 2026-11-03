@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
-import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { listarBibliotecaAgricola, excluirItemBiblioteca } from '@/api/recursos'
 import { ROTULO_TIPO_BIBLIOTECA, type ItemBiblioteca } from '@/api/tipos'
@@ -11,7 +10,8 @@ import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
 import { AcoesLinha } from '@/components/AcoesLinha'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Superficie } from '@/components/ui/superficie'
+import { BotaoDaSecao } from '@/components/Secao'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { ItemBibliotecaFormDialog } from '@/features/biblioteca/ItemBibliotecaFormDialog'
 import { contagemDaLista } from '@/lib/formatadores'
@@ -97,40 +97,35 @@ export function BibliotecaAgricolaPage() {
           'itens no catálogo',
           'Nenhum item cadastrado ainda',
         )}
-        acao={
-          total ? (
-            <Button size="lg" onClick={abrirCriar}>
-              <Plus aria-hidden />
-              Cadastrar item
-            </Button>
-          ) : null
-        }
       />
 
-      <TabelaDados
-        dados={itens.data}
-        colunas={colunas}
-        carregando={itens.isPending}
-        placeholderBusca="Buscar por nome ou tipo"
-        acoes={(item) => (
-          <AcoesLinha
-            descricao={item.name}
-            aoEditar={() => abrirEditar(item)}
-            aoExcluir={() => abrirExclusao(item)}
-          />
-        )}
-        vazio={{
-          titulo: 'Nenhum item cadastrado',
-          descricao:
-            'Pragas, doenças e deficiências cadastradas aqui ficam disponíveis para diagnóstico nas visitas técnicas.',
-          acao: (
-            <Button size="lg" onClick={abrirCriar}>
-              <Plus aria-hidden />
-              Cadastrar o primeiro item
-            </Button>
-          ),
-        }}
-      />
+      {/* A lista numa superfície: busca e o único botão verde na mesma linha. */}
+      <Superficie className="p-4 sm:p-6">
+        <TabelaDados
+          dados={itens.data}
+          colunas={colunas}
+          carregando={itens.isPending}
+          porPagina={20}
+          ferramentas={
+            <BotaoDaSecao
+              acao={{ rotulo: 'Cadastrar item', aoClicar: abrirCriar, principal: true }}
+            />
+          }
+          placeholderBusca="Buscar por nome ou tipo"
+          acoes={(item) => (
+            <AcoesLinha
+              descricao={item.name}
+              aoEditar={() => abrirEditar(item)}
+              aoExcluir={() => abrirExclusao(item)}
+            />
+          )}
+          vazio={{
+            titulo: 'Nenhum item cadastrado',
+            descricao:
+              'Pragas, doenças e deficiências cadastradas aqui ficam disponíveis para diagnóstico nas visitas técnicas.',
+          }}
+        />
+      </Superficie>
 
       <ItemBibliotecaFormDialog
         aberto={formAberto}
