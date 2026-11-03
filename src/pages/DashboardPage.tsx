@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, CalendarPlus, List, TriangleAlert } from 'lucide-react'
+import { CalendarDays, CalendarPlus, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   excluirOperacao,
@@ -27,6 +27,8 @@ import { Aviso } from '@/components/Aviso'
 import { Secao } from '@/components/Secao'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Superficie } from '@/components/ui/superficie'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { CabecalhoPagina } from '@/components/CabecalhoPagina'
 import { dataPorExtenso, diasEntre, hojeIso } from '@/lib/datas'
 import { plural } from '@/lib/formatadores'
@@ -195,7 +197,16 @@ export function DashboardPage() {
    */
   const celular = useCelular()
   const verMes = abreNoMes(parametros.get('visao'), celular)
-  const trocarVisao = (mes: boolean) => setParametros({ visao: mes ? 'mes' : 'agenda' })
+  // replace: trocar de visão não empilha histórico, como as abas das fichas.
+  const trocarVisao = (visao: string) =>
+    setParametros(
+      (atuais) => {
+        const novos = new URLSearchParams(atuais)
+        novos.set('visao', visao)
+        return novos
+      },
+      { replace: true, preventScrollReset: true },
+    )
 
   const hoje = hojeIso()
   const pendentes = (operacoes.data ?? []).filter((o) => o.status === 'PENDING')
@@ -301,78 +312,69 @@ export function DashboardPage() {
         />
       )}
 
-      {!carregando && !nenhumaOperacao && verMes && (
-        <Secao
-          titulo="Mês"
-          acao={{
-            rotulo: 'Ver a agenda',
-            icone: List,
-            aoClicar: () => trocarVisao(false),
-          }}
-        >
-          <div className="bg-card border-border rounded-cartao border p-4 sm:p-5">
-            <Suspense
-              fallback={<Skeleton className="rounded-controle h-[620px] w-full" />}
-            >
-              <CalendarioOperacoes
-                operacoes={operacoes.data ?? []}
-                talhaoPorId={talhaoPorId}
-                aoRemarcar={remarcarOperacao}
-                aoClicarData={setDataNovaOperacao}
-                aoClicarOperacao={(id) =>
-                  setOperacaoDetalhada(
-                    (operacoes.data ?? []).find((o) => o.id === id) ?? null,
-                  )
-                }
-              />
-            </Suspense>
-            <div className="border-border mt-4 border-t pt-4">
-              <LegendaOperacoes />
-            </div>
-          </div>
-        </Secao>
-      )}
+      {/* Agenda e mês como abas de uma superfície: a troca de visão fica num lugar só. */}
+      {!carregando && !nenhumaOperacao && (
+        <Tabs asChild value={verMes ? 'mes' : 'agenda'} onValueChange={trocarVisao}>
+          <Superficie>
+            <TabsList aria-label="Visão do agendamento">
+              <TabsTrigger value="agenda">Agenda</TabsTrigger>
+              <TabsTrigger value="mes">Mês</TabsTrigger>
+            </TabsList>
 
-      {!carregando && !nenhumaOperacao && !verMes && (
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-          <Secao titulo="Hoje" contagem={paraHoje.length}>
-            {paraHoje.length > 0 ? (
-              <AgendaOperacoes
-                operacoes={paraHoje}
-                talhaoPorId={talhaoPorId}
-                hoje={hoje}
-                aoAbrir={abrirDetalhe}
-              />
-            ) : (
-              <p className="bg-card border-border rounded-cartao text-corpo text-muted-foreground border px-4 py-3">
-                Nada para hoje.
-              </p>
-            )}
-          </Secao>
-          <Secao
-            titulo="Próximos 7 dias"
-            contagem={proximosDias.length}
-            acao={{
-              rotulo: 'Ver o mês',
-              icone: CalendarDays,
-              aoClicar: () => trocarVisao(true),
-            }}
-          >
-            {proximosDias.length > 0 ? (
-              <AgendaOperacoes
-                operacoes={proximosDias}
-                talhaoPorId={talhaoPorId}
-                hoje={hoje}
-                aoAbrir={abrirDetalhe}
-                agruparPorDia
-              />
-            ) : (
-              <p className="bg-card border-border rounded-cartao text-corpo text-muted-foreground border px-4 py-3">
-                Nada nos próximos 7 dias. O mês mostra o que vem depois.
-              </p>
-            )}
-          </Secao>
-        </div>
+            <TabsContent value="agenda">
+              <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+                <Secao titulo="Hoje" contagem={paraHoje.length}>
+                  {paraHoje.length > 0 ? (
+                    <AgendaOperacoes
+                      operacoes={paraHoje}
+                      talhaoPorId={talhaoPorId}
+                      hoje={hoje}
+                      aoAbrir={abrirDetalhe}
+                    />
+                  ) : (
+                    <p className="text-corpo text-muted-foreground">Nada para hoje.</p>
+                  )}
+                </Secao>
+                <Secao titulo="Próximos 7 dias" contagem={proximosDias.length}>
+                  {proximosDias.length > 0 ? (
+                    <AgendaOperacoes
+                      operacoes={proximosDias}
+                      talhaoPorId={talhaoPorId}
+                      hoje={hoje}
+                      aoAbrir={abrirDetalhe}
+                      agruparPorDia
+                    />
+                  ) : (
+                    <p className="text-corpo text-muted-foreground">
+                      Nada nos próximos 7 dias. O mês mostra o que vem depois.
+                    </p>
+                  )}
+                </Secao>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="mes">
+              <Suspense
+                fallback={<Skeleton className="rounded-controle h-[620px] w-full" />}
+              >
+                <CalendarioOperacoes
+                  operacoes={operacoes.data ?? []}
+                  talhaoPorId={talhaoPorId}
+                  aoRemarcar={remarcarOperacao}
+                  aoClicarData={setDataNovaOperacao}
+                  aoClicarOperacao={(id) =>
+                    setOperacaoDetalhada(
+                      (operacoes.data ?? []).find((o) => o.id === id) ?? null,
+                    )
+                  }
+                />
+              </Suspense>
+              <div className="border-border mt-4 border-t pt-4">
+                <LegendaOperacoes />
+              </div>
+            </TabsContent>
+          </Superficie>
+        </Tabs>
       )}
 
       {/*

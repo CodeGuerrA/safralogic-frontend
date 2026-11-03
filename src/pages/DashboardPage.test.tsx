@@ -127,8 +127,10 @@ describe('DashboardPage', () => {
         renderComProviders(<DashboardPage />)
 
         expect(await screen.findByRole('heading', { name: /^Hoje/ })).toBeInTheDocument()
-        expect(screen.queryByRole('heading', { name: 'Mês' })).not.toBeInTheDocument()
-        expect(screen.getByRole('button', { name: 'Ver o mês' })).toBeInTheDocument()
+        expect(screen.getByRole('tab', { name: 'Agenda' })).toHaveAttribute(
+          'aria-selected',
+          'true',
+        )
       } finally {
         globalThis.matchMedia = original
       }
@@ -157,15 +159,21 @@ describe('DashboardPage', () => {
       )
     })
 
-    it('abre no calendário do mês; "Ver a agenda" troca para a lista', async () => {
+    it('abre no calendário do mês; a aba "Agenda" troca para a lista', async () => {
       const usuario = userEvent.setup()
       renderComProviders(<DashboardPage />)
 
-      expect(await screen.findByRole('heading', { name: 'Mês' })).toBeInTheDocument()
-      await usuario.click(screen.getByRole('button', { name: 'Ver a agenda' }))
+      expect(await screen.findByRole('tab', { name: 'Mês' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      )
+      await usuario.click(screen.getByRole('tab', { name: 'Agenda' }))
 
       expect(await screen.findByRole('heading', { name: /^Hoje/ })).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Ver o mês' })).toBeInTheDocument()
+      expect(screen.getByRole('tab', { name: 'Agenda' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      )
     })
   })
 
