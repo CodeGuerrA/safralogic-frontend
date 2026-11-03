@@ -18,6 +18,7 @@ import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'
 import { LegendaOperacoes } from '@/features/operacoes/LegendaOperacoes'
 import { DetalheOperacaoDialog } from '@/features/operacoes/DetalheOperacaoDialog'
 import { OperacaoFormDialog } from '@/features/operacoes/OperacaoFormDialog'
+import { useSituacaoOperacao } from '@/features/operacoes/useSituacaoOperacao'
 import { AgendaOperacoes } from '@/features/operacoes/AgendaOperacoes'
 import { useCelular } from '@/lib/useCelular'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
@@ -110,6 +111,7 @@ export function DashboardPage() {
   const [erroRemarcacao, setErroRemarcacao] = useState<string | null>(null)
   const [dataNovaOperacao, setDataNovaOperacao] = useState<string | null>(null)
   const [operacaoDetalhada, setOperacaoDetalhada] = useState<Operacao | null>(null)
+  const situacao = useSituacaoOperacao()
   const [operacaoEmEdicao, setOperacaoEmEdicao] = useState<Operacao | null>(null)
   const [operacaoParaExcluir, setOperacaoParaExcluir] = useState<Operacao | null>(null)
   const [excluindo, setExcluindo] = useState(false)
@@ -392,11 +394,16 @@ export function DashboardPage() {
           setOperacaoEmEdicao(operacaoDetalhada)
           setOperacaoDetalhada(null)
         }}
+        aoReabrir={() => {
+          if (operacaoDetalhada) situacao.pedir(operacaoDetalhada, 'reabrir')
+          setOperacaoDetalhada(null)
+        }}
         aoExcluir={() => {
           setOperacaoParaExcluir(operacaoDetalhada)
           setOperacaoDetalhada(null)
         }}
       />
+      {situacao.dialogo}
 
       {/* Em edição o talhão já é conhecido, então o diálogo não pergunta. */}
       {operacaoEmEdicao && (
