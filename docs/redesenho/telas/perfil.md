@@ -18,3 +18,7 @@ Referências: [quadro do UI-04](../../../.impeccable/refs/quadro-ui04.md#formula
 | Erros dizem como corrigir | "Digite a senha que você usa hoje", "As duas senhas novas estão diferentes. Digite igual nos dois campos", "Use pelo menos 8 caracteres" | `PerfilPage.test.tsx` |
 | Sem repetição | O cartão com nome, papel e e-mail saiu: o nome vai no cabeçalho ("Guilherme Rubatto, agrônomo") e o e-mail está no campo | print |
 | AA e UI-02 | Sem violação; sem falha nas 9 larguras | `e2e/` |
+
+## Revisão de 03/11/2026: superfície
+
+E-mail e Senha numa superfície só, cada formulário com a sua faixa de título e separado por filete. Commit `59f9d7f`.
