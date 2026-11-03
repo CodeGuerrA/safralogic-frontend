@@ -15,7 +15,8 @@ import { ROTULO_TIPO_RELATORIO, type Produtor, type Relatorio } from '@/api/tipo
 import { contagemDaLista, formatarDataHora } from '@/lib/formatadores'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
-import { Button } from '@/components/ui/button'
+import { Superficie } from '@/components/ui/superficie'
+import { BotaoDaSecao } from '@/components/Secao'
 import { EnviarRelatorioDialog } from '@/features/relatorios/EnviarRelatorioDialog'
 import { GerarRelatorioDialog } from '@/features/relatorios/GerarRelatorioDialog'
 import { AcoesLinha } from '@/components/AcoesLinha'
@@ -84,12 +85,15 @@ export function RelatoriosPage() {
    */
   const linhas = useMemo<RelatorioNaTela[] | undefined>(
     () =>
-      relatorios.data?.map((r) => ({
-        ...r,
-        rotulo: ROTULO_TIPO_RELATORIO[r.type],
-        talhao: nomeTalhao.get(r.fieldId) ?? 'Talhão removido',
-        safra: (r.cycleId ? nomeCiclo.get(r.cycleId) : undefined) ?? '',
-      })),
+      relatorios.data
+        ?.map((r) => ({
+          ...r,
+          rotulo: ROTULO_TIPO_RELATORIO[r.type],
+          talhao: nomeTalhao.get(r.fieldId) ?? 'Talhão removido',
+          safra: (r.cycleId ? nomeCiclo.get(r.cycleId) : undefined) ?? '',
+        }))
+        // Do mais recente ao mais antigo, como todo histórico do portal.
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     [relatorios.data, nomeTalhao, nomeCiclo],
   )
 
@@ -138,12 +142,6 @@ export function RelatoriosPage() {
   }
 
   const total = relatorios.data?.length
-  const botaoGerar = (rotulo: string) => (
-    <Button size="lg" onClick={() => setGerarAberto(true)}>
-      <FilePlus aria-hidden />
-      {rotulo}
-    </Button>
-  )
 
   return (
     <div className="w-full max-w-7xl space-y-6">
@@ -155,44 +153,56 @@ export function RelatoriosPage() {
           'relatórios gerados',
           'Nenhum relatório gerado ainda',
         )}
-        acao={total ? botaoGerar('Gerar relatório') : null}
       />
 
-      <TabelaDados
-        dados={linhas}
-        colunas={colunas}
-        carregando={relatorios.isPending}
-        placeholderBusca="Buscar por relatório, talhão ou safra"
-        aoClicarLinha={setPreviewAlvo}
-        acoes={(relatorio) => (
-          <AcoesLinha
-            descricao={`${ROTULO_TIPO_RELATORIO[relatorio.type]} de ${formatarDataHora(relatorio.createdAt)}`}
-            acoesExtras={[
-              {
-                rotulo: 'Ver PDF',
-                icone: Eye,
-                aoSelecionar: () => setPreviewAlvo(relatorio),
-              },
-              {
-                rotulo: 'Baixar PDF',
-                icone: Download,
-                aoSelecionar: () => void baixarEDisparar(relatorio),
-              },
-              {
-                rotulo: 'Enviar ao produtor',
-                icone: Send,
-                aoSelecionar: () => setEnvioAlvo(relatorio),
-              },
-            ]}
-          />
-        )}
-        vazio={{
-          titulo: 'Nenhum relatório gerado ainda',
-          descricao:
-            'O relatório junta as visitas, as operações e as análises de um talhão num PDF para o produtor.',
-          acao: botaoGerar('Gerar o primeiro relatório'),
-        }}
-      />
+      {/* A lista numa superfície: busca e o único botão verde na mesma linha. */}
+      <Superficie className="p-4 sm:p-6">
+        <TabelaDados
+          dados={linhas}
+          colunas={colunas}
+          carregando={relatorios.isPending}
+          porPagina={20}
+          ferramentas={
+            <BotaoDaSecao
+              acao={{
+                rotulo: 'Gerar relatório',
+                icone: FilePlus,
+                aoClicar: () => setGerarAberto(true),
+                principal: true,
+              }}
+            />
+          }
+          placeholderBusca="Buscar por relatório, talhão ou safra"
+          aoClicarLinha={setPreviewAlvo}
+          acoes={(relatorio) => (
+            <AcoesLinha
+              descricao={`${ROTULO_TIPO_RELATORIO[relatorio.type]} de ${formatarDataHora(relatorio.createdAt)}`}
+              acoesExtras={[
+                {
+                  rotulo: 'Ver PDF',
+                  icone: Eye,
+                  aoSelecionar: () => setPreviewAlvo(relatorio),
+                },
+                {
+                  rotulo: 'Baixar PDF',
+                  icone: Download,
+                  aoSelecionar: () => void baixarEDisparar(relatorio),
+                },
+                {
+                  rotulo: 'Enviar ao produtor',
+                  icone: Send,
+                  aoSelecionar: () => setEnvioAlvo(relatorio),
+                },
+              ]}
+            />
+          )}
+          vazio={{
+            titulo: 'Nenhum relatório gerado ainda',
+            descricao:
+              'O relatório junta as visitas, as operações e as análises de um talhão num PDF para o produtor.',
+          }}
+        />
+      </Superficie>
 
       <GerarRelatorioDialog
         aberto={gerarAberto}
