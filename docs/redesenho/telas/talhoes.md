@@ -31,3 +31,7 @@ flowchart LR
 | Palavras do agrônomo | "7 talhões, 1.088,15 ha no total" (sem o "·"); cultura em texto, sem o selo verde que competia com a ação principal; exclusão diz o que se perde (visitas, operações, análises) | print |
 | AA | Sem violação | `e2e/acessibilidade.spec.ts` |
 | UI-02 | Sem falha nas 9 larguras (a falha em 1024 era o botão flutuante, resolvida no UI-01); no celular: talhão, fazenda e área | `e2e/responsividade.spec.ts` |
+
+## Revisão de 03/11/2026: situação na lista
+
+A lista entrou numa superfície branca, com a busca e o botão verde de cadastrar na mesma linha, 20 por página. Ganhou a coluna de situação (operações atrasadas, ou a próxima operação nos talhões) e abre com quem tem atraso primeiro. Commit `6e38fcf`.

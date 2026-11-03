@@ -36,3 +36,7 @@ flowchart LR
 | AA | Saiu do `PENDENTES_AA` (o avatar colorido reprovava) | `e2e/acessibilidade.spec.ts` |
 | UI-02 | Sem falha nas 9 larguras; no celular a tabela vira lista (antes rolava de lado e o telefone quebrava em 3 linhas) | `e2e/responsividade.spec.ts` |
 | Teclado | O nome é link para a ficha | `TabelaDados.test.tsx` |
+
+## Revisão de 03/11/2026: situação na lista
+
+A lista entrou numa superfície branca, com a busca e o botão verde de cadastrar na mesma linha, 20 por página. Ganhou a coluna de situação (operações atrasadas, ou a próxima operação nos talhões) e abre com quem tem atraso primeiro. Commit `6e38fcf`.

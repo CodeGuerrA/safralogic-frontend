@@ -34,3 +34,7 @@ flowchart LR
 
 A confirmação de exclusão passou a ser `AlertDialog` (anunciada como alerta, toque fora não fecha),
 no app inteiro.
+
+## Revisão de 03/11/2026: situação na lista
+
+A lista entrou numa superfície branca, com a busca e o botão verde de cadastrar na mesma linha, 20 por página. Ganhou a coluna de situação (operações atrasadas, ou a próxima operação nos talhões) e abre com quem tem atraso primeiro. Commit `6e38fcf`.
