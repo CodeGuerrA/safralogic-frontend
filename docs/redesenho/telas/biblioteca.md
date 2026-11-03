@@ -31,3 +31,7 @@ flowchart LR
 | Palavras do agrônomo | A busca acha pelo tipo em português ("doença"); antes comparava com "DISEASE" | `BibliotecaAgricolaPage.test.tsx` |
 | Cor com função | Tipo em selo neutro; antes praga era vermelho (cor de erro) e deficiência verde (cor da ação) | `BibliotecaAgricolaPage.test.tsx` |
 | AA e UI-02 | Sem violação; sem falha nas 9 larguras (as de 320 a 1366 eram o botão flutuante) | `e2e/` |
+
+## Revisão de 03/11/2026: superfície
+
+A lista entrou numa superfície branca, com a busca e o botão verde de cadastrar na mesma linha (também no estado vazio), 20 por página. Commit `9a9ebd8`.
