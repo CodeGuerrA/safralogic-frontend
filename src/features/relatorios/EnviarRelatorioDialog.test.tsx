@@ -15,6 +15,7 @@ const relatorio: Relatorio = {
   fileName: 'relatorio-5.pdf',
   generatedByName: 'Guilherme Rubatto',
   createdAt: '2026-08-18T09:00:00',
+  status: 'READY',
 }
 
 describe('EnviarRelatorioDialog', () => {

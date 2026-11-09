@@ -333,6 +333,34 @@ export interface Relatorio {
   fileName: string
   generatedByName: string
   createdAt: string
+  /** O PDF só abre em READY; o pedido nasce GENERATING e a montagem roda no servidor em segundo plano. */
+  status: SituacaoRelatorio
+  /** Só em FAILED: por que o PDF não saiu. */
+  failureCode?: MotivoFalhaRelatorio | null
+}
+
+export type SituacaoRelatorio = 'GENERATING' | 'READY' | 'FAILED'
+export type MotivoFalhaRelatorio =
+  | 'GENERATION_ERROR'
+  | 'STORAGE_UNAVAILABLE'
+  | 'SYSTEM_BUSY'
+  | 'INTERRUPTED'
+
+export const ROTULO_SITUACAO_RELATORIO: Record<SituacaoRelatorio, string> = {
+  GENERATING: 'Gerando',
+  READY: 'Pronto',
+  FAILED: 'Falhou',
+}
+
+/**
+ * O texto de cada motivo (ReportFailureCode do backend). Só GENERATION_ERROR não se resolve pedindo
+ * de novo: os mesmos dados montariam o mesmo PDF quebrado.
+ */
+export const MOTIVO_FALHA_RELATORIO: Record<MotivoFalhaRelatorio, { texto: string; repetir: boolean }> = {
+  GENERATION_ERROR: { texto: 'Os dados do talhão não formaram o PDF.', repetir: false },
+  STORAGE_UNAVAILABLE: { texto: 'O arquivo não foi guardado. Peça de novo.', repetir: true },
+  SYSTEM_BUSY: { texto: 'O sistema estava ocupado. Peça de novo.', repetir: true },
+  INTERRUPTED: { texto: 'O servidor reiniciou no meio. Peça de novo.', repetir: true },
 }
 
 /** AVAILABLE = previsão obtida; NO_FORECAST = data fora da janela do provedor; UNAVAILABLE = geocodificação/provedor falhou. */

@@ -115,7 +115,11 @@ test('relatório: gerar', async ({ page }) => {
   await escolher(modal, 'Fazenda')
   await escolher(modal, 'Talhão')
   await modal.getByRole('button', { name: 'Gerar PDF' }).click()
-  await esperarAviso(page, 'Relatório gerado')
+  await esperarAviso(page, 'Gerando o relatório')
+  // A demo deixa o PDF pronto 3 s depois do 202; a lista acompanha e avisa.
+  await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Relatório pronto' })).toBeVisible({
+    timeout: 10_000,
+  })
 })
 
 test('talhão: operação, visita, laudo e ciclo', async ({ page }) => {

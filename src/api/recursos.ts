@@ -633,8 +633,11 @@ export interface GerarRelatorioPayload {
   type: TipoRelatorio
   observation?: string
   useAi: boolean
+  /** Uma chave por pedido: reenviar o mesmo pedido (rede caiu, clique duplo) devolve o mesmo relatório. */
+  clientRequestId: string
 }
 
+/** Responde 202 com o relatório em GENERATING: o PDF é montado em segundo plano e a lista acompanha. */
 export async function gerarRelatorio(dados: GerarRelatorioPayload): Promise<Relatorio> {
   return api.post<Relatorio>('/reports/generate', dados)
 }

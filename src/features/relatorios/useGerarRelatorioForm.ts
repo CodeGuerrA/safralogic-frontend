@@ -3,9 +3,9 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
-import { ApiError } from '@/api/client'
 import { gerarRelatorio, listarCiclosDoTalhao, listarFazendas, listarTalhoes } from '@/api/recursos'
 import type { Relatorio } from '@/api/tipos'
+import { mensagemDeErroDoPedido, novoPedidoId } from './pedidoDeRelatorio'
 
 const schema = z.object({
   farmId: z.string().min(1, 'Escolha a fazenda.'),
@@ -22,6 +22,8 @@ const VAZIO: FormData = { farmId: '', fieldId: '', cycleId: '', type: 'visit', u
 export function useGerarRelatorioForm(aoSucesso: (relatorio: Relatorio) => void) {
   const queryClient = useQueryClient()
   const [erroApi, setErroApi] = useState<string | null>(null)
+  // Uma chave por pedido: tentar de novo depois de um erro de rede não cria um segundo relatório.
+  const [pedidoId, setPedidoId] = useState(novoPedidoId)
 
   const form = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -40,6 +42,8 @@ export function useGerarRelatorioForm(aoSucesso: (relatorio: Relatorio) => void)
 
   useEffect(() => {
     form.setValue('cycleId', '')
+    // Outro talhão é outro pedido: a chave antiga, reenviada para ele, o backend recusa com 409.
+    setPedidoId(novoPedidoId())
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fieldId])
 
@@ -63,14 +67,14 @@ export function useGerarRelatorioForm(aoSucesso: (relatorio: Relatorio) => void)
         cycleId: valores.cycleId ? Number(valores.cycleId) : null,
         type: valores.type,
         useAi: valores.useAi,
+        clientRequestId: pedidoId,
       })
       await queryClient.invalidateQueries({ queryKey: ['relatorios'] })
       form.reset(VAZIO)
+      setPedidoId(novoPedidoId())
       aoSucesso(relatorio)
     } catch (error) {
-      setErroApi(
-        error instanceof ApiError ? error.message : 'Não foi possível gerar o relatório.',
-      )
+      setErroApi(mensagemDeErroDoPedido(error))
     }
   })
 
@@ -83,6 +87,7 @@ export function useGerarRelatorioForm(aoSucesso: (relatorio: Relatorio) => void)
     limpar: () => {
       form.reset(VAZIO)
       setErroApi(null)
+      setPedidoId(novoPedidoId())
     },
     onSubmit,
     erroApi,
