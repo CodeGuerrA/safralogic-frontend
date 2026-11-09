@@ -251,8 +251,9 @@ export function TalhaoDetalhePage() {
             titulo="Excluir talhão"
             descricao={
               <>
-                Excluir <strong>{talhao.name}</strong> apaga também as visitas, as
-                operações e os laudos dele. Não dá para desfazer.
+                Excluir <strong>{talhao.name}</strong> tira o talhão e as operações dele
+                das listas e encerra a safra em andamento. As visitas e os laudos ficam
+                guardados. Não dá para desfazer.
               </>
             }
             aoConfirmar={confirmarExclusao}
