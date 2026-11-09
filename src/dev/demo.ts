@@ -574,6 +574,8 @@ const relatorios = [
     fileName: 'relatorio-visita-talhao-12-2026-08-10.pdf',
     generatedByName: 'Guilherme Rubatto',
     createdAt: dataHoraRelativa(-8),
+    status: 'READY',
+    failureCode: null as string | null,
   },
   {
     id: 2,
@@ -586,8 +588,38 @@ const relatorios = [
     fileName: 'relatorio-manejo-talhao-12-2026-08-02.pdf',
     generatedByName: 'Guilherme Rubatto',
     createdAt: dataHoraRelativa(-16),
+    status: 'READY',
+    failureCode: null as string | null,
+  },
+  // Um pedido que falhou com a fila cheia: mostra o motivo escrito e o "Pedir de novo".
+  {
+    id: 3,
+    farmId: 10,
+    fieldId: 100,
+    cycleId: null as number | null,
+    type: 'full-season',
+    observation: null as string | null,
+    useAi: false,
+    fileName: 'relatorio-safra-talhao-12-2026-07-25.pdf',
+    generatedByName: 'Guilherme Rubatto',
+    createdAt: dataHoraRelativa(-24),
+    status: 'FAILED',
+    failureCode: 'SYSTEM_BUSY' as string | null,
   },
 ]
+
+/** Como no backend (202): o pedido nasce em geração e fica pronto alguns segundos depois. */
+const DEMORA_DA_GERACAO_MS = 3000
+const prontoEm = new Map<number, number>()
+
+function comSituacaoAtual(relatorio: (typeof relatorios)[number]) {
+  const quando = prontoEm.get(relatorio.id)
+  if (quando !== undefined && Date.now() >= quando) {
+    relatorio.status = 'READY'
+    prontoEm.delete(relatorio.id)
+  }
+  return relatorio
+}
 
 /** PDF mínimo válido — só pra exercitar de verdade o pipeline blob → iframe do preview, sem backend nenhum por trás. */
 const PDF_FALSO = new TextEncoder().encode(
@@ -1207,8 +1239,19 @@ function tratarOperacoes(ctx: ContextoRequisicao): Response | undefined {
 function tratarRelatorios({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
   const idPdfRelatorio = /\/reports\/(\d+)\/pdf$/.exec(url)?.[1]
   if (idPdfRelatorio) {
-    const existe = relatorios.some((r) => r.id === Number(idPdfRelatorio))
-    if (!existe) return new Response(null, { status: 404 })
+    const relatorio = relatorios.find((r) => r.id === Number(idPdfRelatorio))
+    if (!relatorio) return new Response(null, { status: 404 })
+    if (comSituacaoAtual(relatorio).status !== 'READY') {
+      return resposta(
+        {
+          status: 409,
+          error: 'Relatório ainda em geração',
+          messages: ['O relatório ainda está sendo gerado. Aguarde alguns instantes e tente abrir de novo.'],
+          code: 'REPORT_NOT_READY',
+        },
+        409,
+      )
+    }
     return new Response(PDF_FALSO, { status: 200, headers: { 'Content-Type': 'application/pdf' } })
   }
   if (url.includes('/reports/generate') && metodo === 'POST') {
@@ -1225,11 +1268,14 @@ function tratarRelatorios({ url, metodo, corpo }: ContextoRequisicao): Response 
       fileName: `relatorio-${tipo}-${Date.now()}.pdf`,
       generatedByName: 'Guilherme Rubatto',
       createdAt: new Date().toISOString(),
+      status: 'GENERATING',
+      failureCode: null as string | null,
     }
     relatorios.push(novo)
-    return resposta(novo, 201)
+    prontoEm.set(novo.id, Date.now() + DEMORA_DA_GERACAO_MS)
+    return resposta(novo, 202)
   }
-  if (url.includes('/reports')) return resposta(relatorios)
+  if (url.includes('/reports')) return resposta(relatorios.map(comSituacaoAtual))
   return undefined
 }
 
