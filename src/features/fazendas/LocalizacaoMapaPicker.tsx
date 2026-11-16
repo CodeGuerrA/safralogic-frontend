@@ -18,6 +18,11 @@ interface LocalizacaoMapaPickerProps {
    * mapa não pede a posição do aparelho: quem marca o talhão do escritório não está nele.
    */
   readonly centroInicial?: readonly [number, number]
+  /**
+   * Se, sem coordenada, o mapa pode pedir a posição do aparelho. Padrão: sim (cadastro da fazenda).
+   * Ao marcar o talhão é falso: quem marca do escritório não está nele, e o pino viria no lugar errado.
+   */
+  readonly usarPosicaoDoAparelho?: boolean
   /** Texto para o leitor de tela; o padrão fala da fazenda. */
   readonly rotuloAcessivel?: string
 }
@@ -84,6 +89,7 @@ export function LocalizacaoMapaPicker({
   estadoUf,
   aoMudarCoordenada,
   centroInicial,
+  usarPosicaoDoAparelho = true,
   rotuloAcessivel = 'Mapa para marcar a localização da fazenda. Arraste o pino ou clique no mapa para posicioná-lo.',
 }: LocalizacaoMapaPickerProps) {
   const resolvido = resolverCentroInicial(latitude, longitude, estadoUf)
@@ -95,7 +101,8 @@ export function LocalizacaoMapaPicker({
   const tentouGeolocalizacao = useRef(false)
 
   useEffect(() => {
-    if (temLocalizacao || tentouGeolocalizacao.current || !navigator.geolocation) return
+    if (!usarPosicaoDoAparelho || temLocalizacao || tentouGeolocalizacao.current || !navigator.geolocation)
+      return
     tentouGeolocalizacao.current = true
 
     navigator.geolocation.getCurrentPosition(

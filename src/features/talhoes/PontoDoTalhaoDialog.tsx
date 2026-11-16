@@ -50,6 +50,8 @@ export function PontoDoTalhaoDialog({
       ? [fazenda.latitude, fazenda.longitude]
       : undefined
 
+  const fazendaSemLocalizacao = centro === undefined && talhao.latitude == null
+
   return (
     <ModalPadrao
       aberto={aberto}
@@ -63,12 +65,18 @@ export function PontoDoTalhaoDialog({
       alterado={alterado}
       oQueSePerde="o ponto"
     >
+      {fazendaSemLocalizacao && (
+        <p className="text-sm text-muted-foreground">
+          Fazenda sem localização: procure o talhão no mapa.
+        </p>
+      )}
       <Suspense fallback={<Skeleton className="rounded-controle h-72 w-full" />}>
         <LocalizacaoMapaPicker
           latitude={latitude}
           longitude={longitude}
           estadoUf={fazenda?.state ?? null}
           centroInicial={centro}
+          usarPosicaoDoAparelho={false}
           rotuloAcessivel="Mapa para marcar o ponto do talhão. Arraste o pino ou clique no mapa para posicioná-lo."
           aoMudarCoordenada={definirCoordenada}
         />
