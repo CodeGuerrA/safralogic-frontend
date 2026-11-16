@@ -21,7 +21,7 @@ import { DetalheOperacaoDialog } from '@/features/operacoes/DetalheOperacaoDialo
 import { OperacaoFormDialog } from '@/features/operacoes/OperacaoFormDialog'
 import { useSituacaoOperacao } from '@/features/operacoes/useSituacaoOperacao'
 import { AgendaOperacoes } from '@/features/operacoes/AgendaOperacoes'
-import { useCelular } from '@/lib/useCelular'
+import { useCelular } from '@/hooks/useCelular'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Secao } from '@/components/Secao'

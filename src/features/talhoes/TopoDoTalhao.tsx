@@ -13,7 +13,7 @@ import {
 } from '@/components/ResumoDaFicha'
 import { diasEntre, hojeIso } from '@/lib/datas'
 import { formatarArea, formatarData, plural } from '@/lib/formatadores'
-import { useCrudDialogs } from '@/lib/useCrudDialogs'
+import { useCrudDialogs } from '@/hooks/useCrudDialogs'
 import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'
 import { OperacaoFormDialog } from '@/features/operacoes/OperacaoFormDialog'
 import {

@@ -6,7 +6,7 @@ import { listarOperacoes, listarCiclosDoTalhao, excluirOperacao } from '@/api/re
 import type { Operacao } from '@/api/tipos'
 import { ApiError } from '@/api/client'
 import { formatarArea, formatarData } from '@/lib/formatadores'
-import { useCrudDialogs } from '@/lib/useCrudDialogs'
+import { useCrudDialogs } from '@/hooks/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
 import { AcoesLinha } from '@/components/AcoesLinha'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
