@@ -1,25 +1,22 @@
 import { useMemo, useState } from 'react'
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Download, Eye, FilePlus, LoaderCircle, RotateCcw, Send } from 'lucide-react'
 import { toast } from 'sonner'
-import { ApiError } from '@/api/client'
-import {
-  baixarPdfRelatorio,
-  gerarRelatorio,
-  listarCiclosDoTalhao,
-  listarFazendas,
-  listarProdutores,
-  listarRelatorios,
-  listarTalhoes,
-} from '@/api/recursos'
+import { ApiError } from '@/data/erro-da-api'
+import { fazendasOptions } from '@/features/fazendas/data/consultas'
+import { produtoresOptions, type Produtor } from '@/features/produtores/data/consultas'
 import {
   MOTIVO_FALHA_RELATORIO,
   ROTULO_SITUACAO_RELATORIO,
   ROTULO_TIPO_RELATORIO,
-  type Produtor,
+  baixarPdfRelatorio,
+  ciclosDoRelatorioOptions,
+  relatoriosOptions,
   type Relatorio,
-} from '@/api/tipos'
+} from '@/features/relatorios/data/consultas'
+import { useGerarRelatorio } from '@/features/relatorios/data/gravacoes'
+import { talhoesOptions } from '@/features/talhoes/data/lista'
 import { formatarDataHora } from '@/lib/formatadores'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
@@ -53,17 +50,16 @@ interface RelatorioNaTela extends Relatorio {
 }
 
 export function RelatoriosPage() {
-  const queryClient = useQueryClient()
+  const gerar = useGerarRelatorio()
   const relatorios = useQuery({
-    queryKey: ['relatorios'],
-    queryFn: listarRelatorios,
+    ...relatoriosOptions(),
     // O PDF é montado no servidor depois do 202: a lista acompanha até não sobrar nenhum em geração.
     refetchInterval: (query) =>
       temRelatorioEmGeracao(query.state.data) ? INTERVALO_ACOMPANHAMENTO_MS : false,
   })
-  const talhoes = useQuery({ queryKey: ['talhoes'], queryFn: listarTalhoes })
-  const fazendas = useQuery({ queryKey: ['fazendas'], queryFn: listarFazendas })
-  const produtores = useQuery({ queryKey: ['produtores'], queryFn: listarProdutores })
+  const talhoes = useQuery(talhoesOptions())
+  const fazendas = useQuery(fazendasOptions())
+  const produtores = useQuery(produtoresOptions())
   const [previewAlvo, setPreviewAlvo] = useState<Relatorio | null>(null)
   const [envioAlvo, setEnvioAlvo] = useState<Relatorio | null>(null)
   const [gerarAberto, setGerarAberto] = useState(false)
@@ -72,8 +68,7 @@ export function RelatoriosPage() {
 
   async function pedirDeNovo(relatorio: Relatorio) {
     try {
-      await gerarRelatorio(pedidoRepetido(relatorio))
-      await queryClient.invalidateQueries({ queryKey: ['relatorios'] })
+      await gerar.mutateAsync(pedidoRepetido(relatorio))
       avisarPedido(relatorio)
     } catch (error) {
       toast.error(mensagemDeErroDoPedido(error))
@@ -87,10 +82,7 @@ export function RelatoriosPage() {
   }, [relatorios.data])
 
   const ciclosPorTalhao = useQueries({
-    queries: fieldIdsComCiclo.map((fieldId) => ({
-      queryKey: ['ciclos', String(fieldId)],
-      queryFn: () => listarCiclosDoTalhao(fieldId),
-    })),
+    queries: fieldIdsComCiclo.map((fieldId) => ciclosDoRelatorioOptions(fieldId)),
   })
 
   const nomeTalhao = useMemo(() => {
