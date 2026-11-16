@@ -102,9 +102,12 @@ describe('OperacaoFormDialog', () => {
   })
 
   it('em edição, preenche o form e envia PUT com o payload completo', async () => {
+    // A lista de insumos da operação (GET /inputs) vem vazia; o PUT da operação devolve ela mesma.
     const fetchMock = vi
       .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(json(operacaoExistente))
+      .mockImplementation(async (url) =>
+        String(url).endsWith('/inputs') ? json([]) : json(operacaoExistente),
+      )
     const usuario = userEvent.setup()
 
     renderComProviders(
@@ -123,13 +126,13 @@ describe('OperacaoFormDialog', () => {
 
     await waitFor(() => {
       const chamada = fetchMock.mock.calls.find(([url]) =>
-        String(url).includes('/operations/500'),
+        String(url).endsWith('/operations/500'),
       )
       expect(chamada?.[1]?.method).toBe('PUT')
     })
 
     const chamada = fetchMock.mock.calls.find(([url]) =>
-      String(url).includes('/operations/500'),
+      String(url).endsWith('/operations/500'),
     )!
     const corpo = JSON.parse(String(chamada[1]?.body))
     expect(corpo.productDescription).toBe('Herbicida X')

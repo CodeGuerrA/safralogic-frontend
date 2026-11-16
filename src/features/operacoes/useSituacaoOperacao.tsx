@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { finalizarOperacao, reabrirOperacao } from '@/api/recursos'
+import { finalizarOperacao, listarInsumosDaOperacao, reabrirOperacao } from '@/api/recursos'
 import type { Operacao } from '@/api/tipos'
 import { ApiError } from '@/api/client'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
+import { ResumoDaBaixa } from '@/features/estoque/ResumoDaBaixa'
 import { APARENCIA_OPERACAO } from './aparencia'
 
 export type MudancaDeSituacao = 'finalizar' | 'reabrir'
@@ -75,16 +76,36 @@ export function useSituacaoOperacao() {
     try {
       await textos.executar(alvo.operacao.id)
       await queryClient.invalidateQueries({ queryKey: ['operacoes'] })
+      // Finalizar baixa o estoque e reabrir devolve: saldo, extrato e lista mudam juntos.
+      await queryClient.invalidateQueries({ queryKey: ['insumos'] })
+      await queryClient.invalidateQueries({ queryKey: ['insumo'] })
+      await queryClient.invalidateQueries({ queryKey: ['lancamentos'] })
+      await queryClient.invalidateQueries({ queryKey: ['insumos-da-operacao'] })
       toast.success(textos.feito, {
         description: APARENCIA_OPERACAO[alvo.operacao.type].rotulo,
       })
       setAlvo(null)
     } catch (error) {
-      setErro(error instanceof ApiError ? error.message : textos.falha)
+      setErro(
+        error instanceof ApiError && error.status === 422
+          ? 'O estoque não cobre os insumos desta operação. Nada foi alterado: dê entrada no estoque e tente de novo.'
+          : error instanceof ApiError
+            ? error.message
+            : textos.falha,
+      )
     } finally {
       setProcessando(false)
     }
   }
+
+  // Ao finalizar, a pessoa vê o que vai sair do estoque antes de confirmar.
+  const finalizando = alvo?.acao === 'finalizar'
+  const insumos = useQuery({
+    queryKey: ['insumos-da-operacao', alvo?.operacao.id],
+    queryFn: () => listarInsumosDaOperacao(alvo!.operacao.id),
+    enabled: finalizando,
+  })
+  const comFalta = finalizando && (insumos.data ?? []).some((i) => !i.baixado && i.falta > 0)
 
   const textos = alvo && TEXTOS[alvo.acao]
   const dialogo = (
@@ -92,12 +113,20 @@ export function useSituacaoOperacao() {
       aberto={!!alvo}
       aoMudarAberto={(aberto) => !aberto && setAlvo(null)}
       titulo={textos?.titulo ?? ''}
-      descricao={alvo && textos?.pergunta(APARENCIA_OPERACAO[alvo.operacao.type].rotulo)}
+      descricao={
+        alvo && (
+          <>
+            {textos?.pergunta(APARENCIA_OPERACAO[alvo.operacao.type].rotulo)}
+            {finalizando && <ResumoDaBaixa insumos={insumos.data ?? []} />}
+          </>
+        )
+      }
       aoConfirmar={confirmar}
       excluindo={processando}
       erro={erro}
       rotuloConfirmar={textos?.confirmar}
       varianteConfirmar="primary"
+      confirmarDesabilitado={comFalta}
     />
   )
 

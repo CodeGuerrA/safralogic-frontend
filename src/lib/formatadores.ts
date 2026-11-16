@@ -127,3 +127,15 @@ export function lerDecimal(texto: string): LeituraDecimal {
   if (!DECIMAL_DIGITADO.test(limpo)) return { tipo: 'invalido' }
   return { tipo: 'numero', valor: Number(limpo.replace(',', '.')) }
 }
+
+/** Valor em reais, no padrão brasileiro: "R$ 1.533,95". */
+export function formatarMoeda(valor: number | null | undefined): string {
+  if (valor == null) return TRACO
+  return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+}
+
+/** Quantidade com até 3 casas (a precisão do estoque), sem zeros à toa: "12,5". */
+export function formatarQuantidade(valor: number | null | undefined): string {
+  if (valor == null) return TRACO
+  return valor.toLocaleString('pt-BR', { maximumFractionDigits: 3 })
+}

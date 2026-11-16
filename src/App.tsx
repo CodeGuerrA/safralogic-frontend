@@ -57,6 +57,12 @@ const HistoricoCalculosPage = lazy(() =>
     default: m.HistoricoCalculosPage,
   })),
 )
+const EstoquePage = lazy(() =>
+  import('@/pages/EstoquePage').then((m) => ({ default: m.EstoquePage })),
+)
+const InsumoDetalhePage = lazy(() =>
+  import('@/pages/InsumoDetalhePage').then((m) => ({ default: m.InsumoDetalhePage })),
+)
 const BibliotecaAgricolaPage = lazy(() =>
   import('@/pages/BibliotecaAgricolaPage').then((m) => ({
     default: m.BibliotecaAgricolaPage,
@@ -134,6 +140,8 @@ export default function App() {
                       path="/talhoes/:id/laudos/:laudoId/revisar"
                       element={<RevisarLaudoPage />}
                     />
+                    <Route path="/estoque" element={<EstoquePage />} />
+                    <Route path="/estoque/:id" element={<InsumoDetalhePage />} />
                     <Route path="/biblioteca" element={<BibliotecaAgricolaPage />} />
                     <Route path="/relatorios" element={<RelatoriosPage />} />
                   </Route>

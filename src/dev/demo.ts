@@ -1235,6 +1235,188 @@ function tratarOperacoes(ctx: ContextoRequisicao): Response | undefined {
   return undefined
 }
 
+// Estoque de insumos: em memória, com o extrato e a lista de insumos de cada operação.
+interface InsumoDemo {
+  id: number
+  farmId: number
+  name: string
+  category: string
+  unit: string
+  balance: number
+  averageCost: number
+  minimumBalance: number | null
+}
+interface LancamentoDemo {
+  id: number
+  itemId: number
+  type: string
+  quantity: number
+  unitCost: number
+  totalCost: number
+  occurredOn: string
+  operationId: number | null
+  note: string | null
+}
+
+const insumosDemo: InsumoDemo[] = [
+  { id: 1, farmId: 10, name: 'Semente de soja', category: 'SEED', unit: 'BAG', balance: 120, averageCost: 480, minimumBalance: 40 },
+  { id: 2, farmId: 10, name: 'Ureia 45% N', category: 'FERTILIZER', unit: 'KG', balance: 800, averageCost: 3.2, minimumBalance: 1000 },
+  { id: 3, farmId: 10, name: 'Calcário dolomítico', category: 'SOIL_CORRECTIVE', unit: 'T', balance: 0, averageCost: 180, minimumBalance: null },
+]
+const lancamentosDemo: LancamentoDemo[] = [
+  { id: 1, itemId: 1, type: 'ENTRY', quantity: 120, unitCost: 480, totalCost: 57600, occurredOn: dataRelativa(-20), operationId: null, note: 'Compra inicial' },
+  { id: 2, itemId: 2, type: 'ENTRY', quantity: 800, unitCost: 3.2, totalCost: 2560, occurredOn: dataRelativa(-15), operationId: null, note: null },
+]
+const insumosPorOperacaoDemo = new Map<number, { itemId: number; quantity: number }[]>()
+
+function insumoParaApi(i: InsumoDemo) {
+  const status = i.balance <= 0 ? 'OUT_OF_STOCK' : i.minimumBalance !== null && i.balance < i.minimumBalance ? 'BELOW_MINIMUM' : 'OK'
+  return { ...i, stockValue: Math.round(i.balance * i.averageCost * 100) / 100, status }
+}
+
+function paginaDemo<T>(itens: T[], parametros: URLSearchParams) {
+  const tamanho = Number(parametros.get('size') ?? 20)
+  const numero = Number(parametros.get('page') ?? 0)
+  return {
+    content: itens.slice(numero * tamanho, (numero + 1) * tamanho),
+    page: { number: numero, size: tamanho, totalElements: itens.length, totalPages: Math.ceil(itens.length / tamanho) },
+  }
+}
+
+function insumosDaOperacaoParaApi(operacaoId: number) {
+  const concluida = operacoes.find((o) => o.id === operacaoId)?.status === 'COMPLETED'
+  return (insumosPorOperacaoDemo.get(operacaoId) ?? []).map((linha) => {
+    const insumo = insumosDemo.find((i) => i.id === linha.itemId)
+    const saldo = insumo?.balance ?? null
+    return {
+      itemId: linha.itemId,
+      itemName: insumo?.name ?? 'Insumo removido',
+      unit: insumo?.unit ?? null,
+      quantity: linha.quantity,
+      balance: saldo,
+      shortage: concluida || saldo === null ? 0 : Math.max(linha.quantity - saldo, 0),
+      unitCost: insumo?.averageCost ?? 0,
+      cost: Math.round(linha.quantity * (insumo?.averageCost ?? 0) * 100) / 100,
+      consumed: concluida,
+    }
+  })
+}
+
+function tratarInsumosDaOperacao({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  const id = /\/operations\/(\d+)\/inputs$/.exec(url)?.[1]
+  if (!id) return undefined
+  const operacaoId = Number(id)
+  if (metodo === 'PUT') {
+    const linhas = ((corpo.inputs as { itemId: number; quantity: number }[] | undefined) ?? [])
+    insumosPorOperacaoDemo.set(operacaoId, linhas)
+  }
+  return resposta(insumosDaOperacaoParaApi(operacaoId))
+}
+
+function tratarMovimentosDoInsumo({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  const [, id, acao] = /\/inventory-items\/(\d+)\/(entries|adjustments|movements)/.exec(url) ?? []
+  if (!id) return undefined
+  const insumo = insumosDemo.find((i) => i.id === Number(id))
+  if (!insumo) return resposta({ message: 'Insumo não encontrado.' }, 404)
+  if (acao === 'movements') {
+    const parametros = new URLSearchParams(url.split('?')[1] ?? '')
+    const extrato = lancamentosDemo.filter((l) => l.itemId === insumo.id).toReversed()
+    return resposta(paginaDemo(extrato, parametros))
+  }
+  if (metodo !== 'POST') return undefined
+  const novo: LancamentoDemo = {
+    id: proximoId(lancamentosDemo),
+    itemId: insumo.id,
+    type: acao === 'entries' ? 'ENTRY' : 'ADJUSTMENT',
+    quantity: 0,
+    unitCost: insumo.averageCost,
+    totalCost: 0,
+    occurredOn: strOu(corpo.date, dataRelativa(0)),
+    operationId: null,
+    note: (corpo.note as string | undefined) ?? (corpo.reason as string | undefined) ?? null,
+  }
+  if (acao === 'entries') {
+    const quantidade = Number(corpo.quantity)
+    const custo = Number(corpo.unitCost)
+    insumo.averageCost = Math.round(((insumo.balance * insumo.averageCost + quantidade * custo) / (insumo.balance + quantidade)) * 10000) / 10000
+    insumo.balance += quantidade
+    Object.assign(novo, { quantity: quantidade, unitCost: custo, totalCost: Math.round(quantidade * custo * 100) / 100 })
+  } else {
+    const diferenca = Number(corpo.countedBalance) - insumo.balance
+    insumo.balance = Number(corpo.countedBalance)
+    Object.assign(novo, { quantity: diferenca, totalCost: Math.round(diferenca * insumo.averageCost * 100) / 100 })
+  }
+  lancamentosDemo.push(novo)
+  return resposta(novo, 201)
+}
+
+function tratarInsumoPorId({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  const id = /\/inventory-items\/(\d+)$/.exec(url)?.[1]
+  if (!id) return undefined
+  const alvo = insumosDemo.find((i) => i.id === Number(id))
+  if (!alvo) return resposta({ message: 'Insumo não encontrado.' }, 404)
+  if (metodo === 'DELETE') {
+    insumosDemo.splice(insumosDemo.indexOf(alvo), 1)
+    return resposta(undefined, 204)
+  }
+  if (metodo === 'PUT') {
+    Object.assign(alvo, {
+      name: strOu(corpo.name, alvo.name),
+      category: strOu(corpo.category, alvo.category),
+      minimumBalance: (corpo.minimumBalance as number | undefined) ?? null,
+    })
+  }
+  return resposta(insumoParaApi(alvo))
+}
+
+function tratarListaDeInsumos({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  if (!/\/inventory-items(\?|$)/.test(url)) return undefined
+  if (metodo === 'POST') {
+    const quantidade = Number(corpo.initialQuantity ?? 0)
+    const custo = Number(corpo.initialUnitCost ?? 0)
+    const novo: InsumoDemo = {
+      id: proximoId(insumosDemo),
+      farmId: Number(corpo.farmId),
+      name: strOu(corpo.name, ''),
+      category: strOu(corpo.category, 'OTHER'),
+      unit: strOu(corpo.unit, 'KG'),
+      balance: quantidade,
+      averageCost: custo,
+      minimumBalance: (corpo.minimumBalance as number | undefined) ?? null,
+    }
+    insumosDemo.push(novo)
+    if (quantidade > 0) {
+      lancamentosDemo.push({ id: proximoId(lancamentosDemo), itemId: novo.id, type: 'ENTRY', quantity: quantidade, unitCost: custo, totalCost: quantidade * custo, occurredOn: dataRelativa(0), operationId: null, note: 'Saldo inicial' })
+    }
+    return resposta(insumoParaApi(novo), 201)
+  }
+  const parametros = new URLSearchParams(url.split('?')[1] ?? '')
+  const busca = (parametros.get('query') ?? '').toLowerCase()
+  const fazenda = parametros.get('farmId')
+  const filtrados = insumosDemo
+    .filter((i) => (fazenda ? i.farmId === Number(fazenda) : true))
+    .filter((i) => i.name.toLowerCase().includes(busca))
+    .map(insumoParaApi)
+    .filter((i) => (parametros.get('belowMinimum') === 'true' ? i.status !== 'OK' : true))
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+  return resposta(paginaDemo(filtrados, parametros))
+}
+
+const SUB_HANDLERS_ESTOQUE: HandlerRecurso[] = [
+  tratarInsumosDaOperacao,
+  tratarMovimentosDoInsumo,
+  tratarInsumoPorId,
+  tratarListaDeInsumos,
+]
+
+function tratarEstoque(ctx: ContextoRequisicao): Response | undefined {
+  for (const handler of SUB_HANDLERS_ESTOQUE) {
+    const resultado = handler(ctx)
+    if (resultado) return resultado
+  }
+  return undefined
+}
+
 // Relatórios — rota mais específica primeiro (PDF antes de generate antes do fallback de lista).
 function tratarRelatorios({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
   const idPdfRelatorio = /\/reports\/(\d+)\/pdf$/.exec(url)?.[1]
@@ -1355,6 +1537,7 @@ const HANDLERS: HandlerRecurso[] = [
   tratarBibliotecaAgricola,
   tratarVisitas,
   tratarTalhoes,
+  tratarEstoque,
   tratarOperacoes,
   tratarRelatorios,
   tratarClima,
