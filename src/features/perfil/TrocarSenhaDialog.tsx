@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import { ModalPadrao } from '@/components/ui/modal-padrao'
+import { FormSection } from '@/components/ui/form-section'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useTrocarSenhaForm } from './useTrocarSenhaForm'
@@ -21,7 +22,11 @@ function Campo({
       <Label htmlFor={id}>{rotulo}</Label>
       {children}
       {erro && (
-        <p id={`erro-${id}`} className="text-meta text-destructive-strong font-medium">
+        <p
+          id={`erro-${id}`}
+          role="alert"
+          className="text-meta text-destructive-strong font-medium"
+        >
           {erro}
         </p>
       )}
@@ -60,8 +65,35 @@ export function TrocarSenhaDialog({
       erro={senha.erroApi}
       alterado={senha.alterado}
       oQueSePerde="a nova senha"
+      faltam={senha.situacao.faltam}
+      paraQue="trocar a senha"
+      resumo={{
+        titulo: 'Resumo da troca',
+        linhas: [
+          {
+            rotulo: 'Senha atual',
+            valor: senha.situacao.atualPreenchida ? 'Preenchida' : undefined,
+            vazio: 'Digite a senha que você usa hoje',
+          },
+          {
+            rotulo: 'Nova senha',
+            valor: senha.situacao.novaForte ? 'Forte o bastante' : undefined,
+            vazio:
+              'Mínimo de 8 caracteres, com letra maiúscula, minúscula, número e símbolo',
+          },
+          {
+            rotulo: 'Confirmação',
+            valor: senha.situacao.confere ? 'Confere com a nova senha' : undefined,
+            vazio: 'Digite a nova senha de novo',
+          },
+        ],
+      }}
     >
-      <div className="space-y-4">
+      <FormSection
+        number={1}
+        title="Sua senha de hoje"
+        description="Para confirmar que é você quem está trocando."
+      >
         <Campo
           id="trocar-senha-atual"
           rotulo="Senha atual"
@@ -78,6 +110,13 @@ export function TrocarSenhaDialog({
             {...senha.register('currentPassword')}
           />
         </Campo>
+      </FormSection>
+
+      <FormSection
+        number={2}
+        title="Escolha a senha nova"
+        description="Digite duas vezes, igual, para não errar."
+      >
         <Campo
           id="trocar-senha-nova"
           rotulo="Nova senha"
@@ -110,7 +149,7 @@ export function TrocarSenhaDialog({
             {...senha.register('confirmarSenha')}
           />
         </Campo>
-      </div>
+      </FormSection>
     </ModalPadrao>
   )
 }

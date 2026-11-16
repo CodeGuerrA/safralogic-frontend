@@ -3,8 +3,13 @@ import { useQueryClient } from '@tanstack/react-query'
 import { lancarColheita, type ColheitaPayload } from '@/api/recursos'
 import { ApiError } from '@/api/client'
 import type { Ciclo } from '@/api/tipos'
-import { lerDecimalBrasileiro as lerNumero } from '@/lib/formatadores'
+import {
+  formatarCasas,
+  formatarMoeda,
+  lerDecimalBrasileiro as lerNumero,
+} from '@/lib/formatadores'
 import { ModalPadrao } from '@/components/ui/modal-padrao'
+import { FormSection } from '@/components/ui/form-section'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
@@ -143,7 +148,10 @@ export function ColheitaFormDialog({
     campos.sacas !== inicial.sacas ||
     campos.area !== inicial.area ||
     campos.preco !== inicial.preco
-  const faltam = lerNumero(campos.sacas).tipo === 'vazio' ? 1 : 0
+  const sacasLidas = lerNumero(campos.sacas)
+  const areaLida = lerNumero(campos.area)
+  const precoLido = lerNumero(campos.preco)
+  const faltam = sacasLidas.tipo === 'numero' ? 0 : 1
 
   function mudar(campo: keyof Campos, valor: string) {
     setCampos((atuais) => ({ ...atuais, [campo]: valor }))
@@ -199,61 +207,108 @@ export function ColheitaFormDialog({
       alterado={alterado}
       oQueSePerde="a colheita"
       faltam={faltam}
-      paraQue="salvar a colheita"
+      paraQue={corrigindo ? 'salvar a correção' : 'lançar a colheita'}
+      resumo={{
+        titulo: 'Resumo da colheita',
+        linhas: [
+          {
+            rotulo: 'Safra',
+            valor: safra?.name,
+            vazio: 'Sem safra',
+          },
+          {
+            rotulo: 'Sacas colhidas',
+            valor:
+              sacasLidas.tipo === 'numero'
+                ? `${formatarCasas(sacasLidas.valor, 2)} sacas`
+                : undefined,
+            vazio: 'Digite as sacas colhidas',
+          },
+          {
+            rotulo: 'Área colhida',
+            valor:
+              areaLida.tipo === 'numero'
+                ? `${areaLida.valor.toLocaleString('pt-BR', { maximumFractionDigits: 4 })} ha`
+                : undefined,
+            vazio: 'Usa a área do talhão',
+          },
+          {
+            rotulo: 'Preço da saca',
+            valor:
+              precoLido.tipo === 'numero' ? formatarMoeda(precoLido.valor) : undefined,
+            vazio: 'Sem preço informado',
+          },
+        ],
+      }}
     >
-      <div className="space-y-2">
-        <Label htmlFor="colheita-sacas">Sacas colhidas</Label>
-        <Input
-          id="colheita-sacas"
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
-          value={campos.sacas}
-          onChange={(e) => mudar('sacas', e.target.value)}
-          invalid={!!erros.sacas}
-          aria-describedby={erros.sacas ? 'erro-colheita-sacas' : undefined}
-        />
-        <Mensagem id="erro-colheita-sacas">{erros.sacas}</Mensagem>
-      </div>
+      <FormSection
+        number={1}
+        title="Colheita"
+        description="Quanto saiu do talhão e de que parte dele. É a base do resultado da safra."
+      >
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="colheita-sacas">Sacas colhidas</Label>
+            <Input
+              id="colheita-sacas"
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              value={campos.sacas}
+              onChange={(e) => mudar('sacas', e.target.value)}
+              invalid={!!erros.sacas}
+              aria-describedby={erros.sacas ? 'erro-colheita-sacas' : undefined}
+            />
+            <Mensagem id="erro-colheita-sacas">{erros.sacas}</Mensagem>
+          </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="colheita-area">
-          Área colhida (ha){' '}
-          <span className="text-muted-foreground font-normal">(opcional)</span>
-        </Label>
-        <Input
-          id="colheita-area"
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
-          value={campos.area}
-          onChange={(e) => mudar('area', e.target.value)}
-          invalid={!!erros.area}
-          aria-describedby={`dica-colheita-area${erros.area ? ' erro-colheita-area' : ''}`}
-        />
-        <p id="dica-colheita-area" className="text-meta text-muted-foreground">
-          Vazio usa a área do talhão.
-        </p>
-        <Mensagem id="erro-colheita-area">{erros.area}</Mensagem>
-      </div>
+          <div className="space-y-2">
+            <Label htmlFor="colheita-area">
+              Área colhida (ha){' '}
+              <span className="text-muted-foreground font-normal">(opcional)</span>
+            </Label>
+            <Input
+              id="colheita-area"
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              value={campos.area}
+              onChange={(e) => mudar('area', e.target.value)}
+              invalid={!!erros.area}
+              aria-describedby={`dica-colheita-area${erros.area ? ' erro-colheita-area' : ''}`}
+            />
+            <p id="dica-colheita-area" className="text-meta text-muted-foreground">
+              Vazio usa a área do talhão.
+            </p>
+            <Mensagem id="erro-colheita-area">{erros.area}</Mensagem>
+          </div>
+        </div>
+      </FormSection>
 
-      <div className="space-y-2">
-        <Label htmlFor="colheita-preco">
-          Preço da saca (R$){' '}
-          <span className="text-muted-foreground font-normal">(opcional)</span>
-        </Label>
-        <Input
-          id="colheita-preco"
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
-          value={campos.preco}
-          onChange={(e) => mudar('preco', e.target.value)}
-          invalid={!!erros.preco}
-          aria-describedby={erros.preco ? 'erro-colheita-preco' : undefined}
-        />
-        <Mensagem id="erro-colheita-preco">{erros.preco}</Mensagem>
-      </div>
+      <FormSection
+        number={2}
+        title="Venda"
+        description="O preço da saca, para calcular a receita e o lucro da safra."
+        optional
+      >
+        <div className="space-y-2 sm:max-w-xs">
+          <Label htmlFor="colheita-preco">
+            Preço da saca (R$){' '}
+            <span className="text-muted-foreground font-normal">(opcional)</span>
+          </Label>
+          <Input
+            id="colheita-preco"
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            value={campos.preco}
+            onChange={(e) => mudar('preco', e.target.value)}
+            invalid={!!erros.preco}
+            aria-describedby={erros.preco ? 'erro-colheita-preco' : undefined}
+          />
+          <Mensagem id="erro-colheita-preco">{erros.preco}</Mensagem>
+        </div>
+      </FormSection>
     </ModalPadrao>
   )
 }

@@ -2,8 +2,15 @@ import { useState } from 'react'
 import type { InsumoDaOperacao } from '@/api/tipos'
 import { ResumoDaBaixa } from '@/features/estoque/ResumoDaBaixa'
 import { ModalPadrao } from '@/components/ui/modal-padrao'
+import { FormSection } from '@/components/ui/form-section'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+
+/** O resumo mostra só o começo do relato, para a coluna não crescer com texto longo. */
+function resumirRelato(relato: string) {
+  const limpo = relato.trim()
+  return limpo.length > 140 ? `${limpo.slice(0, 140)}...` : limpo
+}
 
 /** Mesmo teto do backend (`FinalizeOperationRequest`). */
 export const LIMITE_RELATO = 2000
@@ -54,26 +61,48 @@ export function FinalizarOperacaoDialog({
       oQueSePerde="o relato"
       faltam={(preenchido ? 0 : 1) + (comFalta ? 1 : 0)}
       paraQue="finalizar"
+      resumo={{
+        titulo: 'Resumo da operação',
+        linhas: [
+          { rotulo: 'Operação', valor: rotuloOperacao, vazio: '' },
+          {
+            rotulo: 'O que foi feito',
+            valor: preenchido ? resumirRelato(relato) : undefined,
+            vazio: 'Conte o que foi feito',
+          },
+        ],
+      }}
     >
-      <div className="space-y-2">
-        <Label htmlFor="relato-da-operacao">O que foi feito</Label>
-        <Textarea
-          id="relato-da-operacao"
-          value={relato}
-          maxLength={LIMITE_RELATO}
-          rows={5}
-          required
-          aria-describedby="relato-da-operacao-ajuda"
-          onChange={(evento) => setRelato(evento.target.value)}
-        />
-        <div className="text-meta text-muted-foreground flex justify-between gap-3">
-          <p id="relato-da-operacao-ajuda">Fica no histórico da safra.</p>
-          <p aria-live="off">
-            {relato.length}/{LIMITE_RELATO}
-          </p>
+      <FormSection
+        number={1}
+        title="Relato"
+        description="O que foi feito no campo, com as suas palavras."
+      >
+        <div className="space-y-2">
+          <Label htmlFor="relato-da-operacao">O que foi feito</Label>
+          <Textarea
+            id="relato-da-operacao"
+            value={relato}
+            maxLength={LIMITE_RELATO}
+            rows={5}
+            required
+            aria-describedby="relato-da-operacao-ajuda"
+            onChange={(evento) => setRelato(evento.target.value)}
+          />
+          <div className="text-meta text-muted-foreground flex justify-between gap-3">
+            <p id="relato-da-operacao-ajuda">Fica no histórico da safra.</p>
+            <p aria-live="off">
+              {relato.length}/{LIMITE_RELATO}
+            </p>
+          </div>
         </div>
-      </div>
-      <ResumoDaBaixa insumos={insumos} />
+      </FormSection>
+      {/* Etapa só quando há insumo a baixar: é a mesma condição em que o ResumoDaBaixa aparece. */}
+      {insumos.some((i) => !i.baixado) && (
+        <FormSection number={2} title="Estoque">
+          <ResumoDaBaixa insumos={insumos} />
+        </FormSection>
+      )}
     </ModalPadrao>
   )
 }
