@@ -27,7 +27,10 @@ function operacao(id: number, date: string, parcial: Partial<Operacao> = {}): Op
 }
 
 /** `quantidade` operações no mesmo dia: não cabem em duas faixas, então viram grupo. */
-function noMesmoDia(quantidade: number, parcial: (i: number) => Partial<Operacao> = () => ({})) {
+function noMesmoDia(
+  quantidade: number,
+  parcial: (i: number) => Partial<Operacao> = () => ({}),
+) {
   return Array.from({ length: quantidade }, (_, i) =>
     operacao(i + 1, '2026-03-10', parcial(i)),
   )
@@ -77,6 +80,45 @@ describe('LinhaDaSafra', () => {
     expect(grupo).toHaveFocus()
   })
 
+  describe('largura do trilho', () => {
+    afterEach(() => {
+      vi.useRealTimers()
+      vi.restoreAllMocks()
+    })
+
+    /** Seis operações em dias seguidos: só cabem soltas se o trilho for largo. */
+    const diasSeguidos = () =>
+      Array.from({ length: 6 }, (_, i) => operacao(i + 1, `2026-03-0${i + 5}`))
+
+    it('nasce na largura inicial recebida, sem esperar a medida (evita o salto de altura)', () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(2026, 2, 15))
+
+      const { unmount } = render(
+        <LinhaDaSafra operacoes={diasSeguidos()} inicio="2026-03-01" />,
+      )
+      // Sem dica, parte de 320 px: as marcas não cabem e viram grupo.
+      expect(screen.getByRole('button', { name: /operações/ })).toBeInTheDocument()
+      unmount()
+
+      render(
+        <LinhaDaSafra
+          operacoes={diasSeguidos()}
+          inicio="2026-03-01"
+          larguraInicial={4000}
+        />,
+      )
+      expect(screen.queryByRole('button', { name: /operações/ })).not.toBeInTheDocument()
+    })
+
+    it('avisa a largura medida do trilho', () => {
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800)
+      const aoMedir = vi.fn()
+      render(<LinhaDaSafra operacoes={[]} carregando aoMedir={aoMedir} />)
+      expect(aoMedir).toHaveBeenCalledWith(800)
+    })
+  })
+
   describe('no celular (gaveta de baixo)', () => {
     afterEach(() => vi.unstubAllGlobals())
 
@@ -92,7 +134,9 @@ describe('LinhaDaSafra', () => {
       const grupo = screen.getByRole('button', { name: /operações em 10\/03/ })
 
       await user.click(grupo)
-      expect(within(screen.getByRole('dialog')).getAllByRole('listitem').length).toBeGreaterThan(1)
+      expect(
+        within(screen.getByRole('dialog')).getAllByRole('listitem').length,
+      ).toBeGreaterThan(1)
 
       await user.keyboard('{Escape}')
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
