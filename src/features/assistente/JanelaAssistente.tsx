@@ -22,6 +22,7 @@ export function JanelaAssistente() {
           evento.preventDefault()
           focarBotaoAssistente()
         }}
+        aria-label="Assistente agronômico"
         className="bg-card border-border janela-assistente"
       >
         <div className="border-border flex items-center justify-between border-b px-4 py-3">

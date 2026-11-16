@@ -1,5 +1,6 @@
 import { createContext } from 'react'
-import type { EstadoConversa } from './tipos'
+import type { DecisaoAcao } from '@/api/assistente'
+import type { AcaoNaMensagem, EstadoConversa } from './tipos'
 
 /**
  * Dois contextos, não um: quem só dispara ação (o FAB, o botão de enviar)
@@ -18,6 +19,8 @@ export interface AnexoPendente {
 export interface AssistenteAcoes {
   enviar: (texto: string, anexo?: AnexoPendente) => void
   cancelar: () => void
+  /** Confirmar, Descartar ou Desfazer a proposta do cartão. */
+  decidir: (acao: AcaoNaMensagem, decisao: DecisaoAcao) => Promise<void>
   abrir: () => void
   fechar: () => void
   limpar: () => void

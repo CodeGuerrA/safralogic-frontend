@@ -1,0 +1,174 @@
+import { act, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { AssistenteAcoesContext, AssistenteEstadoContext } from './assistente-context'
+import { BalaoMensagem } from './BalaoMensagem'
+import { ESTADO_INICIAL_CONVERSA } from './conversaReducer'
+import type { AcaoNaMensagem, MensagemChat } from './tipos'
+
+const FUTURO = '2099-01-01T12:00:00Z'
+
+function acao(parcial: Partial<AcaoNaMensagem> = {}): AcaoNaMensagem {
+  return {
+    id: 'a1',
+    tipo: 'editar',
+    resumo: ['Fazenda: Esperança', 'Cidade: Sorriso → Sinop'],
+    link: null,
+    venceEm: FUTURO,
+    situacao: 'aguardando',
+    mensagem: null,
+    linkSalvo: null,
+    idDesfazer: null,
+    ...parcial,
+  }
+}
+
+function mensagem(extra: Partial<MensagemChat>): MensagemChat {
+  return {
+    id: 'm1',
+    papel: 'assistente',
+    texto: '',
+    ferramentas: [],
+    anexo: null,
+    interrompida: false,
+    erro: null,
+    criadaEm: 0,
+    ...extra,
+  }
+}
+
+function desenhar(msg: MensagemChat, ultima = true) {
+  const decidir = vi.fn().mockResolvedValue(undefined)
+  const enviar = vi.fn()
+  render(
+    <MemoryRouter>
+      <AssistenteEstadoContext.Provider value={ESTADO_INICIAL_CONVERSA}>
+        <AssistenteAcoesContext.Provider
+          value={{ enviar, cancelar: vi.fn(), decidir, abrir: vi.fn(), fechar: vi.fn(), limpar: vi.fn() }}
+        >
+          <BalaoMensagem mensagem={msg} ultima={ultima} />
+        </AssistenteAcoesContext.Provider>
+      </AssistenteEstadoContext.Provider>
+    </MemoryRouter>,
+  )
+  return { decidir, enviar }
+}
+
+describe('CartaoAcao', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('aguardando: mostra o título, as linhas em rótulo e valor e os dois botões', () => {
+    desenhar(mensagem({ acao: acao() }))
+    expect(screen.getByRole('heading', { name: 'Alteração de cadastro' })).toBeInTheDocument()
+    expect(screen.getByText('Fazenda')).toBeInTheDocument()
+    expect(screen.getByText('Esperança')).toBeInTheDocument()
+    expect(screen.getByText('Sorriso').tagName).toBe('DEL')
+    expect(screen.getByText('Sinop')).toBeInTheDocument()
+    expect(screen.getByText('Ainda não foi salvo')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Confirmar' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Descartar' })).toBeEnabled()
+    expect(screen.getByText(/vale até \d{2}:\d{2}/)).toBeInTheDocument()
+  })
+
+  it('Confirmar chama decidir uma vez com a ação e a decisão', async () => {
+    const { decidir } = desenhar(mensagem({ acao: acao() }))
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
+    expect(decidir).toHaveBeenCalledTimes(1)
+    expect(decidir).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1' }), 'confirmar')
+  })
+
+  it('Descartar chama decidir com cancelar', async () => {
+    const { decidir } = desenhar(mensagem({ acao: acao() }))
+    await userEvent.click(screen.getByRole('button', { name: 'Descartar' }))
+    expect(decidir).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1' }), 'cancelar')
+  })
+
+  it('enviando: os dois botões ficam desligados', () => {
+    desenhar(mensagem({ acao: acao({ situacao: 'enviando' }) }))
+    expect(screen.getByRole('button', { name: 'Confirmar' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Descartar' })).toBeDisabled()
+  })
+
+  it('salva: escreve Salvo, a mensagem do servidor, Abrir e Desfazer', async () => {
+    const { decidir } = desenhar(
+      mensagem({ acao: acao({ situacao: 'salva', mensagem: 'Fazenda atualizada.', linkSalvo: '/fazendas/12', idDesfazer: 'u1' }) }),
+    )
+    expect(screen.getByText('Salvo')).toBeInTheDocument()
+    expect(screen.getByText('Fazenda atualizada.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Abrir' })).toHaveAttribute('href', '/fazendas/12')
+    expect(screen.queryByRole('button', { name: 'Confirmar' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Desfazer' }))
+    expect(decidir).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1' }), 'desfazer')
+  })
+
+  it('salva sem idDesfazer não oferece Desfazer', () => {
+    desenhar(mensagem({ acao: acao({ situacao: 'salva', mensagem: 'Feito.' }) }))
+    expect(screen.queryByRole('button', { name: 'Desfazer' })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['desfeita', 'Desfeito'],
+    ['cancelada', 'Descartado'],
+    ['vencida', 'Venceu'],
+    ['substituida', 'Substituída'],
+    ['falhou', 'Não salvou'],
+  ] as const)('%s: diz "%s" em texto e não tem botão de decidir', (situacao, texto) => {
+    desenhar(mensagem({ acao: acao({ situacao }) }))
+    expect(screen.getByText(texto)).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('substituída diz por quê', () => {
+    desenhar(mensagem({ acao: acao({ situacao: 'substituida' }) }))
+    expect(screen.getByText('Substituída por um pedido mais novo.')).toBeInTheDocument()
+  })
+
+  it('falhou mostra o motivo do servidor', () => {
+    desenhar(mensagem({ acao: acao({ situacao: 'falhou', mensagem: 'Cidade inexistente.' }) }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Cidade inexistente.')
+  })
+
+  it('aguardando com erro de rede permite tentar de novo', () => {
+    desenhar(mensagem({ acao: acao({ mensagem: 'Sem conexão.' }) }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Sem conexão.')
+    expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeEnabled()
+  })
+
+  it('vira vencida na tela quando o prazo passa, sem esperar o servidor', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-11-16T12:00:00Z'))
+    desenhar(mensagem({ acao: acao({ venceEm: '2026-11-16T12:10:00Z' }) }))
+    expect(screen.getByRole('button', { name: 'Confirmar' })).toBeEnabled()
+    act(() => {
+      vi.advanceTimersByTime(10 * 60_000 + 50)
+    })
+    expect(screen.getByText('Venceu')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Confirmar' })).not.toBeInTheDocument()
+  })
+
+  it('link de fora do portal nunca vira Abrir (já filtrado na API; aqui, ausência)', () => {
+    desenhar(mensagem({ acao: acao({ situacao: 'salva', mensagem: 'Ok.', linkSalvo: null }) }))
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+})
+
+describe('EscolhasMensagem', () => {
+  const escolhas = [
+    { rotulo: 'Fazenda Esperança, Sorriso', valor: 'Fazenda Esperança' },
+    { rotulo: 'Fazenda Esperança, Sinop', valor: 'Fazenda Esperança 2' },
+  ]
+
+  it('tocar envia o valor e desliga as demais da mesma mensagem', async () => {
+    const { enviar } = desenhar(mensagem({ texto: 'Qual delas?', escolhas }))
+    await userEvent.click(screen.getByRole('button', { name: 'Fazenda Esperança, Sinop' }))
+    expect(enviar).toHaveBeenCalledTimes(1)
+    expect(enviar).toHaveBeenCalledWith('Fazenda Esperança 2')
+    for (const botao of screen.getAllByRole('button')) expect(botao).toBeDisabled()
+  })
+
+  it('escolhas de mensagem que não é a última ficam desligadas', () => {
+    desenhar(mensagem({ texto: 'Qual delas?', escolhas }), false)
+    for (const botao of screen.getAllByRole('button')) expect(botao).toBeDisabled()
+  })
+})
