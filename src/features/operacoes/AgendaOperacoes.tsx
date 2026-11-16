@@ -71,7 +71,7 @@ function Linha({
     <button
       type="button"
       onClick={() => aoAbrir(operacao)}
-      className="hover:bg-muted/50 focus-visible:bg-muted/50 flex w-full items-center gap-3 px-4 py-3 text-left transition-colors focus-visible:-outline-offset-2"
+      className="hover:bg-muted/50 focus-visible:bg-muted/50 flex w-full items-center gap-3 px-4 py-3 text-left transition-colors focus-visible:outline-offset-(--ring-inset)"
     >
       <span className="text-meta text-muted-foreground w-11 shrink-0 tabular-nums">
         {quando}

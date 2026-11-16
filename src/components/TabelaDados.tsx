@@ -228,7 +228,7 @@ export function TabelaDados<T>({
 
   function conteudoPrincipal(item: T, conteudo: ReactNode) {
     const classe =
-      'focus-visible:-outline-offset-2 rounded-controle -mx-1 block max-w-full min-w-0 px-1 text-left max-lg:min-h-11 max-lg:content-center'
+      'focus-visible:outline-offset-(--ring-inset) rounded-controle -mx-1 block max-w-full min-w-0 px-1 text-left max-lg:min-h-11 max-lg:content-center'
     if (hrefLinha) {
       return (
         <Link to={hrefLinha(item)} className={classe} data-principal>
@@ -335,13 +335,25 @@ export function TabelaDados<T>({
           }
         />
       ) : (
-        <div className={cn(moldura, 'overflow-hidden', !moldura && 'md:-mr-3')}>
+        <div
+          className={cn(
+            moldura && [moldura, 'overflow-hidden'],
+            !moldura && 'md:-mr-[calc(--spacing(3)+var(--ring-reach))]',
+          )}
+        >
           {/* O último botão da linha (fantasma) passa 12 px da borda para o texto dele ficar
-              alinhado com a borda do conteúdo. Esses 12 px moram no recuo da caixa: a moldura
-              avança sobre ele (md:-mr-3) e a rolagem o devolve como recuo (md:pr-3), então a
-              tabela não rola para o lado e o fundo do botão no hover não é cortado. */}
+              alinhado com a borda do conteúdo. Esses 12 px, mais o alcance do anel de foco
+              (--ring-reach), moram no recuo da caixa: a caixa avança sobre ele e a rolagem o
+              devolve como recuo. Assim a tabela não rola para o lado e nem o fundo do botão no
+              hover nem o anel de foco são cortados pela rolagem. Sem moldura, a caixa de fora
+              não corta (overflow-hidden só serve aos cantos da moldura): no celular o primeiro
+              botão (-ml-3) mostra o anel inteiro. */}
           <div
-            className={cn('relative w-full md:overflow-x-auto', !moldura && 'md:pr-3')}
+            className={cn(
+              'relative w-full md:overflow-x-auto',
+              !moldura &&
+                'md:-mb-(--ring-reach) md:pr-[calc(--spacing(3)+var(--ring-reach))] md:pb-(--ring-reach)',
+            )}
           >
             {/* Abaixo de 1024 px o uso é por toque: link e botão das células (e-mail, ações)
                 ganham 44 px de altura. A coluna principal tem a própria regra. */}
