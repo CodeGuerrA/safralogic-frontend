@@ -54,8 +54,6 @@ export const TELAS: Tela[] = [
   { nome: 'revisar-laudo', rota: '/talhoes/100/laudos/1/revisar' },
   { nome: 'biblioteca', rota: '/biblioteca' },
   { nome: 'relatorios', rota: '/relatorios' },
-  { nome: 'perfil', rota: '/perfil' },
-  { nome: 'configuracoes', rota: '/configuracoes' },
 ]
 
 /**

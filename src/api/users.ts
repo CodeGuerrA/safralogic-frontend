@@ -1,9 +1,5 @@
 import { api } from './client'
 
-export async function atualizarEmail(userId: string, email: string): Promise<void> {
-  await api.put(`/users/${userId}/email`, { email })
-}
-
 export interface TrocarSenhaPayload {
   currentPassword: string
   newPassword: string

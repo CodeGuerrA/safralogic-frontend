@@ -4,8 +4,8 @@ import { prepararSessao } from './sessao'
 import { CELULAR, COMPUTADOR } from './telas'
 
 /*
- * UI-01 no app de verdade (modo demo): menu agrupado, recolhido com nome no foco,
- * gaveta no celular e assistente no cabeçalho. As 9 larguras ficam com a suíte de
+ * UI-01 no app de verdade (modo demo): menu agrupado, sempre com o nome de cada item,
+ * gaveta no celular e assistente no menu (no cabeçalho, no celular). As 9 larguras ficam com a suíte de
  * responsividade; aqui basta uma de celular e uma de computador.
  */
 test.skip(
@@ -27,27 +27,36 @@ test('menu agrupado, sem "Módulo N"', async ({ page }, info) => {
   const menu = page.getByRole('navigation', { name: 'Navegação principal' }).last()
 
   await expect(menu.getByText('Cadastros', { exact: true })).toBeVisible()
-  await expect(menu.getByText('Conhecimento', { exact: true })).toBeVisible()
+  await expect(menu.getByText('Consultas', { exact: true })).toBeVisible()
   await expect(page.getByText(/Módulo \d/)).toHaveCount(0)
 })
 
-test('recolhido, o Tab mostra o nome de cada item', async ({ page }, info) => {
-  test.skip(
-    info.project.use.viewport!.width < 1024,
-    'menu recolhido só existe no computador',
-  )
+test('o menu mostra o nome inteiro de cada item e marca o aberto', async ({
+  page,
+}, info) => {
   await abrirProdutores(page)
+  if (info.project.use.viewport!.width < 1024) {
+    await page.getByRole('button', { name: 'Abrir menu' }).click()
+  }
+  const menu = page.getByRole('navigation', { name: 'Navegação principal' }).last()
+  await expect(
+    page.getByRole('button', { name: /Recolher menu|Expandir menu/ }),
+  ).toHaveCount(0)
 
-  await page.getByRole('button', { name: 'Recolher menu' }).click()
-  const fazendas = page.getByRole('link', { name: 'Fazendas', exact: true })
-  await fazendas.focus()
-
-  await expect(page.getByRole('tooltip')).toHaveText('Fazendas')
-  await expect(fazendas).not.toHaveClass(/bg-sidebar-selecionado/)
-  await expect(page.getByRole('link', { name: 'Produtores' })).toHaveClass(/bg-sidebar-selecionado/)
-
-  await page.reload()
-  await expect(page.getByRole('button', { name: 'Expandir menu' })).toBeVisible()
+  // Nome cortado com reticências ("Documentação e relató…") é o defeito que este teste trava.
+  const cortados = await menu.getByRole('link').evaluateAll((links) =>
+    links
+      .map((link) => link.querySelector('span'))
+      .filter(
+        (nome): nome is HTMLSpanElement => !!nome && nome.scrollWidth > nome.clientWidth,
+      )
+      .map((nome) => nome.textContent),
+  )
+  expect(cortados, 'nomes cortados no menu').toEqual([])
+  await expect(menu.getByRole('link', { name: 'Produtores' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
 })
 
 test('gaveta: fecha com Esc e com toque fora, e navega', async ({ page }, info) => {
@@ -76,10 +85,13 @@ test('gaveta: fecha com Esc e com toque fora, e navega', async ({ page }, info) 
   await expect(gaveta).toBeHidden()
 })
 
-test('assistente abre pelo cabeçalho e devolve o foco ao fechar', async ({ page }) => {
+test('assistente abre do menu (computador) ou do cabeçalho (celular) e devolve o foco', async ({
+  page,
+}, info) => {
   await abrirProdutores(page)
+  const computador = info.project.use.viewport!.width >= 1024
   const botao = page
-    .getByRole('banner')
+    .getByRole(computador ? 'complementary' : 'banner')
     .getByRole('button', { name: 'Assistente', exact: true })
   const fechar = page.getByRole('button', { name: 'Fechar assistente' })
 

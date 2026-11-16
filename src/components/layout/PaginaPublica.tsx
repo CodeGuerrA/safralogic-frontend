@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Leaf } from 'lucide-react'
+import { SimboloSafraLogic } from './MarcaSafraLogic'
 
 interface PaginaPublicaProps {
   readonly titulo: string
@@ -17,14 +17,20 @@ interface PaginaPublicaProps {
  */
 export function PaginaPublica({ titulo, subtitulo, children }: PaginaPublicaProps) {
   return (
-    <div className="bg-sidebar relative min-h-screen overflow-hidden">
+    <div className="bg-sidebar relative min-h-dvh overflow-hidden">
       <div className="relative mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-6 py-10">
-        <Link to="/login" className="mb-8 flex min-h-11 items-center gap-3 text-white">
-          <span className="grid size-10 place-items-center rounded-xl bg-white/10 ring-1 ring-white/20">
-            <Leaf className="size-5" aria-hidden />
-          </span>
-          <span className="text-xl font-semibold tracking-tight">SafraLogic</span>
-        </Link>
+        {/* moldura: no fundo verde o anel de foco verde some; lá ele é branco. */}
+        <div className="moldura mb-8">
+          <Link
+            to="/login"
+            className="text-sidebar-foreground rounded-controle flex min-h-11 items-center gap-3"
+          >
+            <span className="bg-sidebar-selecionado text-sidebar-active rounded-controle grid size-10 place-items-center">
+              <SimboloSafraLogic />
+            </span>
+            <span className="text-xl font-semibold tracking-tight">SafraLogic</span>
+          </Link>
+        </div>
 
         <div className="bg-background border-border rounded-modal w-full border p-6 shadow-2xl sm:p-8">
           <h1 className="text-secao text-foreground font-semibold">{titulo}</h1>

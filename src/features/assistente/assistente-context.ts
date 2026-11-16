@@ -25,5 +25,14 @@ export interface AssistenteAcoes {
 
 export const AssistenteAcoesContext = createContext<AssistenteAcoes | null>(null)
 
-/** O botão do cabeçalho que abre o assistente; a janela devolve o foco a ele. */
-export const ID_BOTAO_ASSISTENTE = 'botao-assistente'
+/**
+ * Marca os botões que abrem o assistente: um no menu verde (computador) e outro no
+ * cabeçalho (celular). Só um aparece por vez; a janela devolve o foco ao que está à vista.
+ */
+export const ATRIBUTO_BOTAO_ASSISTENTE = 'data-botao-assistente'
+
+export function focarBotaoAssistente() {
+  const botoes = document.querySelectorAll<HTMLElement>(`[${ATRIBUTO_BOTAO_ASSISTENTE}]`)
+  const visivel = Array.from(botoes).find((botao) => botao.checkVisibility?.() ?? true)
+  visivel?.focus()
+}

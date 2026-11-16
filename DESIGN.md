@@ -242,9 +242,12 @@ Moldura verde (`moldura`): a barra do topo e a barra lateral na mesma cor, com o
 painel claro de canto arredondado (`rounded-tl-modal`, só no computador). Pedido do Carlos em
 15/10/2026, na referência que ele fez para a Asbraer: o sistema estava "só uma cor". Texto branco
 (12,6:1), secundário `moldura-texto-secundario` (7,9:1), item ativo em `moldura-selecionado` com o
-ícone em `primary-light`. Na moldura o anel de foco é branco (classe `.moldura`). Itens em grupos
-(Cadastros, Conhecimento), recolhível com dica no foco; gaveta verde no celular. O assistente fica
-no cabeçalho. O protótipo do UI-04 (`/prototipo`) mantém a barra clara aprovada
+ícone em `primary-light`. Na moldura o anel de foco é branco (classe `.moldura`). Desde 16/11/2026
+o menu fica sempre aberto, com o nome em cada item, e todo bloco tem tópico: "Dia a dia" (fixo, sem
+seta: Assistente e Agendamento), "Cadastros" e "Consultas" (abrem e fecham pelo título; o menu lembra
+o que foi fechado e o tópico da página aberta nunca fica fechado). A conta mora no pé do menu; não há
+barra no topo do computador. No celular, cabeçalho branco com menu, marca, Assistente e conta, e a
+gaveta verde com o mesmo menu. O protótipo do UI-04 (`/prototipo`) mantém a barra clara aprovada
 (`.identidade-aprovada`).
 
 ### Avisos

@@ -3,7 +3,7 @@ import { Dialog, DialogContentAncorado } from '@/components/ui/dialog'
 import { useAssistente } from './useAssistente'
 import { useAcoesAssistente } from './useAcoesAssistente'
 import { ListaMensagens } from './ListaMensagens'
-import { ID_BOTAO_ASSISTENTE } from './assistente-context'
+import { focarBotaoAssistente } from './assistente-context'
 import { CampoMensagem } from './CampoMensagem'
 
 export function JanelaAssistente() {
@@ -15,11 +15,11 @@ export function JanelaAssistente() {
       {/* Não é modal de propósito: o usuário continua navegando o app com a janela aberta. */}
       <DialogContentAncorado
         onInteractOutside={(evento) => evento.preventDefault()}
-        // Sem Dialog.Trigger (o botão fica no cabeçalho), o Radix não sabe para onde
-        // devolver o foco ao fechar: devolve ao botão que abriu.
+        // Sem Dialog.Trigger (o botão fica no menu ou no cabeçalho), o Radix não sabe
+        // para onde devolver o foco ao fechar: devolve ao botão que está à vista.
         onCloseAutoFocus={(evento) => {
           evento.preventDefault()
-          document.getElementById(ID_BOTAO_ASSISTENTE)?.focus()
+          focarBotaoAssistente()
         }}
         className="bg-card border-border"
       >

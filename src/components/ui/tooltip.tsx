@@ -4,7 +4,8 @@ import { cn } from '@/lib/utils'
 
 /**
  * Dica do shadcn (new-york-v4) sobre @radix-ui/react-tooltip. Abre no foco do teclado
- * sem atraso (Tab), o que dá nome visível ao item do menu recolhido. A dica é só o
+ * sem atraso (Tab). Hoje só o protótipo aprovado usa; o menu do sistema mostra o
+ * nome de cada item e não precisa de dica. A dica é só o
  * nome à vista: o nome acessível continua no próprio elemento (aria-label).
  */
 export const TooltipProvider = ({
