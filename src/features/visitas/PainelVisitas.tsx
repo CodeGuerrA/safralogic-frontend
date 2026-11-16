@@ -10,7 +10,7 @@ import {
 } from '@/api/recursos'
 import type { Visita } from '@/api/tipos'
 import { ApiError } from '@/api/client'
-import { useCrudDialogs } from '@/lib/useCrudDialogs'
+import { useCrudDialogs } from '@/hooks/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
 import { AcoesLinha } from '@/components/AcoesLinha'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'

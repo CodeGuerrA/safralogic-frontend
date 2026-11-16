@@ -8,7 +8,7 @@ import { pedirTrocaDeEmail, type TrocaDeEmailPendente } from '@/api/users'
 import { ModalPadrao } from '@/components/ui/modal-padrao'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { campoEmail } from '@/lib/validacoes'
+import { campoEmail } from '@/schemas/validacoes'
 
 const schema = z.object({
   email: campoEmail(),
