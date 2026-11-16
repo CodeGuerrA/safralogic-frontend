@@ -26,6 +26,7 @@ import type {
   SeverityLevel,
   ReferenciaMetodo,
   Talhao,
+  SerieVigor,
   TipoItemBiblioteca,
   TipoOperacao,
   TipoRelatorio,
@@ -199,6 +200,8 @@ interface TalhaoApi {
   currentCrop?: string | null
   crop?: string | null
   soilType?: string
+  latitude?: number | null
+  longitude?: number | null
 }
 
 /** `identification` no backend é o `name` na UI; `farmId` aparece como `propertyId`. */
@@ -209,6 +212,8 @@ const paraTalhao = (t: TalhaoApi): Talhao => ({
   area: t.area,
   crop: t.currentCrop ?? t.crop ?? null,
   soilType: t.soilType ?? 'Não informado',
+  latitude: t.latitude ?? null,
+  longitude: t.longitude ?? null,
 })
 
 export async function listarTalhoes(): Promise<Talhao[]> {
@@ -242,6 +247,20 @@ export async function atualizarTalhao(
 ): Promise<Talhao> {
   const atualizado = await api.put<TalhaoApi>(`/fields/${id}`, dados)
   return paraTalhao(atualizado)
+}
+
+/** PATCH dedicado: marcar o ponto no mapa é ação distinta de editar os dados do talhão (PUT). */
+export async function atualizarLocalizacaoTalhao(
+  id: number,
+  dados: AtualizarLocalizacaoPayload,
+): Promise<Talhao> {
+  const atualizado = await api.patch<TalhaoApi>(`/fields/${id}/location`, dados)
+  return paraTalhao(atualizado)
+}
+
+/** Série de NDVI e EVI da safra atual e da anterior (o servidor escolhe as safras). */
+export async function buscarVigorDoTalhao(id: number): Promise<SerieVigor> {
+  return api.get<SerieVigor>(`/ndvi/fields/${id}/series`)
 }
 
 export async function excluirTalhao(id: number): Promise<void> {

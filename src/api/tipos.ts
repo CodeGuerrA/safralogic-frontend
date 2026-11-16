@@ -35,6 +35,9 @@ export interface Talhao {
   area: number
   crop: string | null
   soilType: string
+  /** Ponto do talhão no mapa (WGS 84); nulo até o técnico marcar. Base do índice de vegetação. */
+  latitude?: number | null
+  longitude?: number | null
 }
 
 export type StatusCiclo = 'ACTIVE' | 'COMPLETED'
@@ -979,4 +982,40 @@ export interface FaixaPlausivel {
   attribute: AtributoComFaixa
   minimum: string
   maximum: string
+}
+
+// ── Vigor da lavoura (NDVI) ────────────────────────────────────────────────
+
+/** Situação da resposta; qualquer coisa diferente de AVAILABLE nunca quer dizer "lavoura saudável". */
+export type DisponibilidadeVigor = 'AVAILABLE' | 'DISABLED' | 'NO_LOCATION' | 'UNAVAILABLE'
+
+/** CLOUDY: nuvem ou sombra no pixel; UNRELIABLE: dado duvidoso. Só CLEAR entra na leitura. */
+export type QualidadeImagem = 'CLEAR' | 'CLOUDY' | 'UNRELIABLE'
+
+export interface ImagemVigor {
+  /** ISO date */
+  date: string
+  ndvi: number
+  evi: number
+  quality: QualidadeImagem
+}
+
+export interface PeriodoVigor {
+  label: string
+  start: string
+  end: string
+  /** true enquanto parte das imagens ainda está sendo lida pelo servidor. */
+  partial: boolean
+  scenesTotal: number
+  scenesRead: number
+  observations: ImagemVigor[]
+}
+
+export interface SerieVigor {
+  availability: DisponibilidadeVigor
+  reason: string | null
+  source: { name: string; resolutionMeters: number }
+  current: PeriodoVigor | null
+  previous: PeriodoVigor | null
+  generatedAt: string
 }

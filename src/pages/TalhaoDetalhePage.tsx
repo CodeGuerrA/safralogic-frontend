@@ -30,6 +30,7 @@ import { AcoesDaFicha } from '@/components/AcoesDaFicha'
 import { CabecalhoDetalhe } from '@/components/CabecalhoDetalhe'
 import { TalhaoFormDialog } from '@/features/talhoes/TalhaoFormDialog'
 import { PainelCiclo } from '@/features/talhoes/PainelCiclo'
+import { PainelVigor } from '@/features/talhoes/PainelVigor'
 import { PainelOperacoes } from '@/features/talhoes/PainelOperacoes'
 import { PainelAnaliseSolo } from '@/features/talhoes/PainelAnaliseSolo'
 import { PainelVisitas } from '@/features/visitas/PainelVisitas'
@@ -46,7 +47,7 @@ import {
 } from '@/features/talhoes/safras'
 import { TopoDoTalhao } from '@/features/talhoes/TopoDoTalhao'
 
-const ABAS = ['operacoes', 'visitas', 'laudos', 'safras'] as const
+const ABAS = ['operacoes', 'visitas', 'laudos', 'safras', 'vigor'] as const
 type Aba = (typeof ABAS)[number]
 
 function abaDoEndereco(valor: string | null): Aba {
@@ -130,7 +131,7 @@ export function TalhaoDetalhePage() {
   })
 
   // As contagens das abas dizem a mesma coisa que as listas: o que é da safra escolhida.
-  const contagens: Record<Aba, number | undefined> = {
+  const contagens: Record<Exclude<Aba, 'vigor'>, number | undefined> = {
     operacoes: operacoes.data
       ? operacoesDaSafra(operacoes.data, talhaoId, safra).length
       : undefined,
@@ -255,6 +256,7 @@ export function TalhaoDetalhePage() {
                 <TabsTrigger value="safras">
                   Safras <Contagem valor={contagens.safras} />
                 </TabsTrigger>
+                <TabsTrigger value="vigor">Vigor</TabsTrigger>
               </TabsList>
 
               {ciclos.data && safra && aba !== 'laudos' && (
@@ -318,6 +320,9 @@ export function TalhaoDetalhePage() {
                   emAba
                   aoDefinirCultura={() => setEditarAberto(true)}
                 />
+              </TabsContent>
+              <TabsContent value="vigor">
+                <PainelVigor talhao={talhao} fazenda={fazenda} />
               </TabsContent>
             </Superficie>
           </Tabs>
