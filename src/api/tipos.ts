@@ -412,6 +412,8 @@ export interface RiscoClimatico {
   availability: DisponibilidadePrevisao
   /** Só true quando availability === 'AVAILABLE' e risks está vazio — nunca ler risks vazio como seguro sem checar availability. */
   safe: boolean
+  /** false = o tipo de operação não tem regra de clima (risks vazio não é "favorável"). Ausente em servidor antigo: tratar como true. */
+  rulesApplied?: boolean
   reason: string | null
   risks: RiscoClimaticoItem[]
   forecast: PrevisaoResumo | null
