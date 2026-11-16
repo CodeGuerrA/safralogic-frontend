@@ -14,6 +14,7 @@ function renderizarShell(caminho = '/produtores') {
           <Route path="/produtores" element={<p>tela de produtores</p>} />
           <Route path="/produtores/:id" element={<p>ficha do produtor</p>} />
           <Route path="/fazendas" element={<p>tela de fazendas</p>} />
+          <Route path="/dashboard" element={<p>tela da agenda</p>} />
         </Route>
       </Routes>
     </AssistenteProvider>,
@@ -25,6 +26,17 @@ const menuLateral = () =>
   screen.getAllByRole('navigation', { name: 'Navegação principal' })[0]!
 
 describe('AppShell (UI-01)', () => {
+  it('a marca leva à Agenda, no menu e no cabeçalho do celular', async () => {
+    renderizarShell()
+
+    const marcas = screen.getAllByRole('link', { name: 'SafraLogic, ir para a Agenda' })
+    expect(marcas).toHaveLength(2)
+    for (const marca of marcas) expect(marca).toHaveAttribute('href', '/dashboard')
+
+    await userEvent.click(marcas[0]!)
+    expect(await screen.findByText('tela da agenda')).toBeInTheDocument()
+  })
+
   it('agrupa os itens do menu e não mostra mais "Módulo N"', () => {
     renderizarShell()
 
