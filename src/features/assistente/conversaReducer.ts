@@ -1,11 +1,18 @@
-import type { EstadoFerramenta } from '@/api/assistente'
-import type { EstadoConversa, MensagemChat } from './tipos'
+import type { AcaoPendente, Escolha, EstadoFerramenta } from '@/api/assistente'
+import type { AcaoNaMensagem, EstadoConversa, MensagemChat } from './tipos'
 
 export type AcaoConversa =
   | { tipo: 'ENVIAR_USUARIO'; mensagem: MensagemChat }
   | { tipo: 'INICIAR_RESPOSTA'; id: string }
   | { tipo: 'ACRESCENTAR_TEXTO'; id: string; texto: string }
   | { tipo: 'FERRAMENTA'; id: string; nome: string; estado: EstadoFerramenta }
+  | { tipo: 'ACAO_PENDENTE'; id: string; acao: AcaoPendente }
+  | { tipo: 'ESCOLHAS'; id: string; itens: Escolha[] }
+  | {
+      tipo: 'ATUALIZAR_ACAO'
+      idAcao: string
+      mudanca: Partial<Pick<AcaoNaMensagem, 'situacao' | 'mensagem' | 'linkSalvo' | 'idDesfazer'>>
+    }
   | { tipo: 'FINALIZAR'; id: string }
   | { tipo: 'INTERROMPER'; id: string }
   | { tipo: 'FALHAR'; id: string; erro: string }
@@ -20,6 +27,10 @@ export const ESTADO_INICIAL_CONVERSA: EstadoConversa = {
   enviando: false,
   aberto: false,
   naoLidas: 0,
+}
+
+function cartaoAguardando(pendente: AcaoPendente): AcaoNaMensagem {
+  return { ...pendente, situacao: 'aguardando', mensagem: null, linkSalvo: null, idDesfazer: null }
 }
 
 function atualizarMensagem(
@@ -87,6 +98,41 @@ export function conversaReducer(estado: EstadoConversa, acao: AcaoConversa): Est
             ferramentas: [...m.ferramentas, { nome: acao.nome, estado: acao.estado }],
           }
         }),
+      }
+
+    case 'ACAO_PENDENTE': {
+      const nova = cartaoAguardando(acao.acao)
+      /*
+       * O backend guarda uma proposta por pessoa: a nova troca a anterior.
+       * O cartão antigo ainda "aguardando" vira substituído, senão o
+       * Confirmar dele cai num 404 sem a pessoa entender por quê.
+       */
+      const mensagens = estado.mensagens.map((m) => {
+        if (m.acao?.situacao === 'aguardando') {
+          return { ...m, acao: { ...m.acao, situacao: 'substituida' as const } }
+        }
+        // O desfazer aberto também cai junto: sem isso o botão levaria a um 404.
+        if (m.acao?.idDesfazer) return { ...m, acao: { ...m.acao, idDesfazer: null } }
+        return m
+      })
+      return {
+        ...estado,
+        mensagens: atualizarMensagem(mensagens, acao.id, (m) => ({ ...m, acao: nova })),
+      }
+    }
+
+    case 'ESCOLHAS':
+      return {
+        ...estado,
+        mensagens: atualizarMensagem(estado.mensagens, acao.id, (m) => ({ ...m, escolhas: acao.itens })),
+      }
+
+    case 'ATUALIZAR_ACAO':
+      return {
+        ...estado,
+        mensagens: estado.mensagens.map((m) =>
+          m.acao?.id === acao.idAcao ? { ...m, acao: { ...m.acao, ...acao.mudanca } } : m,
+        ),
       }
 
     case 'FINALIZAR':

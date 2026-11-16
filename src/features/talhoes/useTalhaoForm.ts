@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { ApiError } from '@/api/client'
 import { criarTalhao, atualizarTalhao } from '@/api/recursos'
 import type { Talhao } from '@/api/tipos'
+import { chavesDoVigor } from './data/vigor'
 
 const schema = z.object({
   identification: z
@@ -80,6 +81,8 @@ export function useTalhaoForm(
             soilType: valores.soilType,
           })
       await queryClient.invalidateQueries({ queryKey: ['talhoes'] })
+      // A área do talhão dimensiona o quadrado que o satélite lê: a série de vigor muda com ela.
+      await queryClient.invalidateQueries({ queryKey: chavesDoVigor.todos })
       aoSucesso(resultado)
     } catch (error) {
       setErroApi(

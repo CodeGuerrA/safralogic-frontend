@@ -1,17 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, SearchX } from 'lucide-react'
 import { toast } from 'sonner'
-import {
-  listarFazendas,
-  listarProdutores,
-  listarTalhoes,
-  listarOperacoes,
-  excluirFazenda,
-} from '@/api/recursos'
-import type { Talhao } from '@/api/tipos'
-import { ApiError } from '@/api/client'
+import { ApiError } from '@/data/erro-da-api'
+import { useCadastros } from '@/data/cadastros'
+import type { Talhao } from '@/features/talhoes/data/lista'
+import { useExcluirFazenda } from '@/features/fazendas/data/gravacoes'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Aviso } from '@/components/Aviso'
 import { Button } from '@/components/ui/button'
@@ -25,6 +19,7 @@ import { FazendaFormDialog } from '@/features/fazendas/FazendaFormDialog'
 import { LocalizacaoCard } from '@/features/fazendas/LocalizacaoCard'
 import { LocalizacaoDialog } from '@/features/fazendas/LocalizacaoDialog'
 import { TalhaoFormDialog } from '@/features/talhoes/TalhaoFormDialog'
+import { PrevisaoDoTempo } from '@/features/fazendas/PrevisaoDoTempo'
 import { TalhoesDaFazenda } from '@/features/fazendas/TalhoesDaFazenda'
 
 /**
@@ -41,16 +36,9 @@ export function FazendaDetalhePage() {
   const { id } = useParams<{ id: string }>()
   const fazendaId = Number(id)
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
+  const excluir = useExcluirFazenda()
 
-  const [fazendas, produtores, talhoes, operacoes] = useQueries({
-    queries: [
-      { queryKey: ['fazendas'], queryFn: listarFazendas },
-      { queryKey: ['produtores'], queryFn: listarProdutores },
-      { queryKey: ['talhoes'], queryFn: listarTalhoes },
-      { queryKey: ['operacoes'], queryFn: listarOperacoes },
-    ],
-  })
+  const { fazendas, produtores, talhoes, operacoes } = useCadastros()
 
   // Sem as operações, a lista diria "Nenhuma agendada" sem ser verdade: erro também.
   const erro = fazendas.error ?? produtores.error ?? talhoes.error ?? operacoes.error
@@ -71,8 +59,7 @@ export function FazendaDetalhePage() {
     setExcluindo(true)
     setErroExclusao(null)
     try {
-      await excluirFazenda(fazenda.id)
-      await queryClient.invalidateQueries({ queryKey: ['fazendas'] })
+      await excluir.mutateAsync(fazenda.id)
       toast.success('Fazenda excluída', { description: fazenda.name })
       navigate(fazenda.producerId ? `/produtores/${fazenda.producerId}` : '/fazendas')
     } catch (error) {
@@ -194,6 +181,8 @@ export function FazendaDetalhePage() {
               />
             </div>
           </Superficie>
+
+          <PrevisaoDoTempo fazendaId={fazenda.id} />
 
           <Superficie>
             <SuperficieTitulo titulo="Localização" />

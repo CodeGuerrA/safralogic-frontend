@@ -22,7 +22,7 @@ export function CabecalhoDetalhe({
       <Breadcrumb itens={itensBreadcrumb} />
 
       {carregando ? (
-        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-(--text-titulo--line-height) w-64 max-w-full" />
       ) : (
         <h1 className="text-titulo font-semibold text-balance">{nome}</h1>
       )}

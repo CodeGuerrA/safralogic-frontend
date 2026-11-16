@@ -1,18 +1,12 @@
 import { useMemo, useState } from 'react'
-import { useQueries, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { toast } from 'sonner'
-import {
-  listarFazendas,
-  listarProdutores,
-  listarTalhoes,
-  listarOperacoes,
-  excluirFazenda,
-} from '@/api/recursos'
-import type { Fazenda } from '@/api/tipos'
-import { ApiError } from '@/api/client'
+import { ApiError } from '@/data/erro-da-api'
+import { useCadastros } from '@/data/cadastros'
+import type { Fazenda } from '@/features/fazendas/data/consultas'
+import { useExcluirFazenda } from '@/features/fazendas/data/gravacoes'
 import { formatarArea } from '@/lib/formatadores'
-import { useCrudDialogs } from '@/lib/useCrudDialogs'
+import { useCrudDialogs } from '@/hooks/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
 import type { FiltroDaLista, OrdenacaoDaLista } from '@/components/filtrosDaLista'
 import { EstadoErro } from '@/components/EstadoErro'
@@ -52,16 +46,9 @@ interface FazendaNaTela extends Fazenda {
 }
 
 export function FazendasPage() {
-  const queryClient = useQueryClient()
+  const excluir = useExcluirFazenda()
 
-  const [fazendas, produtores, talhoes, operacoes] = useQueries({
-    queries: [
-      { queryKey: ['fazendas'], queryFn: listarFazendas },
-      { queryKey: ['produtores'], queryFn: listarProdutores },
-      { queryKey: ['talhoes'], queryFn: listarTalhoes },
-      { queryKey: ['operacoes'], queryFn: listarOperacoes },
-    ],
-  })
+  const { fazendas, produtores, talhoes, operacoes } = useCadastros()
 
   // Sem as operações a coluna diria "Em dia" sem ser verdade: erro também.
   const erro = fazendas.error ?? produtores.error ?? talhoes.error ?? operacoes.error
@@ -84,8 +71,7 @@ export function FazendasPage() {
     setExcluindo(true)
     setErroExclusao(null)
     try {
-      await excluirFazenda(itemExclusao.id)
-      await queryClient.invalidateQueries({ queryKey: ['fazendas'] })
+      await excluir.mutateAsync(itemExclusao.id)
       aoMudarExclusaoAberta(false)
       toast.success('Fazenda excluída', { description: itemExclusao.name })
     } catch (error) {

@@ -61,6 +61,22 @@ const TALHOES = [
   },
 ]
 
+const PREVISAO = {
+  farmId: 10,
+  availability: 'AVAILABLE',
+  fetchedAt: '2026-11-16T14:30:00Z',
+  reason: null,
+  days: Array.from({ length: 16 }, (_, i) => ({
+    date: `2026-11-${String(17 + i).padStart(2, '0')}`,
+    windSpeedKmh: 12,
+    precipitationMm: 2.5,
+    precipitationProbabilityPercent: 60,
+    humidityPercent: 78,
+    maxTemperatureCelsius: 29,
+    minTemperatureCelsius: 18,
+  })),
+}
+
 function mockApi(
   operacoes: unknown[] = [],
   {
@@ -81,6 +97,9 @@ function mockApi(
     }
     if (url.includes('/operations')) {
       return json(operacoes)
+    }
+    if (url.includes('/weather/farms/')) {
+      return json(PREVISAO)
     }
     if (url.includes('/farms')) {
       return json([
@@ -119,6 +138,21 @@ describe('FazendaDetalhePage', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     navegarMock.mockClear()
+  })
+
+  it('mostra a caixa "Previsão do tempo" com a atribuição ao Open-Meteo', async () => {
+    mockApi()
+    renderComId('10')
+
+    const tabela = await screen.findByRole('table', { name: /Previsão do tempo/ })
+    expect(within(tabela).getAllByRole('row').length).toBeGreaterThan(16)
+    expect(
+      screen.getByRole('columnheader', { name: 'Dias 8 a 16: menos confiável' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open-Meteo' })).toHaveAttribute(
+      'href',
+      'https://open-meteo.com',
+    )
   })
 
   it('mostra os dados da fazenda na caixa, um por linha, com o link para o produtor', async () => {

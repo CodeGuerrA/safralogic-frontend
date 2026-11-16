@@ -1,17 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Mail, SearchX } from 'lucide-react'
 import { toast } from 'sonner'
-import {
-  listarFazendas,
-  listarProdutores,
-  listarTalhoes,
-  listarOperacoes,
-  excluirProdutor,
-} from '@/api/recursos'
-import type { Fazenda } from '@/api/tipos'
-import { ApiError } from '@/api/client'
+import { ApiError } from '@/data/erro-da-api'
+import { useCadastros } from '@/data/cadastros'
+import type { Fazenda } from '@/features/fazendas/data/consultas'
+import { useExcluirProdutor } from '@/features/produtores/data/gravacoes'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Aviso } from '@/components/Aviso'
 import { Button } from '@/components/ui/button'
@@ -41,16 +35,9 @@ export function ProdutorDetalhePage() {
   const { id } = useParams<{ id: string }>()
   const produtorId = Number(id)
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
+  const excluir = useExcluirProdutor()
 
-  const [produtores, fazendas, talhoes, operacoes] = useQueries({
-    queries: [
-      { queryKey: ['produtores'], queryFn: listarProdutores },
-      { queryKey: ['fazendas'], queryFn: listarFazendas },
-      { queryKey: ['talhoes'], queryFn: listarTalhoes },
-      { queryKey: ['operacoes'], queryFn: listarOperacoes },
-    ],
-  })
+  const { produtores, fazendas, talhoes, operacoes } = useCadastros()
 
   // Sem talhões e operações, o resumo e a lista diriam "Em dia" sem ser verdade: erro também.
   const erro = produtores.error ?? fazendas.error ?? talhoes.error ?? operacoes.error
@@ -69,8 +56,7 @@ export function ProdutorDetalhePage() {
     setExcluindo(true)
     setErroExclusao(null)
     try {
-      await excluirProdutor(produtor.id)
-      await queryClient.invalidateQueries({ queryKey: ['produtores'] })
+      await excluir.mutateAsync(produtor.id)
       toast.success('Produtor excluído', { description: produtor.name })
       navigate('/produtores')
     } catch (error) {

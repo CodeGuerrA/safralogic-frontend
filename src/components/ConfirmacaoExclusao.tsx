@@ -16,6 +16,8 @@ interface ConfirmacaoExclusaoProps {
   /** Rótulo do botão de confirmação — além de exclusão, serve pra iniciar/encerrar ciclo. */
   readonly rotuloConfirmar?: string
   readonly varianteConfirmar?: 'destructive' | 'primary'
+  /** A confirmação não pode seguir agora; o motivo vai escrito na descrição. */
+  readonly confirmarDesabilitado?: boolean
 }
 
 /**
@@ -40,6 +42,7 @@ export function ConfirmacaoExclusao({
   erro,
   rotuloConfirmar = 'Excluir',
   varianteConfirmar = 'destructive',
+  confirmarDesabilitado = false,
 }: ConfirmacaoExclusaoProps) {
   return (
     <Alerta.Root open={aberto} onOpenChange={aoMudarAberto}>
@@ -47,14 +50,15 @@ export function ConfirmacaoExclusao({
         <Alerta.Overlay className="overlay-modal fixed inset-0 z-50 bg-veu-modal" />
         <Alerta.Content className="conteudo-modal bg-card text-foreground border-border rounded-modal fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 border p-5 shadow-xl">
           <Alerta.Title className="text-destaque font-semibold">{titulo}</Alerta.Title>
-          <Alerta.Description className="text-corpo text-muted-foreground mt-1">
-            {descricao}
+          {/* div, não p: a descrição pode trazer lista (o que vai sair do estoque). */}
+          <Alerta.Description asChild>
+            <div className="text-corpo text-muted-foreground mt-1">{descricao}</div>
           </Alerta.Description>
 
           {erro && (
             <div
               role="alert"
-              className="bg-destructive-subtle text-destructive-strong ring-destructive/20 text-corpo rounded-controle mt-4 flex items-start gap-2.5 px-4 py-3 ring-1"
+              className="bg-destructive-subtle text-destructive-strong border-destructive/20 text-corpo rounded-controle mt-4 flex items-start gap-2.5 px-4 py-3 border"
             >
               <TriangleAlert className="mt-1 size-4 shrink-0" aria-hidden />
               <span>{erro}</span>
@@ -75,6 +79,7 @@ export function ConfirmacaoExclusao({
               size="lg"
               variant={varianteConfirmar}
               loading={excluindo}
+              disabled={confirmarDesabilitado}
               onClick={aoConfirmar}
               className="w-full sm:w-auto"
             >

@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import type { ColumnDef } from '@tanstack/react-table'
 import { Eye } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -11,17 +10,17 @@ import {
 } from '@/api/recursos'
 import type { Visita } from '@/api/tipos'
 import { ApiError } from '@/api/client'
-import { useCrudDialogs } from '@/lib/useCrudDialogs'
-import { formatarData } from '@/lib/formatadores'
+import { useCrudDialogs } from '@/hooks/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
 import { AcoesLinha } from '@/components/AcoesLinha'
-import { Badge } from '@/components/ui/badge'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { Button } from '@/components/ui/button'
 import { EstadoErro } from '@/components/EstadoErro'
 import { BotaoDaSecao, Secao, type AcaoDaSecao } from '@/components/Secao'
+import { COLUNAS_DE_VISITA } from './colunasDeVisita'
 import { VisitaFormDialog } from './VisitaFormDialog'
 import { VisitaDetalheDialog } from './VisitaDetalheDialog'
+import { invalidarVisitas } from './chavesDeVisitas'
 
 interface PainelVisitasProps {
   readonly talhaoId: number
@@ -81,7 +80,7 @@ export function PainelVisitas({
     setErroExclusao(null)
     try {
       await excluirVisita(itemExclusao.id)
-      await queryClient.invalidateQueries({ queryKey: ['visitas', talhaoId] })
+      await invalidarVisitas(queryClient)
       aoMudarExclusaoAberta(false)
       toast.success('Visita excluída', { description: itemExclusao.title })
     } catch (error) {
@@ -99,7 +98,7 @@ export function PainelVisitas({
     setErroFinalizar(null)
     try {
       await finalizarVisita(finalizarAlvo.id)
-      await queryClient.invalidateQueries({ queryKey: ['visitas', talhaoId] })
+      await invalidarVisitas(queryClient)
       setFinalizarAlvo(null)
       toast.success('Visita finalizada', { description: finalizarAlvo.title })
     } catch (error) {
@@ -112,35 +111,6 @@ export function PainelVisitas({
       setFinalizando(false)
     }
   }
-
-  const colunas = useMemo<ColumnDef<Visita, unknown>[]>(
-    () => [
-      { accessorKey: 'title', header: 'Visita' },
-      {
-        id: 'data',
-        header: 'Data',
-        // A busca enxerga o que a pessoa lê (17/08/2026), não o ISO.
-        accessorFn: (v) => `${formatarData(v.date)} ${v.horaInicio}`,
-        cell: ({ row }) => (
-          <span className="tabular-nums">
-            {formatarData(row.original.date)} às {row.original.horaInicio}
-          </span>
-        ),
-      },
-      {
-        id: 'situacao',
-        header: 'Status',
-        accessorFn: (v) => (v.status === 'FINALIZED' ? 'Finalizada' : 'Em andamento'),
-        cell: ({ row }) =>
-          row.original.status === 'FINALIZED' ? (
-            <Badge variant="success">Finalizada</Badge>
-          ) : (
-            <Badge variant="warning">Em andamento</Badge>
-          ),
-      },
-    ],
-    [],
-  )
 
   const semCiclo = !cicloAtivoId && !ciclos.isPending
 
@@ -189,7 +159,7 @@ export function PainelVisitas({
       ) : (
         <TabelaDados
           dados={visitasDoTalhao}
-          colunas={colunas}
+          colunas={COLUNAS_DE_VISITA}
           carregando={visitas.isPending}
           placeholderBusca="Buscar por título ou data"
           ferramentas={emAba && <BotaoDaSecao acao={registrar} />}

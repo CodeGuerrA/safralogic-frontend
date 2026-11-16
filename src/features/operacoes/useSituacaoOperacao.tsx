@@ -1,11 +1,20 @@
 import { useState, type ReactNode } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { finalizarOperacao, reabrirOperacao } from '@/api/recursos'
+import {
+  atualizarOperacao,
+  finalizarOperacao,
+  listarInsumosDaOperacao,
+  reabrirOperacao,
+  type OperacaoPayload,
+} from '@/api/recursos'
 import type { Operacao } from '@/api/tipos'
 import { ApiError } from '@/api/client'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
+import { FinalizarOperacaoDialog } from './FinalizarOperacaoDialog'
 import { APARENCIA_OPERACAO } from './aparencia'
+import { payloadDaOperacao } from './custo'
+import { invalidarOperacoes } from './invalidarOperacoes'
 
 export type MudancaDeSituacao = 'finalizar' | 'reabrir'
 
@@ -17,7 +26,7 @@ const TEXTOS: Record<
     feito: string
     falha: string
     pergunta: (rotulo: string) => ReactNode
-    executar: (id: number) => Promise<Operacao>
+    executar: (id: number, completionNotes: string) => Promise<Operacao>
   }
 > = {
   finalizar: {
@@ -25,12 +34,8 @@ const TEXTOS: Record<
     confirmar: 'Finalizar',
     feito: 'Operação finalizada',
     falha: 'Não foi possível finalizar a operação.',
-    pergunta: (rotulo) => (
-      <>
-        Marcar <strong>{rotulo}</strong> como realizada? Depois de finalizada, ela só se
-        edita reabrindo.
-      </>
-    ),
+    // Finalizar não usa a confirmação simples: o passo pede o relato do que foi feito.
+    pergunta: () => null,
     executar: finalizarOperacao,
   },
   reabrir: {
@@ -44,7 +49,7 @@ const TEXTOS: Record<
         finalizar de novo.
       </>
     ),
-    executar: reabrirOperacao,
+    executar: (id) => reabrirOperacao(id),
   },
 }
 
@@ -67,33 +72,70 @@ export function useSituacaoOperacao() {
     setAlvo({ operacao, acao })
   }
 
-  async function confirmar() {
+  async function confirmar(
+    completionNotes = '',
+    custo: Pick<OperacaoPayload, 'cost'> = {},
+  ) {
     if (!alvo) return
     const textos = TEXTOS[alvo.acao]
     setProcessando(true)
     setErro(null)
     try {
-      await textos.executar(alvo.operacao.id)
-      await queryClient.invalidateQueries({ queryKey: ['operacoes'] })
+      // O servidor não edita operação finalizada: o custo vai antes, no mesmo passo da finalização.
+      if (alvo.acao === 'finalizar' && 'cost' in custo)
+        await atualizarOperacao(alvo.operacao.id, payloadDaOperacao(alvo.operacao, custo))
+      await textos.executar(alvo.operacao.id, completionNotes)
+      await invalidarOperacoes(queryClient)
+      // Finalizar baixa o estoque e reabrir devolve: saldo, extrato e lista mudam juntos.
+      await queryClient.invalidateQueries({ queryKey: ['insumos'] })
+      await queryClient.invalidateQueries({ queryKey: ['insumo'] })
+      await queryClient.invalidateQueries({ queryKey: ['lancamentos'] })
+      await queryClient.invalidateQueries({ queryKey: ['insumos-da-operacao'] })
       toast.success(textos.feito, {
         description: APARENCIA_OPERACAO[alvo.operacao.type].rotulo,
       })
       setAlvo(null)
     } catch (error) {
-      setErro(error instanceof ApiError ? error.message : textos.falha)
+      setErro(
+        error instanceof ApiError && error.status === 422
+          ? 'O estoque não cobre os insumos desta operação. Nada foi alterado: dê entrada no estoque e tente de novo.'
+          : error instanceof ApiError
+            ? error.message
+            : textos.falha,
+      )
     } finally {
       setProcessando(false)
     }
   }
 
+  // Ao finalizar, a pessoa vê o que vai sair do estoque antes de confirmar.
+  const finalizando = alvo?.acao === 'finalizar'
+  const insumos = useQuery({
+    queryKey: ['insumos-da-operacao', alvo?.operacao.id],
+    queryFn: () => listarInsumosDaOperacao(alvo!.operacao.id),
+    enabled: finalizando,
+  })
+
   const textos = alvo && TEXTOS[alvo.acao]
-  const dialogo = (
+  const dialogo = finalizando ? (
+    <FinalizarOperacaoDialog
+      key={alvo.operacao.id}
+      rotuloOperacao={APARENCIA_OPERACAO[alvo.operacao.type].rotulo}
+      relatoInicial={alvo.operacao.completionNotes}
+      custoInicial={alvo.operacao.custo}
+      insumos={insumos.data}
+      enviando={processando}
+      erro={erro}
+      aoConfirmar={confirmar}
+      aoFechar={() => setAlvo(null)}
+    />
+  ) : (
     <ConfirmacaoExclusao
       aberto={!!alvo}
       aoMudarAberto={(aberto) => !aberto && setAlvo(null)}
       titulo={textos?.titulo ?? ''}
       descricao={alvo && textos?.pergunta(APARENCIA_OPERACAO[alvo.operacao.type].rotulo)}
-      aoConfirmar={confirmar}
+      aoConfirmar={() => confirmar()}
       excluindo={processando}
       erro={erro}
       rotuloConfirmar={textos?.confirmar}

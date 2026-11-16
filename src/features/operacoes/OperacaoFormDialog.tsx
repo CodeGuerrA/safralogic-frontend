@@ -1,14 +1,19 @@
 import { useMemo, useState } from 'react'
 import { Controller } from 'react-hook-form'
 import { useQuery } from '@tanstack/react-query'
-import { listarCiclosDoTalhao } from '@/api/recursos'
+import { listarCiclosDoTalhao, listarTalhoes } from '@/api/recursos'
 import type { Fazenda, Operacao, Talhao, TipoOperacao } from '@/api/tipos'
 import { formatarArea, formatarData } from '@/lib/formatadores'
 import { useOperacaoForm } from './useOperacaoForm'
 import { APARENCIA_OPERACAO, TIPOS_OPERACAO } from './aparencia'
 import { PainelRiscoClimatico } from './PainelRiscoClimatico'
+import { InsumosDaOperacao } from '@/features/estoque/InsumosDaOperacao'
+import { linhasDoCusto } from '@/features/estoque/custoDaOperacao'
+import { custoPrevistoDaLinha, useInsumosDaOperacao } from '@/features/estoque/useInsumosDaOperacao'
 import { ModalPadrao } from '@/components/ui/modal-padrao'
 import { FormSection } from '@/components/ui/form-section'
+import { CampoCusto } from './CampoCusto'
+import { lerCusto } from './custo'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -63,6 +68,10 @@ interface EscolhasDaOperacao {
   readonly data?: string
   readonly hora?: string
   readonly area?: number
+  /** Texto do campo de custo, como digitado. */
+  readonly custo?: string
+  /** Custo previsto de cada insumo do estoque já com quantidade válida (vazio na colheita, que não baixa estoque). */
+  readonly custosDosInsumos?: readonly number[]
 }
 
 /**
@@ -79,6 +88,7 @@ function resumoDaOperacao(e: EscolhasDaOperacao) {
   const faltam = [e.temTalhao, !!e.data, !!e.hora, area !== undefined].filter(
     (ok) => !ok,
   ).length
+  const custoLido = lerCusto(e.custo ?? '')
   const linhas = [
     {
       rotulo: 'Tipo',
@@ -96,6 +106,11 @@ function resumoDaOperacao(e: EscolhasDaOperacao) {
       valor: area === undefined ? undefined : formatarArea(area),
       vazio: 'Digite a área em hectares',
     },
+    ...linhasDoCusto({
+      informado: custoLido.tipo === 'valor' ? custoLido.valor : undefined,
+      insumos: e.custosDosInsumos ?? [],
+      previsto: true,
+    }),
     {
       rotulo: 'Depois de salvar',
       valor: 'A operação entra na agenda e no talhão como pendente.',
@@ -163,6 +178,18 @@ export function OperacaoFormDialog({
     ? (ciclos.data?.find((c) => c.status === 'ACTIVE')?.id ?? null)
     : (cicloAtivoId ?? null)
 
+  const insumos = useInsumosDaOperacao(operacao, aberto)
+  // A fazenda do talhão é a dona do estoque; os talhões já estão em cache na maioria das telas.
+  const todosOsTalhoes = useQuery({
+    queryKey: ['talhoes'],
+    queryFn: listarTalhoes,
+    enabled: aberto && talhaoEfetivo !== null,
+  })
+  const fazendaDoEstoque =
+    todosOsTalhoes.data?.find((t) => t.id === talhaoEfetivo)?.farmId ??
+    talhoes?.find((t) => t.id === talhaoEfetivo)?.farmId ??
+    null
+
   const { register, control, watch, errors, isSubmitting, alterado, onSubmit, erroApi } =
     useOperacaoForm(
       operacao,
@@ -174,6 +201,13 @@ export function OperacaoFormDialog({
         aoSalvar(resultado)
       },
       dataInicial,
+      async (resultado) => {
+        // Colheita não consome insumo; quem trocou o tipo para Colheita esvazia a lista.
+        if (resultado.type === 'HARVESTING' && insumos.linhas.length > 0) {
+          insumos.setLinhas([])
+        }
+        await insumos.salvar(resultado.id, resultado.type === 'HARVESTING')
+      },
     )
 
   const tipoSelecionado = watch('type')
@@ -181,6 +215,7 @@ export function OperacaoFormDialog({
   const horaSelecionada = watch('time')
   const areaDigitada = watch('area')
   const ehColheita = tipoSelecionado === 'HARVESTING'
+  const insumosInvalidos = ehColheita ? 0 : insumos.invalidas
 
   const fazendaNome = (fazendas ?? []).find((f) => f.id === fazendaEscolhida)?.name
   const talhaoNome = (talhoes ?? []).find((t) => t.id === talhaoEfetivo)?.name
@@ -192,6 +227,8 @@ export function OperacaoFormDialog({
     data: dataSelecionada,
     hora: horaSelecionada,
     area: areaDigitada,
+    custo: watch('cost'),
+    custosDosInsumos: ehColheita ? [] : insumos.linhas.flatMap((l) => custoPrevistoDaLinha(l) ?? []),
   })
   const textos = operacao ? TEXTOS.editar : TEXTOS.criar
 
@@ -206,11 +243,11 @@ export function OperacaoFormDialog({
       enviando={isSubmitting}
       // Sem talhão não há a quem vincular a operação: o hook receberia 0 e o backend
       // responderia com um erro que não explica nada. O motivo fica ao lado do seletor.
-      desabilitado={talhaoEfetivo === null}
+      desabilitado={talhaoEfetivo === null || insumosInvalidos > 0}
       erro={erroApi}
-      alterado={alterado || fazendaEscolhida !== null}
+      alterado={alterado || fazendaEscolhida !== null || insumos.linhas.length > 0}
       oQueSePerde={textos.oQueSePerde}
-      faltam={faltam}
+      faltam={faltam + insumosInvalidos}
       paraQue={textos.paraQue}
       resumo={{ titulo: 'Resumo da operação', linhas }}
     >
@@ -474,6 +511,34 @@ export function OperacaoFormDialog({
             </div>
           </div>
         )}
+      </FormSection>
+
+      {!ehColheita && (
+        <FormSection
+          number={4}
+          title="Insumos usados"
+          description="O que sai do estoque da fazenda quando a operação for finalizada."
+          optional
+        >
+          <InsumosDaOperacao
+            linhas={insumos.linhas}
+            aoMudar={insumos.setLinhas}
+            fazendaId={fazendaDoEstoque}
+            carregando={insumos.carregando}
+          />
+        </FormSection>
+      )}
+      <FormSection
+        number={ehColheita ? 4 : 5}
+        title="Custo"
+        description="Quanto a operação custou, para fechar o custo da safra."
+        optional
+      >
+        <CampoCusto
+          id="operacao-custo"
+          erro={errors.cost?.message}
+          {...register('cost')}
+        />
       </FormSection>
     </ModalPadrao>
   )

@@ -35,6 +35,9 @@ export interface Talhao {
   area: number
   crop: string | null
   soilType: string
+  /** Ponto do talhão no mapa (WGS 84); nulo até o técnico marcar. Base do índice de vegetação. */
+  latitude?: number | null
+  longitude?: number | null
 }
 
 export type StatusCiclo = 'ACTIVE' | 'COMPLETED'
@@ -49,6 +52,41 @@ export interface Ciclo {
   /** null enquanto ativo */
   endDate: string | null
   status: StatusCiclo
+  /** Colheita lançada na safra; ausente ou null até o primeiro lançamento. */
+  harvestedBags?: number | null
+  harvestedAreaHectares?: number | null
+  salePricePerBag?: number | null
+  /** Preço esperado da saca, digitado antes da colheita; dá o ponto de equilíbrio da safra em andamento. */
+  expectedSalePricePerBag?: number | null
+}
+
+/**
+ * Conta econômica da safra (Embrapa, Circular Técnica 102). Todo número pode
+ * vir null: sem colheita, sem preço ou sem custo nas operações, o servidor não
+ * inventa valor.
+ */
+export interface ResultadoDaSafra {
+  cycleId: number
+  name: string
+  culture: string
+  startDate: string
+  endDate: string | null
+  status: StatusCiclo
+  totalCost: number | null
+  operationsWithoutCost: number
+  areaHectares: number | null
+  harvestedBags: number | null
+  salePricePerBag: number | null
+  costPerHectare: number | null
+  productivityBagsPerHectare: number | null
+  costPerBag: number | null
+  grossRevenue: number | null
+  operationalProfit: number | null
+  profitabilityPercent: number | null
+  breakEvenBagsPerHectare: number | null
+  expectedSalePricePerBag: number | null
+  /** Qual preço o ponto de equilíbrio usou; null quando ele não foi calculado. */
+  breakEvenPriceSource: 'HARVEST' | 'EXPECTED' | null
 }
 
 /** Enum do backend. A UI mostra o rótulo em português. */
@@ -87,6 +125,13 @@ export interface Operacao {
   estimativaProdutividade: number | null
   umidadeGraos: number | null
   destino: string | null
+  /** O que foi feito, escrito ao finalizar; fica depois de reabrir. Nulo se nunca finalizada. */
+  completionNotes: string | null
+  /**
+   * Custo informado à mão (serviço, combustível, mão de obra, máquina), em R$. Nulo = não
+   * informado. Não inclui os insumos do estoque: esses o servidor soma sozinho ao finalizar.
+   */
+  custo?: number | null
 }
 
 /** Estado da leitura automática do laudo pelo backend. */
@@ -133,7 +178,8 @@ export type CampoRevisavel =
   | 'PHOSPHORUS'
 
 /** Extrator do P ou do K como o laudo diz (NutrientExtractor): OTHER é dito e fora da lista. */
-export type ExtratorDoLaudo = 'RESIN' | 'MEHLICH_1' | 'MEHLICH_3' | 'BRAY_1' | 'OTHER' | 'UNKNOWN'
+export type ExtratorDoLaudo =
+  'RESIN' | 'MEHLICH_1' | 'MEHLICH_3' | 'BRAY_1' | 'OTHER' | 'UNKNOWN'
 
 /** Unidade da MO como impressa (OrganicMatterUnit no backend). */
 export type UnidadeMateriaOrganica = 'G_DM3' | 'PERCENT' | 'G_KG' | 'DAG_KG'
@@ -171,10 +217,7 @@ export interface ValorForaDaFaixa {
 }
 
 export type IndiceConferido =
-  | 'SUM_OF_BASES'
-  | 'TOTAL_CEC'
-  | 'BASE_SATURATION'
-  | 'ALUMINUM_SATURATION'
+  'SUM_OF_BASES' | 'TOTAL_CEC' | 'BASE_SATURATION' | 'ALUMINUM_SATURATION'
 
 /**
  * Conferência de um índice impresso no laudo contra o recalculado dos teores
@@ -314,6 +357,28 @@ export interface Visita {
   updatedAt: string
 }
 
+/** Um dia da previsão; qualquer medida pode faltar (o provedor nem sempre cobre os 16 dias). */
+export interface DiaPrevisao {
+  /** ISO date (AAAA-MM-DD). */
+  date: string
+  windSpeedKmh: number | null
+  precipitationMm: number | null
+  precipitationProbabilityPercent: number | null
+  humidityPercent: number | null
+  maxTemperatureCelsius: number | null
+  minTemperatureCelsius: number | null
+}
+
+/** Previsão de 16 dias da fazenda. UNAVAILABLE chega com HTTP 200 e o motivo em `reason`. */
+export interface PrevisaoFazenda {
+  farmId: number
+  availability: 'AVAILABLE' | 'UNAVAILABLE'
+  /** Instante ISO em que o servidor buscou a previsão. */
+  fetchedAt: string
+  reason: string | null
+  days: DiaPrevisao[]
+}
+
 export type TipoRelatorio = 'visit' | 'management' | 'full-season'
 
 export const ROTULO_TIPO_RELATORIO: Record<TipoRelatorio, string> = {
@@ -339,12 +404,37 @@ export interface Relatorio {
   failureCode?: MotivoFalhaRelatorio | null
 }
 
+/** Para quem o e-mail do relatório vai (sempre o produtor dono) e o PDF que segue anexado. */
+export interface RascunhoEmailRelatorio {
+  recipientName: string
+  recipientEmail: string
+  attachmentFileName: string
+  attachmentSizeBytes: number
+  farmName: string
+  /** Nulo no relatório sem talhão. */
+  fieldName: string | null
+}
+
+export interface CorpoEmailRelatorio {
+  subject: string
+  message: string
+}
+
+/** O e-mail como o servidor monta: o mesmo HTML e texto do envio. */
+export interface PreviaEmailRelatorio {
+  subject: string
+  html: string
+  text: string
+}
+
+export interface EnvioEmailRelatorio {
+  recipientName: string
+  recipientEmail: string
+}
+
 export type SituacaoRelatorio = 'GENERATING' | 'READY' | 'FAILED'
 export type MotivoFalhaRelatorio =
-  | 'GENERATION_ERROR'
-  | 'STORAGE_UNAVAILABLE'
-  | 'SYSTEM_BUSY'
-  | 'INTERRUPTED'
+  'GENERATION_ERROR' | 'STORAGE_UNAVAILABLE' | 'SYSTEM_BUSY' | 'INTERRUPTED'
 
 export const ROTULO_SITUACAO_RELATORIO: Record<SituacaoRelatorio, string> = {
   GENERATING: 'Gerando',
@@ -356,9 +446,15 @@ export const ROTULO_SITUACAO_RELATORIO: Record<SituacaoRelatorio, string> = {
  * O texto de cada motivo (ReportFailureCode do backend). Só GENERATION_ERROR não se resolve pedindo
  * de novo: os mesmos dados montariam o mesmo PDF quebrado.
  */
-export const MOTIVO_FALHA_RELATORIO: Record<MotivoFalhaRelatorio, { texto: string; repetir: boolean }> = {
+export const MOTIVO_FALHA_RELATORIO: Record<
+  MotivoFalhaRelatorio,
+  { texto: string; repetir: boolean }
+> = {
   GENERATION_ERROR: { texto: 'Os dados do talhão não formaram o PDF.', repetir: false },
-  STORAGE_UNAVAILABLE: { texto: 'O arquivo não foi guardado. Peça de novo.', repetir: true },
+  STORAGE_UNAVAILABLE: {
+    texto: 'O arquivo não foi guardado. Peça de novo.',
+    repetir: true,
+  },
   SYSTEM_BUSY: { texto: 'O sistema estava ocupado. Peça de novo.', repetir: true },
   INTERRUPTED: { texto: 'O servidor reiniciou no meio. Peça de novo.', repetir: true },
 }
@@ -385,6 +481,8 @@ export interface RiscoClimatico {
   availability: DisponibilidadePrevisao
   /** Só true quando availability === 'AVAILABLE' e risks está vazio — nunca ler risks vazio como seguro sem checar availability. */
   safe: boolean
+  /** false = o tipo de operação não tem regra de clima (risks vazio não é "favorável"). Ausente em servidor antigo: tratar como true. */
+  rulesApplied?: boolean
   reason: string | null
   risks: RiscoClimaticoItem[]
   forecast: PrevisaoResumo | null
@@ -410,7 +508,10 @@ export type MetodoAgronomico =
   | 'GYPSUM_BOLETIM_100'
 
 /** Os dois manuais de gesso: a CT 32 (Cerrado) e o Boletim 100 (SP). */
-export type MetodoGesso = Extract<MetodoAgronomico, 'GYPSUM_CLAY_CONTENT' | 'GYPSUM_BOLETIM_100'>
+export type MetodoGesso = Extract<
+  MetodoAgronomico,
+  'GYPSUM_CLAY_CONTENT' | 'GYPSUM_BOLETIM_100'
+>
 
 export const ROTULO_METODO: Record<MetodoAgronomico, string> = {
   SOIL_FERTILITY_INDICES: 'Índices do solo',
@@ -770,7 +871,8 @@ export interface DiagnosticoLaudo {
 
 /** Classe de um atributo da camada pelo manual da região (INT-01). */
 export interface ClasseDoAtributo {
-  attribute: 'CALCIUM' | 'MAGNESIUM' | 'POTASSIUM' | 'BASE_SATURATION' | 'ALUMINUM_SATURATION'
+  attribute:
+    'CALCIUM' | 'MAGNESIUM' | 'POTASSIUM' | 'BASE_SATURATION' | 'ALUMINUM_SATURATION'
   /** Nome do atributo para a tela, com a sigla: "Potássio (K)". */
   label: string
   status: 'AVAILABLE' | 'NOT_AVAILABLE'
@@ -896,4 +998,183 @@ export interface FaixaPlausivel {
   attribute: AtributoComFaixa
   minimum: string
   maximum: string
+}
+
+// ── Vigor da lavoura (NDVI) ────────────────────────────────────────────────
+
+/** Situação da resposta; qualquer coisa diferente de AVAILABLE nunca quer dizer "lavoura saudável". */
+export type DisponibilidadeVigor =
+  'AVAILABLE' | 'DISABLED' | 'NO_LOCATION' | 'UNAVAILABLE'
+
+/**
+ * Qualidade da imagem sobre o quadrado lido. CLEAR: metade ou mais dos pixels sem nuvem; CLOUDY: menos da
+ * metade; UNRELIABLE: menos de 4 pixels com dado. Só CLEAR entra na leitura.
+ */
+export type QualidadeImagem = 'CLEAR' | 'CLOUDY' | 'UNRELIABLE'
+
+export interface ImagemVigor {
+  /** ISO date */
+  date: string
+  ndvi: number
+  evi: number
+  quality: QualidadeImagem
+  /** Quantos pixels de 10 m entraram na média (os sem nuvem, quando CLEAR). */
+  pixels: number
+}
+
+export interface PeriodoVigor {
+  label: string
+  start: string
+  end: string
+  /** true enquanto parte das imagens ainda está sendo lida pelo servidor. */
+  partial: boolean
+  scenesTotal: number
+  scenesRead: number
+  /** Imagens que o provedor recusou ou não entregou; perguntar de novo na hora não melhora. */
+  scenesFailed: number
+  observations: ImagemVigor[]
+}
+
+/** O quadrado que o satélite leu em volta do ponto do talhão. O servidor faz a conta; a tela só desenha. */
+export interface AreaLidaVigor {
+  /** Lado do quadrado, em metros. */
+  sideMeters: number
+  south: number
+  west: number
+  north: number
+  east: number
+}
+
+export interface SerieVigor {
+  availability: DisponibilidadeVigor
+  reason: string | null
+  source: { name: string; resolutionMeters: number }
+  /** Nulo quando a resposta não é AVAILABLE. */
+  readingArea: AreaLidaVigor | null
+  current: PeriodoVigor | null
+  previous: PeriodoVigor | null
+  generatedAt: string
+}
+
+// ── Alertas e lembretes ────────────────────────────────────────────────────
+
+export type TipoAlerta = 'OVERDUE_OPERATION' | 'WEATHER_RISK' | 'SOIL_REPORT_EXPIRED'
+
+export type GravidadeAlerta = 'HIGH' | 'MEDIUM'
+
+export interface Alerta {
+  id: number
+  type: TipoAlerta
+  severity: GravidadeAlerta
+  /** Frase pronta, em português, escrita pelo servidor; não leva os dias de atraso (eles envelhecem: vão em `daysLate`). */
+  message: string
+  farmId: number | null
+  farmName: string | null
+  fieldId: number | null
+  fieldName: string | null
+  /** Vazio no alerta de laudo, que não nasce de uma operação. */
+  operationId: number | null
+  /** Dia da operação ou do laudo, ISO (AAAA-MM-DD). */
+  referenceDate: string | null
+  /** Dias de atraso contados hoje pelo servidor; só no alerta de operação atrasada. */
+  daysLate: number | null
+  read: boolean
+  resolved: boolean
+  readAt: string | null
+  resolvedAt: string | null
+  createdAt: string
+}
+
+// ── Estoque de insumos ─────────────────────────────────────────────────────
+
+export type UnidadeInsumo = 'KG' | 'T' | 'L' | 'BAG' | 'UNIT'
+
+export const ROTULO_UNIDADE: Record<UnidadeInsumo, string> = {
+  KG: 'kg',
+  T: 't',
+  L: 'L',
+  BAG: 'saca',
+  UNIT: 'unidade',
+}
+
+export type GrupoInsumo =
+  'SEED' | 'FERTILIZER' | 'SOIL_CORRECTIVE' | 'PESTICIDE' | 'OTHER'
+
+export const ROTULO_GRUPO: Record<GrupoInsumo, string> = {
+  SEED: 'Sementes',
+  FERTILIZER: 'Fertilizantes',
+  SOIL_CORRECTIVE: 'Corretivos',
+  PESTICIDE: 'Defensivos',
+  OTHER: 'Outros',
+}
+
+export const GRUPOS_INSUMO = Object.keys(ROTULO_GRUPO) as GrupoInsumo[]
+export const UNIDADES_INSUMO = Object.keys(ROTULO_UNIDADE) as UnidadeInsumo[]
+
+/** Situação escrita na tela: "Abaixo do mínimo", "Sem saldo" ou "Em estoque". */
+export type SituacaoEstoque = 'OK' | 'BELOW_MINIMUM' | 'OUT_OF_STOCK'
+
+export interface Insumo {
+  id: number
+  /** A fazenda dona do depósito: o estoque é por fazenda. */
+  farmId: number
+  nome: string
+  grupo: GrupoInsumo
+  unidade: UnidadeInsumo
+  saldo: number
+  /** Custo médio ponderado de cada unidade, em R$. */
+  custoMedio: number
+  /** Saldo vezes custo médio, em R$. */
+  valorEmEstoque: number
+  /** Abaixo dele a tela avisa; nulo quando não foi definido. */
+  minimo: number | null
+  situacao: SituacaoEstoque
+}
+
+export type TipoLancamento = 'ENTRY' | 'OUTPUT' | 'ADJUSTMENT' | 'REVERSAL'
+
+/** Uma linha do extrato do insumo. A quantidade leva sinal: a saída vem negativa. */
+export interface Lancamento {
+  id: number
+  insumoId: number
+  tipo: TipoLancamento
+  quantidade: number
+  custoUnitario: number
+  /** Com sinal, em R$. */
+  custoTotal: number
+  /** ISO date. */
+  data: string
+  operacaoId: number | null
+  /** A operação de onde a saída veio; nula em compra e ajuste, e quando a operação foi excluída (o `operacaoId` fica). */
+  operacao: ResumoDaOperacao | null
+  /** No estorno, o lançamento de saída que ele desfez. */
+  estornaId: number | null
+  observacao: string | null
+}
+
+/** O bastante de uma operação para dizer de onde veio um lançamento e levar até ela. */
+export interface ResumoDaOperacao {
+  id: number
+  tipo: TipoOperacao
+  /** ISO date. */
+  data: string
+  talhaoId: number
+  talhaoNome: string
+}
+
+/** Uma linha de "Insumos usados" da operação, com o que a tela mostra do estoque. */
+export interface InsumoDaOperacao {
+  insumoId: number
+  nome: string
+  unidade: UnidadeInsumo | null
+  quantidade: number
+  /** Saldo de hoje do insumo. */
+  saldo: number | null
+  /** O que falta para a baixa; 0 quando o saldo cobre ou quando já baixou. */
+  falta: number
+  custoUnitario: number
+  /** Quantidade vezes custo unitário, em R$. */
+  custo: number
+  /** A baixa já aconteceu (operação finalizada). */
+  baixado: boolean
 }

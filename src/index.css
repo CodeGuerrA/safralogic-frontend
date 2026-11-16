@@ -789,6 +789,39 @@
     animation: chip-entrada 0.3s ease-out backwards;
   }
 
+  /*
+   * Cartão de proposta do assistente: só a troca de situação se mexe (a pessoa acabou de
+   * decidir). O rodapé novo entra subindo 4 px com a curva forte de entrada; a altura nunca
+   * é animada, então o chat não salta. Com menos movimento, só um fade curto (abaixo).
+   */
+  @keyframes cartao-acao-estado {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+
+  .cartao-acao-estado {
+    animation: cartao-acao-estado 180ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+
+  /*
+   * Menos movimento: a troca de situação do cartão fica só em opacidade, 120 ms, sem a
+   * subida de 4 px. O `!important` é para vencer a regra global de reduced-motion
+   * (duração de 0,01 ms), que usa o mesmo `!important` mas tem especificidade menor.
+   */
+  @keyframes cartao-acao-estado-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cartao-acao-estado {
+      animation: cartao-acao-estado-fade 120ms ease-out backwards !important;
+    }
+  }
+
   /* Respeita quem pediu menos movimento no sistema operacional. */
   @media (prefers-reduced-motion: reduce) {
     *,
@@ -829,4 +862,10 @@
   to {
     background-color: transparent;
   }
+}
+
+/* Quadrado lido pelo satélite no painel de vigor: o Leaflet não resolve var() no atributo do SVG. */
+.vigor-quadrado {
+  stroke: var(--primary);
+  fill: var(--primary);
 }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Route, Routes } from 'react-router-dom'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -21,6 +21,21 @@ function renderizarShell(caminho = '/produtores') {
     { initialEntries: [caminho] },
   )
 }
+
+// O sino do menu consulta os alertas; sem resposta, o cliente trata como sessão vencida e sai para o login.
+beforeEach(() => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (entrada) => {
+    const corpo = String(entrada).includes('unread-count')
+      ? { count: 0 }
+      : { content: [], page: { size: 20, number: 0, totalElements: 0, totalPages: 0 } }
+    return new Response(JSON.stringify(corpo), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  })
+})
+
+afterEach(() => vi.restoreAllMocks())
 
 const menuLateral = () =>
   screen.getAllByRole('navigation', { name: 'Navegação principal' })[0]!
@@ -82,14 +97,19 @@ describe('AppShell (UI-01)', () => {
     expect(outro).not.toHaveClass('font-semibold')
   })
 
-  it('o menu da conta tem só Trocar senha e Sair', async () => {
+  it('o menu da conta tem Meu perfil, Trocar senha e Sair', async () => {
     const usuario = userEvent.setup()
     renderizarShell()
 
     await usuario.click(screen.getAllByRole('button', { name: /Usuário/ })[0]!)
 
     const itens = await screen.findAllByRole('menuitem')
-    expect(itens.map((item) => item.textContent)).toEqual(['Trocar senha', 'Sair'])
+    expect(itens.map((item) => item.textContent)).toEqual([
+      'Meu perfil',
+      'Trocar senha',
+      'Sair',
+    ])
+    expect(itens[0]).toHaveAttribute('href', '/perfil')
   })
 
   it('Trocar senha abre a janela com os três campos', async () => {

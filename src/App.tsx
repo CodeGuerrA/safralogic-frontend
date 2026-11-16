@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { criarQueryClient } from '@/lib/queryClient'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout/AppShell'
@@ -57,6 +58,21 @@ const HistoricoCalculosPage = lazy(() =>
     default: m.HistoricoCalculosPage,
   })),
 )
+const ConfirmarEmailPage = lazy(() =>
+  import('@/pages/LinkDeEmailPage').then((m) => ({ default: m.ConfirmarEmailPage })),
+)
+const CancelarTrocaDeEmailPage = lazy(() =>
+  import('@/pages/LinkDeEmailPage').then((m) => ({ default: m.CancelarTrocaDeEmailPage })),
+)
+const PerfilPage = lazy(() =>
+  import('@/pages/PerfilPage').then((m) => ({ default: m.PerfilPage })),
+)
+const EstoquePage = lazy(() =>
+  import('@/pages/EstoquePage').then((m) => ({ default: m.EstoquePage })),
+)
+const InsumoDetalhePage = lazy(() =>
+  import('@/pages/InsumoDetalhePage').then((m) => ({ default: m.InsumoDetalhePage })),
+)
 const BibliotecaAgricolaPage = lazy(() =>
   import('@/pages/BibliotecaAgricolaPage').then((m) => ({
     default: m.BibliotecaAgricolaPage,
@@ -65,22 +81,16 @@ const BibliotecaAgricolaPage = lazy(() =>
 const RevisarLaudoPage = lazy(() =>
   import('@/pages/RevisarLaudoPage').then((m) => ({ default: m.RevisarLaudoPage })),
 )
+const AlertasPage = lazy(() =>
+  import('@/pages/AlertasPage').then((m) => ({ default: m.AlertasPage })),
+)
 const RelatoriosPage = lazy(() =>
   import('@/pages/RelatoriosPage').then((m) => ({ default: m.RelatoriosPage })),
 )
 // Protótipo do UI-04: com DEV falso o Vite descarta o ramo e o chunk nem é gerado.
 const Prototipo = import.meta.env.DEV ? lazy(() => import('@/prototipo/Prototipo')) : null
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      // Dado agronômico não muda a cada segundo; 30s evita refetch em toda navegação.
-      staleTime: 30_000,
-      retry: 1,
-      refetchOnWindowFocus: false,
-    },
-  },
-})
+const queryClient = criarQueryClient()
 
 /** Espera do carregamento da rota — esqueleto, nunca tela branca. */
 function CarregandoRota() {
@@ -111,6 +121,11 @@ export default function App() {
                 <Route path="/recuperar-senha" element={<RecuperarSenhaPage />} />
                 <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
                 <Route path="/definir-senha" element={<DefinirSenhaPage />} />
+                <Route path="/confirmar-email" element={<ConfirmarEmailPage />} />
+                <Route
+                  path="/cancelar-troca-de-email"
+                  element={<CancelarTrocaDeEmailPage />}
+                />
                 {Prototipo && <Route path="/prototipo/*" element={<Prototipo />} />}
 
                 <Route element={<ProtectedRoute />}>
@@ -134,8 +149,12 @@ export default function App() {
                       path="/talhoes/:id/laudos/:laudoId/revisar"
                       element={<RevisarLaudoPage />}
                     />
+                    <Route path="/estoque" element={<EstoquePage />} />
+                    <Route path="/estoque/:id" element={<InsumoDetalhePage />} />
                     <Route path="/biblioteca" element={<BibliotecaAgricolaPage />} />
                     <Route path="/relatorios" element={<RelatoriosPage />} />
+                    <Route path="/perfil" element={<PerfilPage />} />
+                    <Route path="/alertas" element={<AlertasPage />} />
                   </Route>
                 </Route>
 

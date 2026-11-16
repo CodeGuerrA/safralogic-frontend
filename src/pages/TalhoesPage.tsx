@@ -1,18 +1,12 @@
-import { useMemo, useState } from 'react'
-import { useQueries, useQueryClient } from '@tanstack/react-query'
+import { useMemo } from 'react'
 import type { ColumnDef } from '@tanstack/react-table'
 import { toast } from 'sonner'
-import {
-  listarFazendas,
-  listarProdutores,
-  listarTalhoes,
-  listarOperacoes,
-  excluirTalhao,
-} from '@/api/recursos'
-import type { Operacao, Talhao } from '@/api/tipos'
-import { ApiError } from '@/api/client'
+import { useCadastros } from '@/data/cadastros'
+import type { Operacao } from '@/features/operacoes/data/consultas'
+import type { Talhao } from '@/features/talhoes/data/lista'
+import { useExclusaoDeTalhao } from '@/features/talhoes/useExclusaoDeTalhao'
 import { formatarArea } from '@/lib/formatadores'
-import { useCrudDialogs } from '@/lib/useCrudDialogs'
+import { useCrudDialogs } from '@/hooks/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
 import type { FiltroDaLista, OrdenacaoDaLista } from '@/components/filtrosDaLista'
 import { EstadoErro } from '@/components/EstadoErro'
@@ -44,16 +38,7 @@ interface TalhaoNaTela extends Talhao {
 }
 
 export function TalhoesPage() {
-  const queryClient = useQueryClient()
-
-  const [talhoes, fazendas, produtores, operacoes] = useQueries({
-    queries: [
-      { queryKey: ['talhoes'], queryFn: listarTalhoes },
-      { queryKey: ['fazendas'], queryFn: listarFazendas },
-      { queryKey: ['produtores'], queryFn: listarProdutores },
-      { queryKey: ['operacoes'], queryFn: listarOperacoes },
-    ],
-  })
+  const { talhoes, fazendas, produtores, operacoes } = useCadastros()
 
   // Sem as operações a coluna diria "Nenhuma agendada" sem ser verdade: erro também.
   const erro = talhoes.error ?? fazendas.error ?? produtores.error ?? operacoes.error
@@ -68,26 +53,9 @@ export function TalhoesPage() {
     abrirExclusao,
     aoMudarExclusaoAberta,
   } = useCrudDialogs<Talhao>()
-  const [excluindo, setExcluindo] = useState(false)
-  const [erroExclusao, setErroExclusao] = useState<string | null>(null)
-
-  async function confirmarExclusao() {
-    if (!itemExclusao) return
-    setExcluindo(true)
-    setErroExclusao(null)
-    try {
-      await excluirTalhao(itemExclusao.id)
-      await queryClient.invalidateQueries({ queryKey: ['talhoes'] })
-      aoMudarExclusaoAberta(false)
-      toast.success('Talhão excluído', { description: itemExclusao.name })
-    } catch (error) {
-      setErroExclusao(
-        error instanceof ApiError ? error.message : 'Não foi possível excluir o talhão.',
-      )
-    } finally {
-      setExcluindo(false)
-    }
-  }
+  const { excluindo, erroExclusao, confirmarExclusao } = useExclusaoDeTalhao(itemExclusao, () =>
+    aoMudarExclusaoAberta(false),
+  )
 
   /*
    * Join de dois níveis: talhão → fazenda → produtor. É o caso que mais

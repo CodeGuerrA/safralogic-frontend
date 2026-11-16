@@ -2,12 +2,16 @@ import { memo, useMemo } from 'react'
 import { Paperclip } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { agruparFerramentas } from './agruparFerramentas'
+import { CartaoAcao } from './CartaoAcao'
 import { CartaoFerramenta } from './CartaoFerramenta'
+import { EscolhasMensagem } from './EscolhasMensagem'
 import { MarkdownMensagem } from './MarkdownMensagem'
 import type { MensagemChat } from './tipos'
 
 interface BalaoMensagemProps {
   mensagem: MensagemChat
+  /** Última mensagem da conversa: só nela as escolhas ainda respondem. */
+  ultima?: boolean
 }
 
 /**
@@ -16,7 +20,7 @@ interface BalaoMensagemProps {
  * demais mantêm a mesma referência entre renders, então o memo pula o
  * re-render (e o re-parse de markdown) de toda mensagem que não é a atual.
  */
-export const BalaoMensagem = memo(function BalaoMensagem({ mensagem }: BalaoMensagemProps) {
+export const BalaoMensagem = memo(function BalaoMensagem({ mensagem, ultima = false }: BalaoMensagemProps) {
   const ehUsuario = mensagem.papel === 'usuario'
   // O estado guarda o log fiel de cada chamada; a exibição resume por
   // ferramenta. Recalcular a cada token do streaming seria desperdício.
@@ -30,6 +34,7 @@ export const BalaoMensagem = memo(function BalaoMensagem({ mensagem }: BalaoMens
       <div
         className={cn(
           'max-w-[85%] rounded-2xl px-3.5 py-2.5',
+          mensagem.acao && 'w-full max-w-[92%]',
           ehUsuario ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground',
         )}
       >
@@ -54,6 +59,10 @@ export const BalaoMensagem = memo(function BalaoMensagem({ mensagem }: BalaoMens
               </div>
             )}
             {mensagem.texto && <MarkdownMensagem texto={mensagem.texto} />}
+            {mensagem.acao && <CartaoAcao acao={mensagem.acao} />}
+            {mensagem.escolhas && mensagem.escolhas.length > 0 && (
+              <EscolhasMensagem itens={mensagem.escolhas} ativa={ultima} />
+            )}
           </>
         )}
 

@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link, Outlet } from 'react-router-dom'
-import { KeyRound, LogOut, Menu, MessageCircle } from 'lucide-react'
+import { KeyRound, LogOut, Menu, MessageCircle, UserRound } from 'lucide-react'
 import { useAuth } from '@/features/auth/useAuth'
 import { useAssistente } from '@/features/assistente/useAssistente'
 import { useAcoesAssistente } from '@/features/assistente/useAcoesAssistente'
 import { ATRIBUTO_BOTAO_ASSISTENTE } from '@/features/assistente/assistente-context'
+import { BotaoAlertas } from '@/features/alertas/BotaoAlertas'
 import { TrocarSenhaDialog } from '@/features/perfil/TrocarSenhaDialog'
 import { Marca, Navegacao, ROTA_INICIAL, Sidebar } from './Sidebar'
 import { MarcaSafraLogic } from './MarcaSafraLogic'
@@ -179,6 +180,12 @@ function MenuDaConta({ onde, aoTrocarSenha }: MenuDaContaProps) {
           )}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link to="/perfil">
+            <UserRound aria-hidden />
+            Meu perfil
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={aoTrocarSenha}>
           <KeyRound aria-hidden />
           Trocar senha
@@ -208,7 +215,12 @@ export function AppShell() {
       <div className="bg-background flex h-dvh overflow-hidden">
         <div className="hidden shrink-0 lg:block">
           <Sidebar
-            assistente={<BotaoAssistente onde="lateral" />}
+            assistente={
+              <div className="space-y-1">
+                <BotaoAssistente onde="lateral" />
+                <BotaoAlertas onde="lateral" />
+              </div>
+            }
             conta={<MenuDaConta onde="lateral" aoTrocarSenha={trocarSenha} />}
           />
         </div>
@@ -263,6 +275,7 @@ export function AppShell() {
                 <MarcaSafraLogic sobre="claro" className="min-w-0" />
               </Link>
               <div className="-mr-1 ml-auto flex items-center gap-1">
+                <BotaoAlertas onde="topo" />
                 <BotaoAssistente onde="topo" />
                 <MenuDaConta onde="topo" aoTrocarSenha={trocarSenha} />
               </div>

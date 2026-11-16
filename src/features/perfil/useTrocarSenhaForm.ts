@@ -1,8 +1,13 @@
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { campoConfirmacaoSenha, campoSenhaForte, SENHAS_DIFERENTES, senhasConferem } from '@/lib/validacoes'
+import {
+  campoConfirmacaoSenha,
+  campoSenhaForte,
+  SENHAS_DIFERENTES,
+  senhasConferem,
+} from '@/schemas/validacoes'
 import { ApiError } from '@/api/client'
 import { trocarSenha } from '@/api/users'
 
@@ -39,7 +44,22 @@ export function useTrocarSenhaForm(userId: string, aoSucesso: () => void) {
     }
   })
 
+  const [atual, nova, confirmar] = useWatch({
+    control: form.control,
+    name: ['currentPassword', 'newPassword', 'confirmarSenha'],
+  })
+  const novaForte = schema.shape.newPassword.safeParse(nova).success
+  const confere = confirmar !== '' && confirmar === nova
+  /** O que o resumo e o rodapé contam; os valores das senhas nunca saem do formulário. */
+  const situacao = {
+    atualPreenchida: atual !== '',
+    novaForte,
+    confere,
+    faltam: (atual === '' ? 1 : 0) + (novaForte ? 0 : 1) + (confere ? 0 : 1),
+  }
+
   return {
+    situacao,
     register: form.register,
     errors: form.formState.errors,
     isSubmitting: form.formState.isSubmitting,

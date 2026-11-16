@@ -30,7 +30,8 @@ export function ListaMensagens() {
     enviando &&
     ultimaMensagem?.papel === 'assistente' &&
     !ultimaMensagem.texto &&
-    ultimaMensagem.ferramentas.length === 0
+    ultimaMensagem.ferramentas.length === 0 &&
+    !ultimaMensagem.acao
 
   return (
     <div ref={containerRef} role="log" className="relative flex-1 space-y-3 overflow-y-auto px-4 py-4">
@@ -45,7 +46,9 @@ export function ListaMensagens() {
           <SugestoesIniciais />
         </div>
       ) : (
-        mensagens.map((m) => <BalaoMensagem key={m.id} mensagem={m} />)
+        mensagens.map((m, indice) => (
+          <BalaoMensagem key={m.id} mensagem={m} ultima={indice === mensagens.length - 1} />
+        ))
       )}
 
       {digitando && (

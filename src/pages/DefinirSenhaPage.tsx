@@ -3,10 +3,10 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { campoConfirmacaoSenha, campoSenhaForte, SENHAS_DIFERENTES, senhasConferem } from '@/lib/validacoes'
+import { campoConfirmacaoSenha, campoSenhaForte, SENHAS_DIFERENTES, senhasConferem } from '@/schemas/validacoes'
 import { CheckCircle2, TriangleAlert } from 'lucide-react'
-import { definirSenhaPermanente } from '@/api/auth'
-import { ApiError } from '@/api/client'
+import { ApiError } from '@/data/erro-da-api'
+import { useDefinirSenhaPermanente } from '@/features/auth/data/senha'
 import {
   limparTrocaSenha,
   obterSenhaTemporaria,
@@ -30,6 +30,7 @@ type FormData = z.infer<typeof schema>
 
 export function DefinirSenhaPage() {
   const navigate = useNavigate()
+  const definir = useDefinirSenhaPermanente()
   const [userId] = useState(() => obterUserIdTrocaSenha())
   const [concluido, setConcluido] = useState(false)
   const [erroApi, setErroApi] = useState<string | null>(null)
@@ -54,7 +55,11 @@ export function DefinirSenhaPage() {
   const onSubmit = handleSubmit(async (dados) => {
     setErroApi(null)
     try {
-      await definirSenhaPermanente(userId, dados.temporaryPassword, dados.newPassword)
+      await definir.mutateAsync({
+        userId,
+        temporaryPassword: dados.temporaryPassword,
+        newPassword: dados.newPassword,
+      })
       limparTrocaSenha()
       setConcluido(true)
     } catch (error) {

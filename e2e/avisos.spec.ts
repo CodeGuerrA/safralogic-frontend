@@ -39,8 +39,7 @@ async function abrirModal(page: Page, botao: string, titulo: string) {
 }
 
 async function excluirPelaLinha(page: Page, nome: string) {
-  await page.getByRole('button', { name: `Ações de ${nome}` }).click()
-  await page.getByRole('menuitem', { name: /Excluir/ }).click()
+  await page.getByRole('button', { name: `Excluir ${nome}` }).click()
   const confirmacao = page.getByRole('alertdialog')
   await confirmacao.getByRole('button', { name: 'Excluir' }).click()
   await expect(confirmacao).toBeHidden()
@@ -173,7 +172,7 @@ test('agendamento: agendar operação pelo calendário', async ({ page }) => {
 
 test('fazenda: localização e exclusão pela ficha', async ({ page }) => {
   await abrir(page, '/fazendas/10')
-  await page.getByRole('tab', { name: /Localização/ }).click()
+  // A localização é uma seção da própria ficha (não há mais aba "Localização").
   const modal = await abrirModal(
     page,
     'Marcar localização',
@@ -185,15 +184,21 @@ test('fazenda: localização e exclusão pela ficha', async ({ page }) => {
   await modal.getByRole('button', { name: 'Salvar localização' }).click()
   await esperarAviso(page, 'Localização salva')
 
-  await page.getByRole('button', { name: /Mais ações/ }).click()
-  await page.getByRole('menuitem', { name: /Excluir/ }).click()
+  // O botão da ficha é direto ("Excluir fazenda"); o menu "Mais ações" saiu.
+  await page.getByRole('button', { name: 'Excluir fazenda' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Excluir' }).click()
   await esperarAviso(page, 'Fazenda excluída')
 })
 
+/*
+ * As ações da linha ficam à vista (AcoesLinha): "Excluir <descrição>" e "<Ação>: <descrição>".
+ * `inicio` ainda descreve a linha como antes ("Ações de ..."); aqui vira o nome do botão.
+ */
 async function acaoDaLinha(page: Page, inicio: RegExp, acao: string | RegExp) {
-  await page.getByRole('button', { name: inicio }).first().click()
-  await page.getByRole('menuitem', { name: acao }).click()
+  const linha = inicio.source.replace('^Ações de ', '')
+  const rotulo = typeof acao === 'string' ? acao : acao.source.replaceAll('/', '')
+  const nome = rotulo === 'Excluir' ? `^Excluir ${linha}` : `^${rotulo}: ${linha}`
+  await page.getByRole('button', { name: new RegExp(nome) }).first().click()
 }
 
 test('talhão: finalizar e excluir operação e visita, excluir laudo, iniciar ciclo', async ({
@@ -201,12 +206,24 @@ test('talhão: finalizar e excluir operação e visita, excluir laudo, iniciar c
 }) => {
   await abrir(page, '/talhoes/100')
 
+  // As operações de exemplo não têm safra e ficam só para leitura (sem ações na linha):
+  // a que se finaliza e se exclui aqui é uma criada na safra em andamento.
+  const operacao = await abrirModal(page, 'Agendar operação', 'Agendar operação')
+  await operacao.locator('#operacao-date').fill('2026-11-20')
+  await operacao.locator('#operacao-time').fill('07:30')
+  await operacao.locator('#operacao-area').fill('10')
+  await operacao.getByRole('button', { name: 'Salvar operação' }).click()
+  await esperarAviso(page, 'Operação salva')
+
   await acaoDaLinha(
     page,
     /^Ações de (Plantio|Colheita|Pulverização|Adubação|Calagem|Outro) de/,
     'Finalizar',
   )
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Finalizar' }).click()
+  // Finalizar operação virou um formulário: o relato é obrigatório, o custo é opcional.
+  const finalizacao = page.getByRole('dialog', { name: 'Finalizar operação' })
+  await finalizacao.getByRole('textbox', { name: 'O que foi feito' }).fill('Plantio concluído')
+  await finalizacao.getByRole('button', { name: 'Finalizar operação' }).click()
   await esperarAviso(page, 'Operação finalizada')
 
   await acaoDaLinha(

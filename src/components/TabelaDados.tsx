@@ -60,6 +60,12 @@ interface TabelaDadosProps<T> {
   readonly porPagina?: number
   /** Célula de ações fixada ao fim da linha (ver AcoesLinha). */
   readonly acoes?: (item: T) => ReactNode
+  /**
+   * A linha em exibição (a safra aberta na ficha, por exemplo): ganha o fundo de seleção e
+   * `aria-current`. O estado também vai escrito na própria linha (selo "Em exibição"), porque
+   * cor sozinha não basta.
+   */
+  readonly linhaAtual?: (item: T) => boolean
   /** No celular, alinha as outras colunas com o nome quando a 1ª tem avatar. */
   readonly recuoCelular?: boolean
   /** Botões na linha da busca, à direita (a ação da aba, quando a tabela ocupa a aba sozinha). */
@@ -74,6 +80,11 @@ interface TabelaDadosProps<T> {
   readonly ordenacoes?: readonly OrdenacaoDaLista[]
   /** O que a lista conta, para escrever "3 de 12 talhões". */
   readonly substantivo?: { readonly singular: string; readonly plural: string }
+  /**
+   * Lista paginada no servidor: `dados` já é a página. Esconde a busca (ela só enxergaria
+   * a página) e troca o rodapé pelo da tela. Os filtros da tela entram em `ferramentas`.
+   */
+  readonly rodape?: ReactNode
 }
 
 /*
@@ -87,6 +98,17 @@ interface TabelaDadosProps<T> {
 // Fora dela (moldura própria), a linha ganha max-md:px-4 onde é usada.
 const LINHA_CELULAR =
   'max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:gap-y-0.5 max-md:py-3'
+
+/*
+ * Sangria da linha (Carlos, 16/11/2026: "o campo selecionado muito desalinhado e feio"): o fundo de
+ * hover e de seleção avança 12 px para fora do texto, nos dois lados, e o filete acompanha o mesmo
+ * limite. O texto não se mexe: a caixa da tabela recua -12 px e a 1ª e a última célula devolvem os 12 px
+ * como recuo. Assim cabeçalho, filetes, fundo e botão de ação fecham nas mesmas bordas, em toda tabela.
+ * Dentro da moldura própria (sem Superficie) não há sangria: o cartão já corta nas bordas.
+ */
+const SANGRIA = '-mx-3'
+const FUNDO_DA_LINHA = 'hover:bg-muted/60'
+const FUNDO_DA_LINHA_ATUAL = 'bg-primary-subtle'
 
 const LINHAS_ESQUELETO = [
   'esqueleto-1',
@@ -122,12 +144,15 @@ export function TabelaDados<T>({
   aoClicarLinha,
   porPagina = 10,
   acoes,
+  linhaAtual,
   recuoCelular = false,
   ferramentas,
   filtros,
   ordenacoes,
   substantivo,
+  rodape,
 }: TabelaDadosProps<T>) {
+  const semBusca = rodape !== undefined
   const navigate = useNavigate()
   const moldura = useMoldura()
   const [params, setParams] = useSearchParams()
@@ -185,6 +210,7 @@ export function TabelaDados<T>({
     getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     initialState: { pagination: { pageSize: porPagina } },
+    autoResetPageIndex: !semBusca,
   })
 
   const linhas = tabela.getRowModel().rows
@@ -254,25 +280,35 @@ export function TabelaDados<T>({
   return (
     <div className="space-y-4">
       {/* Com filtros: linha da busca, linha dos filtros e um filete antes da tabela (12 px entre as linhas, 16 px em volta do filete). */}
-      <div className={comUrl ? 'border-border space-y-3 border-b pb-4' : 'space-y-4'}>
+      <div
+        className={cn(
+          comUrl ? 'border-border space-y-3 border-b pb-4' : 'space-y-4',
+          // O filete acompanha a sangria da tabela: o de cima e o do cabeçalho fecham nas mesmas bordas.
+          comUrl && !moldura && '-mx-3 px-3',
+        )}
+      >
         <div className={cn('flex flex-wrap items-center', comUrl ? 'gap-2' : 'gap-3')}>
-          <div className={cn('relative w-full', comUrl ? 'sm:max-w-88' : 'sm:max-w-sm')}>
-            <Search
-              className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2"
-              aria-hidden
-            />
-            <Input
-              type="search"
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              placeholder={placeholderBusca}
-              className={cn(
-                'text-corpo rounded-controle pl-10',
-                comUrl && 'h-10 max-lg:h-11',
-              )}
-              aria-label={placeholderBusca}
-            />
-          </div>
+          {!semBusca && (
+            <div
+              className={cn('relative w-full', comUrl ? 'sm:max-w-88' : 'sm:max-w-sm')}
+            >
+              <Search
+                className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2"
+                aria-hidden
+              />
+              <Input
+                type="search"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder={placeholderBusca}
+                className={cn(
+                  'text-corpo rounded-controle pl-10',
+                  comUrl && 'h-10 max-lg:h-11',
+                )}
+                aria-label={placeholderBusca}
+              />
+            </div>
+          )}
 
           {/* Retorno imediato do filtro: sem isto o usuário digita e não sabe se pegou algo. */}
           {!comUrl && busca && (
@@ -282,7 +318,12 @@ export function TabelaDados<T>({
           )}
 
           {ferramentas && (
-            <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+            <div
+              className={cn(
+                'flex flex-wrap items-center gap-2',
+                !semBusca && 'sm:ml-auto',
+              )}
+            >
               {ferramentas}
             </div>
           )}
@@ -335,24 +376,13 @@ export function TabelaDados<T>({
           }
         />
       ) : (
-        <div
-          className={cn(
-            moldura && [moldura, 'overflow-hidden'],
-            !moldura && 'md:-mr-[calc(--spacing(3)+var(--ring-reach))]',
-          )}
-        >
-          {/* O último botão da linha (fantasma) passa 12 px da borda para o texto dele ficar
-              alinhado com a borda do conteúdo. Esses 12 px, mais o alcance do anel de foco
-              (--ring-reach), moram no recuo da caixa: a caixa avança sobre ele e a rolagem o
-              devolve como recuo. Assim a tabela não rola para o lado e nem o fundo do botão no
-              hover nem o anel de foco são cortados pela rolagem. Sem moldura, a caixa de fora
-              não corta (overflow-hidden só serve aos cantos da moldura): no celular o primeiro
-              botão (-ml-3) mostra o anel inteiro. */}
+        <div className={cn(moldura && [moldura, 'overflow-hidden'], !moldura && SANGRIA)}>
+          {/* Os 12 px de sangria (SANGRIA) guardam o fundo da linha, o anel de foco do 1º link e o
+              do botão de ação: nada é cortado pela rolagem e a tabela não rola para o lado. */}
           <div
             className={cn(
               'relative w-full md:overflow-x-auto',
-              !moldura &&
-                'md:-mb-(--ring-reach) md:pr-[calc(--spacing(3)+var(--ring-reach))] md:pb-(--ring-reach)',
+              !moldura && 'md:-mb-(--ring-reach) md:pb-(--ring-reach)',
             )}
           >
             {/* Abaixo de 1024 px o uso é por toque: link e botão das células (e-mail, ações)
@@ -374,8 +404,8 @@ export function TabelaDados<T>({
                           key={header.id}
                           className={cn(
                             'text-meta text-muted-foreground h-11 px-4 text-left align-middle font-medium',
-                            // O texto da 1ª coluna fica no mesmo x da busca, em toda tabela.
-                            header.index === 0 && 'pl-0',
+                            // O texto da 1ª coluna fica no mesmo x da busca, em toda tabela: a sangria devolve o recuo.
+                            header.index === 0 && (moldura ? 'pl-0' : 'pl-3'),
                             header.column.columnDef.meta?.aPartirDe === 'xl' &&
                               'max-xl:hidden',
                           )}
@@ -385,7 +415,10 @@ export function TabelaDados<T>({
                       )
                     })}
                     {acoes && (
-                      <th role="columnheader" className="w-px">
+                      <th
+                        role="columnheader"
+                        className={cn('w-px', !moldura && 'md:pr-3')}
+                      >
                         <span className="sr-only">Ações</span>
                       </th>
                     )}
@@ -401,7 +434,7 @@ export function TabelaDados<T>({
                       key={chave}
                       className={cn(
                         LINHA_CELULAR,
-                        moldura ? 'max-md:px-4' : 'max-md:first:pt-0 max-md:last:pb-0',
+                        moldura ? 'max-md:px-4' : 'max-md:px-3',
                       )}
                     >
                       {tabela.getVisibleLeafColumns().map((coluna) => (
@@ -420,6 +453,7 @@ export function TabelaDados<T>({
                 {!carregando &&
                   linhas.map((linha) => {
                     const celulas = linha.getVisibleCells()
+                    const atual = linhaAtual?.(linha.original) ?? false
                     return (
                       <tr
                         role="row"
@@ -431,11 +465,15 @@ export function TabelaDados<T>({
                               }
                             : undefined
                         }
+                        aria-current={atual ? 'true' : undefined}
                         className={cn(
-                          'hover:bg-muted/50 transition-colors',
-                          escolherLinha && 'cursor-pointer',
+                          'transition-colors',
+                          atual ? FUNDO_DA_LINHA_ATUAL : escolherLinha && FUNDO_DA_LINHA,
+                          escolherLinha &&
+                            'cursor-pointer [-webkit-tap-highlight-color:transparent]',
+                          escolherLinha && !atual && 'active:bg-muted',
                           LINHA_CELULAR,
-                          moldura ? 'max-md:px-4' : 'max-md:first:pt-0 max-md:last:pb-0',
+                          moldura ? 'max-md:px-4' : 'max-md:px-3',
                         )}
                       >
                         {celulas.map((celula, i) => {
@@ -449,7 +487,7 @@ export function TabelaDados<T>({
                               key={celula.id}
                               className={cn(
                                 'px-4 py-3 align-middle max-md:col-start-1 max-md:min-w-0 max-md:p-0',
-                                i === 0 && 'md:pl-0',
+                                i === 0 && (moldura ? 'md:pl-0' : 'md:pl-3'),
                                 i === 0
                                   ? 'max-md:font-medium'
                                   : 'max-md:text-meta max-md:text-muted-foreground',
@@ -469,7 +507,10 @@ export function TabelaDados<T>({
                         {acoes && (
                           <td
                             role="cell"
-                            className="px-2 text-right whitespace-nowrap max-md:col-span-full max-md:p-0 max-md:text-left max-md:whitespace-normal md:w-px md:pr-0"
+                            className={cn(
+                              'px-2 text-right whitespace-nowrap max-md:col-span-full max-md:p-0 max-md:text-left max-md:whitespace-normal md:w-px',
+                              moldura ? 'md:pr-0' : 'md:pr-3',
+                            )}
                           >
                             {acoes(linha.original)}
                           </td>
@@ -483,13 +524,17 @@ export function TabelaDados<T>({
         </div>
       )}
 
-      <Paginacao
-        pagina={tabela.getState().pagination.pageIndex}
-        totalPaginas={tabela.getPageCount()}
-        resumo={`mostrando ${linhas.length} de ${totalFiltrado}`}
-        aoAnterior={() => tabela.previousPage()}
-        aoProxima={() => tabela.nextPage()}
-      />
+      {semBusca ? (
+        rodape
+      ) : (
+        <Paginacao
+          pagina={tabela.getState().pagination.pageIndex}
+          totalPaginas={tabela.getPageCount()}
+          resumo={`mostrando ${linhas.length} de ${totalFiltrado}`}
+          aoAnterior={() => tabela.previousPage()}
+          aoProxima={() => tabela.nextPage()}
+        />
+      )}
     </div>
   )
 }

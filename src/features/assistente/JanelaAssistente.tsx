@@ -1,4 +1,5 @@
-import { Leaf, X } from 'lucide-react'
+import { X } from 'lucide-react'
+import { SimboloSafraLogic } from '@/components/layout/MarcaSafraLogic'
 import { Dialog, DialogContentAncorado } from '@/components/ui/dialog'
 import { useAssistente } from './useAssistente'
 import { useAcoesAssistente } from './useAcoesAssistente'
@@ -21,12 +22,14 @@ export function JanelaAssistente() {
           evento.preventDefault()
           focarBotaoAssistente()
         }}
+        aria-label="Assistente agronômico"
         className="bg-card border-border janela-assistente"
       >
         <div className="border-border flex items-center justify-between border-b px-4 py-3">
           <div className="flex items-center gap-2.5">
-            <span className="bg-primary-subtle grid size-8 place-items-center rounded-lg">
-              <Leaf className="text-primary size-4" aria-hidden />
+            {/* Mesma placa da marca em fundo claro (MarcaSafraLogic sobre="claro"), em 32 px. */}
+            <span className="bg-sidebar text-sidebar-active rounded-controle grid size-8 shrink-0 place-items-center">
+              <SimboloSafraLogic />
             </span>
             <p className="text-sm font-semibold">Assistente agronômico</p>
           </div>

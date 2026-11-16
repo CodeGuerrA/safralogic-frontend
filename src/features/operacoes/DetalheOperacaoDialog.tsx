@@ -1,6 +1,16 @@
-import { CircleCheck, Clock, LandPlot, Pencil, RotateCcw, Trash2, User, Warehouse } from 'lucide-react'
+import {
+  CircleCheck,
+  CircleCheckBig,
+  Clock,
+  LandPlot,
+  Pencil,
+  RotateCcw,
+  Trash2,
+  User,
+  Warehouse,
+} from 'lucide-react'
 import type { Fazenda, Operacao, Produtor, Talhao } from '@/api/tipos'
-import { formatarArea } from '@/lib/formatadores'
+import { formatarArea, formatarMoeda } from '@/lib/formatadores'
 import { APARENCIA_OPERACAO } from './aparencia'
 import {
   Dialog,
@@ -20,10 +30,14 @@ interface DetalheOperacaoDialogProps {
   readonly fazenda?: Fazenda
   readonly produtor?: Produtor
   readonly aoFechar: () => void
-  readonly aoEditar: () => void
+  readonly aoEditar?: () => void
   /** Finalizada é só leitura: no lugar de Editar, ela oferece reabrir. */
-  readonly aoReabrir: () => void
-  readonly aoExcluir: () => void
+  readonly aoReabrir?: () => void
+  /** Pendente: abre o passo de finalizar, que pede o relato do que foi feito. */
+  readonly aoFinalizar?: () => void
+  readonly aoExcluir?: () => void
+  /** Safra encerrada ou registro sem safra: a janela só lê, sem Editar, Reabrir nem Excluir. */
+  readonly somenteLeitura?: boolean
 }
 
 /** Linha de contexto: ícone, rótulo pequeno e o valor em destaque. */
@@ -76,7 +90,9 @@ export function DetalheOperacaoDialog({
   aoFechar,
   aoEditar,
   aoReabrir,
+  aoFinalizar,
   aoExcluir,
+  somenteLeitura = false,
 }: DetalheOperacaoDialogProps) {
   if (!operacao) return null
 
@@ -112,6 +128,10 @@ export function DetalheOperacaoDialog({
     { rotulo: 'Área', valor: operacao.area ? formatarArea(operacao.area) : '' },
     { rotulo: 'Equipamento', valor: operacao.equipamento ?? '' },
     { rotulo: 'Operador', valor: operacao.operador ?? '' },
+    {
+      rotulo: 'Custo',
+      valor: operacao.custo == null ? '' : formatarMoeda(operacao.custo),
+    },
   ].filter((linha) => linha.valor !== '')
 
   return (
@@ -139,16 +159,29 @@ export function DetalheOperacaoDialog({
             )}
           </DialogTitle>
           <DialogDescription>
-            {concluida
-              ? 'Operação já realizada — o registro não pode ser reagendado.'
-              : 'Operação pendente. Você pode editar ou arrastar no calendário para remarcar.'}
+            {somenteLeitura
+              ? 'Registro de safra encerrada ou sem safra: só leitura.'
+              : concluida
+                ? 'Operação já realizada — o registro não pode ser reagendado.'
+                : 'Operação pendente. Você pode editar ou arrastar no calendário para remarcar.'}
           </DialogDescription>
         </DialogHeader>
 
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <ItemContexto icone={User} rotulo="Produtor" valor={produtor?.name ?? '—'} />
-          <ItemContexto icone={Warehouse} rotulo="Fazenda" valor={fazenda?.name ?? '—'} />
-          <ItemContexto icone={LandPlot} rotulo="Talhão" valor={talhao?.name ?? '—'} />
+          {/* Na leitura da ficha do talhão o contexto já está na tela: só entra o que veio. */}
+          {(!somenteLeitura || produtor) && (
+            <ItemContexto icone={User} rotulo="Produtor" valor={produtor?.name ?? '—'} />
+          )}
+          {(!somenteLeitura || fazenda) && (
+            <ItemContexto
+              icone={Warehouse}
+              rotulo="Fazenda"
+              valor={fazenda?.name ?? '—'}
+            />
+          )}
+          {(!somenteLeitura || talhao) && (
+            <ItemContexto icone={LandPlot} rotulo="Talhão" valor={talhao?.name ?? '—'} />
+          )}
           <ItemContexto
             icone={Clock}
             rotulo="Data / Hora"
@@ -159,11 +192,25 @@ export function DetalheOperacaoDialog({
         {extras.length > 0 && (
           <dl className="border-border mt-5 grid grid-cols-1 gap-x-6 gap-y-2.5 border-t pt-4 sm:grid-cols-2">
             {extras.map((linha) => (
-              <div key={linha.rotulo} className="flex items-baseline justify-between gap-3">
+              <div
+                key={linha.rotulo}
+                className="flex items-baseline justify-between gap-3"
+              >
                 <dt className="text-muted-foreground text-xs">{linha.rotulo}</dt>
                 <dd className="truncate text-sm font-medium">{linha.valor}</dd>
               </div>
             ))}
+          </dl>
+        )}
+
+        {concluida && operacao.completionNotes && (
+          <dl className="border-border mt-5 border-t pt-4">
+            <div className="space-y-1">
+              <dt className="text-muted-foreground text-xs">O que foi feito</dt>
+              <dd className="text-sm font-medium break-words whitespace-pre-line">
+                {operacao.completionNotes}
+              </dd>
+            </div>
           </dl>
         )}
 
@@ -172,22 +219,36 @@ export function DetalheOperacaoDialog({
             Excluir à esquerda, longe de Editar: são ações de peso muito
             diferente e um clique errado aqui apaga registro de campo.
           */}
-          <Button variant="destructive" size="sm" onClick={aoExcluir} className="sm:mr-auto">
-            <Trash2 aria-hidden />
-            Excluir
-          </Button>
+          {!somenteLeitura && aoExcluir && (
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={aoExcluir}
+              className="sm:mr-auto"
+            >
+              <Trash2 aria-hidden />
+              Excluir
+            </Button>
+          )}
           <Button variant="secondary" size="sm" onClick={aoFechar}>
             Fechar
           </Button>
-          {concluida ? (
+          {!somenteLeitura && concluida && aoReabrir && (
             <Button size="sm" onClick={aoReabrir}>
               <RotateCcw aria-hidden />
               Reabrir operação
             </Button>
-          ) : (
-            <Button size="sm" onClick={aoEditar}>
+          )}
+          {!somenteLeitura && !concluida && aoEditar && (
+            <Button variant="secondary" size="sm" onClick={aoEditar}>
               <Pencil aria-hidden />
               Editar
+            </Button>
+          )}
+          {!somenteLeitura && !concluida && aoFinalizar && (
+            <Button size="sm" onClick={aoFinalizar}>
+              <CircleCheckBig aria-hidden />
+              Finalizar
             </Button>
           )}
         </DialogFooter>

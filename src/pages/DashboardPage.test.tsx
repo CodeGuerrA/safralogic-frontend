@@ -138,6 +138,23 @@ describe('DashboardPage', () => {
       }
     })
 
+    it('do detalhe da operação na agenda, "Finalizar" abre o passo do relato obrigatório', async () => {
+      const usuario = userEvent.setup()
+      renderComProviders(<DashboardPage />, {
+        initialEntries: ['/dashboard?visao=agenda'],
+      })
+
+      const hoje = (await screen.findByRole('heading', { name: /^Hoje/ })).closest(
+        'section',
+      )!
+      await usuario.click(within(hoje).getByRole('button', { name: /Pulverização/ }))
+      await usuario.click(await screen.findByRole('button', { name: 'Finalizar' }))
+
+      const passo = await screen.findByRole('dialog', { name: 'Finalizar operação' })
+      expect(within(passo).getByLabelText('O que foi feito')).toBeInTheDocument()
+      expect(within(passo).getByRole('button', { name: 'Finalizar operação' })).toBeDisabled()
+    })
+
     it('"Próximos 7 dias" agrupa por dia', async () => {
       renderComProviders(<DashboardPage />, {
         initialEntries: ['/dashboard?visao=agenda'],
@@ -159,6 +176,26 @@ describe('DashboardPage', () => {
           'Para hoje2operações, 1 atrasadaNos próximos 7 dias1operaçõesAtrasadas1precisam remarcarA fazer3no total',
         ),
       )
+    })
+
+    it('a aba "Visitas" consulta o mês corrente de todos os talhões', async () => {
+      const usuario = userEvent.setup()
+      renderComProviders(<DashboardPage />)
+
+      await usuario.click(await screen.findByRole('tab', { name: 'Visitas' }))
+
+      expect(await screen.findByText('Nenhuma visita neste período')).toBeInTheDocument()
+      expect(screen.getByLabelText('De')).toHaveValue('2026-10-01')
+      expect(screen.getByLabelText('Até')).toHaveValue('2026-10-31')
+      const urls = vi.mocked(globalThis.fetch).mock.calls.map(([url]) => String(url))
+      expect(
+        urls.some(
+          (u) =>
+            u.includes('/visits?') &&
+            u.includes('from=2026-10-01') &&
+            u.includes('to=2026-10-31'),
+        ),
+      ).toBe(true)
     })
 
     it('abre no calendário do mês; a aba "Agenda" troca para a lista', async () => {

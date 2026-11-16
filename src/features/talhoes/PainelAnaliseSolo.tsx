@@ -8,7 +8,7 @@ import {
   excluirAnaliseSolo,
   baixarPdfAnaliseSolo,
 } from '@/api/recursos'
-import type { AnaliseSolo, StatusExtracao } from '@/api/tipos'
+import type { AnaliseSolo, Ciclo, StatusExtracao } from '@/api/tipos'
 import { ApiError } from '@/api/client'
 import { formatarData } from '@/lib/formatadores'
 import { TabelaDados } from '@/components/TabelaDados'
@@ -23,6 +23,7 @@ import { UploadAnaliseSoloDialog } from './UploadAnaliseSoloDialog'
 import { PreviewPdfDialog } from './PreviewPdfDialog'
 import { DiagnosticoLaudoDialog } from './DiagnosticoLaudoDialog'
 import { salvarBlobComoArquivo } from '@/lib/arquivo'
+import { laudosDaSafra } from './safras'
 
 /** Situação da leitura do laudo pela IA e, quando já dá, o link para revisar. */
 function CelulaLeitura({ analise }: { readonly analise: AnaliseSolo }) {
@@ -71,12 +72,18 @@ interface PainelAnaliseSoloProps {
   readonly emAba?: boolean
   /** Ação verde ao lado de "Enviar laudo" (a calculadora); com ela, enviar fica contornado. */
   readonly acaoPrincipal?: ReactNode
+  /** Safra escolhida na ficha: a lista mostra os laudos do período dela. Sem safra, todos. */
+  readonly safra?: Ciclo | null
+  /** Safra encerrada escolhida: nada se grava (sem enviar, calculadora, excluir nem diagnóstico). */
+  readonly somenteLeitura?: boolean
 }
 
 export function PainelAnaliseSolo({
   talhaoId,
   emAba = false,
   acaoPrincipal,
+  safra = null,
+  somenteLeitura = false,
 }: PainelAnaliseSoloProps) {
   const queryClient = useQueryClient()
   const analises = useQuery({
@@ -84,6 +91,9 @@ export function PainelAnaliseSolo({
     queryFn: () => listarAnalisesSolo(talhaoId),
   })
 
+  const [verTodos, setVerTodos] = useState(false)
+  const recortados = !!safra && !verTodos
+  const laudos = recortados ? laudosDaSafra(analises.data, safra) : analises.data
   const [uploadAberto, setUploadAberto] = useState(false)
   const [previewAlvo, setPreviewAlvo] = useState<AnaliseSolo | null>(null)
   const [diagnosticoAlvo, setDiagnosticoAlvo] = useState<AnaliseSolo | null>(null)
@@ -152,9 +162,9 @@ export function PainelAnaliseSolo({
     <Secao
       titulo="Laudos"
       tituloOculto={emAba}
-      extras={emAba ? undefined : acaoPrincipal}
-      contagem={analises.isPending ? undefined : (analises.data ?? []).length}
-      acao={emAba ? undefined : enviar}
+      extras={emAba || somenteLeitura ? undefined : acaoPrincipal}
+      contagem={analises.isPending ? undefined : (laudos ?? []).length}
+      acao={emAba || somenteLeitura ? undefined : enviar}
     >
       {analises.isError ? (
         <EstadoErro
@@ -164,12 +174,13 @@ export function PainelAnaliseSolo({
         />
       ) : (
         <TabelaDados
-          dados={analises.data}
+          dados={laudos}
           colunas={colunas}
           carregando={analises.isPending}
           placeholderBusca="Buscar pelo nome do arquivo"
           ferramentas={
-            emAba && (
+            emAba &&
+            !somenteLeitura && (
               <>
                 <BotaoDaSecao acao={enviar} tamanho="md" />
                 {acaoPrincipal}
@@ -180,7 +191,7 @@ export function PainelAnaliseSolo({
           acoes={(analise) => (
             <AcoesLinha
               descricao={analise.fileName}
-              aoExcluir={() => setExclusaoAlvo(analise)}
+              aoExcluir={somenteLeitura ? undefined : () => setExclusaoAlvo(analise)}
               acoesExtras={[
                 {
                   rotulo: 'Baixar',
@@ -188,8 +199,9 @@ export function PainelAnaliseSolo({
                   aoSelecionar: () => void baixar(analise),
                 },
                 // Só laudo lido tem camada para diagnosticar (INT-02).
-                ...(analise.extractionStatus === 'EXTRACTED' ||
-                analise.extractionStatus === 'REVIEWED'
+                ...(!somenteLeitura &&
+                (analise.extractionStatus === 'EXTRACTED' ||
+                  analise.extractionStatus === 'REVIEWED')
                   ? [
                       {
                         rotulo: 'Gerar diagnóstico',
@@ -202,11 +214,16 @@ export function PainelAnaliseSolo({
             />
           )}
           vazio={{
-            titulo: 'Nenhum laudo enviado',
-            descricao:
-              'Envie o PDF que o laboratório mandou: a leitura dele preenche a calculadora.',
+            titulo: recortados ? 'Nenhum laudo no período desta safra' : 'Nenhum laudo enviado',
+            descricao: recortados
+              ? 'Os laudos deste talhão enviados em outras safras continuam guardados.'
+              : 'Envie o PDF que o laboratório mandou: a leitura dele preenche a calculadora.',
             // Na aba, "Enviar laudo" já está no topo: o vazio não repete a ação.
-            acao: emAba ? undefined : (
+            acao: recortados ? (
+              <Button variant="secondary" onClick={() => setVerTodos(true)}>
+                Ver todos os laudos
+              </Button>
+            ) : emAba || somenteLeitura ? undefined : (
               <Button variant="secondary" onClick={() => setUploadAberto(true)}>
                 <Upload aria-hidden />
                 Enviar o primeiro laudo

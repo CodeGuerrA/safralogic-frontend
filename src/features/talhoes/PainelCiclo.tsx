@@ -13,6 +13,11 @@ import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EstadoErro } from '@/components/EstadoErro'
+import { ColheitaFormDialog } from './ColheitaFormDialog'
+import { ResultadoDaSafra } from './ResultadoDaSafra'
+import { ComparativoDeSafras } from './ComparativoDeSafras'
+import { safraEncerrada } from './safras'
+import { invalidarResultadosDaSafra } from '@/features/operacoes/invalidarOperacoes'
 
 interface PainelCicloProps {
   readonly talhaoId: number
@@ -22,6 +27,8 @@ interface PainelCicloProps {
   readonly emAba?: boolean
   /** Sem cultura não há safra: o painel oferece abrir a edição do talhão, em vez de mandar procurar. */
   readonly aoDefinirCultura?: () => void
+  /** A safra escolhida no seletor da ficha: o resultado embaixo da lista é dela. */
+  readonly safraSelecionada?: Ciclo | null
 }
 
 /**
@@ -34,6 +41,7 @@ export function PainelCiclo({
   culturaAtual,
   emAba = false,
   aoDefinirCultura,
+  safraSelecionada = null,
 }: PainelCicloProps) {
   const queryClient = useQueryClient()
   const ciclos = useQuery({
@@ -45,12 +53,26 @@ export function PainelCiclo({
   const [encerrarAberto, setEncerrarAberto] = useState(false)
   const [processando, setProcessando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  // O alvo fica guardado pelo id, e a janela aberta à parte: ao fechar, o conteúdo não some durante a saída.
+  const [colheitaId, setColheitaId] = useState<number | null>(null)
+  const [colheitaAberta, setColheitaAberta] = useState(false)
+  const colheitaAlvo = ciclos.data?.find((c) => c.id === colheitaId) ?? null
+  function abrirColheita(c: Ciclo) {
+    setColheitaId(c.id)
+    setColheitaAberta(true)
+  }
 
+  // Safra encerrada escolhida: nada que altere ela. A colheita se lança antes de encerrar.
+  const lendoEncerrada = safraEncerrada(safraSelecionada)
   const cicloAtivo = ciclos.data?.find((c) => c.status === 'ACTIVE') ?? null
   const historico = (ciclos.data ?? []).filter((c) => c.status !== 'ACTIVE')
 
   async function invalidarCiclos() {
-    await queryClient.invalidateQueries({ queryKey: ['ciclos', talhaoId] })
+    // Encerrar muda o estado da safra e o que o resultado e o comparativo mostram.
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['ciclos', talhaoId] }),
+      invalidarResultadosDaSafra(queryClient),
+    ])
   }
 
   async function confirmarIniciar() {
@@ -94,7 +116,7 @@ export function PainelCiclo({
         accessorKey: 'name',
         header: 'Safra',
         cell: ({ row }) => (
-          <span className="inline-flex min-w-0 items-center gap-2 font-medium">
+          <span className="inline-flex max-w-full min-w-0 items-center gap-2 font-medium">
             <Sprout
               className={
                 row.original.status === 'ACTIVE'
@@ -104,6 +126,11 @@ export function PainelCiclo({
               aria-hidden
             />
             <span className="truncate">{row.original.name}</span>
+            {row.original.id === safraSelecionada?.id && (
+              <Badge variant="neutro" className="bg-card">
+                Em exibição
+              </Badge>
+            )}
           </span>
         ),
       },
@@ -122,7 +149,7 @@ export function PainelCiclo({
         meta: { celular: 'oculta' },
         cell: ({ row }) =>
           row.original.status === 'ACTIVE' ? (
-            <span className="text-muted-foreground">Em andamento</span>
+            <span className="text-muted-foreground">Sem data de fim</span>
           ) : (
             <span className="tabular-nums">{formatarData(row.original.endDate)}</span>
           ),
@@ -139,7 +166,7 @@ export function PainelCiclo({
           ),
       },
     ],
-    [],
+    [safraSelecionada?.id],
   )
 
   const acao: AcaoDaSecao = cicloAtivo
@@ -155,11 +182,13 @@ export function PainelCiclo({
         desabilitada: !culturaAtual,
         principal: emAba,
       }
+  // Encerrar só some com safra encerrada escolhida; iniciar outra não altera a antiga.
+  const acaoVisivel = cicloAtivo && lendoEncerrada ? undefined : acao
   const todas = [...(cicloAtivo ? [cicloAtivo] : []), ...historico]
 
   // Na aba, o botão vai para a linha da busca: uma faixa de controles só.
   return (
-    <Secao titulo="Safras" tituloOculto={emAba} acao={emAba ? undefined : acao}>
+    <Secao titulo="Safras" tituloOculto={emAba} acao={emAba ? undefined : acaoVisivel}>
       {ciclos.isError ? (
         <EstadoErro
           titulo="Não deu para carregar as safras"
@@ -172,7 +201,8 @@ export function PainelCiclo({
           colunas={colunas}
           carregando={ciclos.isPending}
           placeholderBusca="Buscar pelo nome da safra"
-          ferramentas={emAba && <BotaoDaSecao acao={acao} />}
+          ferramentas={emAba && acaoVisivel && <BotaoDaSecao acao={acaoVisivel} />}
+          linhaAtual={(c) => c.id === safraSelecionada?.id}
           vazio={{
             titulo: 'Nenhuma safra registrada',
             descricao: culturaAtual
@@ -187,6 +217,33 @@ export function PainelCiclo({
           }}
         />
       )}
+
+      {safraSelecionada && !ciclos.isError && (
+        <div className="border-border -mx-3 space-y-8 border-t px-3 pt-6">
+          <ResultadoDaSafra
+            safra={safraSelecionada}
+            somenteLeitura={safraSelecionada.status !== 'ACTIVE'}
+            aoEditarTalhao={aoDefinirCultura}
+            aoLancarColheita={
+              safraSelecionada.status === 'ACTIVE'
+                ? () => abrirColheita(safraSelecionada)
+                : undefined
+            }
+          />
+          <ComparativoDeSafras
+            talhaoId={talhaoId}
+            totalDeSafras={ciclos.data?.length ?? 0}
+          />
+        </div>
+      )}
+
+      <ColheitaFormDialog
+        aberto={colheitaAberta}
+        aoMudarAberto={setColheitaAberta}
+        safra={colheitaAlvo}
+        talhaoId={talhaoId}
+        aoSalvar={(c) => toast.success('Colheita salva', { description: c.name })}
+      />
 
       <ConfirmacaoExclusao
         aberto={iniciarAberto}
@@ -213,6 +270,25 @@ export function PainelCiclo({
           <>
             Encerrar <strong>{cicloAtivo?.name}</strong>? A data de colheita será
             preenchida com a data de hoje e ela vai para o histórico.
+            {cicloAtivo && cicloAtivo.harvestedBags == null && (
+              <span className="mt-3 block space-y-2">
+                <span className="block">
+                  A colheita ainda não foi lançada. Depois de encerrar, a safra fica só
+                  para leitura.
+                </span>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="max-lg:h-11"
+                  onClick={() => {
+                    setEncerrarAberto(false)
+                    abrirColheita(cicloAtivo)
+                  }}
+                >
+                  Lançar colheita antes
+                </Button>
+              </span>
+            )}
           </>
         }
         aoConfirmar={confirmarEncerrar}

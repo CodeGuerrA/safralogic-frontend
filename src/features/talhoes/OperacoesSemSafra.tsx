@@ -1,0 +1,57 @@
+import { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { listarOperacoes } from '@/api/recursos'
+import type { Fazenda, Operacao, Talhao } from '@/api/tipos'
+import { TabelaDados } from '@/components/TabelaDados'
+import { Superficie, SuperficieTitulo } from '@/components/ui/superficie'
+import { COLUNAS_DE_OPERACAO } from '@/features/operacoes/colunasDeOperacao'
+import { DetalheOperacaoDialog } from '@/features/operacoes/DetalheOperacaoDialog'
+import { operacoesSemSafra } from './safras'
+
+/**
+ * Operações antigas do talhão, de antes de as safras existirem. Não pertencem a nenhuma
+ * safra, então não entram em nenhuma lista dela: ficam aqui, com o nome escrito, só para
+ * leitura. Some quando não há nenhuma (o caso de todo registro novo).
+ */
+export function OperacoesSemSafra({
+  talhaoId,
+  talhao,
+  fazenda,
+}: {
+  readonly talhaoId: number
+  readonly talhao?: Talhao
+  readonly fazenda?: Fazenda
+}) {
+  // A mesma chave das listas do talhão: não faz requisição a mais.
+  const operacoes = useQuery({ queryKey: ['operacoes'], queryFn: listarOperacoes })
+  const [aberta, setAberta] = useState<Operacao | null>(null)
+  const antigas = useMemo(
+    () =>
+      operacoesSemSafra(operacoes.data, talhaoId).sort((a, b) =>
+        b.date.localeCompare(a.date),
+      ),
+    [operacoes.data, talhaoId],
+  )
+
+  if (antigas.length === 0) return null
+  return (
+    <Superficie className="mt-6">
+      <SuperficieTitulo titulo="Sem safra" contagem={antigas.length} />
+      <TabelaDados
+        dados={antigas}
+        colunas={COLUNAS_DE_OPERACAO}
+        carregando={false}
+        placeholderBusca="Buscar por tipo ou data"
+        aoClicarLinha={setAberta}
+        vazio={{ titulo: 'Nenhuma operação sem safra', descricao: '' }}
+      />
+      <DetalheOperacaoDialog
+        operacao={aberta}
+        talhao={talhao}
+        fazenda={fazenda}
+        aoFechar={() => setAberta(null)}
+        somenteLeitura
+      />
+    </Superficie>
+  )
+}

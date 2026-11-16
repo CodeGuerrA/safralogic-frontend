@@ -1,32 +1,43 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import type { ColumnDef } from '@tanstack/react-table'
 import { toast } from 'sonner'
-import { listarOperacoes, listarCiclosDoTalhao, excluirOperacao } from '@/api/recursos'
-import type { Operacao } from '@/api/tipos'
+import {
+  listarOperacoes,
+  listarCiclosDoTalhao,
+  excluirOperacao,
+  restaurarOperacao,
+} from '@/api/recursos'
+import { avisarExclusaoComDesfazer } from '@/lib/desfazerExclusao'
+import type { Ciclo, Operacao } from '@/api/tipos'
 import { ApiError } from '@/api/client'
-import { formatarArea, formatarData } from '@/lib/formatadores'
-import { useCrudDialogs } from '@/lib/useCrudDialogs'
+import { formatarData } from '@/lib/formatadores'
+import { useCrudDialogs } from '@/hooks/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
 import { AcoesLinha } from '@/components/AcoesLinha'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { BotaoDaSecao, Secao, type AcaoDaSecao } from '@/components/Secao'
 import { EstadoErro } from '@/components/EstadoErro'
-import { SeloOperacao } from '@/features/operacoes/SeloOperacao'
+import { COLUNAS_DE_OPERACAO } from '@/features/operacoes/colunasDeOperacao'
 import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'
-import { estaAtrasada } from '@/features/operacoes/situacao'
 import { OperacaoFormDialog } from '@/features/operacoes/OperacaoFormDialog'
 import { useSituacaoOperacao } from '@/features/operacoes/useSituacaoOperacao'
+import { operacoesDaSafra } from './safras'
+import { invalidarOperacoes } from '@/features/operacoes/invalidarOperacoes'
 
 interface PainelOperacoesProps {
   readonly talhaoId: number
   /** Na aba própria: o título fica com a aba e a ação da seção vira a principal (verde). */
   readonly emAba?: boolean
+  /** A safra escolhida no seletor: a lista mostra só o que é dela. Sem safra, as do talhão. */
+  readonly safra?: Ciclo | null
 }
 
-export function PainelOperacoes({ talhaoId, emAba = false }: PainelOperacoesProps) {
+export function PainelOperacoes({
+  talhaoId,
+  emAba = false,
+  safra = null,
+}: PainelOperacoesProps) {
   const queryClient = useQueryClient()
   const operacoes = useQuery({ queryKey: ['operacoes'], queryFn: listarOperacoes })
   const ciclos = useQuery({
@@ -37,10 +48,10 @@ export function PainelOperacoes({ talhaoId, emAba = false }: PainelOperacoesProp
 
   const operacoesDoTalhao = useMemo(
     () =>
-      (operacoes.data ?? [])
-        .filter((o) => o.fieldId === talhaoId)
-        .sort((a, b) => b.date.localeCompare(a.date)),
-    [operacoes.data, talhaoId],
+      operacoesDaSafra(operacoes.data, talhaoId, safra).sort((a, b) =>
+        b.date.localeCompare(a.date),
+      ),
+    [operacoes.data, talhaoId, safra],
   )
 
   const {
@@ -64,10 +75,15 @@ export function PainelOperacoes({ talhaoId, emAba = false }: PainelOperacoesProp
     setErroExclusao(null)
     try {
       await excluirOperacao(itemExclusao.id)
-      await queryClient.invalidateQueries({ queryKey: ['operacoes'] })
+      await invalidarOperacoes(queryClient)
       aoMudarExclusaoAberta(false)
-      toast.success('Operação excluída', {
-        description: APARENCIA_OPERACAO[itemExclusao.type].rotulo,
+      const { id, type } = itemExclusao
+      avisarExclusaoComDesfazer({
+        titulo: 'Operação excluída',
+        descricao: APARENCIA_OPERACAO[type].rotulo,
+        restaurar: () => restaurarOperacao(id),
+        aoRestaurar: () => queryClient.invalidateQueries({ queryKey: ['operacoes'] }),
+        tituloRestaurado: 'Operação restaurada',
       })
     } catch (error) {
       setErroExclusao(
@@ -79,49 +95,6 @@ export function PainelOperacoes({ talhaoId, emAba = false }: PainelOperacoesProp
       setExcluindo(false)
     }
   }
-
-  const colunas = useMemo<ColumnDef<Operacao, unknown>[]>(
-    () => [
-      {
-        id: 'type',
-        header: 'Tipo',
-        // A busca enxerga o nome escrito ("Plantio"), não o código da API.
-        accessorFn: (op) => APARENCIA_OPERACAO[op.type].rotulo,
-        cell: ({ row }) => <SeloOperacao tipo={row.original.type} />,
-      },
-      {
-        id: 'date',
-        header: 'Data',
-        accessorFn: (op) => `${formatarData(op.date)} ${op.hora}`,
-        cell: ({ row }) => (
-          <span className="tabular-nums">
-            {formatarData(row.original.date)} às {row.original.hora}
-          </span>
-        ),
-      },
-      {
-        accessorKey: 'area',
-        header: 'Área',
-        meta: { celular: 'oculta' },
-        cell: ({ row }) => (
-          <span className="tabular-nums">{formatarArea(row.original.area)}</span>
-        ),
-      },
-      {
-        id: 'status',
-        header: 'Status',
-        cell: ({ row }) =>
-          row.original.status === 'COMPLETED' ? (
-            <Badge variant="success">Finalizada</Badge>
-          ) : estaAtrasada(row.original) ? (
-            <Badge variant="destructive">Atrasada</Badge>
-          ) : (
-            <Badge variant="warning">Pendente</Badge>
-          ),
-      },
-    ],
-    [],
-  )
 
   const agendar: AcaoDaSecao = {
     rotulo: 'Agendar operação',
@@ -146,7 +119,7 @@ export function PainelOperacoes({ talhaoId, emAba = false }: PainelOperacoesProp
       ) : (
         <TabelaDados
           dados={operacoesDoTalhao}
-          colunas={colunas}
+          colunas={COLUNAS_DE_OPERACAO}
           carregando={operacoes.isPending}
           placeholderBusca="Buscar por tipo ou data"
           ferramentas={emAba && <BotaoDaSecao acao={agendar} />}

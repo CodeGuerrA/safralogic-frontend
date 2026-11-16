@@ -1,4 +1,4 @@
-import type { EstadoFerramenta } from '@/api/assistente'
+import type { AcaoPendente, Escolha, EstadoFerramenta, SituacaoResposta } from '@/api/assistente'
 
 // Reexportado: quem consome FerramentaUsada precisa do tipo do campo `estado`.
 export type { EstadoFerramenta } from '@/api/assistente'
@@ -8,6 +8,22 @@ export type PapelMensagem = 'usuario' | 'assistente'
 export interface FerramentaUsada {
   nome: string
   estado: EstadoFerramenta
+}
+
+/**
+ * Ciclo do cartão: aguardando o clique, enviando a decisão, e o desfecho.
+ * `substituida` é quando o assistente propõe outra coisa antes do clique — o
+ * backend guarda uma proposta por pessoa, então a anterior deixa de valer.
+ */
+export type SituacaoAcao = 'aguardando' | 'enviando' | 'substituida' | SituacaoResposta
+
+export interface AcaoNaMensagem extends AcaoPendente {
+  situacao: SituacaoAcao
+  /** Texto do servidor sobre o desfecho (salvo, motivo da falha). */
+  mensagem: string | null
+  /** Para onde o "Abrir" leva depois de salvo. */
+  linkSalvo: string | null
+  idDesfazer: string | null
 }
 
 export interface AnexoMensagem {
@@ -23,6 +39,9 @@ export interface MensagemChat {
   interrompida: boolean
   erro: string | null
   criadaEm: number
+  /** Opcionais: o histórico salvo antes desta versão não tem os campos. */
+  acao?: AcaoNaMensagem | null
+  escolhas?: Escolha[]
 }
 
 export interface EstadoConversa {
