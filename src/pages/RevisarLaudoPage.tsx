@@ -1,21 +1,20 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { CheckCircle2, CircleDashed, FileText, TriangleAlert } from 'lucide-react'
 import {
+  analiseSoloOptions,
   baixarPdfAnaliseSolo,
-  buscarAnaliseSolo,
-  ligarAmostraAoTalhao,
-  listarCamadasAnalise,
-  listarTalhoes,
-  revisarCamada,
-} from '@/api/recursos'
-import type {
-  AnaliseSolo,
-  CamadaAnalise,
-  CampoRevisavel,
-  UnidadeDoLaudo,
-} from '@/api/tipos'
+  camadasDaAnaliseOptions,
+  useAtualizarAposRevisao,
+  useLigarAmostraAoTalhao,
+  useRevisarCamada,
+  type AnaliseSolo,
+  type CamadaAnalise,
+  type CampoRevisavel,
+  type UnidadeDoLaudo,
+} from '@/features/talhoes/data/laudo'
+import { talhoesOptions } from '@/features/talhoes/data/lista'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Button } from '@/components/ui/button'
 import { buttonVariants } from '@/components/ui/button-variants'
@@ -81,22 +80,21 @@ export function RevisarLaudoPage() {
   const { id, laudoId } = useParams<{ id: string; laudoId: string }>()
   const talhaoId = Number(id)
   const analiseId = Number(laudoId)
-  const queryClient = useQueryClient()
+  const ligarAmostra = useLigarAmostraAoTalhao(analiseId)
+  const revisar = useRevisarCamada(analiseId)
+  const atualizarAposRevisao = useAtualizarAposRevisao(analiseId, talhaoId)
   const pagina = useTalhaoComFazenda(talhaoId)
 
-  const analise = useQuery({
-    queryKey: ['analise-solo', analiseId],
-    queryFn: () => buscarAnaliseSolo(analiseId),
-  })
-  const camadas = useQuery({
-    queryKey: ['analise-solo-camadas', analiseId],
-    queryFn: () => listarCamadasAnalise(analiseId),
-    enabled:
+  const analise = useQuery(analiseSoloOptions(analiseId))
+  const camadas = useQuery(
+    camadasDaAnaliseOptions(
+      analiseId,
       analise.data?.extractionStatus === 'EXTRACTED' ||
-      analise.data?.extractionStatus === 'REVIEWED',
-  })
+        analise.data?.extractionStatus === 'REVIEWED',
+    ),
+  )
 
-  const talhoes = useQuery({ queryKey: ['talhoes'], queryFn: listarTalhoes })
+  const talhoes = useQuery(talhoesOptions())
   const [camadaAtiva, setCamadaAtiva] = useState(0)
   const [rascunhos, setRascunhos] = useState<Record<number, Rascunhos>>({})
   const [pdfAberto, setPdfAberto] = useState(false)
@@ -132,16 +130,14 @@ export function RevisarLaudoPage() {
     fieldId: number | null,
     profundidade: { de: number; ate: number } | null,
   ) {
-    await ligarAmostraAoTalhao(analiseId, alvo.id, {
+    // Depois de ligar, o laudo passa a aparecer (ou some) na lista do talhão ligado e a cultura
+    // dele muda a classe do K no RS e em SC (INT-01): a atualização fica em useLigarAmostraAoTalhao.
+    await ligarAmostra.mutateAsync({
+      camadaId: alvo.id,
       fieldId,
       depthFromCm: profundidade?.de ?? null,
       depthToCm: profundidade?.ate ?? null,
     })
-    await queryClient.invalidateQueries({ queryKey: ['analise-solo-camadas', analiseId] })
-    // O laudo passa a aparecer (ou some) na lista do talhão ligado.
-    await queryClient.invalidateQueries({ queryKey: ['analises-solo'] })
-    // A cultura do talhão ligado muda a classe do K no RS e em SC (INT-01).
-    await queryClient.invalidateQueries({ queryKey: ['interpretacao-camada', analiseId] })
   }
   const buscarPdf = () => baixarPdfAnaliseSolo(laudo!.objectKey)
 
@@ -150,17 +146,9 @@ export function RevisarLaudoPage() {
     valores: Partial<Record<CampoRevisavel, string | null>>,
     unidades: Partial<Record<CampoRevisavel, UnidadeDoLaudo>>,
   ) {
-    const revisada = await revisarCamada(analiseId, alvo.id, valores, unidades)
-    queryClient.setQueryData<CamadaAnalise[]>(
-      ['analise-solo-camadas', analiseId],
-      (atuais) => atuais?.map((c) => (c.id === revisada.id ? revisada : c)),
-    )
+    await revisar.mutateAsync({ camadaId: alvo.id, valores, unidades })
     setRascunhos((atuais) => ({ ...atuais, [alvo.id]: {} }))
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['analise-solo', analiseId] }),
-      queryClient.invalidateQueries({ queryKey: ['analises-solo', talhaoId] }),
-      queryClient.invalidateQueries({ queryKey: ['interpretacao-camada', analiseId] }),
-    ])
+    await atualizarAposRevisao()
   }
 
   const cabecalho = (
