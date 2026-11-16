@@ -126,6 +126,7 @@ async function preparar(
     sessionStorage.setItem('safraLogic_refresh_token', 'x')
   }, token)
   const sem = Math.max(CASOS[caso], 0)
+  const removidas = new Set<number>()
   await page.route('**/api/v1/**', (route) => {
     const url = new URL(route.request().url())
     const caminho = url.pathname.replace('/api/v1', '')
@@ -141,6 +142,26 @@ async function preparar(
     if (caminho === '/fields/100/cycles/results')
       return json(route, [resultado(caso, status)])
     if (caminho === '/cycles/1/result') return json(route, resultado(caso, status))
+    if (
+      route.request().method() === 'PATCH' &&
+      /\/operations\/\d+\/cost$/.test(caminho)
+    ) {
+      removidas.add(Number(/operations\/(\d+)\/cost/.exec(caminho)?.[1]))
+      return json(route, operacoes(1)[0])
+    }
+    if (caminho === '/cycles/1/operations' && url.searchParams.get('withoutCost')) {
+      const todas = operacoes(sem).filter((o) => !removidas.has(o.id))
+      const pagina = Number(url.searchParams.get('page') ?? 0)
+      return json(route, {
+        content: todas.slice(pagina * 20, pagina * 20 + 20),
+        page: {
+          size: 20,
+          number: pagina,
+          totalElements: todas.length,
+          totalPages: Math.ceil(todas.length / 20),
+        },
+      })
+    }
     if (caminho === '/cycles/1/operations') return json(route, operacoes(sem))
     if (caminho === '/operations') return json(route, operacoes(sem))
     return json(route, [])
@@ -214,10 +235,26 @@ test('Informar custo abre a lista, com foco no diálogo e sem rolagem horizontal
   await page.getByRole('button', { name: 'Informar custo' }).click()
   const dialogo = page.getByRole('dialog', { name: 'Informar custo das operações' })
   await expect(dialogo).toBeVisible()
-  await expect(dialogo.getByLabel(/Pulverização, 01\/10\/2026/)).toBeVisible()
+  const primeira = dialogo.getByRole('textbox', { name: /Pulverização, 01\/10\/2026/ })
+  await expect(primeira).toBeVisible()
+  await expect(dialogo.getByText('Custo da operação (R$)').first()).toBeVisible()
+  await expect(dialogo.getByText(/Página 1 de 2, mostrando 1–20 de 30/)).toBeVisible()
+  // Alvo de toque: o campo e o Salvar de cada linha têm 44 px abaixo de 1024 px.
+  if (largura < 1024) {
+    const alturas = await dialogo
+      .locator('li input, li button')
+      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))
+    expect(Math.min(...alturas)).toBeGreaterThanOrEqual(44)
+  }
   const sobra = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   )
   expect(sobra).toBeLessThanOrEqual(0)
   await fotografar(page, info.outputPath(`informar-custo-${largura}.jpg`))
+  // Salva uma linha: ela sai da lista e o total cai para 29.
+  await primeira.fill('1.234,50')
+  await dialogo
+    .getByRole('button', { name: /Salvar custo, Pulverização de 01\/10\/2026/ })
+    .click()
+  await expect(dialogo.getByText(/mostrando 1–20 de 29/)).toBeVisible()
 })
