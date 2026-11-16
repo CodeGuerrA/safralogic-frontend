@@ -1,15 +1,82 @@
-import { postStream } from './client'
+import { api, ApiError, postStream } from './client'
 
 export type EstadoFerramenta = 'executando' | 'concluida' | 'erro'
+
+/** Tipos da lista fechada do backend (ActionType): não existe apagar. */
+export type TipoAcao = 'criar' | 'editar' | 'agendar' | 'reagendar'
+
+/**
+ * Proposta de gravação que o assistente montou com dados lidos do sistema.
+ * Nada foi gravado: só o Confirmar da pessoa executa.
+ */
+export interface AcaoPendente {
+  id: string
+  tipo: TipoAcao
+  resumo: string[]
+  link: string | null
+  /** Instante ISO em que o backend descarta a proposta (10 minutos). */
+  venceEm: string
+}
+
+export interface Escolha {
+  rotulo: string
+  valor: string
+}
 
 export type EventoAssistente =
   | { tipo: 'delta'; texto: string }
   | { tipo: 'ferramenta'; nome: string; estado: EstadoFerramenta }
+  | { tipo: 'acao_pendente'; acao: AcaoPendente }
+  | { tipo: 'escolhas'; itens: Escolha[] }
 
 export interface EntradaAssistente {
   mensagem: string
   arquivoBase64: string | null
   mimeType: string | null
+}
+
+/** Só caminho interno do portal: `//host` e `https://` levariam para fora. */
+function linkInterno(link: unknown): string | null {
+  return typeof link === 'string' && link.startsWith('/') && !link.startsWith('//') ? link : null
+}
+
+const MAPA_TIPO_ACAO: Record<string, TipoAcao> = {
+  CREATE: 'criar',
+  UPDATE: 'editar',
+  SCHEDULE: 'agendar',
+  RESCHEDULE: 'reagendar',
+}
+
+/**
+ * Valida campo a campo: um evento de ação malformado some em vez de virar um
+ * cartão com Confirmar apontando para id vazio. Tipo fora da lista fechada
+ * também some — o cliente nunca mostra Confirmar para algo que não conhece.
+ */
+function interpretarAcaoPendente(obj: Record<string, unknown>): AcaoPendente | null {
+  const { id, type, summary, link, expiresAt } = obj
+  const tipo = typeof type === 'string' ? MAPA_TIPO_ACAO[type] : undefined
+  if (typeof id !== 'string' || !id || !tipo) return null
+  if (!Array.isArray(summary) || !summary.every((l) => typeof l === 'string')) return null
+  if (typeof expiresAt !== 'string' || Number.isNaN(Date.parse(expiresAt))) return null
+  return {
+    id,
+    tipo,
+    resumo: summary as string[],
+    link: linkInterno(link),
+    venceEm: expiresAt,
+  }
+}
+
+function interpretarEscolhas(obj: Record<string, unknown>): Escolha[] | null {
+  if (!Array.isArray(obj.items)) return null
+  const itens = obj.items.flatMap((item: unknown) => {
+    if (typeof item !== 'object' || item === null) return []
+    const { label, value } = item as Record<string, unknown>
+    return typeof label === 'string' && typeof value === 'string' && label && value
+      ? [{ rotulo: label, valor: value }]
+      : []
+  })
+  return itens.length > 0 ? itens : null
 }
 
 const MAPA_EVENTO_FERRAMENTA: Record<string, EstadoFerramenta> = {
@@ -42,6 +109,16 @@ function interpretarLinha(linha: string): EventoAssistente | null {
 
   if (typeof obj.delta === 'string') {
     return { tipo: 'delta', texto: obj.delta }
+  }
+
+  if (obj.event === 'pending_action') {
+    const acao = interpretarAcaoPendente(obj)
+    return acao ? { tipo: 'acao_pendente', acao } : null
+  }
+
+  if (obj.event === 'choices') {
+    const itens = interpretarEscolhas(obj)
+    return itens ? { tipo: 'escolhas', itens } : null
   }
 
   if (typeof obj.event === 'string' && typeof obj.tool === 'string') {
@@ -109,5 +186,67 @@ export async function* enviarMensagemAssistente(
     }
   } finally {
     await leitor.cancel().catch(() => {})
+  }
+}
+
+export type DecisaoAcao = 'confirmar' | 'cancelar' | 'desfazer'
+
+export type SituacaoResposta = 'salva' | 'cancelada' | 'desfeita' | 'falhou' | 'vencida'
+
+export interface RespostaAcao {
+  situacao: SituacaoResposta
+  mensagem: string
+  link: string | null
+  /** Id da ação inversa: só vem em edição e remarcação salvas. */
+  idDesfazer: string | null
+}
+
+interface ActionOutcomeResponse {
+  status: 'SAVED' | 'CANCELLED' | 'UNDONE' | 'FAILED'
+  message: string
+  link?: string | null
+  undoActionId?: string | null
+}
+
+const CAMINHO_DECISAO: Record<DecisaoAcao, string> = {
+  confirmar: 'confirm',
+  cancelar: 'cancel',
+  desfazer: 'undo',
+}
+
+const MAPA_SITUACAO: Record<ActionOutcomeResponse['status'], SituacaoResposta> = {
+  SAVED: 'salva',
+  CANCELLED: 'cancelada',
+  UNDONE: 'desfeita',
+  FAILED: 'falhou',
+}
+
+/**
+ * Manda só o id: tipo e dados ficaram no servidor quando a proposta nasceu,
+ * então o cliente não consegue trocar o que vai ser gravado. O 404 junta
+ * vencida, já usada e de outra pessoa — o backend responde igual de
+ * propósito, e a tela diz o mesmo nos três casos.
+ */
+export async function decidirAcao(id: string, decisao: DecisaoAcao): Promise<RespostaAcao> {
+  try {
+    const resposta = await api.post<ActionOutcomeResponse>(
+      `/ai/actions/${encodeURIComponent(id)}/${CAMINHO_DECISAO[decisao]}`,
+    )
+    return {
+      situacao: MAPA_SITUACAO[resposta.status] ?? 'falhou',
+      mensagem: resposta.message,
+      link: linkInterno(resposta.link),
+      idDesfazer: resposta.undoActionId ?? null,
+    }
+  } catch (erro) {
+    if (erro instanceof ApiError && erro.status === 404) {
+      return {
+        situacao: 'vencida',
+        mensagem: 'Este pedido venceu ou já foi usado. Peça de novo ao assistente.',
+        link: null,
+        idDesfazer: null,
+      }
+    }
+    throw erro
   }
 }

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react'
-import { enviarMensagemAssistente } from '@/api/assistente'
+import { decidirAcao, enviarMensagemAssistente, type DecisaoAcao } from '@/api/assistente'
 import { ApiError } from '@/api/client'
 import { useAuth } from '@/features/auth/useAuth'
 import { AssistenteAcoesContext, AssistenteEstadoContext, type AnexoPendente } from './assistente-context'
+import { desfechoDaDecisao } from './desfechoDaDecisao'
 import { conversaReducer, ESTADO_INICIAL_CONVERSA } from './conversaReducer'
 import { carregarAberto, carregarHistorico, limparHistorico, salvarAberto, salvarHistorico } from './historico'
-import type { MensagemChat } from './tipos'
+import type { AcaoNaMensagem, MensagemChat } from './tipos'
 
 function gerarId() {
   return `msg-${crypto.randomUUID()}`
@@ -123,14 +124,15 @@ export function AssistenteProvider({ children }: { readonly children: ReactNode 
             bufferTexto += evento.texto
             temporizadorFlush ??= setTimeout(flushTexto, 60)
           } else {
-            // Ferramenta muda a ordem visual (card antes do texto que vem depois) — esvazia o buffer primeiro.
+            // Cartão muda a ordem visual (vem antes do texto que chega depois) — esvazia o buffer primeiro.
             flushTexto()
-            dispatch({
-              tipo: 'FERRAMENTA',
-              id: idResposta,
-              nome: evento.nome,
-              estado: evento.estado,
-            })
+            if (evento.tipo === 'ferramenta') {
+              dispatch({ tipo: 'FERRAMENTA', id: idResposta, nome: evento.nome, estado: evento.estado })
+            } else if (evento.tipo === 'acao_pendente') {
+              dispatch({ tipo: 'ACAO_PENDENTE', id: idResposta, acao: evento.acao })
+            } else {
+              dispatch({ tipo: 'ESCOLHAS', id: idResposta, itens: evento.itens })
+            }
           }
         }
         flushTexto()
@@ -168,6 +170,34 @@ export function AssistenteProvider({ children }: { readonly children: ReactNode 
     controladorRef.current?.abort()
   }, [])
 
+  /*
+   * Confirmar e Cancelar mandam o id da proposta; Desfazer manda o id da ação
+   * inversa que voltou no Salvo. O cartão é sempre achado pelo id da proposta,
+   * então os três desfechos ficam no mesmo cartão.
+   */
+  const decidir = useCallback(async (acao: AcaoNaMensagem, decisao: DecisaoAcao) => {
+    const idEnviado = decisao === 'desfazer' ? acao.idDesfazer : acao.id
+    if (!idEnviado) return
+    dispatch({ tipo: 'ATUALIZAR_ACAO', idAcao: acao.id, mudanca: { situacao: 'enviando', mensagem: null } })
+    try {
+      const resposta = await decidirAcao(idEnviado, decisao)
+      dispatch({ tipo: 'ATUALIZAR_ACAO', idAcao: acao.id, mudanca: desfechoDaDecisao(acao, decisao, resposta) })
+    } catch (error) {
+      // Rede ou 5xx: a proposta pode seguir valendo, então volta a esperar o clique com o motivo à vista.
+      dispatch({
+        tipo: 'ATUALIZAR_ACAO',
+        idAcao: acao.id,
+        mudanca: {
+          situacao: decisao === 'desfazer' ? 'salva' : 'aguardando',
+          mensagem:
+            error instanceof ApiError
+              ? error.message
+              : 'Não foi possível falar com o sistema. Verifique sua conexão e tente de novo.',
+        },
+      })
+    }
+  }, [])
+
   const abrir = useCallback(() => dispatch({ tipo: 'ABRIR' }), [])
   const fechar = useCallback(() => dispatch({ tipo: 'FECHAR' }), [])
   const limpar = useCallback(() => {
@@ -176,8 +206,8 @@ export function AssistenteProvider({ children }: { readonly children: ReactNode 
   }, [user])
 
   const acoes = useMemo(
-    () => ({ enviar, cancelar, abrir, fechar, limpar }),
-    [enviar, cancelar, abrir, fechar, limpar],
+    () => ({ enviar, cancelar, decidir, abrir, fechar, limpar }),
+    [enviar, cancelar, decidir, abrir, fechar, limpar],
   )
 
   return (
