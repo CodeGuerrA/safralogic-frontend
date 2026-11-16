@@ -21,6 +21,7 @@ import { DetalheOperacaoDialog } from '@/features/operacoes/DetalheOperacaoDialo
 import { OperacaoFormDialog } from '@/features/operacoes/OperacaoFormDialog'
 import { useSituacaoOperacao } from '@/features/operacoes/useSituacaoOperacao'
 import { AgendaOperacoes } from '@/features/operacoes/AgendaOperacoes'
+import { VisitasDeTodosTalhoes } from '@/features/visitas/VisitasDeTodosTalhoes'
 import { useCelular } from '@/lib/useCelular'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { EstadoErro } from '@/components/EstadoErro'
@@ -89,11 +90,12 @@ function Indicador({
   )
 }
 
+type Visao = 'agenda' | 'mes' | 'visitas'
+
 /** Sem escolha na URL, o mês abre no tablet e no computador e a agenda no celular. */
-function abreNoMes(visao: string | null, celular: boolean) {
-  if (visao === 'mes') return true
-  if (visao === 'agenda') return false
-  return !celular
+function visaoAberta(visao: string | null, celular: boolean): Visao {
+  if (visao === 'mes' || visao === 'agenda' || visao === 'visitas') return visao
+  return celular ? 'agenda' : 'mes'
 }
 
 export function DashboardPage() {
@@ -210,13 +212,13 @@ export function DashboardPage() {
    * agenda abre primeiro, e o mês continua a um toque em "Ver o mês".
    */
   const celular = useCelular()
-  const verMes = abreNoMes(parametros.get('visao'), celular)
+  const visao = visaoAberta(parametros.get('visao'), celular)
   // Empilha histórico de propósito: o Voltar do navegador volta da visão do mês para a agenda.
-  const trocarVisao = (visao: string) =>
+  const trocarVisao = (nova: string) =>
     setParametros(
       (atuais) => {
         const novos = new URLSearchParams(atuais)
-        novos.set('visao', visao)
+        novos.set('visao', nova)
         return novos
       },
       { preventScrollReset: true },
@@ -308,7 +310,7 @@ export function DashboardPage() {
         16/11/2026): é nele que se clica no dia para agendar.
       */}
       {!carregando && (
-        <Tabs asChild value={verMes ? 'mes' : 'agenda'} onValueChange={trocarVisao}>
+        <Tabs asChild value={visao} onValueChange={trocarVisao}>
           <Superficie>
             {/*
               A ação mora na faixa das abas, dentro da caixa: botão solto no fundo do
@@ -322,6 +324,7 @@ export function DashboardPage() {
               >
                 <TabsTrigger value="agenda">Agenda</TabsTrigger>
                 <TabsTrigger value="mes">Mês</TabsTrigger>
+                <TabsTrigger value="visitas">Visitas</TabsTrigger>
               </TabsList>
               {/* O recuo em volta é o alcance do anel de foco: a caixa corta (cantos redondos). */}
               <div className="shrink-0 py-(--ring-reach)">
@@ -383,6 +386,10 @@ export function DashboardPage() {
               <div className="border-border mt-4 border-t pt-4">
                 <LegendaOperacoes />
               </div>
+            </TabsContent>
+
+            <TabsContent value="visitas">
+              <VisitasDeTodosTalhoes talhaoPorId={talhaoPorId} />
             </TabsContent>
           </Superficie>
         </Tabs>

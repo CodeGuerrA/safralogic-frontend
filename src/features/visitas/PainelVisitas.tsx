@@ -20,6 +20,7 @@ import { BotaoDaSecao, Secao, type AcaoDaSecao } from '@/components/Secao'
 import { COLUNAS_DE_VISITA } from './colunasDeVisita'
 import { VisitaFormDialog } from './VisitaFormDialog'
 import { VisitaDetalheDialog } from './VisitaDetalheDialog'
+import { invalidarVisitas } from './chavesDeVisitas'
 
 interface PainelVisitasProps {
   readonly talhaoId: number
@@ -79,7 +80,7 @@ export function PainelVisitas({
     setErroExclusao(null)
     try {
       await excluirVisita(itemExclusao.id)
-      await queryClient.invalidateQueries({ queryKey: ['visitas', talhaoId] })
+      await invalidarVisitas(queryClient)
       aoMudarExclusaoAberta(false)
       toast.success('Visita excluída', { description: itemExclusao.title })
     } catch (error) {
@@ -97,7 +98,7 @@ export function PainelVisitas({
     setErroFinalizar(null)
     try {
       await finalizarVisita(finalizarAlvo.id)
-      await queryClient.invalidateQueries({ queryKey: ['visitas', talhaoId] })
+      await invalidarVisitas(queryClient)
       setFinalizarAlvo(null)
       toast.success('Visita finalizada', { description: finalizarAlvo.title })
     } catch (error) {
