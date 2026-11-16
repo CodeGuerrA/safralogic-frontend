@@ -1,5 +1,4 @@
-import { useQueries } from '@tanstack/react-query'
-import { listarFazendas, listarTalhoes } from '@/api/recursos'
+import { useTalhoesEFazendas } from '@/features/talhoes/data/fichaDoTalhao'
 
 /**
  * O talhão da rota e a fazenda dele, pelo mesmo join no cliente de
@@ -7,12 +6,7 @@ import { listarFazendas, listarTalhoes } from '@/api/recursos'
  * calculadora e do histórico, que precisam do nome, da área e da UF.
  */
 export function useTalhaoComFazenda(talhaoId: number) {
-  const [talhoes, fazendas] = useQueries({
-    queries: [
-      { queryKey: ['talhoes'], queryFn: listarTalhoes },
-      { queryKey: ['fazendas'], queryFn: listarFazendas },
-    ],
-  })
+  const { talhoes, fazendas } = useTalhoesEFazendas()
   const talhao = talhoes.data?.find((t) => t.id === talhaoId)
   const fazenda = fazendas.data?.find((f) => f.id === talhao?.farmId)
 

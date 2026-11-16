@@ -1,17 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Calculator, SearchX } from 'lucide-react'
-import {
-  listarFazendas,
-  listarTalhoes,
-  excluirTalhao,
-  listarOperacoes,
-  listarVisitasDoTalhao,
-  listarAnalisesSolo,
-  listarCiclosDoTalhao,
-} from '@/api/recursos'
-import { ApiError } from '@/api/client'
 import { toast } from 'sonner'
 import { EstadoErro } from '@/components/EstadoErro'
 import { buttonVariants } from '@/components/ui/button-variants'
@@ -29,6 +18,12 @@ import { PainelAnaliseSolo } from '@/features/talhoes/PainelAnaliseSolo'
 import { PainelVisitas } from '@/features/visitas/PainelVisitas'
 import { TopoDoTalhao } from '@/features/talhoes/TopoDoTalhao'
 import { EsqueletoDoTalhao } from '@/features/talhoes/EsqueletoDoTalhao'
+import {
+  mensagemDoErro,
+  useAbasDoTalhao,
+  useExcluirTalhao,
+  useTalhoesEFazendas,
+} from '@/features/talhoes/data/fichaDoTalhao'
 
 const ABAS = ['operacoes', 'visitas', 'laudos', 'safras'] as const
 type Aba = (typeof ABAS)[number]
@@ -62,7 +57,6 @@ export function TalhaoDetalhePage() {
   const { id } = useParams<{ id: string }>()
   const talhaoId = Number(id)
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
   const [parametros, setParametros] = useSearchParams()
   const aba = abaDoEndereco(parametros.get('aba'))
 
@@ -78,25 +72,10 @@ export function TalhaoDetalhePage() {
     )
   }
 
-  const [talhoes, fazendas] = useQueries({
-    queries: [
-      { queryKey: ['talhoes'], queryFn: listarTalhoes },
-      { queryKey: ['fazendas'], queryFn: listarFazendas },
-    ],
-  })
+  const { talhoes, fazendas } = useTalhoesEFazendas()
 
   // As mesmas chaves dos painéis: as contagens das abas não fazem requisição a mais.
-  const [operacoes, visitas, laudos, ciclos] = useQueries({
-    queries: [
-      { queryKey: ['operacoes'], queryFn: listarOperacoes },
-      { queryKey: ['visitas', talhaoId], queryFn: () => listarVisitasDoTalhao(talhaoId) },
-      {
-        queryKey: ['analises-solo', talhaoId],
-        queryFn: () => listarAnalisesSolo(talhaoId),
-      },
-      { queryKey: ['ciclos', talhaoId], queryFn: () => listarCiclosDoTalhao(talhaoId) },
-    ],
-  })
+  const { operacoes, visitas, laudos, ciclos } = useAbasDoTalhao(talhaoId)
   const contagens: Record<Aba, number | undefined> = {
     operacoes: operacoes.data?.filter((o) => o.fieldId === talhaoId).length,
     visitas: visitas.data?.length,
@@ -119,24 +98,18 @@ export function TalhaoDetalhePage() {
 
   const [editarAberto, setEditarAberto] = useState(false)
   const [excluirAberto, setExcluirAberto] = useState(false)
-  const [excluindo, setExcluindo] = useState(false)
+  const excluirTalhao = useExcluirTalhao()
   const [erroExclusao, setErroExclusao] = useState<string | null>(null)
 
   async function confirmarExclusao() {
     if (!talhao) return
-    setExcluindo(true)
     setErroExclusao(null)
     try {
-      await excluirTalhao(talhao.id)
-      await queryClient.invalidateQueries({ queryKey: ['talhoes'] })
+      await excluirTalhao.mutateAsync(talhao.id)
       toast.success('Talhão excluído', { description: talhao.name })
       navigate(talhao.farmId ? `/fazendas/${talhao.farmId}` : '/talhoes')
     } catch (error) {
-      setErroExclusao(
-        error instanceof ApiError ? error.message : 'Não foi possível excluir o talhão.',
-      )
-    } finally {
-      setExcluindo(false)
+      setErroExclusao(mensagemDoErro(error, 'Não foi possível excluir o talhão.'))
     }
   }
 
@@ -278,7 +251,7 @@ export function TalhaoDetalhePage() {
               </>
             }
             aoConfirmar={confirmarExclusao}
-            excluindo={excluindo}
+            excluindo={excluirTalhao.isPending}
             erro={erroExclusao}
           />
         </>
