@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { criarQueryClient } from '@/lib/queryClient'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout/AppShell'
@@ -74,16 +75,7 @@ const RelatoriosPage = lazy(() =>
 // Protótipo do UI-04: com DEV falso o Vite descarta o ramo e o chunk nem é gerado.
 const Prototipo = import.meta.env.DEV ? lazy(() => import('@/prototipo/Prototipo')) : null
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      // Dado agronômico não muda a cada segundo; 30s evita refetch em toda navegação.
-      staleTime: 30_000,
-      retry: 1,
-      refetchOnWindowFocus: false,
-    },
-  },
-})
+const queryClient = criarQueryClient()
 
 /** Espera do carregamento da rota — esqueleto, nunca tela branca. */
 function CarregandoRota() {
