@@ -23,12 +23,8 @@ interface InformarCustoDialogProps {
 
 const MENSAGEM_SAFRA_ENCERRADA =
   'Safra encerrada: o custo não muda depois do encerramento.'
-/** Tempo da saída da linha salva; sem movimento para quem pede menos movimento. */
+/** Tempo da saída da linha salva; com menos movimento ela só some aos poucos, sem deslocar. */
 const SAIDA_MS = 150
-
-const pedeMenosMovimento = () =>
-  typeof window.matchMedia === 'function' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Depois que a linha sai, o foco vai para o campo vizinho: sem isso ele cai no começo do diálogo. */
 const focarDepois = (id: string) =>
@@ -124,7 +120,7 @@ export function InformarCustoDialog({
         delete resto[operacao.id]
         return resto
       })
-      if (!pedeMenosMovimento()) await esperar(SAIDA_MS)
+      await esperar(SAIDA_MS)
       await custo.recalcular()
       toast.success('Custo salvo')
       focarDepois(vizinha ? `custo-operacao-${vizinha.id}` : 'custo-voltar')

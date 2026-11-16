@@ -36,8 +36,8 @@ export function LinhaDeCustoPendente({
   const tituloId = `titulo-${id}`
   return (
     <li
-      className={`space-y-2 py-4 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] first:pt-0 motion-reduce:transition-none ${
-        saindo ? 'translate-x-2 opacity-0' : ''
+      className={`space-y-2 py-4 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] first:pt-0 ${
+        saindo ? 'translate-x-2 opacity-0 motion-reduce:translate-x-0' : ''
       }`}
     >
       <div className="min-w-0">
