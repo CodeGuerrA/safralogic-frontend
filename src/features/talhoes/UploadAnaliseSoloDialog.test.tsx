@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderComProviders } from '@/test/render'
 import { UploadAnaliseSoloDialog } from './UploadAnaliseSoloDialog'
@@ -131,5 +131,27 @@ describe('UploadAnaliseSoloDialog', () => {
       await screen.findByRole('alertdialog', { name: 'Descartar o laudo escolhido?' }),
     ).toBeInTheDocument()
     expect(aoMudarAberto).not.toHaveBeenCalled()
+  })
+
+  it('o rodapé diz que falta o laudo e o resumo mostra o arquivo escolhido', async () => {
+    renderComProviders(
+      <UploadAnaliseSoloDialog
+        aberto
+        aoMudarAberto={() => {}}
+        fieldId={100}
+        aoSalvar={vi.fn()}
+      />,
+    )
+    expect(screen.getByRole('region', { name: 'Laudo em PDF' })).toBeInTheDocument()
+    expect(screen.getByText('Falta 1 item para enviar o laudo.')).toBeInTheDocument()
+
+    const input = document.getElementById('analise-solo-arquivo') as HTMLInputElement
+    fireEvent.change(input, {
+      target: { files: [new File(['%PDF'], 'laudo.pdf', { type: 'application/pdf' })] },
+    })
+
+    const resumo = screen.getByRole('complementary', { name: 'Resumo do envio' })
+    expect(await within(resumo).findByText('laudo.pdf (1 KB)')).toBeInTheDocument()
+    expect(screen.getByText('Tudo pronto para enviar o laudo.')).toBeInTheDocument()
   })
 })
