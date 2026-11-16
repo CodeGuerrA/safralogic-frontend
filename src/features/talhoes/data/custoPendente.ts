@@ -1,4 +1,10 @@
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { ApiError } from '@/api/client'
 import {
   TAMANHO_DA_PAGINA_DE_CUSTO,
@@ -18,22 +24,28 @@ export { TAMANHO_DA_PAGINA_DE_CUSTO }
 /** Código que o servidor manda quando a safra já foi encerrada. */
 const SAFRA_ENCERRADA = 'OPERATION_COST_CYCLE_COMPLETED'
 
-/** As operações da safra sem custo, uma página por vez (a anterior fica na tela enquanto a nova chega). */
-export function useOperacoesSemCusto(safraId: number, pagina: number, aberto: boolean) {
-  return useQuery({
+/** A consulta paginada; a chave é a mesma de sempre, dentro do prefixo ['operacoes-da-safra'] que o recálculo invalida. */
+export const operacoesSemCustoOptions = (safraId: number, pagina: number) =>
+  queryOptions({
     queryKey: ['operacoes-da-safra', safraId, 'sem-custo', pagina],
     queryFn: () => listarOperacoesSemCusto(safraId, pagina),
-    enabled: aberto,
     placeholderData: keepPreviousData,
   })
-}
+
+/** As operações da safra sem custo, uma página por vez (a anterior fica na tela enquanto a nova chega). */
+export const useOperacoesSemCusto = (safraId: number, pagina: number, aberto: boolean) =>
+  useQuery({ ...operacoesSemCustoOptions(safraId, pagina), enabled: aberto })
 
 /** Grava o custo de uma operação e, separado, recalcula tudo o que depende dele. */
 export function useCustoDaOperacao() {
   const queryClient = useQueryClient()
+  const gravacao = useMutation({
+    mutationFn: ({ operacaoId, custo }: { operacaoId: number; custo: number }) =>
+      informarCustoDaOperacao(operacaoId, custo),
+  })
   return {
     gravar: (operacaoId: number, custo: number) =>
-      informarCustoDaOperacao(operacaoId, custo),
+      gravacao.mutateAsync({ operacaoId, custo }),
     recalcular: () => invalidarOperacoes(queryClient),
   }
 }
