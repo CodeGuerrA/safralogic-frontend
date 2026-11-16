@@ -438,6 +438,37 @@
   }
 
   /*
+   * Janela do Assistente: sobe do canto onde fica presa (embaixo, à direita), em vez
+   * de surgir do nada. Entra com a curva da gaveta; sai mais rápido, porque fechar é
+   * resposta e não pede atenção. Com menos movimento, a regra global logo abaixo zera.
+   */
+  @keyframes assistente-entra {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.97);
+    }
+  }
+
+  @keyframes assistente-sai {
+    to {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+
+  .janela-assistente {
+    transform-origin: bottom right;
+  }
+
+  .janela-assistente[data-state='open'] {
+    animation: assistente-entra 240ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .janela-assistente[data-state='closed'] {
+    animation: assistente-sai 160ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+  }
+
+  /*
    * Modal padrão (UI-03): tela cheia no celular, centralizado a partir de sm. Só o
    * centralizado usa translate(-50%, -50%), então cada tamanho tem a sua animação.
    */

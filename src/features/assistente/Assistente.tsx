@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useAuth } from '@/features/auth/useAuth'
 import { useAssistente } from './useAssistente'
 
@@ -14,9 +14,13 @@ const JanelaAssistente = lazy(() =>
 export function Assistente() {
   const { isAuthenticated } = useAuth()
   const { aberto } = useAssistente()
+  const [jaAbriu, setJaAbriu] = useState(false)
 
-  // O botão que abre fica no cabeçalho do AppShell; aqui só a janela.
-  if (!isAuthenticated || !aberto) return null
+  // Depois da primeira abertura a janela fica montada e o Dialog cuida de abrir e
+  // fechar: desmontar ao fechar cortava a animação de saída. O código da janela
+  // continua carregando só na primeira vez. Os botões que abrem ficam no AppShell.
+  if (aberto && !jaAbriu) setJaAbriu(true)
+  if (!isAuthenticated || !(aberto || jaAbriu)) return null
 
   return (
     <Suspense fallback={null}>
