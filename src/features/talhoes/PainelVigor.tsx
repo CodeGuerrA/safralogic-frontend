@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CloudOff, MapPin, MapPinned, Satellite, Pencil } from 'lucide-react'
 import { toast } from 'sonner'
@@ -72,14 +72,8 @@ export function PainelVigor({ talhao, fazenda }: PainelVigorProps) {
     vigor.data?.current?.partial === true &&
     consultasFeitas() - baseDeConsultas >= MAXIMO_DE_NOVAS_CONSULTAS
 
-  const atual = useMemo(
-    () => (vigor.data?.current ? umaPorData(vigor.data.current) : null),
-    [vigor.data?.current],
-  )
-  const anterior = useMemo(
-    () => (vigor.data?.previous ? umaPorData(vigor.data.previous) : null),
-    [vigor.data?.previous],
-  )
+  const atual = vigor.data?.current ? umaPorData(vigor.data.current) : null
+  const anterior = vigor.data?.previous ? umaPorData(vigor.data.previous) : null
 
   const dialogo = (
     <PontoDoTalhaoDialog

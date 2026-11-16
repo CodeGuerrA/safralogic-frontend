@@ -129,6 +129,12 @@ export function LocalizacaoMapaPicker({
       aria-label={rotuloAcessivel}
     >
       <MapContainer center={centro} zoom={zoom} className="h-full w-full">
+        {/*
+          Camada: OpenStreetMap (decisão de 16/11/2026). O satélite do Esri World Imagery não entra:
+          não achei texto da Esri que permita o uso anônimo (sem chave) por app de terceiros; as
+          fontes (community.esri.com, leaflet-providers issue 204) dizem que exige conta ArcGIS ou
+          chave, e conta/chave só o Carlos cria. Se criar, a troca é só a URL e a atribuição.
+        */}
         <TileLayer
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
