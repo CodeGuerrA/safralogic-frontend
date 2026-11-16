@@ -51,6 +51,8 @@ const SEM_NUMEROS = {
   operationalProfit: null,
   profitabilityPercent: null,
   breakEvenBagsPerHectare: null,
+  expectedSalePricePerBag: null,
+  breakEvenPriceSource: null,
 }
 
 function resultado(base: Ciclo, extra: Partial<ResultadoDaSafra> = {}): ResultadoDaSafra {
