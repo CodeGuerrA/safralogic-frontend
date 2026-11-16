@@ -228,7 +228,7 @@ export function TabelaDados<T>({
 
   function conteudoPrincipal(item: T, conteudo: ReactNode) {
     const classe =
-      'focus-visible:-outline-offset-2 rounded-controle -mx-1 block max-w-full min-w-0 px-1 text-left max-lg:min-h-11 max-lg:content-center'
+      'focus-visible:outline-offset-(--ring-inset) rounded-controle -mx-1 block max-w-full min-w-0 px-1 text-left max-lg:min-h-11 max-lg:content-center'
     if (hrefLinha) {
       return (
         <Link to={hrefLinha(item)} className={classe} data-principal>

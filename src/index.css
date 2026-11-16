@@ -66,6 +66,10 @@
   --border: #dce1dd;
   --input: #878e88;
   --ring: #047857;
+  /* Anel de foco: 3 px, 2 px para fora; colado em borda que corta (overflow), vai por dentro. */
+  --ring-width: 3px;
+  --ring-offset: 2px;
+  --ring-inset: calc(var(--ring-width) * -1);
 
   /* Estados semânticos */
   --success: #15803d;
@@ -284,7 +288,10 @@
    * outline sem repor. Aqui o anel é reposto de forma consistente.
    */
   :focus-visible {
-    @apply outline-ring outline-2 outline-offset-2;
+    @apply outline-ring;
+    outline-style: solid;
+    outline-width: var(--ring-width);
+    outline-offset: var(--ring-offset);
   }
 
   /* O protótipo do UI-04 é o registro do que foi aprovado: mantém a barra lateral clara. */
@@ -700,7 +707,7 @@
   }
 
   .calendario-safra .fc-event:focus-visible {
-    outline: 2px solid var(--ring);
+    outline: var(--ring-width) solid var(--ring);
     outline-offset: 1px;
   }
 
