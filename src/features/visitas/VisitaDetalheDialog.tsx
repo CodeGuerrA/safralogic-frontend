@@ -17,8 +17,10 @@ interface VisitaDetalheDialogProps {
   readonly nomeDaSafra?: string
   readonly aoFechar: () => void
   /** Visita em andamento: edita e finaliza daqui. Finalizada é só leitura. */
-  readonly aoEditar: (visita: Visita) => void
-  readonly aoFinalizar: (visita: Visita) => void
+  readonly aoEditar?: (visita: Visita) => void
+  readonly aoFinalizar?: (visita: Visita) => void
+  /** Safra encerrada: a janela só lê, sem Editar nem Finalizar, mesmo com a visita em andamento. */
+  readonly somenteLeitura?: boolean
 }
 
 /** Parte da janela: faixa de título tingida (a mesma dos cadastros) e os dados embaixo. */
@@ -57,6 +59,7 @@ export function VisitaDetalheDialog({
   aoFechar,
   aoEditar,
   aoFinalizar,
+  somenteLeitura = false,
 }: VisitaDetalheDialogProps) {
   // Ao fechar, a visita vira null antes de a janela terminar de sair: guardar a última
   // evita o título trocar para "Visita" e o conteúdo sumir durante a saída.
@@ -83,7 +86,7 @@ export function VisitaDetalheDialog({
         titulo={visita?.title ?? 'Visita'}
         largura="larga"
         rodape={
-          visita && !finalizada ? (
+          visita && !finalizada && !somenteLeitura && aoEditar && aoFinalizar ? (
             <>
               <Button
                 type="button"

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { useQueries, useQueryClient } from '@tanstack/react-query'
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Calculator, SearchX } from 'lucide-react'
 import {
   listarFazendas,
@@ -10,6 +10,7 @@ import {
   listarVisitasDoTalhao,
   listarAnalisesSolo,
   listarCiclosDoTalhao,
+  listarVisitasDaSafra,
 } from '@/api/recursos'
 import { ApiError } from '@/api/client'
 import { toast } from 'sonner'
@@ -27,6 +28,17 @@ import { PainelCiclo } from '@/features/talhoes/PainelCiclo'
 import { PainelOperacoes } from '@/features/talhoes/PainelOperacoes'
 import { PainelAnaliseSolo } from '@/features/talhoes/PainelAnaliseSolo'
 import { PainelVisitas } from '@/features/visitas/PainelVisitas'
+import { SeletorDeSafra } from '@/features/talhoes/SeletorDeSafra'
+import {
+  OperacoesDaSafraEncerrada,
+  VisitasDaSafraEncerrada,
+} from '@/features/talhoes/SafraEncerrada'
+import { OperacoesSemSafra } from '@/features/talhoes/OperacoesSemSafra'
+import {
+  escolherSafra,
+  operacoesDaSafra,
+  safraEncerrada,
+} from '@/features/talhoes/safras'
 import { TopoDoTalhao } from '@/features/talhoes/TopoDoTalhao'
 
 const ABAS = ['operacoes', 'visitas', 'laudos', 'safras'] as const
@@ -70,6 +82,18 @@ export function TalhaoDetalhePage() {
     )
   }
 
+  // A safra também fica no endereço (?safra=12), como a aba; vale o que existe neste talhão.
+  function trocarSafra(idDaSafra: number) {
+    setParametros(
+      (atuais) => {
+        const novos = new URLSearchParams(atuais)
+        novos.set('safra', String(idDaSafra))
+        return novos
+      },
+      { replace: true, preventScrollReset: true },
+    )
+  }
+
   const [talhoes, fazendas] = useQueries({
     queries: [
       { queryKey: ['talhoes'], queryFn: listarTalhoes },
@@ -89,9 +113,23 @@ export function TalhaoDetalhePage() {
       { queryKey: ['ciclos', talhaoId], queryFn: () => listarCiclosDoTalhao(talhaoId) },
     ],
   })
+  const safra = escolherSafra(ciclos.data, parametros.get('safra'))
+  const lendoSafraEncerrada = safraEncerrada(safra)
+
+  // Safra encerrada: as visitas dela vêm da lista própria (a do talhão traz só a em andamento).
+  // A mesma chave da aba, então não faz requisição a mais.
+  const visitasDaEncerrada = useQuery({
+    queryKey: ['visitas-da-safra', safra?.id],
+    queryFn: () => listarVisitasDaSafra(safra!.id),
+    enabled: lendoSafraEncerrada,
+  })
+
+  // As contagens das abas dizem a mesma coisa que as listas: o que é da safra escolhida.
   const contagens: Record<Aba, number | undefined> = {
-    operacoes: operacoes.data?.filter((o) => o.fieldId === talhaoId).length,
-    visitas: visitas.data?.length,
+    operacoes: operacoes.data
+      ? operacoesDaSafra(operacoes.data, talhaoId, safra).length
+      : undefined,
+    visitas: lendoSafraEncerrada ? visitasDaEncerrada.data?.length : visitas.data?.length,
     laudos: laudos.data?.length,
     safras: ciclos.data?.length,
   }
@@ -206,15 +244,43 @@ export function TalhaoDetalhePage() {
                 </TabsTrigger>
               </TabsList>
 
+              {ciclos.data && safra && aba !== 'laudos' && (
+                <SeletorDeSafra
+                  ciclos={ciclos.data}
+                  selecionada={safra}
+                  aoEscolher={trocarSafra}
+                  mostrarAvisoDeLeitura={aba === 'operacoes' || aba === 'visitas'}
+                />
+              )}
+
               <TabsContent value="operacoes">
-                <PainelOperacoes talhaoId={talhao.id} emAba />
+                {lendoSafraEncerrada ? (
+                  <OperacoesDaSafraEncerrada
+                    safra={safra}
+                    talhao={talhao}
+                    fazenda={fazenda}
+                  />
+                ) : (
+                  <PainelOperacoes talhaoId={talhao.id} emAba safra={safra} />
+                )}
+                {safra && (
+                  <OperacoesSemSafra
+                    talhaoId={talhao.id}
+                    talhao={talhao}
+                    fazenda={fazenda}
+                  />
+                )}
               </TabsContent>
               <TabsContent value="visitas">
-                <PainelVisitas
-                  talhaoId={talhao.id}
-                  emAba
-                  aoIrParaSafras={() => trocarAba('safras')}
-                />
+                {lendoSafraEncerrada ? (
+                  <VisitasDaSafraEncerrada safra={safra} />
+                ) : (
+                  <PainelVisitas
+                    talhaoId={talhao.id}
+                    emAba
+                    aoIrParaSafras={() => trocarAba('safras')}
+                  />
+                )}
               </TabsContent>
               <TabsContent value="laudos">
                 <PainelAnaliseSolo
@@ -235,6 +301,7 @@ export function TalhaoDetalhePage() {
                 <PainelCiclo
                   talhaoId={talhao.id}
                   culturaAtual={talhao.crop}
+                  safraSelecionada={safra}
                   emAba
                   aoDefinirCultura={() => setEditarAberto(true)}
                 />

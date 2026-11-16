@@ -49,6 +49,36 @@ export interface Ciclo {
   /** null enquanto ativo */
   endDate: string | null
   status: StatusCiclo
+  /** Colheita lançada na safra; ausente ou null até o primeiro lançamento. */
+  harvestedBags?: number | null
+  harvestedAreaHectares?: number | null
+  salePricePerBag?: number | null
+}
+
+/**
+ * Conta econômica da safra (Embrapa, Circular Técnica 102). Todo número pode
+ * vir null: sem colheita, sem preço ou sem custo nas operações, o servidor não
+ * inventa valor.
+ */
+export interface ResultadoDaSafra {
+  cycleId: number
+  name: string
+  culture: string
+  startDate: string
+  endDate: string | null
+  status: StatusCiclo
+  totalCost: number | null
+  operationsWithoutCost: number
+  areaHectares: number | null
+  harvestedBags: number | null
+  salePricePerBag: number | null
+  costPerHectare: number | null
+  productivityBagsPerHectare: number | null
+  costPerBag: number | null
+  grossRevenue: number | null
+  operationalProfit: number | null
+  profitabilityPercent: number | null
+  breakEvenBagsPerHectare: number | null
 }
 
 /** Enum do backend. A UI mostra o rótulo em português. */

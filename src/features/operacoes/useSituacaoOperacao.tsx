@@ -7,6 +7,7 @@ import { ApiError } from '@/api/client'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { FinalizarOperacaoDialog } from './FinalizarOperacaoDialog'
 import { APARENCIA_OPERACAO } from './aparencia'
+import { invalidarOperacoes } from './invalidarOperacoes'
 
 export type MudancaDeSituacao = 'finalizar' | 'reabrir'
 
@@ -71,7 +72,7 @@ export function useSituacaoOperacao() {
     setErro(null)
     try {
       await textos.executar(alvo.operacao.id, completionNotes)
-      await queryClient.invalidateQueries({ queryKey: ['operacoes'] })
+      await invalidarOperacoes(queryClient)
       toast.success(textos.feito, {
         description: APARENCIA_OPERACAO[alvo.operacao.type].rotulo,
       })
