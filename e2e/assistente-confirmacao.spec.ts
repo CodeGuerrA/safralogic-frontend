@@ -220,6 +220,45 @@ test('proposta: aguardando, confirma, abre e desfaz, sem estouro e com alvos de 
   expect(cenario.decisoes).toEqual(['confirm:acao-1', 'undo:undo-1'])
 })
 
+for (const movimento of ['reduce', 'no-preference'] as const) {
+  test(`troca de situação do cartão com prefers-reduced-motion: ${movimento}`, async ({ page }, info) => {
+    await page.emulateMedia({ reducedMotion: movimento })
+    const cenario: Cenario = { decisoes: [], mensagens: [] }
+    await interceptarApi(page, cenario)
+    await abrirAssistente(page, info.project.use.viewport!.width)
+    await enviar(page, 'editar a fazenda Esperança')
+    const cartao = page.getByRole('region', { name: 'Alteração de cadastro' })
+    await cartao.getByRole('button', { name: 'Confirmar' }).click()
+    await expect(cartao.getByText('Salvo', { exact: true })).toBeVisible()
+
+    const animacao = await cartao.locator('header .cartao-acao-estado').evaluate((el) => {
+      const e = getComputedStyle(el)
+      // As regras vivem dentro de @layer, então a busca desce pelos blocos.
+      const descer = (lista: CSSRuleList): CSSRule[] =>
+        Array.from(lista).flatMap((r) => [r, ...('cssRules' in r ? descer((r as CSSGroupingRule).cssRules) : [])])
+      const regras = Array.from(document.styleSheets).flatMap((folha) => descer(folha.cssRules))
+      const quadros = (nome: string) =>
+        regras.flatMap((r) => (r instanceof CSSKeyframesRule && r.name === nome ? [r.cssText] : []))[0] ?? ''
+      return {
+        nome: e.animationName,
+        duracao: e.animationDuration,
+        quadrosFade: quadros('cartao-acao-estado-fade'),
+        quadrosSubida: quadros('cartao-acao-estado'),
+      }
+    })
+    if (movimento === 'reduce') {
+      expect(animacao.nome).toBe('cartao-acao-estado-fade')
+      expect(animacao.duracao).toBe('0.12s')
+      expect(animacao.quadrosFade).toContain('opacity')
+      expect(animacao.quadrosFade).not.toContain('transform')
+    } else {
+      expect(animacao.nome).toBe('cartao-acao-estado')
+      expect(animacao.duracao).toBe('0.18s')
+      expect(animacao.quadrosSubida).toContain('translateY(4px)')
+    }
+  })
+}
+
 test('cancelar fecha o cartão como cancelado e nada é confirmado', async ({ page }, info) => {
   const cenario: Cenario = { decisoes: [], mensagens: [] }
   await interceptarApi(page, cenario)
