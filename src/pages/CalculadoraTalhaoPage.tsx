@@ -1,7 +1,10 @@
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { History } from 'lucide-react'
-import { obterPadroesDaCultura, obterRegiaoManual } from '@/api/recursos'
+import {
+  padroesDaCulturaOptions,
+  regiaoManualOptions,
+} from '@/features/talhoes/data/calculadora-do-talhao'
 import { formatarArea } from '@/lib/formatadores'
 import { EstadoErro } from '@/components/EstadoErro'
 import { buttonVariants } from '@/components/ui/button-variants'
@@ -29,23 +32,11 @@ export function CalculadoraTalhaoPage() {
     useTalhaoComFazenda(talhaoId)
   const uf = fazenda?.state ?? null
 
-  const regiao = useQuery({
-    queryKey: ['regiao-manual', uf],
-    queryFn: () => obterRegiaoManual(uf!),
-    enabled: !!uf,
-    staleTime: Infinity,
-    retry: false,
-  })
+  const regiao = useQuery(regiaoManualOptions(uf))
 
   const cultura = talhao?.crop ?? null
-  const padroes = useQuery({
-    queryKey: ['padroes-da-cultura', uf, cultura],
-    queryFn: () => obterPadroesDaCultura(uf, cultura),
-    // Espera a fazenda também: sem ela a UF sai nula e a consulta erraria a região.
-    enabled: !!talhao && !carregando,
-    staleTime: Infinity,
-    retry: false,
-  })
+  // Espera a fazenda também: sem ela a UF sai nula e a consulta erraria a região.
+  const padroes = useQuery(padroesDaCulturaOptions(uf, cultura, !!talhao && !carregando))
 
   if (erro) {
     return (
