@@ -11,9 +11,10 @@ import {
 } from '@/api/recursos'
 import type { Operacao, Talhao } from '@/api/tipos'
 import { ApiError } from '@/api/client'
-import { contagemDaLista, formatarArea } from '@/lib/formatadores'
+import { formatarArea } from '@/lib/formatadores'
 import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
+import type { FiltroDaLista, OrdenacaoDaLista } from '@/components/filtrosDaLista'
 import { EstadoErro } from '@/components/EstadoErro'
 import { AcoesLinha } from '@/components/AcoesLinha'
 import { TalhaoFormDialog } from '@/features/talhoes/TalhaoFormDialog'
@@ -24,9 +25,20 @@ import { CelulaProximaOperacao } from '@/features/operacoes/CelulasDeSituacao'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { CabecalhoPagina } from '@/components/CabecalhoPagina'
 
+const SEM_CULTURA = '(sem cultura)'
+
+const ORDENACOES: OrdenacaoDaLista[] = [
+  { valor: 'atrasos', rotulo: 'Atrasadas primeiro' },
+  { valor: 'nome', rotulo: 'Nome A–Z', coluna: 'talhao' },
+  { valor: 'maior-area', rotulo: 'Maior área', coluna: 'area', decrescente: true },
+  { valor: 'menor-area', rotulo: 'Menor área', coluna: 'area' },
+  { valor: 'proxima', rotulo: 'Próxima operação', coluna: 'proxima' },
+]
+
 interface TalhaoNaTela extends Talhao {
   fazenda: string
   produtor: string
+  produtorId: number | undefined
   proxima: Operacao | undefined
   atrasadas: number
 }
@@ -100,6 +112,7 @@ export function TalhoesPage() {
           ...t,
           fazenda: fazenda?.name ?? '—',
           produtor: fazenda ? (nomePorProdutor.get(fazenda.producerId) ?? '—') : '—',
+          produtorId: fazenda?.producerId,
           proxima: proximaOperacao(doTalhao),
           atrasadas: doTalhao.filter((o) => estaAtrasada(o)).length,
         }
@@ -114,27 +127,34 @@ export function TalhoesPage() {
   const colunas = useMemo<ColumnDef<TalhaoNaTela, unknown>[]>(
     () => [
       {
-        // Nome e cultura no mesmo valor: a busca acha "soja" e ordenar segue pelo nome.
         id: 'talhao',
-        accessorFn: (talhao) => `${talhao.name} ${talhao.crop ?? ''}`,
+        accessorKey: 'name',
         header: 'Talhão',
+        // "Talhão 01" não quebra em duas linhas.
         cell: ({ row }) => (
-          <span className="block min-w-0">
-            <span className="block font-medium">{row.original.name}</span>
-            <span className="text-meta text-muted-foreground block">
-              {row.original.crop || 'Sem cultura'}
-            </span>
-          </span>
+          <span className="font-medium whitespace-nowrap">{row.original.name}</span>
         ),
+      },
+      {
+        // Coluna própria, não embaixo do nome (Carlos, 16/11/2026): um dado por coluna.
+        // O texto entra na busca ("soja") porque a coluna é de texto.
+        id: 'cultura',
+        accessorFn: (talhao) => talhao.crop?.trim() || 'Sem cultura',
+        header: 'Cultura',
+        cell: ({ row }) =>
+          row.original.crop?.trim() || (
+            <span className="text-muted-foreground">Sem cultura</span>
+          ),
       },
       {
         accessorKey: 'fazenda',
         header: 'Fazenda',
       },
       {
+        // Sai abaixo de 1280 px: o produtor se deduz da fazenda e tem filtro próprio.
         accessorKey: 'produtor',
         header: 'Produtor',
-        meta: { celular: 'oculta' },
+        meta: { celular: 'oculta', aPartirDe: 'xl' },
       },
       {
         accessorKey: 'area',
@@ -157,6 +177,55 @@ export function TalhoesPage() {
     [],
   )
 
+  const filtros = useMemo<FiltroDaLista<TalhaoNaTela>[]>(() => {
+    const porNome = (a: { rotulo: string }, b: { rotulo: string }) =>
+      a.rotulo.localeCompare(b.rotulo, 'pt-BR', { numeric: true })
+    const culturas = [
+      ...new Set((talhoes.data ?? []).map((t) => t.crop?.trim()).filter(Boolean)),
+    ]
+      .map((c) => ({ valor: c as string, rotulo: c as string }))
+      .sort(porNome)
+    return [
+      {
+        id: 'fazenda',
+        rotulo: 'Fazenda',
+        todas: 'Todas as fazendas',
+        opcoes: (fazendas.data ?? [])
+          .map((f) => ({ valor: String(f.id), rotulo: f.name }))
+          .sort(porNome),
+        valorDe: (t) => String(t.farmId),
+      },
+      {
+        id: 'produtor',
+        rotulo: 'Produtor',
+        todas: 'Todos os produtores',
+        opcoes: (produtores.data ?? [])
+          .map((p) => ({ valor: String(p.id), rotulo: p.name }))
+          .sort(porNome),
+        valorDe: (t) => String(t.produtorId ?? ''),
+      },
+      {
+        id: 'cultura',
+        rotulo: 'Cultura',
+        todas: 'Todas as culturas',
+        opcoes: [...culturas, { valor: SEM_CULTURA, rotulo: 'Sem cultura' }],
+        valorDe: (t) => t.crop?.trim() || SEM_CULTURA,
+      },
+      {
+        id: 'situacao',
+        rotulo: 'Situação',
+        todas: 'Todas as situações',
+        opcoes: [
+          { valor: 'atrasada', rotulo: 'Com operação atrasada' },
+          { valor: 'em-dia', rotulo: 'Operações em dia' },
+          { valor: 'sem-operacao', rotulo: 'Sem operação agendada' },
+        ],
+        valorDe: (t) =>
+          t.atrasadas > 0 ? 'atrasada' : t.proxima ? 'em-dia' : 'sem-operacao',
+      },
+    ]
+  }, [talhoes.data, fazendas.data, produtores.data])
+
   if (erro) {
     return (
       <EstadoErro
@@ -172,17 +241,9 @@ export function TalhoesPage() {
     )
   }
 
-  const areaTotal = (talhoes.data ?? []).reduce((soma, t) => soma + t.area, 0)
-
-  const total = talhoes.data?.length
-  const contagem = contagemDaLista(total, 'talhão', 'talhões', 'Nenhum cadastrado ainda')
-
   return (
     <div className="w-full max-w-7xl space-y-6">
-      <CabecalhoPagina
-        titulo="Talhões"
-        descricao={total ? `${contagem}, ${formatarArea(areaTotal)} no total` : contagem}
-      />
+      <CabecalhoPagina titulo="Talhões" />
 
       {/* A lista numa superfície: busca e o único botão verde na mesma linha. */}
       <Superficie className="p-4 sm:p-6">
@@ -197,6 +258,9 @@ export function TalhoesPage() {
             />
           }
           placeholderBusca="Buscar por talhão, fazenda ou cultura"
+          filtros={filtros}
+          ordenacoes={ORDENACOES}
+          substantivo={{ singular: 'talhão', plural: 'talhões' }}
           hrefLinha={(talhao) => `/talhoes/${talhao.id}`}
           acoes={(talhao) => (
             <AcoesLinha

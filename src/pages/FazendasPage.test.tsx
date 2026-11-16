@@ -123,10 +123,7 @@ describe('FazendasPage', () => {
     const usuario = userEvent.setup()
     renderComProviders(<FazendasPage />)
 
-    await usuario.click(
-      await screen.findByRole('button', { name: 'Ações de Sem Talhao' }),
-    )
-    await usuario.click(await screen.findByRole('menuitem', { name: 'Excluir' }))
+    await usuario.click(await screen.findByRole('button', { name: 'Excluir Sem Talhao' }))
     await usuario.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Excluir' }),
     )
@@ -164,6 +161,30 @@ describe('FazendasPage', () => {
 
     expect(await screen.findByText('1 operação atrasada')).toBeInTheDocument()
     expect(screen.getByText('Operações em dia')).toBeInTheDocument()
+    const links = screen.getAllByRole('link', { name: /Boa Vista|Sem Talhao/ })
+    expect(links[0]).toHaveTextContent('Boa Vista')
+  })
+
+  it('filtra por produtor e mostra só as fazendas dele', async () => {
+    mockApi()
+    renderComProviders(<FazendasPage />)
+    await screen.findByText('Boa Vista')
+
+    await userEvent.click(screen.getByRole('combobox', { name: /^Produtor:/ }))
+    await userEvent.click(await screen.findByRole('option', { name: /Santa Clara Ltda/ }))
+
+    expect(screen.queryByText('Boa Vista')).not.toBeInTheDocument()
+    expect(screen.getByText('Sem Talhao')).toBeInTheDocument()
+    expect(screen.getByText('1 de 2 fazendas')).toBeInTheDocument()
+  })
+
+  it('"Maior área total" põe a fazenda com mais área primeiro', async () => {
+    mockApi()
+    renderComProviders(<FazendasPage />, {
+      initialEntries: ['/fazendas?ordem=maior-area'],
+    })
+
+    await screen.findByText('Boa Vista')
     const links = screen.getAllByRole('link', { name: /Boa Vista|Sem Talhao/ })
     expect(links[0]).toHaveTextContent('Boa Vista')
   })

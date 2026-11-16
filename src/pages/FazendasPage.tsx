@@ -11,9 +11,10 @@ import {
 } from '@/api/recursos'
 import type { Fazenda } from '@/api/tipos'
 import { ApiError } from '@/api/client'
-import { contagemDaLista, formatarArea } from '@/lib/formatadores'
+import { formatarArea } from '@/lib/formatadores'
 import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
+import type { FiltroDaLista, OrdenacaoDaLista } from '@/components/filtrosDaLista'
 import { EstadoErro } from '@/components/EstadoErro'
 import { AcoesLinha } from '@/components/AcoesLinha'
 import { BotaoDaSecao } from '@/components/Secao'
@@ -23,6 +24,25 @@ import { CelulaAtrasos } from '@/features/operacoes/CelulasDeSituacao'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { FazendaFormDialog } from '@/features/fazendas/FazendaFormDialog'
 import { CabecalhoPagina } from '@/components/CabecalhoPagina'
+
+const SEM_CIDADE = '(sem cidade)'
+
+const ORDENACOES: OrdenacaoDaLista[] = [
+  { valor: 'atrasos', rotulo: 'Atrasadas primeiro' },
+  { valor: 'nome', rotulo: 'Nome A–Z', coluna: 'name' },
+  {
+    valor: 'maior-area',
+    rotulo: 'Maior área total',
+    coluna: 'areaTotal',
+    decrescente: true,
+  },
+  {
+    valor: 'mais-talhoes',
+    rotulo: 'Mais talhões',
+    coluna: 'fieldCount',
+    decrescente: true,
+  },
+]
 
 /** Fazenda com os dados que a tela mostra mas que vêm de outros recursos. */
 interface FazendaNaTela extends Fazenda {
@@ -161,6 +181,43 @@ export function FazendasPage() {
     [],
   )
 
+  const filtros = useMemo<FiltroDaLista<FazendaNaTela>[]>(() => {
+    const porNome = (a: { rotulo: string }, b: { rotulo: string }) =>
+      a.rotulo.localeCompare(b.rotulo, 'pt-BR')
+    const cidadeDe = (f: Fazenda) => [f.city, f.state].filter(Boolean).join(', ')
+    const cidades = [...new Set((fazendas.data ?? []).map(cidadeDe).filter(Boolean))]
+      .map((c) => ({ valor: c, rotulo: c }))
+      .sort(porNome)
+    return [
+      {
+        id: 'produtor',
+        rotulo: 'Produtor',
+        todas: 'Todos os produtores',
+        opcoes: (produtores.data ?? [])
+          .map((p) => ({ valor: String(p.id), rotulo: p.name }))
+          .sort(porNome),
+        valorDe: (f) => String(f.producerId),
+      },
+      {
+        id: 'cidade',
+        rotulo: 'Cidade',
+        todas: 'Todas as cidades',
+        opcoes: [...cidades, { valor: SEM_CIDADE, rotulo: 'Sem cidade' }],
+        valorDe: (f) => cidadeDe(f) || SEM_CIDADE,
+      },
+      {
+        id: 'situacao',
+        rotulo: 'Situação',
+        todas: 'Todas as situações',
+        opcoes: [
+          { valor: 'atrasada', rotulo: 'Com operação atrasada' },
+          { valor: 'em-dia', rotulo: 'Operações em dia' },
+        ],
+        valorDe: (f) => (f.atrasadas > 0 ? 'atrasada' : 'em-dia'),
+      },
+    ]
+  }, [fazendas.data, produtores.data])
+
   if (erro) {
     return (
       <EstadoErro
@@ -176,19 +233,9 @@ export function FazendasPage() {
     )
   }
 
-  const total = fazendas.data?.length
-
   return (
     <div className="w-full max-w-7xl space-y-6">
-      <CabecalhoPagina
-        titulo="Fazendas"
-        descricao={contagemDaLista(
-          total,
-          'fazenda cadastrada',
-          'fazendas cadastradas',
-          'Nenhuma cadastrada ainda',
-        )}
-      />
+      <CabecalhoPagina titulo="Fazendas" />
 
       {/* A lista numa superfície: busca e o único botão verde na mesma linha. */}
       <Superficie className="p-4 sm:p-6">
@@ -197,6 +244,9 @@ export function FazendasPage() {
           colunas={colunas}
           carregando={fazendas.isPending || talhoes.isPending || operacoes.isPending}
           porPagina={20}
+          filtros={filtros}
+          ordenacoes={ORDENACOES}
+          substantivo={{ singular: 'fazenda', plural: 'fazendas' }}
           ferramentas={
             <BotaoDaSecao
               acao={{

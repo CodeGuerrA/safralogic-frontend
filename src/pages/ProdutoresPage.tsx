@@ -12,9 +12,10 @@ import {
 } from '@/api/recursos'
 import type { Produtor } from '@/api/tipos'
 import { ApiError } from '@/api/client'
-import { contagemDaLista, formatarTelefone } from '@/lib/formatadores'
+import { formatarTelefone } from '@/lib/formatadores'
 import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
+import type { FiltroDaLista, OrdenacaoDaLista } from '@/components/filtrosDaLista'
 import { EstadoErro } from '@/components/EstadoErro'
 import { AcoesLinha } from '@/components/AcoesLinha'
 import { Avatar } from '@/components/Avatar'
@@ -25,6 +26,17 @@ import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { ProdutorFormDialog } from '@/features/produtores/ProdutorFormDialog'
 import { atrasadasPorTalhao } from '@/features/operacoes/situacao'
 import { CelulaAtrasos } from '@/features/operacoes/CelulasDeSituacao'
+
+const ORDENACOES: OrdenacaoDaLista[] = [
+  { valor: 'atrasos', rotulo: 'Atrasados primeiro' },
+  { valor: 'nome', rotulo: 'Nome A–Z', coluna: 'name' },
+  {
+    valor: 'mais-fazendas',
+    rotulo: 'Mais fazendas',
+    coluna: 'fazendas',
+    decrescente: true,
+  },
+]
 
 export function ProdutoresPage() {
   const queryClient = useQueryClient()
@@ -151,7 +163,7 @@ export function ProdutoresPage() {
       {
         id: 'fazendas',
         header: 'Fazendas',
-        enableSorting: false,
+        accessorFn: (produtor) => fazendasPorProdutor.get(produtor.id) ?? 0,
         meta: { celular: 'oculta' },
         cell: ({ row }) => {
           const total = fazendasPorProdutor.get(row.original.id) ?? 0
@@ -174,6 +186,33 @@ export function ProdutoresPage() {
     [fazendasPorProdutor, atrasadasPorProdutor],
   )
 
+  const filtros = useMemo<FiltroDaLista<Produtor>[]>(
+    () => [
+      {
+        id: 'situacao',
+        rotulo: 'Situação',
+        todas: 'Todas as situações',
+        opcoes: [
+          { valor: 'atrasada', rotulo: 'Com operação atrasada' },
+          { valor: 'em-dia', rotulo: 'Operações em dia' },
+        ],
+        valorDe: (p) =>
+          (atrasadasPorProdutor.get(p.id) ?? 0) > 0 ? 'atrasada' : 'em-dia',
+      },
+      {
+        id: 'fazendas',
+        rotulo: 'Fazendas',
+        todas: 'Com ou sem fazendas',
+        opcoes: [
+          { valor: 'com', rotulo: 'Com fazendas' },
+          { valor: 'sem', rotulo: 'Sem fazendas' },
+        ],
+        valorDe: (p) => ((fazendasPorProdutor.get(p.id) ?? 0) > 0 ? 'com' : 'sem'),
+      },
+    ],
+    [atrasadasPorProdutor, fazendasPorProdutor],
+  )
+
   if (erro) {
     return (
       <EstadoErro
@@ -189,19 +228,9 @@ export function ProdutoresPage() {
     )
   }
 
-  const total = produtores.data?.length
-
   return (
     <div className="w-full max-w-7xl space-y-6">
-      <CabecalhoPagina
-        titulo="Produtores"
-        descricao={contagemDaLista(
-          total,
-          'produtor cadastrado',
-          'produtores cadastrados',
-          'Nenhum cadastrado ainda',
-        )}
-      />
+      <CabecalhoPagina titulo="Produtores" />
 
       {/* A lista numa superfície: busca e o único botão verde na mesma linha. */}
       <Superficie className="p-4 sm:p-6">
@@ -210,6 +239,9 @@ export function ProdutoresPage() {
           colunas={colunas}
           carregando={produtores.isPending || talhoes.isPending || operacoes.isPending}
           porPagina={20}
+          filtros={filtros}
+          ordenacoes={ORDENACOES}
+          substantivo={{ singular: 'produtor', plural: 'produtores' }}
           ferramentas={
             <BotaoDaSecao
               acao={{

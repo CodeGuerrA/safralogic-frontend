@@ -28,8 +28,19 @@ const relatorioExistente = {
   status: 'READY',
 }
 
-const FAZENDAS = [{ id: 10, producerId: 1, name: 'Fazenda Boa Vista', city: 'Rio Verde', state: 'GO' }]
-const TALHOES = [{ id: 100, farmId: 10, name: 'Talhão 12', area: 148.5, crop: 'Soja', soilType: 'Argiloso' }]
+const FAZENDAS = [
+  { id: 10, producerId: 1, name: 'Fazenda Boa Vista', city: 'Rio Verde', state: 'GO' },
+]
+const TALHOES = [
+  {
+    id: 100,
+    farmId: 10,
+    name: 'Talhão 12',
+    area: 148.5,
+    crop: 'Soja',
+    soilType: 'Argiloso',
+  },
+]
 
 /** Lista fixa de relatórios, com fazendas e talhões, para os testes de situação. */
 function mockLista(lista: unknown[]) {
@@ -46,8 +57,27 @@ function mockApi() {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url = String(input)
     if (url.includes('/reports')) return json([relatorioExistente])
-    if (url.includes('/farms')) return json([{ id: 10, producerId: 1, name: 'Fazenda Boa Vista', city: 'Rio Verde', state: 'GO' }])
-    if (url.includes('/fields')) return json([{ id: 100, farmId: 10, name: 'Talhão 12', area: 148.5, crop: 'Soja', soilType: 'Argiloso' }])
+    if (url.includes('/farms'))
+      return json([
+        {
+          id: 10,
+          producerId: 1,
+          name: 'Fazenda Boa Vista',
+          city: 'Rio Verde',
+          state: 'GO',
+        },
+      ])
+    if (url.includes('/fields'))
+      return json([
+        {
+          id: 100,
+          farmId: 10,
+          name: 'Talhão 12',
+          area: 148.5,
+          crop: 'Soja',
+          soilType: 'Argiloso',
+        },
+      ])
     return json([])
   })
 }
@@ -58,7 +88,11 @@ function mockApiComGeracao() {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = String(input)
     if (url.includes('/reports/generate') && init?.method === 'POST') {
-      const corpo = JSON.parse(String(init.body)) as { farmId: number; fieldIds: number[]; type: string }
+      const corpo = JSON.parse(String(init.body)) as {
+        farmId: number
+        fieldIds: number[]
+        type: string
+      }
       const novo = {
         id: 2,
         farmId: corpo.farmId,
@@ -76,8 +110,27 @@ function mockApiComGeracao() {
       return json(novo, 202)
     }
     if (url.includes('/reports')) return json(relatorios)
-    if (url.includes('/farms')) return json([{ id: 10, producerId: 1, name: 'Fazenda Boa Vista', city: 'Rio Verde', state: 'GO' }])
-    if (url.includes('/fields')) return json([{ id: 100, farmId: 10, name: 'Talhão 12', area: 148.5, crop: 'Soja', soilType: 'Argiloso' }])
+    if (url.includes('/farms'))
+      return json([
+        {
+          id: 10,
+          producerId: 1,
+          name: 'Fazenda Boa Vista',
+          city: 'Rio Verde',
+          state: 'GO',
+        },
+      ])
+    if (url.includes('/fields'))
+      return json([
+        {
+          id: 100,
+          farmId: 10,
+          name: 'Talhão 12',
+          area: 148.5,
+          crop: 'Soja',
+          soilType: 'Argiloso',
+        },
+      ])
     return json([])
   })
 }
@@ -119,7 +172,17 @@ describe('RelatoriosPage', () => {
         return json([{ id: 900, name: 'Safra Soja 2025/26', status: 'ACTIVE' }])
       }
       if (url.includes('/reports')) return json([{ ...relatorioExistente, cycleId: 900 }])
-      if (url.includes('/fields')) return json([{ id: 100, farmId: 10, name: 'Talhão 12', area: 148.5, crop: 'Soja', soilType: 'Argiloso' }])
+      if (url.includes('/fields'))
+        return json([
+          {
+            id: 100,
+            farmId: 10,
+            name: 'Talhão 12',
+            area: 148.5,
+            crop: 'Soja',
+            soilType: 'Argiloso',
+          },
+        ])
       return json([])
     })
     renderComProviders(<RelatoriosPage />)
@@ -130,9 +193,20 @@ describe('RelatoriosPage', () => {
   it('a busca acha pelo nome da safra', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input)
-      if (url.includes('/cycles')) return json([{ id: 900, name: 'Safra Soja 2025/26', status: 'ACTIVE' }])
+      if (url.includes('/cycles'))
+        return json([{ id: 900, name: 'Safra Soja 2025/26', status: 'ACTIVE' }])
       if (url.includes('/reports')) return json([{ ...relatorioExistente, cycleId: 900 }])
-      if (url.includes('/fields')) return json([{ id: 100, farmId: 10, name: 'Talhão 12', area: 148.5, crop: 'Soja', soilType: 'Argiloso' }])
+      if (url.includes('/fields'))
+        return json([
+          {
+            id: 100,
+            farmId: 10,
+            name: 'Talhão 12',
+            area: 148.5,
+            crop: 'Soja',
+            soilType: 'Argiloso',
+          },
+        ])
       return json([])
     })
     const usuario = userEvent.setup()
@@ -160,8 +234,7 @@ describe('RelatoriosPage', () => {
 
     await screen.findByText('Talhão 12')
     expect(
-      screen.getAllByRole('button', { name: /^Ações de Relatório de Visita Técnica de / })
-        .length,
+      screen.getAllByRole('button', { name: /: Relatório de Visita Técnica de / }).length,
     ).toBeGreaterThan(0)
     expect(
       screen.getAllByRole('button', { name: 'Relatório de Visita Técnica' }).length,
@@ -206,7 +279,9 @@ describe('RelatoriosPage', () => {
 
     await waitFor(() => expect(aviso.info).toHaveBeenCalled())
     expect(aviso.info.mock.calls[0]![0]).toBe('Gerando o relatório')
-    const pedido = fetchMock.mock.calls.find(([url]) => String(url).includes('/reports/generate'))
+    const pedido = fetchMock.mock.calls.find(([url]) =>
+      String(url).includes('/reports/generate'),
+    )
     const corpo = JSON.parse(String(pedido![1]!.body)) as { clientRequestId: string }
     expect(corpo.clientRequestId).toMatch(/^[0-9a-f-]{36}$/)
     expect(await screen.findByText('Gerando')).toBeInTheDocument()
@@ -215,7 +290,12 @@ describe('RelatoriosPage', () => {
   it('mostra a situação de cada relatório, com o motivo da falha escrito', async () => {
     mockLista([
       relatorioExistente,
-      { ...relatorioExistente, id: 2, createdAt: '2026-08-11T09:00:00', status: 'GENERATING' },
+      {
+        ...relatorioExistente,
+        id: 2,
+        createdAt: '2026-08-11T09:00:00',
+        status: 'GENERATING',
+      },
       {
         ...relatorioExistente,
         id: 3,
@@ -229,7 +309,9 @@ describe('RelatoriosPage', () => {
     expect(await screen.findByText('Pronto')).toBeInTheDocument()
     expect(screen.getByText('Gerando')).toBeInTheDocument()
     expect(screen.getByText('Falhou')).toBeInTheDocument()
-    expect(screen.getByText('O sistema estava ocupado. Peça de novo.')).toBeInTheDocument()
+    expect(
+      screen.getByText('O sistema estava ocupado. Peça de novo.'),
+    ).toBeInTheDocument()
   })
 
   it('relatório em geração não oferece ver, baixar nem enviar', async () => {
@@ -237,7 +319,12 @@ describe('RelatoriosPage', () => {
     renderComProviders(<RelatoriosPage />)
 
     await screen.findByText('Gerando')
-    expect(screen.queryByRole('button', { name: /^Ações de / })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /^Baixar PDF: / }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /^Pedir de novo: / }),
+    ).not.toBeInTheDocument()
   })
 
   it('falha que repetir resolve oferece pedir de novo, com os mesmos dados e outro clientRequestId', async () => {
@@ -254,28 +341,39 @@ describe('RelatoriosPage', () => {
     renderComProviders(<RelatoriosPage />)
 
     await screen.findByText('Falhou')
-    await usuario.click(screen.getByRole('button', { name: /^Ações de / }))
-    await usuario.click(await screen.findByRole('menuitem', { name: 'Pedir de novo' }))
+    await usuario.click(screen.getByRole('button', { name: /^Pedir de novo: / }))
 
     await waitFor(() =>
       expect(
         fetchMock.mock.calls.some(([url]) => String(url).includes('/reports/generate')),
       ).toBe(true),
     )
-    const pedido = fetchMock.mock.calls.find(([url]) => String(url).includes('/reports/generate'))
+    const pedido = fetchMock.mock.calls.find(([url]) =>
+      String(url).includes('/reports/generate'),
+    )
     const corpo = JSON.parse(String(pedido![1]!.body)) as Record<string, unknown>
-    expect(corpo).toMatchObject({ farmId: 10, fieldIds: [100], cycleId: null, type: 'visit', useAi: false })
+    expect(corpo).toMatchObject({
+      farmId: 10,
+      fieldIds: [100],
+      cycleId: null,
+      type: 'visit',
+      useAi: false,
+    })
     expect(corpo.clientRequestId).toMatch(/^[0-9a-f-]{36}$/)
   })
 
   it('falha de montagem não oferece pedir de novo, que falharia igual', async () => {
-    mockLista([{ ...relatorioExistente, status: 'FAILED', failureCode: 'GENERATION_ERROR' }])
+    mockLista([
+      { ...relatorioExistente, status: 'FAILED', failureCode: 'GENERATION_ERROR' },
+    ])
     renderComProviders(<RelatoriosPage />)
 
     expect(
       await screen.findByText('Os dados do talhão não formaram o PDF.'),
     ).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Ações de / })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /^Pedir de novo: / }),
+    ).not.toBeInTheDocument()
   })
 
   it('acompanha o relatório em geração e avisa quando fica pronto', async () => {
@@ -284,7 +382,9 @@ describe('RelatoriosPage', () => {
       const url = String(input)
       if (url.includes('/reports')) {
         chamadas += 1
-        return json([{ ...relatorioExistente, status: chamadas === 1 ? 'GENERATING' : 'READY' }])
+        return json([
+          { ...relatorioExistente, status: chamadas === 1 ? 'GENERATING' : 'READY' },
+        ])
       }
       if (url.includes('/farms')) return json(FAZENDAS)
       if (url.includes('/fields')) return json(TALHOES)
@@ -293,7 +393,9 @@ describe('RelatoriosPage', () => {
     renderComProviders(<RelatoriosPage />)
 
     await screen.findByText('Gerando')
-    expect(await screen.findByText('Pronto', undefined, { timeout: 5000 })).toBeInTheDocument()
+    expect(
+      await screen.findByText('Pronto', undefined, { timeout: 5000 }),
+    ).toBeInTheDocument()
     expect(aviso.success).toHaveBeenCalledWith(
       'Relatório pronto',
       expect.objectContaining({ action: expect.objectContaining({ label: 'Ver PDF' }) }),
@@ -327,7 +429,9 @@ describe('RelatoriosPage', () => {
     await usuario.click(screen.getByRole('button', { name: 'Gerar PDF' }))
 
     expect(
-      await screen.findByText('Muitos pedidos em pouco tempo. Espere um minuto e peça de novo.'),
+      await screen.findByText(
+        'Muitos pedidos em pouco tempo. Espere um minuto e peça de novo.',
+      ),
     ).toBeInTheDocument()
     expect(screen.queryByText('RATE_LIMIT_EXCEEDED')).not.toBeInTheDocument()
   })
@@ -340,7 +444,9 @@ describe('RelatoriosPage', () => {
           {
             status: 409,
             error: 'Relatório ainda em geração',
-            messages: ['O relatório ainda está sendo gerado. Aguarde alguns instantes e tente abrir de novo.'],
+            messages: [
+              'O relatório ainda está sendo gerado. Aguarde alguns instantes e tente abrir de novo.',
+            ],
             code: 'REPORT_NOT_READY',
           },
           409,
@@ -355,8 +461,7 @@ describe('RelatoriosPage', () => {
     renderComProviders(<RelatoriosPage />)
 
     await screen.findByText('Pronto')
-    await usuario.click(screen.getByRole('button', { name: /^Ações de / }))
-    await usuario.click(await screen.findByRole('menuitem', { name: 'Baixar PDF' }))
+    await usuario.click(screen.getByRole('button', { name: /^Baixar PDF: / }))
 
     await waitFor(() =>
       expect(aviso.error).toHaveBeenCalledWith(
