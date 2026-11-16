@@ -94,13 +94,15 @@ describe('DashboardPage', () => {
     })
     afterEach(() => vi.useRealTimers())
 
-    it('o cabeçalho tem a data e a ação "Agendar operação"', async () => {
+    it('o cabeçalho tem só o título e a ação "Agendar operação", sem linha embaixo', async () => {
       renderComProviders(<DashboardPage />)
 
       expect(
-        await screen.findByText('Sexta-feira, 9 de outubro de 2026'),
+        await screen.findByRole('button', { name: 'Agendar operação' }),
       ).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Agendar operação' })).toBeInTheDocument()
+      expect(
+        screen.queryByText('Sexta-feira, 9 de outubro de 2026'),
+      ).not.toBeInTheDocument()
     })
 
     it('"Hoje" junta a de hoje e a atrasada; a concluída não aparece', async () => {
@@ -177,16 +179,15 @@ describe('DashboardPage', () => {
     })
   })
 
-  it('sem nenhuma operação, convida a agendar a primeira', async () => {
+  it('sem nenhuma operação, o calendário continua na tela, vazio', async () => {
     // mockImplementation, não mockResolvedValue: o corpo de um Response só pode
     // ser lido uma vez, e aqui são 4 chamadas.
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => respostaJson([]))
     renderComProviders(<DashboardPage />)
 
-    expect(await screen.findByText('Nenhuma operação agendada')).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: 'Agendar a primeira operação' }),
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: 'Mês' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Agenda' })).toBeInTheDocument()
+    expect(screen.queryByText('Nenhuma operação agendada')).not.toBeInTheDocument()
   })
 
   it('refaz as buscas ao clicar em tentar de novo', async () => {
