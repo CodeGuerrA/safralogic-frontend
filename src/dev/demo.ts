@@ -1321,9 +1321,12 @@ function tratarClima({ url }: ContextoRequisicao): Response | undefined {
     minTemperatureCelsius: 18,
   }
   const risks = RISCOS_POR_TIPO[tipo] ?? []
+  // Igual ao backend: só pulverização, colheita e plantio têm regra de clima.
+  const comRegra = tipo in RISCOS_POR_TIPO
   return resposta({
     availability: 'AVAILABLE',
-    safe: risks.length === 0,
+    rulesApplied: comRegra,
+    safe: comRegra && risks.length === 0,
     reason: null,
     risks,
     forecast,

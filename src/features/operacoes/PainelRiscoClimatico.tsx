@@ -1,4 +1,5 @@
-import { AlertCircle, AlertTriangle, CheckCircle2, CloudOff, Loader2 } from 'lucide-react'
+import { AlertCircle, AlertTriangle, CheckCircle2, CloudOff, Info, Loader2 } from 'lucide-react'
+import { AtribuicaoOpenMeteo } from '@/components/AtribuicaoOpenMeteo'
 import { useRiscoClimatico } from './useRiscoClimatico'
 
 interface PainelRiscoClimaticoProps {
@@ -41,6 +42,15 @@ function Veredito({
     )
   }
 
+  if (data.rulesApplied === false) {
+    return (
+      <p className="text-muted-foreground flex items-center gap-1.5">
+        <Info className="size-3.5 shrink-0" aria-hidden />
+        Sem regra de clima para este tipo de operação.
+      </p>
+    )
+  }
+
   if (data.safe) {
     return (
       <p className="text-success-strong flex items-center gap-1.5">
@@ -74,20 +84,21 @@ export function PainelRiscoClimatico({ fieldId, type, date }: PainelRiscoClimati
   if (!type || !date) return null
 
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="border-border bg-muted/50 space-y-1.5 rounded-lg border px-3.5 py-3 text-xs"
-    >
-      <Veredito carregando={isFetching} data={data} />
+    <div className="border-border bg-muted/50 space-y-1.5 rounded-lg border px-3.5 py-3 text-xs">
+      {/* Só o veredito é anunciado; a atribuição fica fora da região viva para não ser relida a cada troca. */}
+      <div role="status" aria-live="polite" className="space-y-1.5">
+        <Veredito carregando={isFetching} data={data} />
 
-      {data?.forecast && (
-        <p className="text-muted-foreground border-border/60 border-t pt-1.5 tabular-nums">
-          Vento {data.forecast.windSpeedKmh} km/h · chuva {data.forecast.precipitationMm} mm ·
-          umidade {data.forecast.humidityPercent}% · {data.forecast.minTemperatureCelsius}–
-          {data.forecast.maxTemperatureCelsius}°C
-        </p>
-      )}
+        {data?.forecast && (
+          <p className="text-muted-foreground border-border/60 border-t pt-1.5 tabular-nums">
+            Vento {data.forecast.windSpeedKmh} km/h, chuva {data.forecast.precipitationMm} mm,
+            umidade {data.forecast.humidityPercent}%, {data.forecast.minTemperatureCelsius}–
+            {data.forecast.maxTemperatureCelsius}°C
+          </p>
+        )}
+      </div>
+
+      <AtribuicaoOpenMeteo className="border-border/60 border-t pt-1.5" />
     </div>
   )
 }
