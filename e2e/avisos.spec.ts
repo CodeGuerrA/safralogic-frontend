@@ -172,7 +172,7 @@ test('agendamento: agendar operação pelo calendário', async ({ page }) => {
 
 test('fazenda: localização e exclusão pela ficha', async ({ page }) => {
   await abrir(page, '/fazendas/10')
-  await page.getByRole('tab', { name: /Localização/ }).click()
+  // A localização é uma seção da própria ficha (não há mais aba "Localização").
   const modal = await abrirModal(
     page,
     'Marcar localização',
@@ -184,8 +184,8 @@ test('fazenda: localização e exclusão pela ficha', async ({ page }) => {
   await modal.getByRole('button', { name: 'Salvar localização' }).click()
   await esperarAviso(page, 'Localização salva')
 
-  await page.getByRole('button', { name: /Mais ações/ }).click()
-  await page.getByRole('menuitem', { name: /Excluir/ }).click()
+  // O botão da ficha é direto ("Excluir fazenda"); o menu "Mais ações" saiu.
+  await page.getByRole('button', { name: 'Excluir fazenda' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Excluir' }).click()
   await esperarAviso(page, 'Fazenda excluída')
 })
@@ -206,12 +206,24 @@ test('talhão: finalizar e excluir operação e visita, excluir laudo, iniciar c
 }) => {
   await abrir(page, '/talhoes/100')
 
+  // As operações de exemplo não têm safra e ficam só para leitura (sem ações na linha):
+  // a que se finaliza e se exclui aqui é uma criada na safra em andamento.
+  const operacao = await abrirModal(page, 'Agendar operação', 'Agendar operação')
+  await operacao.locator('#operacao-date').fill('2026-11-20')
+  await operacao.locator('#operacao-time').fill('07:30')
+  await operacao.locator('#operacao-area').fill('10')
+  await operacao.getByRole('button', { name: 'Salvar operação' }).click()
+  await esperarAviso(page, 'Operação salva')
+
   await acaoDaLinha(
     page,
     /^Ações de (Plantio|Colheita|Pulverização|Adubação|Calagem|Outro) de/,
     'Finalizar',
   )
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Finalizar' }).click()
+  // Finalizar operação virou um formulário: o relato é obrigatório, o custo é opcional.
+  const finalizacao = page.getByRole('dialog', { name: 'Finalizar operação' })
+  await finalizacao.getByRole('textbox', { name: 'O que foi feito' }).fill('Plantio concluído')
+  await finalizacao.getByRole('button', { name: 'Finalizar operação' }).click()
   await esperarAviso(page, 'Operação finalizada')
 
   await acaoDaLinha(
