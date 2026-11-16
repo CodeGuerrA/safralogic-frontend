@@ -57,17 +57,29 @@ function somarDias(iso: string, dias: number): string {
 }
 
 /*
+ * A última largura medida do trilho. O trilho tem altura própria (uma faixa de marcas a
+ * mais quando a largura aperta) e ela depende da largura, que só se sabe depois de
+ * pintar. Sem palpite, o primeiro quadro usava 320 px, nascia com duas faixas (120 px) e
+ * encolhia para uma (80 px) no quadro seguinte, empurrando a caixa das abas 40 px para
+ * cima (CLS 0,08 a 1440 px). O esqueleto da própria linha mede a largura enquanto a
+ * ficha carrega; a linha pronta já nasce com ela.
+ */
+let larguraConhecida = 320
+
+/*
  * Mede o trilho quando ele aparece. Ref de callback, não useRef: enquanto carrega o
  * trilho ainda não existe, e um efeito que só roda na montagem nunca o mediria (a
  * largura ficava presa em 320 px e as marcas, espremidas à esquerda).
  */
-function useLargura(inicial = 320) {
+function useLargura() {
   const [el, setEl] = useState<HTMLDivElement | null>(null)
-  const [largura, setLargura] = useState(inicial)
+  const [largura, setLargura] = useState(() => larguraConhecida)
   useEffect(() => {
     if (!el) return
     const medir = () => {
-      if (el.clientWidth > 0) setLargura(el.clientWidth)
+      if (el.clientWidth <= 0) return
+      larguraConhecida = el.clientWidth
+      setLargura(el.clientWidth)
     }
     medir()
     if (typeof ResizeObserver === 'undefined') return
@@ -94,7 +106,9 @@ export function LinhaDaSafra({
   const hoje = hojeIso()
   const { ref, largura } = useLargura()
   const telaPequena = useTelaPequena()
-  const [aberto, setAberto] = useState<{ chave: string; ancora: HTMLElement } | null>(null)
+  const [aberto, setAberto] = useState<{ chave: string; ancora: HTMLElement } | null>(
+    null,
+  )
   const fecharGrupo = useCallback(() => setAberto(null), [])
 
   const ordenadas = [...operacoes].sort((a, b) =>
@@ -105,7 +119,7 @@ export function LinhaDaSafra({
 
   if (carregando) {
     return (
-      <div>
+      <div ref={ref}>
         {titulo}
         <div aria-hidden className="bg-muted rounded-controle mt-4 h-24 animate-pulse" />
       </div>
@@ -114,7 +128,7 @@ export function LinhaDaSafra({
 
   if (ordenadas.length === 0) {
     return (
-      <div>
+      <div ref={ref}>
         {titulo}
         <p className="text-corpo text-muted-foreground mt-3">
           Nenhuma operação nesta safra ainda
@@ -174,14 +188,10 @@ export function LinhaDaSafra({
   const alturaMarcas = faixas * ALTURA_FAIXA
 
   return (
-    <div>
+    <div ref={ref}>
       {titulo}
 
-      <div
-        ref={ref}
-        className="relative mt-4"
-        style={{ height: alturaMarcas + 40 }}
-      >
+      <div className="relative mt-4" style={{ height: alturaMarcas + 40 }}>
         {/* Trilho e marca de hoje */}
         <div
           aria-hidden
@@ -212,7 +222,9 @@ export function LinhaDaSafra({
                 topo={marca.faixa * ALTURA_FAIXA - 6}
                 aberto={aberto?.chave === chave}
                 aoAbrir={(ancora) =>
-                  setAberto((atual) => (atual?.chave === chave ? null : { chave, ancora }))
+                  setAberto((atual) =>
+                    atual?.chave === chave ? null : { chave, ancora },
+                  )
                 }
               />
             )
@@ -247,7 +259,11 @@ export function LinhaDaSafra({
         })}
 
         {/* Meses */}
-        <div aria-hidden className="absolute inset-x-0" style={{ top: alturaMarcas + 18 }}>
+        <div
+          aria-hidden
+          className="absolute inset-x-0"
+          style={{ top: alturaMarcas + 18 }}
+        >
           {mesesVisiveis.map((mes) => (
             <span
               key={`${mes.rotulo}-${mes.dias}`}
@@ -437,7 +453,9 @@ function ListaDoGrupo({ grupo }: { readonly grupo: MarcaDeGrupo<Operacao> }) {
             <span
               className={cn(
                 'text-meta w-16 text-right font-medium',
-                estaAtrasada(o, hoje) ? 'text-destructive-strong' : 'text-muted-foreground',
+                estaAtrasada(o, hoje)
+                  ? 'text-destructive-strong'
+                  : 'text-muted-foreground',
               )}
             >
               {TEXTO_SITUACAO[situacao]}
@@ -490,7 +508,9 @@ function PainelDoGrupo({
       </Sheet>
     )
   }
-  return <PopoverDoGrupo grupo={grupo} ancora={ancora} titulo={titulo} aoFechar={aoFechar} />
+  return (
+    <PopoverDoGrupo grupo={grupo} ancora={ancora} titulo={titulo} aoFechar={aoFechar} />
+  )
 }
 
 function PopoverDoGrupo({
@@ -591,7 +611,8 @@ function useTelaPequena(): boolean {
       return () => lista.removeEventListener('change', avisar)
     },
     () =>
-      typeof window.matchMedia === 'function' && window.matchMedia(CONSULTA_CELULAR).matches,
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia(CONSULTA_CELULAR).matches,
     () => false,
   )
 }

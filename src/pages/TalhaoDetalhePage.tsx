@@ -28,6 +28,7 @@ import { PainelOperacoes } from '@/features/talhoes/PainelOperacoes'
 import { PainelAnaliseSolo } from '@/features/talhoes/PainelAnaliseSolo'
 import { PainelVisitas } from '@/features/visitas/PainelVisitas'
 import { TopoDoTalhao } from '@/features/talhoes/TopoDoTalhao'
+import { EsqueletoDoTalhao } from '@/features/talhoes/EsqueletoDoTalhao'
 
 const ABAS = ['operacoes', 'visitas', 'laudos', 'safras'] as const
 type Aba = (typeof ABAS)[number]
@@ -36,10 +37,17 @@ function abaDoEndereco(valor: string | null): Aba {
   return ABAS.find((aba) => aba === valor) ?? 'operacoes'
 }
 
-/** Contagem ao lado do nome da aba; some enquanto carrega, em vez de mostrar 0. */
+/**
+ * Contagem ao lado do nome da aba; fica em branco enquanto carrega, em vez de mostrar 0.
+ * Guarda a largura de dois dígitos desde o início, para a chegada do número não empurrar
+ * as abas ao lado (CLS).
+ */
 function Contagem({ valor }: { readonly valor: number | undefined }) {
-  if (valor === undefined) return null
-  return <span className="text-muted-foreground font-normal tabular-nums">{valor}</span>
+  return (
+    <span className="text-muted-foreground inline-block min-w-[2ch] text-left font-normal tabular-nums">
+      {valor}
+    </span>
+  )
 }
 
 /**
@@ -100,7 +108,11 @@ export function TalhaoDetalhePage() {
   const safraEmAndamento = ciclos.data?.some((c) => c.status === 'ACTIVE') ?? false
 
   const erro = talhoes.error ?? fazendas.error
+  // O topo da ficha (talhão, operações e safras) entra de uma vez: o número de linhas em
+  // "Precisa de atenção" e a linha da safra dependem dos três, e cada um chegando sozinho
+  // empurrava a caixa das abas para baixo e para cima (CLS 0,17 a 0,26 medido a 1440 px).
   const carregando = talhoes.isPending
+  const carregandoTopo = carregando || operacoes.isPending || ciclos.isPending
 
   const talhao = talhoes.data?.find((t) => t.id === talhaoId)
   const fazenda = fazendas.data?.find((f) => f.id === talhao?.farmId)
@@ -171,7 +183,9 @@ export function TalhaoDetalhePage() {
         carregando={carregando}
       />
 
-      {talhao && (
+      {carregandoTopo && <EsqueletoDoTalhao aba={aba} />}
+
+      {talhao && !carregandoTopo && (
         <>
           <TopoDoTalhao
             talhao={talhao}
