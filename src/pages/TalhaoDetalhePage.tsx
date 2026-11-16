@@ -24,12 +24,13 @@ import { AcoesDaFicha } from '@/components/AcoesDaFicha'
 import { CabecalhoDetalhe } from '@/components/CabecalhoDetalhe'
 import { TalhaoFormDialog } from '@/features/talhoes/TalhaoFormDialog'
 import { PainelCiclo } from '@/features/talhoes/PainelCiclo'
+import { PainelVigor } from '@/features/talhoes/PainelVigor'
 import { PainelOperacoes } from '@/features/talhoes/PainelOperacoes'
 import { PainelAnaliseSolo } from '@/features/talhoes/PainelAnaliseSolo'
 import { PainelVisitas } from '@/features/visitas/PainelVisitas'
 import { TopoDoTalhao } from '@/features/talhoes/TopoDoTalhao'
 
-const ABAS = ['operacoes', 'visitas', 'laudos', 'safras'] as const
+const ABAS = ['operacoes', 'visitas', 'laudos', 'safras', 'vigor'] as const
 type Aba = (typeof ABAS)[number]
 
 function abaDoEndereco(valor: string | null): Aba {
@@ -89,7 +90,7 @@ export function TalhaoDetalhePage() {
       { queryKey: ['ciclos', talhaoId], queryFn: () => listarCiclosDoTalhao(talhaoId) },
     ],
   })
-  const contagens: Record<Aba, number | undefined> = {
+  const contagens: Record<Exclude<Aba, 'vigor'>, number | undefined> = {
     operacoes: operacoes.data?.filter((o) => o.fieldId === talhaoId).length,
     visitas: visitas.data?.length,
     laudos: laudos.data?.length,
@@ -204,6 +205,7 @@ export function TalhaoDetalhePage() {
                 <TabsTrigger value="safras">
                   Safras <Contagem valor={contagens.safras} />
                 </TabsTrigger>
+                <TabsTrigger value="vigor">Vigor</TabsTrigger>
               </TabsList>
 
               <TabsContent value="operacoes">
@@ -238,6 +240,9 @@ export function TalhaoDetalhePage() {
                   emAba
                   aoDefinirCultura={() => setEditarAberto(true)}
                 />
+              </TabsContent>
+              <TabsContent value="vigor">
+                <PainelVigor talhao={talhao} fazenda={fazenda} />
               </TabsContent>
             </Superficie>
           </Tabs>

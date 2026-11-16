@@ -230,6 +230,8 @@ const talhoes = [
     area: 148.5,
     currentCrop: 'Soja',
     soilType: 'Latossolo',
+    latitude: -13.452134 as number | null,
+    longitude: -56.089201 as number | null,
   },
   {
     id: 101,
@@ -1121,6 +1123,13 @@ function tratarVisitas(ctx: ContextoRequisicao): Response | undefined {
 }
 
 function tratarTalhoes({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  const idTalhaoLocalizacao = /\/fields\/(\d+)\/location$/.exec(url)?.[1]
+  if (idTalhaoLocalizacao && metodo === 'PATCH') {
+    const alvo = talhoes.find((t) => t.id === Number(idTalhaoLocalizacao))
+    if (!alvo) return resposta(undefined, 404)
+    Object.assign(alvo, { latitude: corpo.latitude, longitude: corpo.longitude })
+    return resposta(alvo)
+  }
   const idTalhao = /\/fields\/(\d+)$/.exec(url)?.[1]
   if (idTalhao) {
     const id = Number(idTalhao)
@@ -1292,6 +1301,62 @@ const RISCOS_POR_TIPO: Record<string, RiscoClimaticoItem[]> = {
   PLANTING: [{ level: 'MEDIUM', message: 'Chuva prevista pode atrasar a operação de plantio.' }],
 }
 
+/** Imagem do satélite fictícia: curva de soja em sino, com nuvem em algumas datas. */
+function imagensDemo(inicio: string, dias: number, fim: number, deslocamento: number) {
+  const base = Date.parse(inicio)
+  const imagens = []
+  for (let d = 0; d <= dias; d += 5) {
+    if (d > fim) break
+    const forma = Math.sin((Math.PI * Math.min(d, 150)) / 150) ** 1.4
+    const ndvi = 0.18 + 0.72 * forma + deslocamento + ((d * 7) % 5) / 200
+    const nublada = d % 35 === 20
+    imagens.push({
+      date: new Date(base + d * 86_400_000).toISOString().slice(0, 10),
+      ndvi: nublada ? 0.08 : Math.round(ndvi * 1000) / 1000,
+      evi: nublada ? 0.12 : Math.round(ndvi * 0.9 * 1000) / 1000,
+      quality: nublada ? 'CLOUDY' : 'CLEAR',
+    })
+  }
+  return imagens
+}
+
+function tratarVigor({ url }: ContextoRequisicao): Response | undefined {
+  const idTalhao = /\/ndvi\/fields\/(\d+)\/series$/.exec(url)?.[1]
+  if (!idTalhao) return undefined
+  const fonte = { name: 'Sentinel-2 L2A', resolutionMeters: 10 }
+  const talhao = talhoes.find((t) => t.id === Number(idTalhao))
+  if (!talhao) return resposta(undefined, 404)
+  if (talhao.latitude == null) {
+    return resposta({
+      availability: 'NO_LOCATION',
+      reason: 'Marque o ponto do talhão no mapa para ver o vigor da lavoura.',
+      source: fonte,
+      current: null,
+      previous: null,
+      generatedAt: new Date().toISOString(),
+    })
+  }
+  const atual = imagensDemo('2025-10-01', 150, 118, 0)
+  atual.splice(-3, 3, ...imagensDemo('2026-01-23', 15, 15, 0).map((o, i) => ({ ...o, ndvi: 0.86 - i * 0.07, evi: 0.78 - i * 0.07, quality: 'CLEAR' })))
+  const periodo = (label: string, start: string, end: string, observations: typeof atual) => ({
+    label,
+    start,
+    end,
+    partial: false,
+    scenesTotal: observations.length,
+    scenesRead: observations.length,
+    observations,
+  })
+  return resposta({
+    availability: 'AVAILABLE',
+    reason: null,
+    source: fonte,
+    current: periodo('Safra Soja 2025/26', '2025-10-01', '2026-02-07', atual),
+    previous: periodo('Safra Milho 2024/25 safrinha', '2024-10-01', '2025-03-01', imagensDemo('2024-10-01', 150, 150, -0.06)),
+    generatedAt: new Date().toISOString(),
+  })
+}
+
 function tratarClima({ url }: ContextoRequisicao): Response | undefined {
   if (!url.includes('/weather/operation-risk')) return undefined
 
@@ -1350,6 +1415,7 @@ const HANDLERS: HandlerRecurso[] = [
   tratarAuth,
   tratarProdutores,
   tratarFazendas,
+  tratarVigor,
   tratarCiclos,
   tratarAnaliseSolo,
   tratarBibliotecaAgricola,

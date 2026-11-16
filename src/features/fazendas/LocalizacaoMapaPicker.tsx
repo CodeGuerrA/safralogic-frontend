@@ -5,11 +5,21 @@ import type L from 'leaflet'
 import './iconeLeaflet'
 import { resolverCentroInicial } from './centroideUf'
 
+/** Zoom que enxerga um talhão e as estradas ao redor. */
+const ZOOM_TALHAO = 15
+
 interface LocalizacaoMapaPickerProps {
   readonly latitude: number | null
   readonly longitude: number | null
   readonly estadoUf: string | null
   readonly aoMudarCoordenada: (lat: number, lon: number) => void
+  /**
+   * Onde centrar o mapa enquanto não há coordenada (a fazenda, ao marcar o talhão). Com ele o
+   * mapa não pede a posição do aparelho: quem marca o talhão do escritório não está nele.
+   */
+  readonly centroInicial?: readonly [number, number]
+  /** Texto para o leitor de tela; o padrão fala da fazenda. */
+  readonly rotuloAcessivel?: string
 }
 
 /*
@@ -73,8 +83,15 @@ export function LocalizacaoMapaPicker({
   longitude,
   estadoUf,
   aoMudarCoordenada,
+  centroInicial,
+  rotuloAcessivel = 'Mapa para marcar a localização da fazenda. Arraste o pino ou clique no mapa para posicioná-lo.',
 }: LocalizacaoMapaPickerProps) {
-  const { centro, zoom, temLocalizacao } = resolverCentroInicial(latitude, longitude, estadoUf)
+  const resolvido = resolverCentroInicial(latitude, longitude, estadoUf)
+  const temReferencia = !resolvido.temLocalizacao && centroInicial !== undefined
+  const centro: [number, number] = temReferencia ? [centroInicial[0], centroInicial[1]] : resolvido.centro
+  const zoom = temReferencia ? ZOOM_TALHAO : resolvido.zoom
+  // Com referência (a fazenda), não adivinha pela posição do aparelho.
+  const temLocalizacao = resolvido.temLocalizacao || temReferencia
   const tentouGeolocalizacao = useRef(false)
 
   useEffect(() => {
@@ -102,7 +119,7 @@ export function LocalizacaoMapaPicker({
     <div
       className="h-80 w-full overflow-hidden rounded-lg border"
       role="application"
-      aria-label="Mapa para marcar a localização da fazenda. Arraste o pino ou clique no mapa para posicioná-lo."
+      aria-label={rotuloAcessivel}
     >
       <MapContainer center={centro} zoom={zoom} className="h-full w-full">
         <TileLayer
