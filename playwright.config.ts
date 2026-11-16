@@ -1,7 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 import { LARGURAS } from './e2e/telas'
 
-const PORTA = Number(process.env.PORTA_E2E ?? 5180)
+// Cada cópia de trabalho usa a sua porta (E2E_PORTA): com a 5180 fixa, a suíte reaproveitava o servidor de outra cópia.
+const PORTA = Number(process.env.E2E_PORTA ?? 5180)
 
 export default defineConfig({
   testDir: './e2e',
