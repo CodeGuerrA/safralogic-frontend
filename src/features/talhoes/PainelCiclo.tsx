@@ -234,6 +234,8 @@ export function PainelCiclo({
         <div className="border-border space-y-8 border-t pt-6">
           <ResultadoDaSafra
             safra={safraSelecionada}
+            somenteLeitura={safraSelecionada.status !== 'ACTIVE'}
+            aoEditarTalhao={aoDefinirCultura}
             aoLancarColheita={
               safraSelecionada.status === 'ACTIVE'
                 ? () => abrirColheita(safraSelecionada)

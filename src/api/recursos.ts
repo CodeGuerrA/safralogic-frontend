@@ -322,7 +322,9 @@ export async function obterResultadoDaSafra(cycleId: number): Promise<ResultadoD
 }
 
 /** Resultado de cada safra do talhão, da mais recente para a mais antiga. */
-export async function listarResultadosDoTalhao(fieldId: number): Promise<ResultadoDaSafra[]> {
+export async function listarResultadosDoTalhao(
+  fieldId: number,
+): Promise<ResultadoDaSafra[]> {
   const dados = await api.get<ResultadoDaSafra[]>(`/fields/${fieldId}/cycles/results`)
   return dados ?? []
 }
@@ -348,6 +350,7 @@ interface OperacaoApi {
   grainMoisture?: number | null
   destination?: string | null
   completionNotes?: string | null
+  cost?: number | null
 }
 
 const paraOperacao = (o: OperacaoApi): Operacao => ({
@@ -368,6 +371,7 @@ const paraOperacao = (o: OperacaoApi): Operacao => ({
   umidadeGraos: o.grainMoisture ?? null,
   destino: o.destination ?? null,
   completionNotes: o.completionNotes ?? null,
+  custo: o.cost ?? null,
 })
 
 export async function listarOperacoes(): Promise<Operacao[]> {
@@ -381,7 +385,9 @@ export async function listarOperacoes(): Promise<Operacao[]> {
  * (até `TAMANHO_MAXIMO`), e a tabela pagina no cliente.
  */
 export async function listarOperacoesDaSafra(cycleId: number): Promise<Operacao[]> {
-  const dados = await api.get<OperacaoApi[]>(`/cycles/${cycleId}/operations?size=${TAMANHO_MAXIMO}`)
+  const dados = await api.get<OperacaoApi[]>(
+    `/cycles/${cycleId}/operations?size=${TAMANHO_MAXIMO}`,
+  )
   return (dados ?? []).map(paraOperacao)
 }
 
@@ -405,6 +411,11 @@ export interface OperacaoPayload {
   estimatedYield?: number
   grainMoisture?: number
   destination?: string
+  /**
+   * Custo em R$. Ausente mantém o que está gravado; `null` limpa; número troca
+   * (`UpdateOperationRequest.cost`). Por isso quem não mexe no custo não manda o campo.
+   */
+  cost?: number | null
 }
 
 export async function criarOperacao(dados: OperacaoPayload): Promise<Operacao> {
@@ -421,8 +432,13 @@ export async function atualizarOperacao(
 }
 
 /** O relato do que foi feito é obrigatório: é ele que guarda o histórico da safra. */
-export async function finalizarOperacao(id: number, completionNotes: string): Promise<Operacao> {
-  const finalizada = await api.put<OperacaoApi>(`/operations/${id}/finalize`, { completionNotes })
+export async function finalizarOperacao(
+  id: number,
+  completionNotes: string,
+): Promise<Operacao> {
+  const finalizada = await api.put<OperacaoApi>(`/operations/${id}/finalize`, {
+    completionNotes,
+  })
   return paraOperacao(finalizada)
 }
 
@@ -450,10 +466,7 @@ export async function reagendarOperacao(
   id: number,
   dados: ReagendamentoPayload,
 ): Promise<Operacao> {
-  const reagendada = await api.patch<OperacaoApi>(
-    `/operations/${id}/reschedule`,
-    dados,
-  )
+  const reagendada = await api.patch<OperacaoApi>(`/operations/${id}/reschedule`, dados)
   return paraOperacao(reagendada)
 }
 
@@ -552,7 +565,9 @@ export async function buscarBibliotecaAgricola(nome: string): Promise<ItemBiblio
 }
 
 export async function listarBibliotecaAgricola(): Promise<ItemBiblioteca[]> {
-  const dados = await api.get<ItemBibliotecaApi[]>(`/agricultural-libraries?size=${TAMANHO_MAXIMO}`)
+  const dados = await api.get<ItemBibliotecaApi[]>(
+    `/agricultural-libraries?size=${TAMANHO_MAXIMO}`,
+  )
   return dados ?? []
 }
 
@@ -561,7 +576,9 @@ export interface ItemBibliotecaPayload {
   type: TipoItemBiblioteca
 }
 
-export async function criarItemBiblioteca(dados: ItemBibliotecaPayload): Promise<ItemBiblioteca> {
+export async function criarItemBiblioteca(
+  dados: ItemBibliotecaPayload,
+): Promise<ItemBiblioteca> {
   return api.post<ItemBibliotecaApi>('/agricultural-libraries', dados)
 }
 
@@ -635,13 +652,17 @@ const paraVisita = (v: VisitaApi): Visita => ({
 })
 
 export async function listarVisitasDoTalhao(fieldId: number): Promise<Visita[]> {
-  const dados = await api.get<VisitaApi[]>(`/fields/${fieldId}/visits?size=${TAMANHO_MAXIMO}`)
+  const dados = await api.get<VisitaApi[]>(
+    `/fields/${fieldId}/visits?size=${TAMANHO_MAXIMO}`,
+  )
   return (dados ?? []).map(paraVisita)
 }
 
 /** Visitas de uma safra encerrada: a mesma exceção consciente de `listarOperacoesDaSafra`. */
 export async function listarVisitasDaSafra(cycleId: number): Promise<Visita[]> {
-  const dados = await api.get<VisitaApi[]>(`/cycles/${cycleId}/visits?size=${TAMANHO_MAXIMO}`)
+  const dados = await api.get<VisitaApi[]>(
+    `/cycles/${cycleId}/visits?size=${TAMANHO_MAXIMO}`,
+  )
   return (dados ?? []).map(paraVisita)
 }
 
@@ -685,7 +706,10 @@ export interface CriarVisitaPayload {
   diagnosticItems: DiagnosticoItemPayload[]
 }
 
-export async function criarVisita(fieldId: number, dados: CriarVisitaPayload): Promise<Visita> {
+export async function criarVisita(
+  fieldId: number,
+  dados: CriarVisitaPayload,
+): Promise<Visita> {
   const criada = await api.post<VisitaApi>(`/fields/${fieldId}/visits`, dados)
   return paraVisita(criada)
 }
@@ -718,7 +742,11 @@ export async function excluirVisita(id: number): Promise<void> {
 }
 
 export async function enviarFotoVisita(visitaId: number, arquivo: File): Promise<Visita> {
-  const atualizada = await api.postFile<VisitaApi>(`/visits/${visitaId}/photos`, 'file', arquivo)
+  const atualizada = await api.postFile<VisitaApi>(
+    `/visits/${visitaId}/photos`,
+    'file',
+    arquivo,
+  )
   return paraVisita(atualizada)
 }
 
@@ -746,7 +774,9 @@ export async function listarRelatorios(): Promise<Relatorio[]> {
 // ── E-mail do relatório ao produtor ──────────────────────────────────────
 // O endereço nunca vai no corpo: o servidor usa o e-mail do produtor dono do relatório.
 
-export async function buscarRascunhoEmailRelatorio(id: number): Promise<RascunhoEmailRelatorio> {
+export async function buscarRascunhoEmailRelatorio(
+  id: number,
+): Promise<RascunhoEmailRelatorio> {
   return api.get<RascunhoEmailRelatorio>(`/reports/${id}/email`)
 }
 
@@ -766,7 +796,9 @@ export async function enviarEmailRelatorio(
   corpo: CorpoEmailRelatorio,
   chave: string,
 ): Promise<EnvioEmailRelatorio> {
-  return api.post<EnvioEmailRelatorio>(`/reports/${id}/email`, corpo, { 'Idempotency-Key': chave })
+  return api.post<EnvioEmailRelatorio>(`/reports/${id}/email`, corpo, {
+    'Idempotency-Key': chave,
+  })
 }
 
 export interface GerarRelatorioPayload {
@@ -827,7 +859,9 @@ export async function calcularIndicesFertilidade(
 }
 
 /** Relações Ca/Mg, Ca/K, Mg/K, (Ca+Mg)/K e participação de cada cátion na CTC. */
-export async function calcularBalancoCations(amostra: AmostraSolo): Promise<BalancoCations> {
+export async function calcularBalancoCations(
+  amostra: AmostraSolo,
+): Promise<BalancoCations> {
   return api.post<BalancoCations>('/agro-calculations/cation-balance', amostra)
 }
 
@@ -859,7 +893,10 @@ export async function salvarCalagemSmp(
   dados: CalagemSmpRequest,
   camadaLaudoId?: number | null,
 ): Promise<CalculoAgronomico> {
-  return api.post<CalculoAgronomico>(comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/liming-smp`, camadaLaudoId), dados)
+  return api.post<CalculoAgronomico>(
+    comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/liming-smp`, camadaLaudoId),
+    dados,
+  )
 }
 
 export async function calcularGessagem(
@@ -873,7 +910,13 @@ export async function salvarIndicesFertilidade(
   amostra: AmostraSolo,
   camadaLaudoId?: number | null,
 ): Promise<CalculoAgronomico> {
-  return api.post<CalculoAgronomico>(comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/soil-fertility-indices`, camadaLaudoId), amostra)
+  return api.post<CalculoAgronomico>(
+    comOrigemDoLaudo(
+      `/fields/${fieldId}/agro-calculations/soil-fertility-indices`,
+      camadaLaudoId,
+    ),
+    amostra,
+  )
 }
 
 export async function salvarBalancoCations(
@@ -881,7 +924,13 @@ export async function salvarBalancoCations(
   amostra: AmostraSolo,
   camadaLaudoId?: number | null,
 ): Promise<CalculoAgronomico> {
-  return api.post<CalculoAgronomico>(comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/cation-balance`, camadaLaudoId), amostra)
+  return api.post<CalculoAgronomico>(
+    comOrigemDoLaudo(
+      `/fields/${fieldId}/agro-calculations/cation-balance`,
+      camadaLaudoId,
+    ),
+    amostra,
+  )
 }
 
 export async function salvarCalagem(
@@ -889,7 +938,10 @@ export async function salvarCalagem(
   dados: EntradaCalagem,
   camadaLaudoId?: number | null,
 ): Promise<CalculoAgronomico> {
-  return api.post<CalculoAgronomico>(comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/liming`, camadaLaudoId), dados)
+  return api.post<CalculoAgronomico>(
+    comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/liming`, camadaLaudoId),
+    dados,
+  )
 }
 
 export async function salvarGessagem(
@@ -897,23 +949,35 @@ export async function salvarGessagem(
   dados: EntradaGessagem,
   camadaLaudoId?: number | null,
 ): Promise<CalculoAgronomico> {
-  return api.post<CalculoAgronomico>(comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/gypsum`, camadaLaudoId), dados)
+  return api.post<CalculoAgronomico>(
+    comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/gypsum`, camadaLaudoId),
+    dados,
+  )
 }
 
 /** Liga (ou desliga, com fieldId nulo) uma amostra do laudo ao talhão dela (EXT-09). */
 export async function ligarAmostraAoTalhao(
   analiseId: number,
   camadaId: number,
-  ligacao: { fieldId: number | null; depthFromCm?: number | null; depthToCm?: number | null },
+  ligacao: {
+    fieldId: number | null
+    depthFromCm?: number | null
+    depthToCm?: number | null
+  },
 ): Promise<CamadaAnalise> {
-  return api.put<CamadaAnalise>(`/soil-analyses/${analiseId}/layers/${camadaId}/field`, ligacao)
+  return api.put<CamadaAnalise>(
+    `/soil-analyses/${analiseId}/layers/${camadaId}/field`,
+    ligacao,
+  )
 }
 
 /**
  * Diagnóstico do talhão a partir do laudo (INT-02): o mesmo que roda sozinho depois da
  * leitura, sob demanda. Troca os cálculos automáticos do laudo, nunca os manuais.
  */
-export async function gerarDiagnosticoLaudo(analiseId: number): Promise<DiagnosticoLaudo> {
+export async function gerarDiagnosticoLaudo(
+  analiseId: number,
+): Promise<DiagnosticoLaudo> {
   return api.post<DiagnosticoLaudo>(`/soil-analyses/${analiseId}/diagnosis`, {})
 }
 
@@ -972,10 +1036,12 @@ export async function excluirCalculoAgronomico(id: number): Promise<void> {
   await api.del(`/agro-calculations/${id}`)
 }
 
-
 /** Calagem pela neutralização do Al e elevação de Ca+Mg (5ª Aproximação, MG). */
 export async function calcularCalagemMg(dados: EntradaCalagemMg): Promise<CalagemMg> {
-  return api.post<CalagemMg>('/agro-calculations/liming-aluminum-calcium-magnesium', dados)
+  return api.post<CalagemMg>(
+    '/agro-calculations/liming-aluminum-calcium-magnesium',
+    dados,
+  )
 }
 
 export async function salvarCalagemMg(
@@ -983,7 +1049,13 @@ export async function salvarCalagemMg(
   dados: EntradaCalagemMg,
   camadaLaudoId?: number | null,
 ): Promise<CalculoAgronomico> {
-  return api.post<CalculoAgronomico>(comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/liming-aluminum-calcium-magnesium`, camadaLaudoId), dados)
+  return api.post<CalculoAgronomico>(
+    comOrigemDoLaudo(
+      `/fields/${fieldId}/agro-calculations/liming-aluminum-calcium-magnesium`,
+      camadaLaudoId,
+    ),
+    dados,
+  )
 }
 
 /** Quadro 8.1 da 5ª Aproximação: mt, X e Ve por cultura, na ordem do manual. */
@@ -1004,7 +1076,13 @@ export async function salvarGessagemBoletim100(
   dados: EntradaGessagemBoletim100,
   camadaLaudoId?: number | null,
 ): Promise<CalculoAgronomico> {
-  return api.post<CalculoAgronomico>(comOrigemDoLaudo(`/fields/${fieldId}/agro-calculations/gypsum-boletim-100`, camadaLaudoId), dados)
+  return api.post<CalculoAgronomico>(
+    comOrigemDoLaudo(
+      `/fields/${fieldId}/agro-calculations/gypsum-boletim-100`,
+      camadaLaudoId,
+    ),
+    dados,
+  )
 }
 
 /** Culturas com limite próprio de alumínio para o gesso no Boletim 100. */
@@ -1144,7 +1222,9 @@ export interface FiltroDeInsumos {
 }
 
 /** Estoque do usuário, uma página por vez, por ordem de nome. */
-export async function listarInsumos(filtro: FiltroDeInsumos = {}): Promise<Pagina<Insumo>> {
+export async function listarInsumos(
+  filtro: FiltroDeInsumos = {},
+): Promise<Pagina<Insumo>> {
   const params = new URLSearchParams({
     page: String(filtro.pagina ?? 0),
     size: String(INSUMOS_POR_PAGINA),
@@ -1191,7 +1271,9 @@ export async function registrarEntrada(
   id: number,
   dados: { quantity: number; unitCost: number; date: string; note?: string },
 ): Promise<Lancamento> {
-  return paraLancamento(await api.post<LancamentoApi>(`/inventory-items/${id}/entries`, dados))
+  return paraLancamento(
+    await api.post<LancamentoApi>(`/inventory-items/${id}/entries`, dados),
+  )
 }
 
 export async function ajustarEstoque(

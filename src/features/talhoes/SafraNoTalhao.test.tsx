@@ -97,32 +97,42 @@ function renderPainel(selecionada: Ciclo | null) {
   )
 }
 
+/** Resultado de uma safra com colheita e preço lançados: o cabeçalho oferece "Corrigir colheita". */
+const COM_COLHEITA = {
+  2: resultado(colhida, { totalCost: 1000, harvestedBags: 9100, salePricePerBag: 118.5 }),
+}
+
 describe('resultado da safra', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it('sem colheita, cada número sem base diz o motivo escrito', async () => {
+  it('sem colheita, diz o que falta uma vez só, com a ação, e os números ficam sem valor', async () => {
     mockApi({ ciclos: [ativa], resultados: { 1: resultado(ativa) } })
     renderPainel(ativa)
 
     const caixa = await screen.findByRole('region', {
       name: /Resultado da safra Safra Soja/,
     })
-    expect(await within(caixa).findByText('Produtividade')).toBeInTheDocument()
     expect(
-      within(caixa).getAllByText('Lance a colheita para calcular').length,
-    ).toBeGreaterThanOrEqual(4)
-    expect(
-      within(caixa).getAllByText('Sem custo informado nas operações').length,
-    ).toBeGreaterThan(0)
+      await within(caixa).findByText('Falta para fechar a conta'),
+    ).toBeInTheDocument()
+    expect(within(caixa).getAllByText('Lance a colheita e o preço da saca')).toHaveLength(
+      1,
+    )
+    // Cada número sem base lê "não calculado", sem repetir o motivo em todas as linhas.
+    expect(within(caixa).getAllByText('não calculado').length).toBeGreaterThanOrEqual(4)
+    expect(within(caixa).queryByText('Lance a colheita para calcular')).toBeNull()
     expect(
       within(caixa).getByText('Conta pela Embrapa (Circular Técnica 102)'),
     ).toBeInTheDocument()
+    // Sem colheita, a única ação de colheita é a da linha da pendência: o cabeçalho não tem botão.
+    expect(within(caixa).getAllByRole('button', { name: /colheita/i })).toHaveLength(1)
     expect(
       within(caixa).getByRole('button', { name: 'Lançar colheita' }),
     ).toBeInTheDocument()
+    expect(within(caixa).queryByRole('button', { name: 'Corrigir colheita' })).toBeNull()
   })
 
-  it('com colheita e sem preço, a receita pede o preço da saca', async () => {
+  it('com colheita e sem preço, a pendência pede o preço da saca', async () => {
     mockApi({
       ciclos: [ativa],
       resultados: {
@@ -137,12 +147,17 @@ describe('resultado da safra', () => {
 
     const caixa = await screen.findByRole('region', { name: /Resultado da safra/ })
     expect(await within(caixa).findByText('60,61 sc/ha')).toBeInTheDocument()
+    expect(within(caixa).getByText('Informe o preço da saca')).toBeInTheDocument()
+    expect(within(caixa).queryByText('Lance as sacas colhidas')).toBeNull()
+    // Preço e sacas se informam no mesmo diálogo: uma ação só, a da linha.
     expect(
-      within(caixa).getAllByText('Informe o preço da saca').length,
-    ).toBeGreaterThanOrEqual(3)
+      within(caixa).getByRole('button', { name: 'Informar preço' }),
+    ).toBeInTheDocument()
+    expect(within(caixa).queryByRole('button', { name: 'Corrigir colheita' })).toBeNull()
+    expect(within(caixa).queryByRole('button', { name: 'Lançar colheita' })).toBeNull()
   })
 
-  it('mostra os números formatados em pt-BR e o aviso das operações sem custo', async () => {
+  it('mostra os números em pt-BR e a pendência de custo com a ação', async () => {
     mockApi({
       ciclos: [colhida],
       resultados: {
@@ -167,7 +182,10 @@ describe('resultado da safra', () => {
       name: /Resultado da safra Safra Milho/,
     })
     expect(
-      await within(caixa).findByText('2 operações sem custo informado'),
+      await within(caixa).findByText('Informe o custo de 2 operações'),
+    ).toBeInTheDocument()
+    expect(
+      within(caixa).getByRole('button', { name: 'Informar custo' }),
     ).toBeInTheDocument()
     const texto = caixa.textContent?.replace(/\s/g, ' ') ?? ''
     expect(texto).toContain('R$ 98.400,00')
@@ -177,6 +195,8 @@ describe('resultado da safra', () => {
     expect(texto).toContain('Lucratividade')
     expect(texto).not.toContain('Rentabilidade')
     expect(texto).toContain('90,87%')
+    // Com colheita e preço lançados não há pendência de colheita: só o cabeçalho corrige.
+    expect(within(caixa).getAllByRole('button', { name: /colheita/i })).toHaveLength(1)
     expect(
       within(caixa).getByRole('button', { name: 'Corrigir colheita' }),
     ).toBeInTheDocument()
@@ -189,7 +209,44 @@ describe('resultado da safra', () => {
     })
     renderPainel(ativa)
 
-    expect(await screen.findByText('1 operação sem custo informado')).toBeInTheDocument()
+    expect(await screen.findByText('Informe o custo de 1 operação')).toBeInTheDocument()
+  })
+
+  it('sem nada faltando, o bloco some', async () => {
+    mockApi({
+      ciclos: [ativa],
+      resultados: {
+        1: resultado(ativa, {
+          totalCost: 98400,
+          operationsWithoutCost: 0,
+          harvestedBags: 9100,
+          salePricePerBag: 118.5,
+          costPerHectare: 662.63,
+        }),
+      },
+    })
+    renderPainel(ativa)
+
+    const caixa = await screen.findByRole('region', { name: /Resultado da safra/ })
+    expect(await within(caixa).findByText('Custo total')).toBeInTheDocument()
+    expect(within(caixa).queryByText('Falta para fechar a conta')).toBeNull()
+  })
+
+  it('safra encerrada diz o que faltou, sem ação de editar', async () => {
+    mockApi({
+      ciclos: [encerrada],
+      resultados: { 2: resultado(encerrada, { operationsWithoutCost: 3 }) },
+    })
+    renderPainel(encerrada)
+
+    const caixa = await screen.findByRole('region', { name: /Resultado da safra/ })
+    expect(
+      await within(caixa).findByText('Informe o custo de 3 operações'),
+    ).toBeInTheDocument()
+    expect(within(caixa).queryByRole('button', { name: 'Informar custo' })).toBeNull()
+    expect(
+      within(caixa).getByText(/Safra encerrada: não dá mais para alterar/),
+    ).toBeInTheDocument()
   })
 })
 
@@ -351,7 +408,7 @@ describe('colheita', () => {
   })
 
   it('safra com colheita abre como "Corrigir colheita", já preenchida', async () => {
-    mockApi({ ciclos: [colhida] })
+    mockApi({ ciclos: [colhida], resultados: COM_COLHEITA })
     renderPainel(colhida)
     const usuario = userEvent.setup()
 
@@ -364,7 +421,7 @@ describe('colheita', () => {
   })
 
   it('corrigir sem mexer em nada reenvia os mesmos valores (o campo lê o que ele mesmo escreveu)', async () => {
-    const fetchMock = mockApi({ ciclos: [colhida] })
+    const fetchMock = mockApi({ ciclos: [colhida], resultados: COM_COLHEITA })
     renderPainel(colhida)
     const usuario = userEvent.setup()
 
@@ -485,7 +542,7 @@ describe('colheita', () => {
 
   it('safra com área de 4 casas abre mostrando a área inteira, sem arredondar', async () => {
     const comArea = { ...colhida, harvestedAreaHectares: 12.3456 }
-    mockApi({ ciclos: [comArea] })
+    mockApi({ ciclos: [comArea], resultados: COM_COLHEITA })
     renderPainel(comArea)
     const usuario = userEvent.setup()
 

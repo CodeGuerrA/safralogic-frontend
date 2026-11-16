@@ -3,7 +3,7 @@ import { Controller } from 'react-hook-form'
 import { useQuery } from '@tanstack/react-query'
 import { listarCiclosDoTalhao, listarTalhoes } from '@/api/recursos'
 import type { Fazenda, Operacao, Talhao, TipoOperacao } from '@/api/tipos'
-import { formatarArea, formatarData } from '@/lib/formatadores'
+import { formatarArea, formatarData, formatarMoeda } from '@/lib/formatadores'
 import { useOperacaoForm } from './useOperacaoForm'
 import { APARENCIA_OPERACAO, TIPOS_OPERACAO } from './aparencia'
 import { PainelRiscoClimatico } from './PainelRiscoClimatico'
@@ -11,6 +11,8 @@ import { InsumosDaOperacao } from '@/features/estoque/InsumosDaOperacao'
 import { useInsumosDaOperacao } from '@/features/estoque/useInsumosDaOperacao'
 import { ModalPadrao } from '@/components/ui/modal-padrao'
 import { FormSection } from '@/components/ui/form-section'
+import { CampoCusto } from './CampoCusto'
+import { lerCusto } from './custo'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -65,6 +67,8 @@ interface EscolhasDaOperacao {
   readonly data?: string
   readonly hora?: string
   readonly area?: number
+  /** Texto do campo de custo, como digitado. */
+  readonly custo?: string
 }
 
 /**
@@ -81,6 +85,7 @@ function resumoDaOperacao(e: EscolhasDaOperacao) {
   const faltam = [e.temTalhao, !!e.data, !!e.hora, area !== undefined].filter(
     (ok) => !ok,
   ).length
+  const custoLido = lerCusto(e.custo ?? '')
   const linhas = [
     {
       rotulo: 'Tipo',
@@ -97,6 +102,11 @@ function resumoDaOperacao(e: EscolhasDaOperacao) {
       rotulo: 'Área',
       valor: area === undefined ? undefined : formatarArea(area),
       vazio: 'Digite a área em hectares',
+    },
+    {
+      rotulo: 'Custo',
+      valor: custoLido.tipo === 'valor' ? formatarMoeda(custoLido.valor) : undefined,
+      vazio: 'Sem custo informado',
     },
     {
       rotulo: 'Depois de salvar',
@@ -214,6 +224,7 @@ export function OperacaoFormDialog({
     data: dataSelecionada,
     hora: horaSelecionada,
     area: areaDigitada,
+    custo: watch('cost'),
   })
   const textos = operacao ? TEXTOS.editar : TEXTOS.criar
 
@@ -513,6 +524,18 @@ export function OperacaoFormDialog({
           />
         </FormSection>
       )}
+      <FormSection
+        number={ehColheita ? 4 : 5}
+        title="Custo"
+        description="Quanto a operação custou, para fechar o custo da safra."
+        optional
+      >
+        <CampoCusto
+          id="operacao-custo"
+          erro={errors.cost?.message}
+          {...register('cost')}
+        />
+      </FormSection>
     </ModalPadrao>
   )
 }
