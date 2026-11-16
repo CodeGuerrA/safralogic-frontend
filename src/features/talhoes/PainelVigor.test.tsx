@@ -48,6 +48,7 @@ function periodo(partial = false) {
     partial,
     scenesTotal: observations.length,
     scenesRead: partial ? 3 : observations.length,
+    scenesFailed: 0,
     observations,
   }
 }
@@ -166,5 +167,44 @@ describe('PainelVigor', () => {
     expect(
       await screen.findByText('Não deu para carregar o vigor da lavoura'),
     ).toBeInTheDocument()
+  })
+
+  it('parcial sem nenhuma imagem lida ainda: diz que está lendo, nunca "sem imagem"', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      json(
+        resposta({
+          current: { ...periodo(true), observations: [], scenesRead: 0 },
+        }),
+      ),
+    )
+
+    renderComProviders(<PainelVigor talhao={COM_PONTO} />)
+
+    expect(await screen.findByText(/Lendo as imagens do satélite: 0 de 6/)).toBeInTheDocument()
+    expect(screen.queryByText('Nenhuma imagem de satélite neste período')).not.toBeInTheDocument()
+  })
+
+  it('satélite fora do ar e período vazio ainda deixam editar o ponto', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      json(resposta({ availability: 'UNAVAILABLE', current: null })),
+    )
+
+    renderComProviders(<PainelVigor talhao={COM_PONTO} />)
+
+    expect(await screen.findByRole('button', { name: 'Editar ponto do talhão' })).toBeInTheDocument()
+  })
+
+  it('duas imagens no mesmo dia viram uma só, a sem nuvem', async () => {
+    const observations = [
+      { date: '2026-10-05', ndvi: 0.1, evi: 0.1, quality: 'CLOUDY' },
+      { date: '2026-10-05', ndvi: 0.8, evi: 0.7, quality: 'CLEAR' },
+    ]
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      json(resposta({ current: { ...periodo(), observations } })),
+    )
+
+    renderComProviders(<PainelVigor talhao={COM_PONTO} />)
+
+    expect(await screen.findByText(/1 no período, 1 sem nuvem/)).toBeInTheDocument()
   })
 })

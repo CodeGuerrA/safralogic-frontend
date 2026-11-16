@@ -165,7 +165,7 @@ export function GraficoVigor({ atual, anterior, indice, titulo, resumo }: Grafic
                   d={`M${cx} ${cy - 3.5} L${cx + 3.5} ${cy} L${cx} ${cy + 3.5} L${cx - 3.5} ${cy} Z`}
                   fill="var(--muted-foreground)"
                 >
-                  <title>{`Safra anterior, ${dica(o)}`}</title>
+                  <title>{`Anterior, ${dica(o)}`}</title>
                 </path>
               )
             })}
