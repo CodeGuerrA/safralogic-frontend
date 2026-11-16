@@ -1,76 +1,98 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CircleAlert } from 'lucide-react'
 import { obterResultadoDaSafra } from '@/api/recursos'
-import type { Ciclo, ResultadoDaSafra as Resultado } from '@/api/tipos'
+import type { Ciclo } from '@/api/tipos'
 import { Dado } from '@/components/ResumoDaFicha'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatarCasas, formatarMoeda, plural } from '@/lib/formatadores'
-
-const SEM_COLHEITA = 'Lance a colheita para calcular'
-const SEM_PRECO = 'Informe o preço da saca'
-const SEM_CUSTO = 'Sem custo informado nas operações'
+import { formatarCasas, formatarMoeda } from '@/lib/formatadores'
+import { InformarCustoDialog } from './InformarCustoDialog'
+import { pendenciasDoResultado, type Pendencia } from './pendenciasDoResultado'
 
 /** Número que veio de verdade; qualquer outra coisa (null, ausente) é "sem valor". */
 const valorDe = (v: unknown): number | null => (typeof v === 'number' ? v : null)
 
 /**
- * Motivo, escrito, de um número não ter sido calculado. Sem colheita nada que
- * dependa das sacas existe; com colheita mas sem preço, falta o preço; o resto é custo.
+ * Valor calculado, ou um traço com o texto "não calculado" para quem usa leitor de tela.
+ * O motivo e a ação ficam no bloco "Falta para fechar a conta", uma vez só.
  */
-function motivoDaFalta(r: Resultado, campo: 'custo' | 'sacas' | 'receita'): string {
-  if (campo === 'custo') return SEM_CUSTO
-  if (valorDe(r.harvestedBags) === null) return SEM_COLHEITA
-  if (campo === 'sacas') return 'Sem área para calcular'
-  return valorDe(r.salePricePerBag) === null ? SEM_PRECO : SEM_CUSTO
-}
-
 function Valor({
   numero,
   formatar,
-  motivo,
 }: {
   readonly numero: unknown
   readonly formatar: (n: number) => string
-  readonly motivo: string
 }) {
   const n = valorDe(numero)
   if (n === null)
-    return <span className="text-muted-foreground font-normal">{motivo}</span>
+    return (
+      <span className="text-muted-foreground font-normal">
+        <span aria-hidden>—</span>
+        <span className="sr-only">não calculado</span>
+      </span>
+    )
   return <>{formatar(n)}</>
+}
+
+const ROTULO_DA_ACAO: Record<Pendencia['chave'], string> = {
+  custo: 'Informar custo',
+  colheita: 'Lançar colheita',
+  preco: 'Informar preço',
+  area: 'Editar talhão',
 }
 
 interface ResultadoDaSafraProps {
   readonly safra: Ciclo
   /** Só em safra em andamento: a colheita se lança antes de encerrar. */
   readonly aoLancarColheita?: () => void
+  /** Abre a edição do talhão, onde se corrige a área. */
+  readonly aoEditarTalhao?: () => void
+  /** Safra encerrada: o resultado diz o que faltou, sem ação de editar. */
+  readonly somenteLeitura?: boolean
 }
 
 /**
  * Resultado econômico da safra escolhida, em rótulo e valor, um por linha. Número
- * sem base de cálculo diz o motivo em texto, em vez de mostrar zero ou traço mudo.
+ * sem base de cálculo mostra traço (lido como "não calculado"); o motivo e a ação ficam
+ * uma vez só, no bloco "Falta para fechar a conta".
  */
-export function ResultadoDaSafra({ safra, aoLancarColheita }: ResultadoDaSafraProps) {
+export function ResultadoDaSafra({
+  safra,
+  aoLancarColheita,
+  aoEditarTalhao,
+  somenteLeitura = false,
+}: ResultadoDaSafraProps) {
+  const [custoAberto, setCustoAberto] = useState(false)
   const resultado = useQuery({
     queryKey: ['resultado-da-safra', safra.id],
     queryFn: () => obterResultadoDaSafra(safra.id),
   })
   const r = resultado.data
-  const semCusto = valorDe(r?.operationsWithoutCost) ?? 0
+  const pendencias = r ? pendenciasDoResultado(r) : []
+  // Uma ação de colheita só na tela: com pendência de colheita ou de preço, ela está na linha
+  // da pendência; sem pendência, o cabeçalho oferece a correção.
+  const temPendenciaDeColheita = pendencias.some((p) => p.acao === 'colheita')
+
+  function agir(p: Pendencia) {
+    if (p.acao === 'custos') setCustoAberto(true)
+    else if (p.acao === 'colheita') aoLancarColheita?.()
+    else aoEditarTalhao?.()
+  }
 
   return (
     <section aria-label={`Resultado da safra ${safra.name}`} className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h3 className="text-secao font-semibold">Resultado: {safra.name}</h3>
-        {aoLancarColheita && (
+        {aoLancarColheita && r && !temPendenciaDeColheita && (
           <Button
             variant="secondary"
             size="sm"
             className="max-lg:h-11"
             onClick={aoLancarColheita}
           >
-            {safra.harvestedBags == null ? 'Lançar colheita' : 'Corrigir colheita'}
+            Corrigir colheita
           </Button>
         )}
       </div>
@@ -82,79 +104,91 @@ export function ResultadoDaSafra({ safra, aoLancarColheita }: ResultadoDaSafraPr
           aoTentarDeNovo={() => void resultado.refetch()}
         />
       ) : resultado.isPending || !r ? (
-        <div role="status" aria-label="Carregando o resultado da safra" className="space-y-3">
+        <div
+          role="status"
+          aria-label="Carregando o resultado da safra"
+          className="space-y-3"
+        >
           {['a', 'b', 'c', 'd'].map((k) => (
             <Skeleton key={k} className="h-5 w-full max-w-md" />
           ))}
         </div>
       ) : (
         <>
-          {semCusto > 0 && (
-            <p className="text-corpo text-warning-strong flex items-center gap-2 font-medium">
-              <CircleAlert className="size-4 shrink-0" aria-hidden />
-              {semCusto}{' '}
-              {plural(
-                semCusto,
-                'operação sem custo informado',
-                'operações sem custo informado',
+          {pendencias.length > 0 && (
+            <div className="border-border space-y-3 border-b pb-4">
+              <h4 className="text-corpo font-semibold">Falta para fechar a conta</h4>
+              <ul className="space-y-3">
+                {pendencias.map((p) => (
+                  <li
+                    key={p.chave}
+                    className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)_auto]"
+                  >
+                    <CircleAlert
+                      className="text-warning-strong mt-0.5 size-4 shrink-0"
+                      aria-hidden
+                    />
+                    <div className="min-w-0">
+                      <p className="text-corpo text-warning-strong font-medium">
+                        {p.titulo}
+                      </p>
+                      <p className="text-meta text-muted-foreground">{p.efeito}</p>
+                    </div>
+                    {!somenteLeitura && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="col-span-2 max-lg:h-11 sm:col-span-1"
+                        onClick={() => agir(p)}
+                      >
+                        {ROTULO_DA_ACAO[p.chave]}
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {somenteLeitura && (
+                <p className="text-meta text-muted-foreground">
+                  Safra encerrada: não dá mais para alterar o que falta.
+                </p>
               )}
-            </p>
+            </div>
           )}
           <dl className="divide-border divide-y">
             <Dado rotulo="Custo total">
-              <Valor
-                numero={r.totalCost}
-                formatar={formatarMoeda}
-                motivo={motivoDaFalta(r, 'custo')}
-              />
+              <Valor numero={r.totalCost} formatar={formatarMoeda} />
             </Dado>
             <Dado rotulo="Custo por hectare">
               <Valor
                 numero={r.costPerHectare}
                 formatar={(n) => `${formatarMoeda(n)}/ha`}
-                motivo={motivoDaFalta(r, 'custo')}
               />
             </Dado>
             <Dado rotulo="Produtividade">
               <Valor
                 numero={r.productivityBagsPerHectare}
                 formatar={(n) => `${formatarCasas(n, 2)} sc/ha`}
-                motivo={motivoDaFalta(r, 'sacas')}
               />
             </Dado>
             <Dado rotulo="Custo por saca">
-              <Valor
-                numero={r.costPerBag}
-                formatar={formatarMoeda}
-                motivo={valorDe(r.harvestedBags) === null ? SEM_COLHEITA : SEM_CUSTO}
-              />
+              <Valor numero={r.costPerBag} formatar={formatarMoeda} />
             </Dado>
             <Dado rotulo="Receita bruta">
-              <Valor
-                numero={r.grossRevenue}
-                formatar={formatarMoeda}
-                motivo={motivoDaFalta(r, 'receita')}
-              />
+              <Valor numero={r.grossRevenue} formatar={formatarMoeda} />
             </Dado>
             <Dado rotulo="Lucro operacional">
-              <Valor
-                numero={r.operationalProfit}
-                formatar={formatarMoeda}
-                motivo={motivoDaFalta(r, 'receita')}
-              />
+              <Valor numero={r.operationalProfit} formatar={formatarMoeda} />
             </Dado>
             <Dado rotulo="Lucratividade">
               <Valor
                 numero={r.profitabilityPercent}
                 formatar={(n) => `${formatarCasas(n, 2)}%`}
-                motivo={motivoDaFalta(r, 'receita')}
               />
             </Dado>
             <Dado rotulo="Ponto de equilíbrio">
               <Valor
                 numero={r.breakEvenBagsPerHectare}
                 formatar={(n) => `${formatarCasas(n, 2)} sc/ha`}
-                motivo={valorDe(r.salePricePerBag) === null ? SEM_PRECO : SEM_CUSTO}
               />
             </Dado>
           </dl>
@@ -163,6 +197,11 @@ export function ResultadoDaSafra({ safra, aoLancarColheita }: ResultadoDaSafraPr
           </p>
         </>
       )}
+      <InformarCustoDialog
+        aberto={custoAberto}
+        aoMudarAberto={setCustoAberto}
+        safra={safra}
+      />
     </section>
   )
 }
