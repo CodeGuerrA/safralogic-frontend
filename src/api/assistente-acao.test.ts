@@ -146,6 +146,13 @@ describe('linkInterno', () => {
     'javascript:alert(1)',
     '/fazendas/12\n',
     '/fazendas/12\t',
+    '/a/..//evil.com',
+    '/./ /evil.com',
+    '/a/%2e%2e//evil.com',
+    '/a//b',
+    '/a/../b',
+    '/a/%2E%2e/b',
+    '/a/./b',
     '',
   ])('recusa %j', (link) => {
     expect(linkInterno(link)).toBeNull()
@@ -159,5 +166,6 @@ describe('linkInterno', () => {
   it('aceita caminho com busca e âncora e devolve pathname, busca e âncora', () => {
     expect(linkInterno('/fazendas/12?aba=talhoes#x')).toBe('/fazendas/12?aba=talhoes#x')
     expect(linkInterno('/talhoes/7')).toBe('/talhoes/7')
+    expect(linkInterno('/a/b.c?next=/x//y#z')).toBe('/a/b.c?next=/x//y#z')
   })
 })

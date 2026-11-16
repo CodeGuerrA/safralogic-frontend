@@ -36,19 +36,28 @@ export interface EntradaAssistente {
 }
 
 const CAMINHO_INTERNO = /^\/(?![/\\])[A-Za-z0-9/_\-?=&#.%]*$/
+const SAIDA_INTERNA = /^\/(?![/\\])/
+const SEGMENTO_DE_PONTOS = /^(?:\.|%2e){1,2}$/i
 
 /**
  * Só caminho interno do portal. A lista de caracteres barra a barra invertida
- * ("/\\evil.com" o navegador lê como "//evil.com") e os de controle; a conferência
- * pela URL resolvida garante a mesma origem, e o que volta é só caminho, busca e âncora.
+ * ("/\\evil.com" o navegador lê como "//evil.com") e os de controle. No caminho,
+ * "//" e os segmentos "." e ".." (também codificados) são recusados: a URL normaliza
+ * "/a/..//evil.com" para "//evil.com", que o Link do react-router trata como externo.
+ * A conferência pela URL resolvida garante a mesma origem, e a saída (caminho, busca
+ * e âncora) tem de continuar começando com uma única barra.
  */
 export function linkInterno(link: unknown): string | null {
   if (typeof link !== 'string' || !CAMINHO_INTERNO.test(link)) return null
+  const caminho = link.split(/[?#]/, 1)[0] ?? ''
+  if (caminho.includes('//')) return null
+  if (caminho.split('/').some((segmento) => SEGMENTO_DE_PONTOS.test(segmento))) return null
   try {
     const origem = globalThis.location.origin
     const url = new URL(link, origem)
     if (url.origin !== origem) return null
-    return url.pathname + url.search + url.hash
+    const saida = url.pathname + url.search + url.hash
+    return SAIDA_INTERNA.test(saida) ? saida : null
   } catch {
     return null
   }
