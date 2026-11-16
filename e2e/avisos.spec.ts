@@ -39,8 +39,7 @@ async function abrirModal(page: Page, botao: string, titulo: string) {
 }
 
 async function excluirPelaLinha(page: Page, nome: string) {
-  await page.getByRole('button', { name: `Ações de ${nome}` }).click()
-  await page.getByRole('menuitem', { name: /Excluir/ }).click()
+  await page.getByRole('button', { name: `Excluir ${nome}` }).click()
   const confirmacao = page.getByRole('alertdialog')
   await confirmacao.getByRole('button', { name: 'Excluir' }).click()
   await expect(confirmacao).toBeHidden()
@@ -191,9 +190,15 @@ test('fazenda: localização e exclusão pela ficha', async ({ page }) => {
   await esperarAviso(page, 'Fazenda excluída')
 })
 
+/*
+ * As ações da linha ficam à vista (AcoesLinha): "Excluir <descrição>" e "<Ação>: <descrição>".
+ * `inicio` ainda descreve a linha como antes ("Ações de ..."); aqui vira o nome do botão.
+ */
 async function acaoDaLinha(page: Page, inicio: RegExp, acao: string | RegExp) {
-  await page.getByRole('button', { name: inicio }).first().click()
-  await page.getByRole('menuitem', { name: acao }).click()
+  const linha = inicio.source.replace('^Ações de ', '')
+  const rotulo = typeof acao === 'string' ? acao : acao.source.replaceAll('/', '')
+  const nome = rotulo === 'Excluir' ? `^Excluir ${linha}` : `^${rotulo}: ${linha}`
+  await page.getByRole('button', { name: new RegExp(nome) }).first().click()
 }
 
 test('talhão: finalizar e excluir operação e visita, excluir laudo, iniciar ciclo', async ({
