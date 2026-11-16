@@ -1006,7 +1006,10 @@ export interface FaixaPlausivel {
 export type DisponibilidadeVigor =
   'AVAILABLE' | 'DISABLED' | 'NO_LOCATION' | 'UNAVAILABLE'
 
-/** CLOUDY: nuvem ou sombra no pixel; UNRELIABLE: dado duvidoso. Só CLEAR entra na leitura. */
+/**
+ * Qualidade da imagem sobre o quadrado lido. CLEAR: metade ou mais dos pixels sem nuvem; CLOUDY: menos da
+ * metade; UNRELIABLE: menos de 4 pixels com dado. Só CLEAR entra na leitura.
+ */
 export type QualidadeImagem = 'CLEAR' | 'CLOUDY' | 'UNRELIABLE'
 
 export interface ImagemVigor {
@@ -1015,6 +1018,8 @@ export interface ImagemVigor {
   ndvi: number
   evi: number
   quality: QualidadeImagem
+  /** Quantos pixels de 10 m entraram na média (os sem nuvem, quando CLEAR). */
+  pixels: number
 }
 
 export interface PeriodoVigor {
@@ -1030,10 +1035,22 @@ export interface PeriodoVigor {
   observations: ImagemVigor[]
 }
 
+/** O quadrado que o satélite leu em volta do ponto do talhão. O servidor faz a conta; a tela só desenha. */
+export interface AreaLidaVigor {
+  /** Lado do quadrado, em metros. */
+  sideMeters: number
+  south: number
+  west: number
+  north: number
+  east: number
+}
+
 export interface SerieVigor {
   availability: DisponibilidadeVigor
   reason: string | null
   source: { name: string; resolutionMeters: number }
+  /** Nulo quando a resposta não é AVAILABLE. */
+  readingArea: AreaLidaVigor | null
   current: PeriodoVigor | null
   previous: PeriodoVigor | null
   generatedAt: string

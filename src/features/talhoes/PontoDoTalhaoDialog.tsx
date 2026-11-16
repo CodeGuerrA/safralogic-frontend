@@ -57,7 +57,7 @@ export function PontoDoTalhaoDialog({
       aberto={aberto}
       aoMudarAberto={aoMudarAberto}
       titulo="Marcar o ponto do talhão"
-      descricao="Toque no mapa dentro do talhão, de preferência no meio dele, longe de estrada e de mata. O satélite lê o vigor da lavoura nesse ponto."
+      descricao="Toque no meio da lavoura, longe da borda, de estrada e de mata: o satélite lê um quadrado em volta do ponto, de até 50 m de lado."
       rotuloPrincipal="Salvar ponto"
       aoEnviar={() => void salvar()}
       enviando={salvando}
@@ -66,7 +66,7 @@ export function PontoDoTalhaoDialog({
       oQueSePerde="o ponto"
     >
       {fazendaSemLocalizacao && (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-muted-foreground text-sm">
           Fazenda sem localização: procure o talhão no mapa.
         </p>
       )}

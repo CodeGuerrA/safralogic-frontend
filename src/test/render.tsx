@@ -7,13 +7,12 @@ import { AuthProvider } from '@/features/auth/AuthProvider'
 function Providers({
   children,
   initialEntries,
+  queryClient,
 }: {
   readonly children: ReactNode
   readonly initialEntries?: string[]
+  readonly queryClient: QueryClient
 }) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  })
   return (
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={initialEntries}>
@@ -32,8 +31,10 @@ function Providers({
 // eslint-disable-next-line react/only-export-components
 export function renderComProviders(
   ui: ReactElement,
-  opcoes?: { initialEntries?: string[]; caminhoRota?: string },
+  opcoes?: { initialEntries?: string[]; caminhoRota?: string; queryClient?: QueryClient },
 ) {
+  const queryClient =
+    opcoes?.queryClient ?? new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const conteudo = opcoes?.caminhoRota ? (
     <Routes>
       <Route path={opcoes.caminhoRota} element={ui} />
@@ -41,9 +42,14 @@ export function renderComProviders(
   ) : (
     ui
   )
-  return render(conteudo, {
-    wrapper: ({ children }) => (
-      <Providers initialEntries={opcoes?.initialEntries}>{children}</Providers>
-    ),
-  })
+  return {
+    queryClient,
+    ...render(conteudo, {
+      wrapper: ({ children }) => (
+        <Providers initialEntries={opcoes?.initialEntries} queryClient={queryClient}>
+          {children}
+        </Providers>
+      ),
+    }),
+  }
 }

@@ -76,6 +76,10 @@ export interface OpcoesDaApi {
   atrasoMs?: number
   /** Operações do talhão 100; sem elas a ficha mostra "Em dia". */
   operacoes?: OperacaoSimulada[]
+  /** Ponto marcado do talhão; sem ele o talhão não tem localização. */
+  ponto?: { latitude: number; longitude: number }
+  /** Corpo de GET /ndvi/fields/{id}/series; sem ele a rota devolve lista vazia, como as demais. */
+  vigor?: unknown
 }
 
 export interface OperacaoSimulada {
@@ -91,7 +95,7 @@ export interface OperacaoSimulada {
 export async function simularTalhao(
   page: Page,
   ciclos: CicloSimulado[],
-  { atrasoMs = 0, operacoes = [] }: OpcoesDaApi = {},
+  { atrasoMs = 0, operacoes = [], ponto, vigor }: OpcoesDaApi = {},
 ) {
   await page.addInitScript((token) => {
     sessionStorage.setItem('safraLogic_access_token', token)
@@ -103,6 +107,17 @@ export async function simularTalhao(
     contentType: 'application/json',
     body: JSON.stringify(corpo),
   })
+  // Os mosaicos do OpenStreetMap não entram no teste: um quadrado cinza basta para o mapa renderizar.
+  await page.route('https://tile.openstreetmap.org/**', (rota) =>
+    rota.fulfill({
+      status: 200,
+      contentType: 'image/png',
+      body: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mO8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==',
+        'base64',
+      ),
+    }),
+  )
   await page.route('**/api/v1/**', async (rota) => {
     const url = rota.request().url()
     const caminho = new URL(url).pathname.replace('/api/v1', '')
@@ -116,9 +131,10 @@ export async function simularTalhao(
     if (/\/cycles\/\d+\/(operations|visits)/.test(caminho))
       return rota.fulfill(json({ content: [] }))
     if (/^\/fields\/100\/cycles$/.test(caminho)) return rota.fulfill(json(ciclos))
-    if (caminho === '/fields/100') return rota.fulfill(json(talhao()))
+    if (caminho === '/fields/100') return rota.fulfill(json(talhao(ponto)))
+    if (caminho === '/ndvi/fields/100/series' && vigor) return rota.fulfill(json(vigor))
     if (caminho === '/operations') return rota.fulfill(json(operacoes))
-    if (caminho === '/fields') return rota.fulfill(json(TALHOES))
+    if (caminho === '/fields') return rota.fulfill(json(talhoes(ponto)))
     if (caminho === '/producers') return rota.fulfill(json(PRODUTORES))
     if (caminho.startsWith('/farms')) return rota.fulfill(json(FAZENDAS))
     return rota.fulfill(json([]))
@@ -159,28 +175,31 @@ const FAZENDAS = [
     fieldCount: 1,
   },
 ]
-const TALHOES = [
-  talhao(),
-  {
-    id: 101,
-    farmId: 10,
-    identification: 'Talhão 13',
-    area: 96.2,
-    currentCrop: 'Milho',
-    soilType: 'Argissolo',
-  },
-  {
-    id: 102,
-    farmId: 11,
-    identification: 'Talhão Norte, beira do córrego',
-    area: 210,
-    currentCrop: null,
-    soilType: 'Latossolo',
-  },
-]
+function talhoes(ponto?: { latitude: number; longitude: number }) {
+  return [
+    talhao(ponto),
+    {
+      id: 101,
+      farmId: 10,
+      identification: 'Talhão 13',
+      area: 96.2,
+      currentCrop: 'Milho',
+      soilType: 'Argissolo',
+    },
+    {
+      id: 102,
+      farmId: 11,
+      identification: 'Talhão Norte, beira do córrego',
+      area: 210,
+      currentCrop: null,
+      soilType: 'Latossolo',
+    },
+  ]
+}
 
-function talhao() {
+function talhao(ponto?: { latitude: number; longitude: number }) {
   return {
+    ...ponto,
     id: 100,
     farmId: 10,
     identification: 'Talhão 12',
