@@ -1,0 +1,494 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { renderComProviders } from '@/test/render'
+import type { Ciclo, ResultadoDaSafra } from '@/api/tipos'
+import { PainelCiclo } from './PainelCiclo'
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+const ativa: Ciclo = {
+  id: 1,
+  fieldId: 100,
+  name: 'Safra Soja 2026/27',
+  culture: 'Soja',
+  startDate: '2026-10-01',
+  endDate: null,
+  status: 'ACTIVE',
+}
+
+const encerrada: Ciclo = {
+  id: 2,
+  fieldId: 100,
+  name: 'Safra Milho 2025/26',
+  culture: 'Milho',
+  startDate: '2025-10-01',
+  endDate: '2026-03-10',
+  status: 'COMPLETED',
+  harvestedBags: 9100,
+  harvestedAreaHectares: null,
+  salePricePerBag: 118.5,
+}
+
+const SEM_NUMEROS = {
+  totalCost: null,
+  operationsWithoutCost: 0,
+  areaHectares: 148.5,
+  harvestedBags: null,
+  salePricePerBag: null,
+  costPerHectare: null,
+  productivityBagsPerHectare: null,
+  costPerBag: null,
+  grossRevenue: null,
+  operationalProfit: null,
+  profitabilityPercent: null,
+  breakEvenBagsPerHectare: null,
+}
+
+function resultado(base: Ciclo, extra: Partial<ResultadoDaSafra> = {}): ResultadoDaSafra {
+  return {
+    cycleId: base.id,
+    name: base.name,
+    culture: base.culture,
+    startDate: base.startDate,
+    endDate: base.endDate,
+    status: base.status,
+    ...SEM_NUMEROS,
+    ...extra,
+  }
+}
+
+interface Rotas {
+  readonly ciclos: Ciclo[]
+  readonly resultados?: Record<number, ResultadoDaSafra>
+  readonly comparativo?: ResultadoDaSafra[]
+  readonly colheita?: Response
+}
+
+function mockApi({ ciclos, resultados = {}, comparativo = [], colheita }: Rotas) {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const url = String(input)
+    const id = /\/cycles\/(\d+)\//.exec(url)?.[1]
+    if (url.endsWith('/harvest') && init?.method === 'PUT') {
+      return colheita ?? json({ ...encerrada, harvestedBags: 1 })
+    }
+    if (url.endsWith('/result')) return json(resultados[Number(id)] ?? resultado(ativa))
+    if (url.endsWith('/cycles/results')) return json(comparativo)
+    return json(ciclos)
+  })
+}
+
+function renderPainel(selecionada: Ciclo | null) {
+  return renderComProviders(
+    <PainelCiclo
+      talhaoId={100}
+      culturaAtual="Soja"
+      safraSelecionada={selecionada}
+      emAba
+    />,
+  )
+}
+
+describe('resultado da safra', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('sem colheita, cada número sem base diz o motivo escrito', async () => {
+    mockApi({ ciclos: [ativa], resultados: { 1: resultado(ativa) } })
+    renderPainel(ativa)
+
+    const caixa = await screen.findByRole('region', {
+      name: /Resultado da safra Safra Soja/,
+    })
+    expect(await within(caixa).findByText('Produtividade')).toBeInTheDocument()
+    expect(
+      within(caixa).getAllByText('Lance a colheita para calcular').length,
+    ).toBeGreaterThanOrEqual(4)
+    expect(
+      within(caixa).getAllByText('Sem custo informado nas operações').length,
+    ).toBeGreaterThan(0)
+    expect(
+      within(caixa).getByText('Conta pela Embrapa (Circular Técnica 102)'),
+    ).toBeInTheDocument()
+    expect(
+      within(caixa).getByRole('button', { name: 'Lançar colheita' }),
+    ).toBeInTheDocument()
+  })
+
+  it('com colheita e sem preço, a receita pede o preço da saca', async () => {
+    mockApi({
+      ciclos: [ativa],
+      resultados: {
+        1: resultado(ativa, {
+          totalCost: 60000,
+          harvestedBags: 9000,
+          productivityBagsPerHectare: 60.61,
+        }),
+      },
+    })
+    renderPainel(ativa)
+
+    const caixa = await screen.findByRole('region', { name: /Resultado da safra/ })
+    expect(await within(caixa).findByText('60,61 sc/ha')).toBeInTheDocument()
+    expect(
+      within(caixa).getAllByText('Informe o preço da saca').length,
+    ).toBeGreaterThanOrEqual(3)
+  })
+
+  it('mostra os números formatados em pt-BR e o aviso das operações sem custo', async () => {
+    mockApi({
+      ciclos: [encerrada],
+      resultados: {
+        2: resultado(encerrada, {
+          totalCost: 98400,
+          operationsWithoutCost: 2,
+          harvestedBags: 9100,
+          salePricePerBag: 118.5,
+          costPerHectare: 662.63,
+          productivityBagsPerHectare: 61.28,
+          costPerBag: 10.81,
+          grossRevenue: 1078350,
+          operationalProfit: 979950,
+          profitabilityPercent: 90.87,
+          breakEvenBagsPerHectare: 5.59,
+        }),
+      },
+    })
+    renderPainel(encerrada)
+
+    const caixa = await screen.findByRole('region', {
+      name: /Resultado da safra Safra Milho/,
+    })
+    expect(
+      await within(caixa).findByText('2 operações sem custo informado'),
+    ).toBeInTheDocument()
+    const texto = caixa.textContent?.replace(/\s/g, ' ') ?? ''
+    expect(texto).toContain('R$ 98.400,00')
+    expect(texto).toContain('R$ 662,63/ha')
+    expect(texto).toContain('61,28 sc/ha')
+    // Lucratividade da Embrapa Soja (CT 102, fórmula 5): lucro operacional ÷ receita bruta.
+    expect(texto).toContain('Lucratividade')
+    expect(texto).not.toContain('Rentabilidade')
+    expect(texto).toContain('90,87%')
+    expect(
+      within(caixa).getByRole('button', { name: 'Corrigir colheita' }),
+    ).toBeInTheDocument()
+  })
+
+  it('uma operação sem custo fica no singular', async () => {
+    mockApi({
+      ciclos: [ativa],
+      resultados: { 1: resultado(ativa, { operationsWithoutCost: 1 }) },
+    })
+    renderPainel(ativa)
+
+    expect(await screen.findByText('1 operação sem custo informado')).toBeInTheDocument()
+  })
+})
+
+describe('comparar safras', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('com duas safras, mostra a tabela com as colunas da comparação', async () => {
+    mockApi({
+      ciclos: [ativa, encerrada],
+      comparativo: [
+        resultado(ativa),
+        resultado(encerrada, {
+          productivityBagsPerHectare: 61.28,
+          costPerHectare: 662.63,
+          grossRevenue: 1078350,
+        }),
+      ],
+    })
+    renderPainel(ativa)
+
+    const secao = await screen.findByRole('region', { name: 'Comparar safras' })
+    for (const coluna of [
+      'Safra',
+      'Produtividade',
+      'Custo/ha',
+      'Custo/saca',
+      'Receita',
+      'Lucro',
+    ]) {
+      expect(
+        await within(secao).findByRole('columnheader', { name: new RegExp(coluna) }),
+      ).toBeInTheDocument()
+    }
+    expect(within(secao).getByText('61,28 sc/ha')).toBeInTheDocument()
+  })
+
+  it('com uma safra só, não pede nem mostra o comparativo', async () => {
+    const fetchMock = mockApi({ ciclos: [ativa] })
+    renderPainel(ativa)
+
+    await screen.findByRole('region', { name: /Resultado da safra/ })
+    expect(
+      screen.queryByRole('region', { name: 'Comparar safras' }),
+    ).not.toBeInTheDocument()
+    expect(
+      fetchMock.mock.calls.some(([url]) => String(url).endsWith('/cycles/results')),
+    ).toBe(false)
+  })
+})
+
+describe('colheita', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  async function abrirLancamento() {
+    const usuario = userEvent.setup()
+    await usuario.click(await screen.findByRole('button', { name: 'Lançar colheita' }))
+    return {
+      usuario,
+      janela: await screen.findByRole('dialog', { name: 'Lançar colheita' }),
+    }
+  }
+
+  it('sem sacas, recusa o envio e escreve o erro no campo', async () => {
+    const fetchMock = mockApi({ ciclos: [ativa] })
+    renderPainel(ativa)
+    const { usuario, janela } = await abrirLancamento()
+
+    await usuario.click(within(janela).getByRole('button', { name: 'Salvar colheita' }))
+
+    expect(
+      await within(janela).findByText('Informe as sacas colhidas.'),
+    ).toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
+  })
+
+  it('recusa área zero, preço negativo e mais de 2 casas', async () => {
+    mockApi({ ciclos: [ativa] })
+    renderPainel(ativa)
+    const { usuario, janela } = await abrirLancamento()
+
+    await usuario.type(within(janela).getByLabelText('Sacas colhidas'), '100,123')
+    await usuario.type(within(janela).getByLabelText(/Área colhida/), '0')
+    await usuario.type(within(janela).getByLabelText(/Preço da saca/), '-5')
+    await usuario.click(within(janela).getByRole('button', { name: 'Salvar colheita' }))
+
+    expect(
+      await within(janela).findByText('Use até 2 casas decimais.'),
+    ).toBeInTheDocument()
+    expect(
+      within(janela).getByText('Digite uma área maior que zero, ou deixe vazio.'),
+    ).toBeInTheDocument()
+    expect(
+      within(janela).getByText('Digite um preço maior que zero, ou deixe vazio.'),
+    ).toBeInTheDocument()
+  })
+
+  it('a dica da área explica que vazio usa a área do talhão', async () => {
+    mockApi({ ciclos: [ativa] })
+    renderPainel(ativa)
+    const { janela } = await abrirLancamento()
+
+    expect(within(janela).getByText('Vazio usa a área do talhão.')).toBeInTheDocument()
+    expect(
+      within(janela).getByLabelText(/Área colhida \(ha\)/),
+    ).toHaveAccessibleDescription('Vazio usa a área do talhão.')
+  })
+
+  it('envia só o que foi preenchido, com vírgula lida como decimal', async () => {
+    const fetchMock = mockApi({ ciclos: [ativa] })
+    renderPainel(ativa)
+    const { usuario, janela } = await abrirLancamento()
+
+    await usuario.type(within(janela).getByLabelText('Sacas colhidas'), '9100,5')
+    await usuario.type(within(janela).getByLabelText(/Preço da saca/), '118,5')
+    await usuario.click(within(janela).getByRole('button', { name: 'Salvar colheita' }))
+
+    await waitFor(() => {
+      const chamada = fetchMock.mock.calls.find(
+        ([url, init]) =>
+          String(url).endsWith('/cycles/1/harvest') && init?.method === 'PUT',
+      )
+      expect(chamada).toBeDefined()
+      expect(JSON.parse(String(chamada?.[1]?.body))).toEqual({
+        harvestedBags: 9100.5,
+        salePricePerBag: 118.5,
+      })
+    })
+  })
+
+  it('400 de área maior que o talhão: a mensagem do servidor fica no campo da área', async () => {
+    mockApi({
+      ciclos: [ativa],
+      colheita: json(
+        {
+          status: 400,
+          code: 'CYCLE_HARVEST_AREA_EXCEEDS_FIELD',
+          messages: ['A área colhida não pode passar da área do talhão (148,5 ha).'],
+        },
+        400,
+      ),
+    })
+    renderPainel(ativa)
+    const { usuario, janela } = await abrirLancamento()
+
+    await usuario.type(within(janela).getByLabelText('Sacas colhidas'), '9000')
+    await usuario.type(within(janela).getByLabelText(/Área colhida/), '200')
+    await usuario.click(within(janela).getByRole('button', { name: 'Salvar colheita' }))
+
+    const mensagem = await within(janela).findByText(
+      'A área colhida não pode passar da área do talhão (148,5 ha).',
+    )
+    expect(mensagem).toHaveAttribute('id', 'erro-colheita-area')
+    expect(within(janela).getByLabelText(/Área colhida/)).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+    // O diálogo segue aberto para corrigir.
+    expect(screen.getByRole('dialog', { name: 'Lançar colheita' })).toBeInTheDocument()
+  })
+
+  it('safra com colheita abre como "Corrigir colheita", já preenchida', async () => {
+    mockApi({ ciclos: [encerrada] })
+    renderPainel(encerrada)
+    const usuario = userEvent.setup()
+
+    await usuario.click(await screen.findByRole('button', { name: 'Corrigir colheita' }))
+    const janela = await screen.findByRole('dialog', { name: 'Corrigir colheita' })
+
+    expect(within(janela).getByLabelText('Sacas colhidas')).toHaveValue('9100,00')
+    expect(within(janela).getByLabelText(/Preço da saca/)).toHaveValue('118,50')
+    expect(within(janela).getByLabelText(/Área colhida/)).toHaveValue('')
+  })
+
+  it('corrigir sem mexer em nada reenvia os mesmos valores (o campo lê o que ele mesmo escreveu)', async () => {
+    const fetchMock = mockApi({ ciclos: [encerrada] })
+    renderPainel(encerrada)
+    const usuario = userEvent.setup()
+
+    await usuario.click(await screen.findByRole('button', { name: 'Corrigir colheita' }))
+    const janela = await screen.findByRole('dialog', { name: 'Corrigir colheita' })
+    await usuario.click(within(janela).getByRole('button', { name: 'Salvar colheita' }))
+
+    await waitFor(() => {
+      const chamada = fetchMock.mock.calls.find(
+        ([url, init]) =>
+          String(url).endsWith('/cycles/2/harvest') && init?.method === 'PUT',
+      )
+      expect(JSON.parse(String(chamada?.[1]?.body))).toEqual({
+        harvestedBags: 9100,
+        salePricePerBag: 118.5,
+      })
+    })
+  })
+
+  it('"9.100" é milhar: grava 9100 sacas, não 9,1', async () => {
+    const fetchMock = mockApi({ ciclos: [ativa] })
+    renderPainel(ativa)
+    const { usuario, janela } = await abrirLancamento()
+
+    await usuario.type(within(janela).getByLabelText('Sacas colhidas'), '9.100')
+    await usuario.type(within(janela).getByLabelText(/Preço da saca/), '1.118,50')
+    await usuario.click(within(janela).getByRole('button', { name: 'Salvar colheita' }))
+
+    await waitFor(() => {
+      const chamada = fetchMock.mock.calls.find(
+        ([url, init]) =>
+          String(url).endsWith('/cycles/1/harvest') && init?.method === 'PUT',
+      )
+      expect(JSON.parse(String(chamada?.[1]?.body))).toEqual({
+        harvestedBags: 9100,
+        salePricePerBag: 1118.5,
+      })
+    })
+  })
+
+  it('a área aceita 4 casas, como o servidor, e envia sem arredondar', async () => {
+    const fetchMock = mockApi({ ciclos: [ativa] })
+    renderPainel(ativa)
+    const { usuario, janela } = await abrirLancamento()
+
+    await usuario.type(within(janela).getByLabelText('Sacas colhidas'), '500')
+    await usuario.type(within(janela).getByLabelText(/Área colhida/), '12,3456')
+    await usuario.click(within(janela).getByRole('button', { name: 'Salvar colheita' }))
+
+    await waitFor(() => {
+      const chamada = fetchMock.mock.calls.find(
+        ([url, init]) =>
+          String(url).endsWith('/cycles/1/harvest') && init?.method === 'PUT',
+      )
+      expect(JSON.parse(String(chamada?.[1]?.body))).toEqual({
+        harvestedBags: 500,
+        harvestedAreaHectares: 12.3456,
+      })
+    })
+  })
+
+  it('a área com 5 casas e as sacas com dígitos demais são recusadas antes de enviar', async () => {
+    const fetchMock = mockApi({ ciclos: [ativa] })
+    renderPainel(ativa)
+    const { usuario, janela } = await abrirLancamento()
+
+    await usuario.type(within(janela).getByLabelText('Sacas colhidas'), '12345678901')
+    await usuario.type(within(janela).getByLabelText(/Área colhida/), '1,23456')
+    await usuario.click(within(janela).getByRole('button', { name: 'Salvar colheita' }))
+
+    expect(
+      await within(janela).findByText('Use até 4 casas decimais.'),
+    ).toBeInTheDocument()
+    expect(
+      within(janela).getByText('Use até 10 dígitos antes da vírgula.'),
+    ).toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
+  })
+
+  it('erro de validação anuncia como alerta e leva o foco ao primeiro campo com erro', async () => {
+    mockApi({ ciclos: [ativa] })
+    renderPainel(ativa)
+    const { usuario, janela } = await abrirLancamento()
+
+    await usuario.click(within(janela).getByRole('button', { name: 'Salvar colheita' }))
+
+    expect(await within(janela).findByRole('alert')).toHaveTextContent(
+      'Informe as sacas colhidas.',
+    )
+    expect(within(janela).getByLabelText('Sacas colhidas')).toHaveFocus()
+  })
+
+  it('400 sem o código da área (outra validação do servidor) não vai para o campo da área', async () => {
+    mockApi({
+      ciclos: [ativa],
+      colheita: json(
+        {
+          status: 400,
+          code: 'VALIDATION_ERROR',
+          messages: ['As sacas devem ter até 10 dígitos.'],
+        },
+        400,
+      ),
+    })
+    renderPainel(ativa)
+    const { usuario, janela } = await abrirLancamento()
+
+    await usuario.type(within(janela).getByLabelText('Sacas colhidas'), '500')
+    await usuario.click(within(janela).getByRole('button', { name: 'Salvar colheita' }))
+
+    const mensagem = await within(janela).findByText('As sacas devem ter até 10 dígitos.')
+    expect(mensagem).not.toHaveAttribute('id', 'erro-colheita-area')
+    expect(within(janela).getByLabelText(/Área colhida/)).not.toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+  })
+
+  it('safra com área de 4 casas abre mostrando a área inteira, sem arredondar', async () => {
+    const comArea = { ...encerrada, harvestedAreaHectares: 12.3456 }
+    mockApi({ ciclos: [comArea] })
+    renderPainel(comArea)
+    const usuario = userEvent.setup()
+
+    await usuario.click(await screen.findByRole('button', { name: 'Corrigir colheita' }))
+    const janela = await screen.findByRole('dialog', { name: 'Corrigir colheita' })
+
+    expect(within(janela).getByLabelText(/Área colhida/)).toHaveValue('12,3456')
+  })
+})

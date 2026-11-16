@@ -7,6 +7,7 @@ import { ApiError } from '@/api/client'
 import { criarOperacao, atualizarOperacao } from '@/api/recursos'
 import type { Operacao, TipoOperacao } from '@/api/tipos'
 import { TIPOS_OPERACAO } from './aparencia'
+import { invalidarOperacoes } from './invalidarOperacoes'
 
 const schema = z.object({
   type: z.enum(TIPOS_OPERACAO as [TipoOperacao, ...TipoOperacao[]]),
@@ -106,7 +107,7 @@ export function useOperacaoForm(
       const resultado = operacao
         ? await atualizarOperacao(operacao.id, payload)
         : await criarOperacao(payload)
-      await queryClient.invalidateQueries({ queryKey: ['operacoes'] })
+      await invalidarOperacoes(queryClient)
       aoSucesso(resultado)
     } catch (error) {
       setErroApi(

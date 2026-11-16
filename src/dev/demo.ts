@@ -290,6 +290,9 @@ const ciclos = [
     startDate: '2025-10-01',
     endDate: null as string | null,
     status: 'ACTIVE',
+    harvestedBags: null as number | null,
+    harvestedAreaHectares: null as number | null,
+    salePricePerBag: null as number | null,
   },
   {
     id: 901,
@@ -299,8 +302,52 @@ const ciclos = [
     startDate: '2024-10-01',
     endDate: '2025-03-01' as string | null,
     status: 'COMPLETED',
+    harvestedBags: 9100 as number | null,
+    harvestedAreaHectares: null as number | null,
+    salePricePerBag: 118.5 as number | null,
   },
 ]
+
+/** Custo somado das operações de cada safra (o backend soma o custo de cada operação). */
+const CUSTO_DEMO: Record<number, { total: number; semCusto: number }> = {
+  900: { total: 62300, semCusto: 2 },
+  901: { total: 98400, semCusto: 0 },
+}
+
+const arredondar = (n: number) => Math.round(n * 100) / 100
+
+/** Resultado da safra como o backend calcula: tudo null quando falta a base de cálculo. */
+function resultadoDemo(ciclo: (typeof ciclos)[number]) {
+  const talhao = talhoes.find((t) => t.id === ciclo.fieldId)
+  const custo = CUSTO_DEMO[ciclo.id]
+  const area = ciclo.harvestedAreaHectares ?? talhao?.area ?? null
+  const sacas = ciclo.harvestedBags
+  const preco = ciclo.salePricePerBag
+  const total = custo?.total ?? null
+  const porHa = total !== null && area ? arredondar(total / area) : null
+  const receita = sacas !== null && preco !== null ? arredondar(sacas * preco) : null
+  const lucro = receita !== null && total !== null ? arredondar(receita - total) : null
+  return {
+    cycleId: ciclo.id,
+    name: ciclo.name,
+    culture: ciclo.culture,
+    startDate: ciclo.startDate,
+    endDate: ciclo.endDate,
+    status: ciclo.status,
+    totalCost: total,
+    operationsWithoutCost: custo?.semCusto ?? 0,
+    areaHectares: area,
+    harvestedBags: sacas,
+    salePricePerBag: preco,
+    costPerHectare: porHa,
+    productivityBagsPerHectare: sacas !== null && area ? arredondar(sacas / area) : null,
+    costPerBag: sacas && total !== null ? arredondar(total / sacas) : null,
+    grossRevenue: receita,
+    operationalProfit: lucro,
+    profitabilityPercent: lucro !== null && total ? arredondar((lucro / total) * 100) : null,
+    breakEvenBagsPerHectare: porHa !== null && preco ? arredondar(porHa / preco) : null,
+  }
+}
 
 const analisesSolo: {
   id: number
@@ -466,7 +513,33 @@ function dataHoraRelativa(dias: number) {
   return new Date(Date.now() + dias * 86_400_000).toISOString()
 }
 
-const operacoes = [
+const operacoes: {
+  id: number
+  fieldId: number
+  cycleId?: string | null
+  type: string
+  status: string
+  date: string
+  time: string
+}[] = [
+  {
+    id: 920,
+    fieldId: 100,
+    cycleId: '901',
+    type: 'PLANTING',
+    status: 'COMPLETED',
+    date: '2024-10-08',
+    time: '06:30:00',
+  },
+  {
+    id: 921,
+    fieldId: 100,
+    cycleId: '901',
+    type: 'HARVESTING',
+    status: 'COMPLETED',
+    date: '2025-02-24',
+    time: '07:10:00',
+  },
   {
     id: 900,
     fieldId: 100,
@@ -642,6 +715,24 @@ function resolverDiagnosticItems(entrada: unknown) {
 }
 
 const visitas = [
+  {
+    id: 790,
+    fieldId: 100,
+    cycleId: 901 as number | null,
+    title: 'Visita de pré-colheita',
+    date: '2025-02-10',
+    horaInicio: '08:00:00',
+    dataFim: '2025-02-10' as string | null,
+    horaFim: '09:30:00' as string | null,
+    diagnostico: 'Maturação uniforme; umidade dos grãos dentro do esperado.',
+    atividades: 'Amostragem de umidade em 6 pontos.',
+    proximasEtapas: 'Liberar a colheita.',
+    fotos: [] as string[],
+    status: 'FINALIZED',
+    diagnosticItems: [] as { id: number; name: string; type: string; nivel: string }[],
+    createdAt: '2025-02-10T08:00:00',
+    updatedAt: '2025-02-10T09:30:00',
+  },
   {
     id: 800,
     fieldId: 100,
@@ -830,7 +921,7 @@ function tratarFazendas({ url, metodo, corpo }: ContextoRequisicao): Response | 
 }
 
 // Ciclos — rotas mais específicas primeiro, senão colidem com /fields.
-function tratarCiclos({ url, metodo }: ContextoRequisicao): Response | undefined {
+function tratarCiclos({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
   const idCicloFinalize = /\/cycles\/(\d+)\/finalize$/.exec(url)?.[1]
   if (idCicloFinalize && metodo === 'PUT') {
     const alvo = ciclos.find((c) => c.id === Number(idCicloFinalize))
@@ -839,6 +930,49 @@ function tratarCiclos({ url, metodo }: ContextoRequisicao): Response | undefined
       alvo.endDate = new Date().toISOString().slice(0, 10)
     }
     return resposta(alvo)
+  }
+  const idColheita = /\/cycles\/(\d+)\/harvest$/.exec(url)?.[1]
+  if (idColheita && metodo === 'PUT') {
+    const alvo = ciclos.find((c) => c.id === Number(idColheita))
+    if (!alvo) return resposta({ status: 404, messages: ['Safra não encontrada'] }, 404)
+    const talhao = talhoes.find((t) => t.id === alvo.fieldId)
+    const area = typeof corpo.harvestedAreaHectares === 'number' ? corpo.harvestedAreaHectares : null
+    if (area !== null && talhao && area > talhao.area) {
+      return resposta(
+        {
+          status: 400,
+          code: 'CYCLE_HARVEST_AREA_EXCEEDS_FIELD',
+          messages: [`A área colhida não pode passar da área do talhão (${talhao.area} ha).`],
+        },
+        400,
+      )
+    }
+    alvo.harvestedBags = Number(corpo.harvestedBags)
+    alvo.harvestedAreaHectares = area
+    alvo.salePricePerBag = typeof corpo.salePricePerBag === 'number' ? corpo.salePricePerBag : null
+    return resposta(alvo)
+  }
+  const idResultado = /\/cycles\/(\d+)\/result$/.exec(url)?.[1]
+  if (idResultado && metodo === 'GET') {
+    const alvo = ciclos.find((c) => c.id === Number(idResultado))
+    return alvo ? resposta(resultadoDemo(alvo)) : resposta({ status: 404, messages: ['Safra não encontrada'] }, 404)
+  }
+  const idDoTalhaoDosResultados = /\/fields\/(\d+)\/cycles\/results$/.exec(url)?.[1]
+  if (idDoTalhaoDosResultados && metodo === 'GET') {
+    return resposta(
+      ciclos
+        .filter((c) => c.fieldId === Number(idDoTalhaoDosResultados))
+        .sort((a, b) => b.startDate.localeCompare(a.startDate))
+        .map(resultadoDemo),
+    )
+  }
+  const idOperacoesDaSafra = /\/cycles\/(\d+)\/operations(\?|$)/.exec(url)?.[1]
+  if (idOperacoesDaSafra && metodo === 'GET') {
+    return resposta(operacoes.filter((o) => String(o.cycleId) === idOperacoesDaSafra))
+  }
+  const idVisitasDaSafra = /\/cycles\/(\d+)\/visits(\?|$)/.exec(url)?.[1]
+  if (idVisitasDaSafra && metodo === 'GET') {
+    return resposta(visitas.filter((v) => String(v.cycleId) === idVisitasDaSafra))
   }
   const idTalhaoParaCiclos = /\/fields\/(\d+)\/cycles$/.exec(url)?.[1]
   if (idTalhaoParaCiclos) {
@@ -853,6 +987,9 @@ function tratarCiclos({ url, metodo }: ContextoRequisicao): Response | undefined
         startDate: new Date().toISOString().slice(0, 10),
         endDate: null as string | null,
         status: 'ACTIVE',
+        harvestedBags: null as number | null,
+        harvestedAreaHectares: null as number | null,
+        salePricePerBag: null as number | null,
       }
       ciclos.push(novo)
       return resposta(novo, 201)

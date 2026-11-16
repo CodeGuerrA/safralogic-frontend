@@ -46,6 +46,21 @@ export function formatarArea(hectares: number | null | undefined): string {
   return `${hectares.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} ha`
 }
 
+/** Valor em reais, no padrão brasileiro: "R$ 1.234,50". */
+export function formatarMoeda(valor: number | null | undefined): string {
+  if (valor == null) return TRACO
+  return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+}
+
+/** Número com casas fixas e vírgula decimal: (62.5, 2) vira "62,50". */
+export function formatarCasas(valor: number | null | undefined, casas: number): string {
+  if (valor == null) return TRACO
+  return valor.toLocaleString('pt-BR', {
+    minimumFractionDigits: casas,
+    maximumFractionDigits: casas,
+  })
+}
+
 /** Data ISO (YYYY-MM-DD) para o formato brasileiro. Split em vez de Date — sem fuso a tratar. */
 export function formatarData(data: string | null | undefined): string {
   if (!data) return TRACO
@@ -126,4 +141,35 @@ export function lerDecimal(texto: string): LeituraDecimal {
   if (limpo === '') return { tipo: 'vazio' }
   if (!DECIMAL_DIGITADO.test(limpo)) return { tipo: 'invalido' }
   return { tipo: 'numero', valor: Number(limpo.replace(',', '.')) }
+}
+
+/**
+ * Milhar no padrão brasileiro: de 1 a 3 dígitos (sem zero na frente) e grupos de
+ * exatamente 3 depois de cada ponto, com vírgula decimal opcional ("9.100",
+ * "1.234.567,89"). Sem a vírgula, a regra é linear no tamanho do texto: cada
+ * grupo começa num ponto literal.
+ */
+const MILHAR_BRASILEIRO = /^-?[1-9]\d{0,2}(?:\.\d{3})+(?:,\d*)?$/
+
+/**
+ * Leitura de número como se escreve no Brasil, para valores que passam de mil
+ * (sacas colhidas, preço): o ponto é MILHAR e a vírgula é DECIMAL.
+ *
+ * - "9.100" e "9.100,5" são 9100 e 9100,5; "1.234.567,89" é 1234567,89;
+ * - "9100", "9,5" e "0,5" têm o sentido óbvio;
+ * - um ponto que NÃO forma grupos de 3 dígitos continua decimal ("2.5", "12.3456",
+ *   "0.375"), para o teclado de celular em inglês;
+ * - ponto e vírgula juntos só valem quando o ponto é milhar ("1,234.5" é inválido).
+ *
+ * Por que é uma função à parte e não uma mudança no `lerDecimal`: o `lerDecimal` lê
+ * os valores do laudo e da calculadora (pH, teores, "0.375"), onde o ponto é
+ * decimal de quem copia do laboratório, e "2.500" ali precisa continuar 2,5. A
+ * `lerDecimal` é por isso mantida como estava (ver testes dos dois).
+ */
+export function lerDecimalBrasileiro(texto: string): LeituraDecimal {
+  const limpo = texto.trim()
+  if (MILHAR_BRASILEIRO.test(limpo)) {
+    return { tipo: 'numero', valor: Number(limpo.replaceAll('.', '').replace(',', '.')) }
+  }
+  return lerDecimal(limpo)
 }

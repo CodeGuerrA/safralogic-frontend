@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   formatarArea,
+  formatarCasas,
   formatarData,
   formatarDecimal,
   formatarDocumento,
+  formatarMoeda,
   formatarTelefone,
   lerDecimal,
+  lerDecimalBrasileiro,
 } from './formatadores'
 
 describe('formatarDocumento', () => {
@@ -125,5 +128,63 @@ describe('lerDecimal', () => {
     const inicio = performance.now()
     expect(lerDecimal(`${'1'.repeat(40_000)}x`)).toEqual({ tipo: 'invalido' })
     expect(performance.now() - inicio).toBeLessThan(50)
+  })
+})
+
+describe('formatarMoeda e formatarCasas', () => {
+  it('moeda em reais com vírgula decimal e milhar com ponto', () => {
+    expect(formatarMoeda(1234.5).replace(/\s/g, ' ')).toBe('R$ 1.234,50')
+    expect(formatarMoeda(null)).toBe('—')
+  })
+
+  it('casas fixas, mesmo quando o número é inteiro', () => {
+    expect(formatarCasas(62.5, 2)).toBe('62,50')
+    expect(formatarCasas(60, 2)).toBe('60,00')
+    expect(formatarCasas(undefined, 2)).toBe('—')
+  })
+})
+
+describe('lerDecimalBrasileiro (ponto é milhar, vírgula é decimal)', () => {
+  it.each([
+    ['9.100', 9100],
+    ['9.100,5', 9100.5],
+    ['9.100,00', 9100],
+    ['9100', 9100],
+    ['9,5', 9.5],
+    ['1.234.567,89', 1234567.89],
+    ['0,5', 0.5],
+    ['100.000', 100000],
+    [' 9.100 ', 9100],
+  ])('lê "%s" como %d', (texto, esperado) => {
+    expect(lerDecimalBrasileiro(texto)).toEqual({ tipo: 'numero', valor: esperado })
+  })
+
+  it('ponto que não forma milhar continua decimal (teclado em inglês, laudo)', () => {
+    expect(lerDecimalBrasileiro('2.5')).toEqual({ tipo: 'numero', valor: 2.5 })
+    expect(lerDecimalBrasileiro('9.1')).toEqual({ tipo: 'numero', valor: 9.1 })
+    expect(lerDecimalBrasileiro('0.375')).toEqual({ tipo: 'numero', valor: 0.375 })
+    expect(lerDecimalBrasileiro('12.3456')).toEqual({ tipo: 'numero', valor: 12.3456 })
+  })
+
+  it('recusa o que mistura os padrões ou agrupa errado', () => {
+    expect(lerDecimalBrasileiro('1,234.5')).toEqual({ tipo: 'invalido' })
+    expect(lerDecimalBrasileiro('1.23.456')).toEqual({ tipo: 'invalido' })
+    expect(lerDecimalBrasileiro('9.10,5')).toEqual({ tipo: 'invalido' })
+    expect(lerDecimalBrasileiro('1,2,3')).toEqual({ tipo: 'invalido' })
+  })
+
+  it('em branco é vazio, nunca zero', () => {
+    expect(lerDecimalBrasileiro('   ')).toEqual({ tipo: 'vazio' })
+  })
+
+  it('sem custo quadrático em texto longo', () => {
+    expect(lerDecimalBrasileiro(`1${'.000'.repeat(20_000)}x`)).toEqual({ tipo: 'invalido' })
+  })
+})
+
+describe('lerDecimal fica como estava (laudo e calculadora dependem do ponto decimal)', () => {
+  it('"2.500" é 2,5 e "9.100" é 9,1; só a colheita usa o padrão brasileiro', () => {
+    expect(lerDecimal('2.500')).toEqual({ tipo: 'numero', valor: 2.5 })
+    expect(lerDecimal('9.100')).toEqual({ tipo: 'numero', valor: 9.1 })
   })
 })

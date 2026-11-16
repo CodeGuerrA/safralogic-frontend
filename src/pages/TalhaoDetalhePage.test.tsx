@@ -25,6 +25,10 @@ function mockApi(ciclos: unknown[] = []) {
     if (init?.method === 'DELETE') {
       return new Response(null, { status: 204 })
     }
+    // Registros de uma safra: a lista da safra encerrada, que aqui nasce vazia.
+    if (/\/cycles\/\d+\/(operations|visits)/.test(url)) {
+      return json([])
+    }
     if (url.includes('/cycles')) {
       return json(ciclos)
     }

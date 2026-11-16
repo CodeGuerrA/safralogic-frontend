@@ -33,6 +33,7 @@ import { CabecalhoPagina } from '@/components/CabecalhoPagina'
 import { diasEntre, hojeIso } from '@/lib/datas'
 import { plural } from '@/lib/formatadores'
 import { cn } from '@/lib/utils'
+import { invalidarOperacoes } from '@/features/operacoes/invalidarOperacoes'
 
 /*
  * O calendário do mês é a visão de abertura (pedido do Carlos, 14/10/2026); a
@@ -125,7 +126,7 @@ export function DashboardPage() {
     setErroExclusao(null)
     try {
       await excluirOperacao(operacaoParaExcluir.id)
-      await queryClient.invalidateQueries({ queryKey: ['operacoes'] })
+      await invalidarOperacoes(queryClient)
       setOperacaoParaExcluir(null)
       toast.success('Operação excluída', {
         description: APARENCIA_OPERACAO[operacaoParaExcluir.type].rotulo,
@@ -153,7 +154,7 @@ export function DashboardPage() {
     try {
       const operacao = operacoes.data?.find((o) => o.id === operacaoId)
       const novo = paraPayloadReagendamento(quando)
-      const atualizar = () => queryClient.invalidateQueries({ queryKey: ['operacoes'] })
+      const atualizar = () => invalidarOperacoes(queryClient)
       if (operacao) {
         await remarcarComAviso({
           operacao,

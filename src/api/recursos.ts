@@ -6,6 +6,7 @@ import type {
   BalancoCations,
   CalculoAgronomico,
   Ciclo,
+  ResultadoDaSafra,
   EntradaCalagem,
   EntradaGessagem,
   IndicesFertilidade,
@@ -260,6 +261,29 @@ export async function encerrarCiclo(id: number): Promise<Ciclo> {
   return api.put<Ciclo>(`/cycles/${id}/finalize`)
 }
 
+export interface ColheitaPayload {
+  /** Obrigatório, maior ou igual a zero, até 2 casas. */
+  harvestedBags: number
+  /** Vazio: o servidor usa a área do talhão. */
+  harvestedAreaHectares?: number
+  salePricePerBag?: number
+}
+
+/** Lança ou corrige a colheita da safra. 400 com CYCLE_HARVEST_AREA_EXCEEDS_FIELD: área colhida maior que o talhão. */
+export async function lancarColheita(id: number, dados: ColheitaPayload): Promise<Ciclo> {
+  return api.put<Ciclo>(`/cycles/${id}/harvest`, dados)
+}
+
+export async function obterResultadoDaSafra(cycleId: number): Promise<ResultadoDaSafra> {
+  return api.get<ResultadoDaSafra>(`/cycles/${cycleId}/result`)
+}
+
+/** Resultado de cada safra do talhão, da mais recente para a mais antiga. */
+export async function listarResultadosDoTalhao(fieldId: number): Promise<ResultadoDaSafra[]> {
+  const dados = await api.get<ResultadoDaSafra[]>(`/fields/${fieldId}/cycles/results`)
+  return dados ?? []
+}
+
 // ── Operações ──────────────────────────────────────────────────────────────
 
 interface OperacaoApi {
@@ -303,6 +327,16 @@ const paraOperacao = (o: OperacaoApi): Operacao => ({
 
 export async function listarOperacoes(): Promise<Operacao[]> {
   const dados = await api.get<OperacaoApi[]>(`/operations?size=${TAMANHO_MAXIMO}`)
+  return (dados ?? []).map(paraOperacao)
+}
+
+/**
+ * Operações de uma safra (a lista do histórico de uma safra encerrada). Exceção consciente
+ * à regra de lista paginada no servidor: é o histórico de UMA safra, limitado em tamanho
+ * (até `TAMANHO_MAXIMO`), e a tabela pagina no cliente.
+ */
+export async function listarOperacoesDaSafra(cycleId: number): Promise<Operacao[]> {
+  const dados = await api.get<OperacaoApi[]>(`/cycles/${cycleId}/operations?size=${TAMANHO_MAXIMO}`)
   return (dados ?? []).map(paraOperacao)
 }
 
@@ -550,6 +584,12 @@ const paraVisita = (v: VisitaApi): Visita => ({
 
 export async function listarVisitasDoTalhao(fieldId: number): Promise<Visita[]> {
   const dados = await api.get<VisitaApi[]>(`/fields/${fieldId}/visits?size=${TAMANHO_MAXIMO}`)
+  return (dados ?? []).map(paraVisita)
+}
+
+/** Visitas de uma safra encerrada: a mesma exceção consciente de `listarOperacoesDaSafra`. */
+export async function listarVisitasDaSafra(cycleId: number): Promise<Visita[]> {
+  const dados = await api.get<VisitaApi[]>(`/cycles/${cycleId}/visits?size=${TAMANHO_MAXIMO}`)
   return (dados ?? []).map(paraVisita)
 }
 
