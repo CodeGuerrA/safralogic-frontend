@@ -222,4 +222,48 @@ describe('InformarCustoDialog', () => {
       }),
     ).toBeEnabled()
   })
+  it('depois de salvar, o foco vai para o campo da linha vizinha', async () => {
+    mockApi([op(1), op(2, { type: 'FERTILIZING' })])
+    abrir()
+    const usuario = userEvent.setup()
+    await usuario.type(
+      await screen.findByRole('textbox', { name: /Pulverização/ }),
+      '100',
+    )
+    await usuario.click(
+      screen.getByRole('button', { name: /Salvar custo, Pulverização/ }),
+    )
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: /Adubação/ })).toHaveFocus(),
+    )
+  })
+
+  it('valor inválido: o erro aparece ao sair do campo, sem chamar o servidor', async () => {
+    const chamadas = mockApi([op(1)])
+    abrir()
+    const usuario = userEvent.setup()
+    await usuario.type(await screen.findByRole('textbox', { name: /Pulverização/ }), '-5')
+    await usuario.tab()
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(chamadas.some((c) => c.metodo === 'PATCH')).toBe(false)
+  })
+
+  it('Salvar com o campo vazio devolve o foco ao campo', async () => {
+    mockApi([op(1)])
+    abrir()
+    const usuario = userEvent.setup()
+    const campo = await screen.findByRole('textbox', { name: /Pulverização/ })
+    await usuario.click(
+      screen.getByRole('button', { name: /Salvar custo, Pulverização/ }),
+    )
+    await waitFor(() => expect(campo).toHaveFocus())
+    expect(screen.getByRole('alert')).toHaveTextContent('Digite o custo em reais.')
+  })
+
+  it('produto de pior caso (120 caracteres sem espaço) fica quebrável', async () => {
+    mockApi([op(1, { productDescription: 'Fungicida'.padEnd(120, 'x') })])
+    abrir()
+    const nome = await screen.findByText(/^Fungicidaxxx/)
+    expect(nome.className).toContain('[overflow-wrap:anywhere]')
+  })
 })

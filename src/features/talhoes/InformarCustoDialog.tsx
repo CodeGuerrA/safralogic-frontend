@@ -31,7 +31,7 @@ const SAFRA_ENCERRADA = 'OPERATION_COST_CYCLE_COMPLETED'
 const MENSAGEM_SAFRA_ENCERRADA =
   'Safra encerrada: o custo não muda depois do encerramento.'
 /** Tempo da saída da linha salva; sem movimento para quem pede menos movimento. */
-const SAIDA_MS = 180
+const SAIDA_MS = 150
 
 const codigoDoErro = (erro: unknown): string | undefined =>
   erro instanceof ApiError && typeof erro.details === 'object' && erro.details !== null
@@ -41,6 +41,10 @@ const codigoDoErro = (erro: unknown): string | undefined =>
 const pedeMenosMovimento = () =>
   typeof window.matchMedia === 'function' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** Depois que a linha sai, o foco vai para o campo vizinho: sem isso ele cai no começo do diálogo. */
+const focarDepois = (id: string) =>
+  requestAnimationFrame(() => document.getElementById(id)?.focus())
 
 const esperar = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
@@ -104,14 +108,23 @@ export function InformarCustoDialog({
 
   const digitados = Object.values(campos).filter((v) => v.trim() !== '').length
 
+  function conferir(id: number) {
+    const leitura = lerCusto(campos[id] ?? '')
+    if (leitura.tipo === 'erro')
+      setErros((atuais) => ({ ...atuais, [id]: leitura.mensagem }))
+  }
+
   function mudar(id: number, valor: string) {
     setCampos((atuais) => ({ ...atuais, [id]: valor }))
     setErros((atuais) => ({ ...atuais, [id]: '' }))
   }
 
   async function salvar(operacao: Operacao) {
+    const posicao = itens.findIndex((o) => o.id === operacao.id)
+    const vizinha = itens[posicao + 1] ?? itens[posicao - 1]
     const leitura = lerCusto(campos[operacao.id] ?? '')
     if (leitura.tipo !== 'valor') {
+      focarDepois(`custo-operacao-${operacao.id}`)
       setErros((atuais) => ({
         ...atuais,
         [operacao.id]:
@@ -131,6 +144,7 @@ export function InformarCustoDialog({
       if (!pedeMenosMovimento()) await esperar(SAIDA_MS)
       await invalidarOperacoes(queryClient)
       toast.success('Custo salvo')
+      focarDepois(vizinha ? `custo-operacao-${vizinha.id}` : 'custo-voltar')
     } catch (error) {
       if (codigoDoErro(error) === SAFRA_ENCERRADA) setEncerrada(true)
       else
@@ -167,7 +181,7 @@ export function InformarCustoDialog({
         <p className="text-corpo text-muted-foreground">
           Digite o que cada operação custou em reais: serviço, combustível, mão de obra e
           máquina. Os insumos baixados do estoque com preço já entram sozinhos, não digite
-          de novo. Cada linha se salva sozinha e sai da lista.
+          de novo.
         </p>
       )}
 
@@ -189,14 +203,20 @@ export function InformarCustoDialog({
         </div>
       ) : itens.length === 0 ? (
         <div className="space-y-3">
-          <p className="text-corpo font-medium">Todas as operações têm custo.</p>
-          <Button variant="secondary" onClick={() => aoMudarAberto(false)}>
+          <p role="status" className="text-corpo font-medium">
+            Todas as operações têm custo.
+          </p>
+          <Button
+            id="custo-voltar"
+            variant="secondary"
+            onClick={() => aoMudarAberto(false)}
+          >
             Voltar ao resultado da safra
           </Button>
         </div>
       ) : (
         <>
-          <ul className="divide-border divide-y">
+          <ul className="divide-border divide-y" aria-busy={lista.isPlaceholderData}>
             {itens.map((o) => {
               const tipo = APARENCIA_OPERACAO[o.type]
               const id = `custo-operacao-${o.id}`
@@ -205,12 +225,15 @@ export function InformarCustoDialog({
               return (
                 <li
                   key={o.id}
-                  className={`space-y-2 py-4 transition-[opacity,transform] duration-[180ms] ease-out first:pt-0 motion-reduce:transition-none ${
+                  className={`space-y-2 py-4 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] first:pt-0 motion-reduce:transition-none ${
                     saindo.has(o.id) ? 'translate-x-2 opacity-0' : ''
                   }`}
                 >
                   <div className="min-w-0">
-                    <p id={tituloId} className="text-corpo font-medium">
+                    <p
+                      id={tituloId}
+                      className="text-corpo font-medium [overflow-wrap:anywhere]"
+                    >
                       {tipo.rotulo}, {formatarData(o.date)}
                       {o.status === 'COMPLETED' && (
                         <span className="text-meta text-muted-foreground font-normal">
@@ -219,7 +242,7 @@ export function InformarCustoDialog({
                         </span>
                       )}
                     </p>
-                    <p className="text-meta text-muted-foreground">
+                    <p className="text-meta text-muted-foreground [overflow-wrap:anywhere]">
                       {o.produto ?? 'Sem produto'}
                     </p>
                   </div>
@@ -234,11 +257,14 @@ export function InformarCustoDialog({
                         inputMode="decimal"
                         autoComplete="off" // design-ok: valor em reais, não há o que o navegador preencher
                         placeholder="R$ 0,00"
-                        className="sm:max-w-48"
+                        className="text-base tabular-nums sm:max-w-48 sm:text-sm"
                         aria-labelledby={`${tituloId} rotulo-${id}`}
                         value={campos[o.id] ?? ''}
                         disabled={encerrada || salvando.has(o.id)}
                         onChange={(e) => mudar(o.id, e.target.value)}
+                        onBlur={() => conferir(o.id)}
+                        enterKeyHint="done"
+
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') {
                             e.preventDefault()
@@ -264,7 +290,7 @@ export function InformarCustoDialog({
                       <p
                         id={`erro-${id}`}
                         role="alert"
-                        className="text-meta text-destructive-strong font-medium"
+                        className="text-meta text-destructive-strong font-medium [overflow-wrap:anywhere]"
                       >
                         {erro}
                       </p>
