@@ -1,17 +1,14 @@
 import { useMemo, useState } from 'react'
-import { useQueries, useQueryClient } from '@tanstack/react-query'
+import { useQueries } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Mail } from 'lucide-react'
 import { toast } from 'sonner'
-import {
-  listarFazendas,
-  listarProdutores,
-  listarTalhoes,
-  listarOperacoes,
-  excluirProdutor,
-} from '@/api/recursos'
-import type { Produtor } from '@/api/tipos'
-import { ApiError } from '@/api/client'
+import { ApiError } from '@/data/erro-da-api'
+import { fazendasOptions } from '@/features/fazendas/data/consultas'
+import { operacoesOptions } from '@/features/operacoes/data/consultas'
+import { produtoresOptions, type Produtor } from '@/features/produtores/data/consultas'
+import { useExcluirProdutor } from '@/features/produtores/data/gravacoes'
+import { talhoesOptions } from '@/features/talhoes/data/lista'
 import { formatarTelefone } from '@/lib/formatadores'
 import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
@@ -39,14 +36,14 @@ const ORDENACOES: OrdenacaoDaLista[] = [
 ]
 
 export function ProdutoresPage() {
-  const queryClient = useQueryClient()
+  const excluir = useExcluirProdutor()
 
   const [produtores, fazendas, talhoes, operacoes] = useQueries({
     queries: [
-      { queryKey: ['produtores'], queryFn: listarProdutores },
-      { queryKey: ['fazendas'], queryFn: listarFazendas },
-      { queryKey: ['talhoes'], queryFn: listarTalhoes },
-      { queryKey: ['operacoes'], queryFn: listarOperacoes },
+      produtoresOptions(),
+      fazendasOptions(),
+      talhoesOptions(),
+      operacoesOptions(),
     ],
   })
 
@@ -71,8 +68,7 @@ export function ProdutoresPage() {
     setExcluindo(true)
     setErroExclusao(null)
     try {
-      await excluirProdutor(itemExclusao.id)
-      await queryClient.invalidateQueries({ queryKey: ['produtores'] })
+      await excluir.mutateAsync(itemExclusao.id)
       aoMudarExclusaoAberta(false)
       toast.success('Produtor excluído', { description: itemExclusao.name })
     } catch (error) {
