@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CircleAlert } from 'lucide-react'
-import { obterResultadoDaSafra } from '@/api/recursos'
-import type { Ciclo } from '@/api/tipos'
+import type { Ciclo, ResultadoDaSafra as ResultadoDaSafraTipo } from '@/api/tipos'
 import { Dado } from '@/components/ResumoDaFicha'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatarCasas, formatarMoeda } from '@/lib/formatadores'
+import { resultadoDaSafraQuery } from './data/resultadoDaSafra'
 import { InformarCustoDialog } from './InformarCustoDialog'
+import { PrecoEsperadoDialog } from './PrecoEsperadoDialog'
 import { pendenciasDoResultado, type Pendencia } from './pendenciasDoResultado'
 
 /** Número que veio de verdade; qualquer outra coisa (null, ausente) é "sem valor". */
@@ -40,7 +41,17 @@ const ROTULO_DA_ACAO: Record<Pendencia['chave'], string> = {
   custo: 'Informar custo',
   colheita: 'Lançar colheita',
   preco: 'Informar preço',
+  precoEsperado: 'Informar preço esperado',
   area: 'Editar talhão',
+}
+
+/** De onde veio o preço do ponto de equilíbrio, dito em texto; vazio quando ele não foi calculado. */
+function origemDoEquilibrio(r: ResultadoDaSafraTipo): string | null {
+  if (r.breakEvenPriceSource === 'EXPECTED') {
+    const preco = valorDe(r.expectedSalePricePerBag)
+    return preco === null ? null : `com o preço esperado de ${formatarMoeda(preco)}`
+  }
+  return r.breakEvenPriceSource === 'HARVEST' ? 'com o preço da colheita' : null
 }
 
 interface ResultadoDaSafraProps {
@@ -65,12 +76,15 @@ export function ResultadoDaSafra({
   somenteLeitura = false,
 }: ResultadoDaSafraProps) {
   const [custoAberto, setCustoAberto] = useState(false)
-  const resultado = useQuery({
-    queryKey: ['resultado-da-safra', safra.id],
-    queryFn: () => obterResultadoDaSafra(safra.id),
-  })
+  const [precoAberto, setPrecoAberto] = useState(false)
+  const resultado = useQuery(resultadoDaSafraQuery(safra.id))
   const r = resultado.data
   const pendencias = r ? pendenciasDoResultado(r) : []
+  const origemDoPreco = r ? origemDoEquilibrio(r) : null
+  const precoEsperado = valorDe(r?.expectedSalePricePerBag)
+  // Sem preço da colheita, o preço esperado é o que vale; com ele, a linha só diria o que não conta mais.
+  const mostraPrecoEsperado =
+    precoEsperado !== null && valorDe(r?.salePricePerBag) === null
   // Uma ação de colheita só na tela: com pendência de colheita ou de preço, ela está na linha
   // da pendência; sem pendência, o cabeçalho oferece a correção.
   const temPendenciaDeColheita = pendencias.some((p) => p.acao === 'colheita')
@@ -78,6 +92,7 @@ export function ResultadoDaSafra({
   function agir(p: Pendencia) {
     if (p.acao === 'custos') setCustoAberto(true)
     else if (p.acao === 'colheita') aoLancarColheita?.()
+    else if (p.acao === 'precoEsperado') setPrecoAberto(true)
     else aoEditarTalhao?.()
   }
 
@@ -190,7 +205,29 @@ export function ResultadoDaSafra({
                 numero={r.breakEvenBagsPerHectare}
                 formatar={(n) => `${formatarCasas(n, 2)} sc/ha`}
               />
+              {origemDoPreco && (
+                <span className="text-meta text-muted-foreground block font-normal">
+                  {origemDoPreco}
+                </span>
+              )}
             </Dado>
+            {mostraPrecoEsperado && (
+              <Dado rotulo="Preço esperado">
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {formatarMoeda(precoEsperado)}
+                  {!somenteLeitura && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="max-lg:h-11"
+                      onClick={() => setPrecoAberto(true)}
+                    >
+                      Alterar preço
+                    </Button>
+                  )}
+                </span>
+              </Dado>
+            )}
           </dl>
           <p className="text-meta text-muted-foreground">
             Conta pela Embrapa (Circular Técnica 102)
@@ -201,6 +238,12 @@ export function ResultadoDaSafra({
         aberto={custoAberto}
         aoMudarAberto={setCustoAberto}
         safra={safra}
+      />
+      <PrecoEsperadoDialog
+        aberto={precoAberto}
+        aoMudarAberto={setPrecoAberto}
+        safra={safra}
+        precoAtual={precoEsperado}
       />
     </section>
   )

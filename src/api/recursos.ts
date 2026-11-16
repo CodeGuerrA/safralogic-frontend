@@ -317,6 +317,14 @@ export async function lancarColheita(id: number, dados: ColheitaPayload): Promis
   return api.put<Ciclo>(`/cycles/${id}/harvest`, dados)
 }
 
+/** Informa ou corrige o preço esperado da saca; null apaga. 422 com a safra encerrada (só leitura). */
+export async function alterarPrecoEsperado(
+  id: number,
+  expectedSalePricePerBag: number | null,
+): Promise<Ciclo> {
+  return api.patch<Ciclo>(`/cycles/${id}/expected-price`, { expectedSalePricePerBag })
+}
+
 export async function obterResultadoDaSafra(cycleId: number): Promise<ResultadoDaSafra> {
   return api.get<ResultadoDaSafra>(`/cycles/${cycleId}/result`)
 }

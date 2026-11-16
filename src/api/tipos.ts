@@ -56,6 +56,8 @@ export interface Ciclo {
   harvestedBags?: number | null
   harvestedAreaHectares?: number | null
   salePricePerBag?: number | null
+  /** Preço esperado da saca, digitado antes da colheita; dá o ponto de equilíbrio da safra em andamento. */
+  expectedSalePricePerBag?: number | null
 }
 
 /**
@@ -82,6 +84,9 @@ export interface ResultadoDaSafra {
   operationalProfit: number | null
   profitabilityPercent: number | null
   breakEvenBagsPerHectare: number | null
+  expectedSalePricePerBag: number | null
+  /** Qual preço o ponto de equilíbrio usou; null quando ele não foi calculado. */
+  breakEvenPriceSource: 'HARVEST' | 'EXPECTED' | null
 }
 
 /** Enum do backend. A UI mostra o rótulo em português. */
