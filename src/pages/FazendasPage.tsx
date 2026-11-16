@@ -1,16 +1,13 @@
 import { useMemo, useState } from 'react'
-import { useQueries, useQueryClient } from '@tanstack/react-query'
+import { useQueries } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { toast } from 'sonner'
-import {
-  listarFazendas,
-  listarProdutores,
-  listarTalhoes,
-  listarOperacoes,
-  excluirFazenda,
-} from '@/api/recursos'
-import type { Fazenda } from '@/api/tipos'
-import { ApiError } from '@/api/client'
+import { ApiError } from '@/data/erro-da-api'
+import { fazendasOptions, type Fazenda } from '@/features/fazendas/data/consultas'
+import { useExcluirFazenda } from '@/features/fazendas/data/gravacoes'
+import { operacoesOptions } from '@/features/operacoes/data/consultas'
+import { produtoresOptions } from '@/features/produtores/data/consultas'
+import { talhoesOptions } from '@/features/talhoes/data/lista'
 import { formatarArea } from '@/lib/formatadores'
 import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
@@ -52,14 +49,14 @@ interface FazendaNaTela extends Fazenda {
 }
 
 export function FazendasPage() {
-  const queryClient = useQueryClient()
+  const excluir = useExcluirFazenda()
 
   const [fazendas, produtores, talhoes, operacoes] = useQueries({
     queries: [
-      { queryKey: ['fazendas'], queryFn: listarFazendas },
-      { queryKey: ['produtores'], queryFn: listarProdutores },
-      { queryKey: ['talhoes'], queryFn: listarTalhoes },
-      { queryKey: ['operacoes'], queryFn: listarOperacoes },
+      fazendasOptions(),
+      produtoresOptions(),
+      talhoesOptions(),
+      operacoesOptions(),
     ],
   })
 
@@ -84,8 +81,7 @@ export function FazendasPage() {
     setExcluindo(true)
     setErroExclusao(null)
     try {
-      await excluirFazenda(itemExclusao.id)
-      await queryClient.invalidateQueries({ queryKey: ['fazendas'] })
+      await excluir.mutateAsync(itemExclusao.id)
       aoMudarExclusaoAberta(false)
       toast.success('Fazenda excluída', { description: itemExclusao.name })
     } catch (error) {
