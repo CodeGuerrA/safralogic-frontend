@@ -209,7 +209,7 @@ describe('PainelCiclo', () => {
       harvestedBags: 9000,
     }
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (entrada) =>
-      String(entrada).endsWith('/result') ? json({}) : json([ativa]),
+      String(entrada).endsWith('/result') ? json({ harvestedBags: 9000, salePricePerBag: 120 }) : json([ativa]),
     )
 
     renderComProviders(
