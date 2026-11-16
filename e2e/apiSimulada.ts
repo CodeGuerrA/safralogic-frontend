@@ -30,6 +30,7 @@ export interface CicloSimulado {
   endDate: string | null
   status: 'ACTIVE' | 'COMPLETED'
   harvestedBags?: number | null
+  salePricePerBag?: number | null
 }
 
 export function safra(
@@ -61,7 +62,7 @@ const resultadoDe = (c: CicloSimulado) => ({
   operationsWithoutCost: 0,
   areaHectares: 148.5,
   harvestedBags: c.harvestedBags ?? null,
-  salePricePerBag: null,
+  salePricePerBag: c.salePricePerBag ?? null,
   costPerHectare: 324.92,
   productivityBagsPerHectare: c.harvestedBags ? c.harvestedBags / 148.5 : null,
   costPerBag: null,
