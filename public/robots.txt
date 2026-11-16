@@ -1,0 +1,6 @@
+# O SafraLogic é um sistema fechado: tudo depois do login é dado do produtor.
+# Só a tela de entrada pode aparecer na busca; o resto (inclusive as telas de
+# senha, que recebem código no endereço) fica fora do índice.
+User-agent: *
+Allow: /login
+Disallow: /
