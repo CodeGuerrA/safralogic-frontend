@@ -24,6 +24,7 @@ import type {
   Relatorio,
   RiscoClimatico,
   SeverityLevel,
+  ReferenciaMetodo,
   Talhao,
   TipoItemBiblioteca,
   TipoOperacao,
@@ -247,6 +248,12 @@ export async function excluirTalhao(id: number): Promise<void> {
   await api.del(`/fields/${id}`)
 }
 
+/** Desfaz a exclusão (idempotente). As operações excluídas junto com o talhão não voltam. */
+export async function restaurarTalhao(id: number): Promise<Talhao> {
+  const restaurado = await api.post<TalhaoApi>(`/fields/${id}/restore`)
+  return paraTalhao(restaurado)
+}
+
 // ── Ciclos ─────────────────────────────────────────────────────────────────
 // Sem endpoint de listagem geral (cada ciclo pertence a um talhão) — por
 // isso não entra no padrão de join no cliente dos outros recursos.
@@ -421,6 +428,12 @@ export async function reagendarOperacao(
 
 export async function excluirOperacao(id: number): Promise<void> {
   await api.del(`/operations/${id}`)
+}
+
+/** Desfaz a exclusão (idempotente). */
+export async function restaurarOperacao(id: number): Promise<Operacao> {
+  const restaurada = await api.post<OperacaoApi>(`/operations/${id}/restore`)
+  return paraOperacao(restaurada)
 }
 
 // ── Análises de solo ───────────────────────────────────────────────────────
@@ -761,6 +774,12 @@ export async function avaliarRiscoClimatico(
 // Dois caminhos por cálculo: o efêmero (só calcula, para a prévia na tela) e o
 // que grava no histórico do talhão. Quem grava é sempre o backend, que
 // recalcula a partir da entrada — o front nunca envia o resultado.
+
+/** Fórmula, fonte e premissas de cada método, para o "Como é calculado". */
+export async function listarMetodosAgronomicos(): Promise<ReferenciaMetodo[]> {
+  const dados = await api.get<ReferenciaMetodo[]>('/agro-calculations/methods')
+  return dados ?? []
+}
 
 export async function calcularIndicesFertilidade(
   amostra: AmostraSolo,

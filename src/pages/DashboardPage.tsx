@@ -5,6 +5,7 @@ import { CalendarPlus, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   excluirOperacao,
+  restaurarOperacao,
   listarFazendas,
   listarOperacoes,
   listarProdutores,
@@ -35,6 +36,7 @@ import { diasEntre, hojeIso } from '@/lib/datas'
 import { plural } from '@/lib/formatadores'
 import { cn } from '@/lib/utils'
 import { invalidarOperacoes } from '@/features/operacoes/invalidarOperacoes'
+import { avisarExclusaoComDesfazer } from '@/lib/desfazerExclusao'
 
 /*
  * O calendário do mês é a visão de abertura (pedido do Carlos, 14/10/2026); a
@@ -130,8 +132,13 @@ export function DashboardPage() {
       await excluirOperacao(operacaoParaExcluir.id)
       await invalidarOperacoes(queryClient)
       setOperacaoParaExcluir(null)
-      toast.success('Operação excluída', {
-        description: APARENCIA_OPERACAO[operacaoParaExcluir.type].rotulo,
+      const { id, type } = operacaoParaExcluir
+      avisarExclusaoComDesfazer({
+        titulo: 'Operação excluída',
+        descricao: APARENCIA_OPERACAO[type].rotulo,
+        restaurar: () => restaurarOperacao(id),
+        aoRestaurar: () => queryClient.invalidateQueries({ queryKey: ['operacoes'] }),
+        tituloRestaurado: 'Operação restaurada',
       })
     } catch (error) {
       setErroExclusao(

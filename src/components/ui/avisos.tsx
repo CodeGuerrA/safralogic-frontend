@@ -11,6 +11,9 @@ export function Avisos() {
             'bg-card! border-border! text-foreground! rounded-cartao! text-corpo! shadow-xl!',
           description: 'text-muted-foreground! text-meta!',
           icon: 'text-success!',
+          // Alvo de 44 px na ação "Desfazer".
+          actionButton:
+            'min-h-11! rounded-botao! bg-primary! px-4! text-primary-foreground! font-medium!',
         },
       }}
     />

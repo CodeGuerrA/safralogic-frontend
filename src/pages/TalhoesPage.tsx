@@ -8,11 +8,16 @@ import {
   listarTalhoes,
   listarOperacoes,
   excluirTalhao,
+  restaurarTalhao,
 } from '@/api/recursos'
 import type { Operacao, Talhao } from '@/api/tipos'
 import { ApiError } from '@/api/client'
 import { formatarArea } from '@/lib/formatadores'
 import { useCrudDialogs } from '@/lib/useCrudDialogs'
+import {
+  avisarExclusaoComDesfazer,
+  DESCRICAO_TALHAO_RESTAURADO,
+} from '@/lib/desfazerExclusao'
 import { TabelaDados } from '@/components/TabelaDados'
 import type { FiltroDaLista, OrdenacaoDaLista } from '@/components/filtrosDaLista'
 import { EstadoErro } from '@/components/EstadoErro'
@@ -79,7 +84,15 @@ export function TalhoesPage() {
       await excluirTalhao(itemExclusao.id)
       await queryClient.invalidateQueries({ queryKey: ['talhoes'] })
       aoMudarExclusaoAberta(false)
-      toast.success('Talhão excluído', { description: itemExclusao.name })
+      const { id, name } = itemExclusao
+      avisarExclusaoComDesfazer({
+        titulo: 'Talhão excluído',
+        descricao: name,
+        restaurar: () => restaurarTalhao(id),
+        aoRestaurar: () => queryClient.invalidateQueries({ queryKey: ['talhoes'] }),
+        tituloRestaurado: 'Talhão restaurado',
+        descricaoRestaurado: DESCRICAO_TALHAO_RESTAURADO,
+      })
     } catch (error) {
       setErroExclusao(
         error instanceof ApiError ? error.message : 'Não foi possível excluir o talhão.',

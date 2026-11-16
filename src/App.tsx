@@ -57,6 +57,15 @@ const HistoricoCalculosPage = lazy(() =>
     default: m.HistoricoCalculosPage,
   })),
 )
+const ConfirmarEmailPage = lazy(() =>
+  import('@/pages/LinkDeEmailPage').then((m) => ({ default: m.ConfirmarEmailPage })),
+)
+const CancelarTrocaDeEmailPage = lazy(() =>
+  import('@/pages/LinkDeEmailPage').then((m) => ({ default: m.CancelarTrocaDeEmailPage })),
+)
+const PerfilPage = lazy(() =>
+  import('@/pages/PerfilPage').then((m) => ({ default: m.PerfilPage })),
+)
 const BibliotecaAgricolaPage = lazy(() =>
   import('@/pages/BibliotecaAgricolaPage').then((m) => ({
     default: m.BibliotecaAgricolaPage,
@@ -111,6 +120,11 @@ export default function App() {
                 <Route path="/recuperar-senha" element={<RecuperarSenhaPage />} />
                 <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
                 <Route path="/definir-senha" element={<DefinirSenhaPage />} />
+                <Route path="/confirmar-email" element={<ConfirmarEmailPage />} />
+                <Route
+                  path="/cancelar-troca-de-email"
+                  element={<CancelarTrocaDeEmailPage />}
+                />
                 {Prototipo && <Route path="/prototipo/*" element={<Prototipo />} />}
 
                 <Route element={<ProtectedRoute />}>
@@ -136,6 +150,7 @@ export default function App() {
                     />
                     <Route path="/biblioteca" element={<BibliotecaAgricolaPage />} />
                     <Route path="/relatorios" element={<RelatoriosPage />} />
+                    <Route path="/perfil" element={<PerfilPage />} />
                   </Route>
                 </Route>
 

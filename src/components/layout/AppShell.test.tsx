@@ -82,14 +82,19 @@ describe('AppShell (UI-01)', () => {
     expect(outro).not.toHaveClass('font-semibold')
   })
 
-  it('o menu da conta tem só Trocar senha e Sair', async () => {
+  it('o menu da conta tem Meu perfil, Trocar senha e Sair', async () => {
     const usuario = userEvent.setup()
     renderizarShell()
 
     await usuario.click(screen.getAllByRole('button', { name: /Usuário/ })[0]!)
 
     const itens = await screen.findAllByRole('menuitem')
-    expect(itens.map((item) => item.textContent)).toEqual(['Trocar senha', 'Sair'])
+    expect(itens.map((item) => item.textContent)).toEqual([
+      'Meu perfil',
+      'Trocar senha',
+      'Sair',
+    ])
+    expect(itens[0]).toHaveAttribute('href', '/perfil')
   })
 
   it('Trocar senha abre a janela com os três campos', async () => {

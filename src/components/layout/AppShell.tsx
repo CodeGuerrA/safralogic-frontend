@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Outlet } from 'react-router-dom'
-import { KeyRound, LogOut, Menu, MessageCircle } from 'lucide-react'
+import { KeyRound, LogOut, Menu, MessageCircle, UserRound } from 'lucide-react'
 import { useAuth } from '@/features/auth/useAuth'
 import { useAssistente } from '@/features/assistente/useAssistente'
 import { useAcoesAssistente } from '@/features/assistente/useAcoesAssistente'
@@ -179,6 +179,12 @@ function MenuDaConta({ onde, aoTrocarSenha }: MenuDaContaProps) {
           )}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link to="/perfil">
+            <UserRound aria-hidden />
+            Meu perfil
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={aoTrocarSenha}>
           <KeyRound aria-hidden />
           Trocar senha

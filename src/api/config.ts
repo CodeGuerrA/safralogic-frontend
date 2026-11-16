@@ -15,6 +15,8 @@ const PUBLIC_ENDPOINTS = new Set([
   '/auth/refresh-token',
   '/auth/forgot-password',
   '/auth/reset-password',
+  '/users/email-change/confirm',
+  '/users/email-change/cancel',
 ])
 
 const PUBLIC_PATTERNS = [/^\/users\/[^/]+\/set-password$/]

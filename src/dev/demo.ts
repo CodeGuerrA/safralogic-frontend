@@ -807,6 +807,9 @@ interface ContextoRequisicao {
 
 type HandlerRecurso = (ctx: ContextoRequisicao) => Response | undefined
 
+/** Troca de e-mail pedida e ainda não confirmada, só na memória do modo demo. */
+let trocaDeEmailDemo: { pendingEmail: string; expiresAt: string } | null = null
+
 function tratarAuth({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
   if (url.includes('/auth/login')) {
     // Usuário "temporario" simula senha temporária (428), pra dar pra testar
@@ -828,8 +831,30 @@ function tratarAuth({ url, metodo, corpo }: ContextoRequisicao): Response | unde
     return resposta(undefined, 204)
   }
 
-  if (/\/users\/[^/]+\/email$/.exec(url) && metodo === 'PUT') {
-    return resposta({ email: strOu(corpo.email, '') })
+  /* Troca de e-mail em duas etapas: o pedido só guarda o e-mail novo; a senha "errada" simula a recusa. */
+  if (/\/users\/[^/]+\/email-change$/.exec(url)) {
+    if (metodo === 'POST') {
+      if (corpo.currentPassword === 'errada') {
+        return resposta(
+          { messages: ['A senha informada não confere.'], code: 'EMAIL_CHANGE_WRONG_PASSWORD' },
+          400,
+        )
+      }
+      trocaDeEmailDemo = {
+        pendingEmail: strOu(corpo.newEmail, ''),
+        expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+      }
+      return resposta(trocaDeEmailDemo, 202)
+    }
+    if (metodo === 'DELETE') {
+      trocaDeEmailDemo = null
+      return resposta(undefined, 204)
+    }
+    return trocaDeEmailDemo ? resposta(trocaDeEmailDemo) : resposta(undefined, 204)
+  }
+
+  if (/\/users\/email-change\/(confirm|cancel)$/.exec(url) && metodo === 'POST') {
+    return resposta(undefined, 204)
   }
 
   /* Senha "errada" (literal) simula a validação de currentPassword do backend — pra testar o erro sem precisar de backend de verdade. */

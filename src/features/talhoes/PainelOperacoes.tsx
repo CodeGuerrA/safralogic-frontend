@@ -1,7 +1,13 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { listarOperacoes, listarCiclosDoTalhao, excluirOperacao } from '@/api/recursos'
+import {
+  listarOperacoes,
+  listarCiclosDoTalhao,
+  excluirOperacao,
+  restaurarOperacao,
+} from '@/api/recursos'
+import { avisarExclusaoComDesfazer } from '@/lib/desfazerExclusao'
 import type { Ciclo, Operacao } from '@/api/tipos'
 import { ApiError } from '@/api/client'
 import { formatarData } from '@/lib/formatadores'
@@ -71,8 +77,13 @@ export function PainelOperacoes({
       await excluirOperacao(itemExclusao.id)
       await invalidarOperacoes(queryClient)
       aoMudarExclusaoAberta(false)
-      toast.success('Operação excluída', {
-        description: APARENCIA_OPERACAO[itemExclusao.type].rotulo,
+      const { id, type } = itemExclusao
+      avisarExclusaoComDesfazer({
+        titulo: 'Operação excluída',
+        descricao: APARENCIA_OPERACAO[type].rotulo,
+        restaurar: () => restaurarOperacao(id),
+        aoRestaurar: () => queryClient.invalidateQueries({ queryKey: ['operacoes'] }),
+        tituloRestaurado: 'Operação restaurada',
       })
     } catch (error) {
       setErroExclusao(
