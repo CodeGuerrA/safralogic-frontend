@@ -161,6 +161,26 @@ describe('DashboardPage', () => {
       )
     })
 
+    it('a aba "Visitas" consulta o mês corrente de todos os talhões', async () => {
+      const usuario = userEvent.setup()
+      renderComProviders(<DashboardPage />)
+
+      await usuario.click(await screen.findByRole('tab', { name: 'Visitas' }))
+
+      expect(await screen.findByText('Nenhuma visita neste período')).toBeInTheDocument()
+      expect(screen.getByLabelText('De')).toHaveValue('2026-10-01')
+      expect(screen.getByLabelText('Até')).toHaveValue('2026-10-31')
+      const urls = vi.mocked(globalThis.fetch).mock.calls.map(([url]) => String(url))
+      expect(
+        urls.some(
+          (u) =>
+            u.includes('/visits?') &&
+            u.includes('from=2026-10-01') &&
+            u.includes('to=2026-10-31'),
+        ),
+      ).toBe(true)
+    })
+
     it('abre no calendário do mês; a aba "Agenda" troca para a lista', async () => {
       const usuario = userEvent.setup()
       renderComProviders(<DashboardPage />)

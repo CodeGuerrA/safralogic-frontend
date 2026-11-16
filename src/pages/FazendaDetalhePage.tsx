@@ -25,6 +25,7 @@ import { FazendaFormDialog } from '@/features/fazendas/FazendaFormDialog'
 import { LocalizacaoCard } from '@/features/fazendas/LocalizacaoCard'
 import { LocalizacaoDialog } from '@/features/fazendas/LocalizacaoDialog'
 import { TalhaoFormDialog } from '@/features/talhoes/TalhaoFormDialog'
+import { PrevisaoDoTempo } from '@/features/fazendas/PrevisaoDoTempo'
 import { TalhoesDaFazenda } from '@/features/fazendas/TalhoesDaFazenda'
 
 /**
@@ -194,6 +195,8 @@ export function FazendaDetalhePage() {
               />
             </div>
           </Superficie>
+
+          <PrevisaoDoTempo fazendaId={fazenda.id} />
 
           <Superficie>
             <SuperficieTitulo titulo="Localização" />

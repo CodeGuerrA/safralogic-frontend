@@ -74,6 +74,11 @@ interface TabelaDadosProps<T> {
   readonly ordenacoes?: readonly OrdenacaoDaLista[]
   /** O que a lista conta, para escrever "3 de 12 talhões". */
   readonly substantivo?: { readonly singular: string; readonly plural: string }
+  /**
+   * Lista paginada no servidor: `dados` já é a página. Esconde a busca (ela só enxergaria
+   * a página) e troca o rodapé pelo da tela. Os filtros da tela entram em `ferramentas`.
+   */
+  readonly rodape?: ReactNode
 }
 
 /*
@@ -127,7 +132,9 @@ export function TabelaDados<T>({
   filtros,
   ordenacoes,
   substantivo,
+  rodape,
 }: TabelaDadosProps<T>) {
+  const semBusca = rodape !== undefined
   const navigate = useNavigate()
   const moldura = useMoldura()
   const [params, setParams] = useSearchParams()
@@ -185,6 +192,7 @@ export function TabelaDados<T>({
     getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     initialState: { pagination: { pageSize: porPagina } },
+    autoResetPageIndex: !semBusca,
   })
 
   const linhas = tabela.getRowModel().rows
@@ -256,23 +264,27 @@ export function TabelaDados<T>({
       {/* Com filtros: linha da busca, linha dos filtros e um filete antes da tabela (12 px entre as linhas, 16 px em volta do filete). */}
       <div className={comUrl ? 'border-border space-y-3 border-b pb-4' : 'space-y-4'}>
         <div className={cn('flex flex-wrap items-center', comUrl ? 'gap-2' : 'gap-3')}>
-          <div className={cn('relative w-full', comUrl ? 'sm:max-w-88' : 'sm:max-w-sm')}>
-            <Search
-              className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2"
-              aria-hidden
-            />
-            <Input
-              type="search"
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              placeholder={placeholderBusca}
-              className={cn(
-                'text-corpo rounded-controle pl-10',
-                comUrl && 'h-10 max-lg:h-11',
-              )}
-              aria-label={placeholderBusca}
-            />
-          </div>
+          {!semBusca && (
+            <div
+              className={cn('relative w-full', comUrl ? 'sm:max-w-88' : 'sm:max-w-sm')}
+            >
+              <Search
+                className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2"
+                aria-hidden
+              />
+              <Input
+                type="search"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder={placeholderBusca}
+                className={cn(
+                  'text-corpo rounded-controle pl-10',
+                  comUrl && 'h-10 max-lg:h-11',
+                )}
+                aria-label={placeholderBusca}
+              />
+            </div>
+          )}
 
           {/* Retorno imediato do filtro: sem isto o usuário digita e não sabe se pegou algo. */}
           {!comUrl && busca && (
@@ -282,7 +294,12 @@ export function TabelaDados<T>({
           )}
 
           {ferramentas && (
-            <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+            <div
+              className={cn(
+                'flex flex-wrap items-center gap-2',
+                !semBusca && 'sm:ml-auto',
+              )}
+            >
               {ferramentas}
             </div>
           )}
@@ -471,13 +488,17 @@ export function TabelaDados<T>({
         </div>
       )}
 
-      <Paginacao
-        pagina={tabela.getState().pagination.pageIndex}
-        totalPaginas={tabela.getPageCount()}
-        resumo={`mostrando ${linhas.length} de ${totalFiltrado}`}
-        aoAnterior={() => tabela.previousPage()}
-        aoProxima={() => tabela.nextPage()}
-      />
+      {semBusca ? (
+        rodape
+      ) : (
+        <Paginacao
+          pagina={tabela.getState().pagination.pageIndex}
+          totalPaginas={tabela.getPageCount()}
+          resumo={`mostrando ${linhas.length} de ${totalFiltrado}`}
+          aoAnterior={() => tabela.previousPage()}
+          aoProxima={() => tabela.nextPage()}
+        />
+      )}
     </div>
   )
 }

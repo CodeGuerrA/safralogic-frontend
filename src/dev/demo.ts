@@ -1104,7 +1104,30 @@ function tratarVisitasDoTalhao({ url, metodo, corpo }: ContextoRequisicao): Resp
   return resposta(visitas.filter((v) => v.fieldId === fieldId))
 }
 
+/** GET /visits: visitas de todos os talhões, filtradas por período e paginadas como o Spring. */
+function tratarListaDeVisitas({ url, metodo }: ContextoRequisicao): Response | undefined {
+  if (metodo !== 'GET' || !/\/visits\?/.test(url) || url.includes('/fields/')) return undefined
+  const parametros = new URL(url, 'http://demo.local').searchParams
+  const de = parametros.get('from') ?? ''
+  const ate = parametros.get('to') ?? '9999-12-31'
+  const tamanho = Number(parametros.get('size') ?? 20)
+  const pagina = Number(parametros.get('page') ?? 0)
+  const filtradas = visitas
+    .filter((v) => v.date >= de && v.date <= ate)
+    .sort((a, b) => b.date.localeCompare(a.date))
+  return resposta({
+    content: filtradas.slice(pagina * tamanho, (pagina + 1) * tamanho),
+    page: {
+      size: tamanho,
+      number: pagina,
+      totalElements: filtradas.length,
+      totalPages: Math.ceil(filtradas.length / tamanho),
+    },
+  })
+}
+
 const SUB_HANDLERS_VISITAS: HandlerRecurso[] = [
+  tratarListaDeVisitas,
   tratarFotoVisita,
   tratarFinalizarVisita,
   tratarUploadFotoVisita,
@@ -1292,6 +1315,28 @@ const RISCOS_POR_TIPO: Record<string, RiscoClimaticoItem[]> = {
   PLANTING: [{ level: 'MEDIUM', message: 'Chuva prevista pode atrasar a operação de plantio.' }],
 }
 
+/** Previsão de 16 dias: um dia sem dado (vento) e a faixa do 8º ao 16º dia como no provedor. */
+function tratarPrevisaoDaFazenda({ url }: ContextoRequisicao): Response | undefined {
+  const idFazenda = /\/weather\/farms\/(\d+)\/forecast$/.exec(url)?.[1]
+  if (!idFazenda) return undefined
+  const dias = Array.from({ length: 16 }, (_, i) => ({
+    date: dataRelativa(i),
+    windSpeedKmh: i === 3 ? null : 8 + ((i * 3) % 9),
+    precipitationMm: i % 4 === 0 ? 0 : 2.4 + i / 2,
+    precipitationProbabilityPercent: i % 4 === 0 ? 10 : 40 + ((i * 7) % 50),
+    humidityPercent: 55 + ((i * 5) % 35),
+    maxTemperatureCelsius: 27 + (i % 5),
+    minTemperatureCelsius: 17 + (i % 3),
+  }))
+  return resposta({
+    farmId: Number(idFazenda),
+    availability: 'AVAILABLE',
+    fetchedAt: new Date().toISOString(),
+    reason: null,
+    days: dias,
+  })
+}
+
 function tratarClima({ url }: ContextoRequisicao): Response | undefined {
   if (!url.includes('/weather/operation-risk')) return undefined
 
@@ -1357,6 +1402,7 @@ const HANDLERS: HandlerRecurso[] = [
   tratarTalhoes,
   tratarOperacoes,
   tratarRelatorios,
+  tratarPrevisaoDaFazenda,
   tratarClima,
   tratarAssistente,
 ]

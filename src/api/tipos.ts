@@ -314,6 +314,28 @@ export interface Visita {
   updatedAt: string
 }
 
+/** Um dia da previsão; qualquer medida pode faltar (o provedor nem sempre cobre os 16 dias). */
+export interface DiaPrevisao {
+  /** ISO date (AAAA-MM-DD). */
+  date: string
+  windSpeedKmh: number | null
+  precipitationMm: number | null
+  precipitationProbabilityPercent: number | null
+  humidityPercent: number | null
+  maxTemperatureCelsius: number | null
+  minTemperatureCelsius: number | null
+}
+
+/** Previsão de 16 dias da fazenda. UNAVAILABLE chega com HTTP 200 e o motivo em `reason`. */
+export interface PrevisaoFazenda {
+  farmId: number
+  availability: 'AVAILABLE' | 'UNAVAILABLE'
+  /** Instante ISO em que o servidor buscou a previsão. */
+  fetchedAt: string
+  reason: string | null
+  days: DiaPrevisao[]
+}
+
 export type TipoRelatorio = 'visit' | 'management' | 'full-season'
 
 export const ROTULO_TIPO_RELATORIO: Record<TipoRelatorio, string> = {

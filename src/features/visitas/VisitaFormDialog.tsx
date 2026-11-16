@@ -18,6 +18,7 @@ import { GaleriaFotosVisita } from './GaleriaFotosVisita'
 import { SeletorDiagnosticos } from './SeletorDiagnosticos'
 import { useVisitaForm } from './useVisitaForm'
 import type { DiagnosticoSelecionado, FotoDraft } from './tipos'
+import { invalidarVisitas } from './chavesDeVisitas'
 
 interface VisitaFormDialogProps {
   readonly aberto: boolean
@@ -148,7 +149,7 @@ export function VisitaFormDialog({
         resultado = await enviarFotoVisita(resultado.id, foto.arquivoBruto!)
       }
 
-      await queryClient.invalidateQueries({ queryKey: ['visitas', fieldId] })
+      await invalidarVisitas(queryClient)
       aoMudarAberto(false)
       aoSalvar(resultado)
     } catch (error) {

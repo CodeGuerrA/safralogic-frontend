@@ -28,3 +28,11 @@ export function dataPorExtenso(iso: string): string {
   })
   return texto.charAt(0).toUpperCase() + texto.slice(1)
 }
+
+/** Primeiro e último dia do mês da data ISO, para o filtro que abre no mês corrente. */
+export function intervaloDoMes(iso: string): { de: string; ate: string } {
+  const [ano, mes] = iso.split('-').map(Number)
+  const ultimo = new Date(ano!, mes!, 0).getDate()
+  const mm = String(mes).padStart(2, '0')
+  return { de: `${ano}-${mm}-01`, ate: `${ano}-${mm}-${String(ultimo).padStart(2, '0')}` }
+}

@@ -12,6 +12,7 @@ import type {
   Fazenda,
   ItemBiblioteca,
   Operacao,
+  PrevisaoFazenda,
   Produtor,
   RecomendacaoCalagem,
   RecomendacaoGessagem,
@@ -553,6 +554,32 @@ export async function listarVisitasDoTalhao(fieldId: number): Promise<Visita[]> 
   return (dados ?? []).map(paraVisita)
 }
 
+/** Filtro da lista de visitas de todos os talhões; datas ISO, ambas opcionais. */
+export interface FiltroVisitas {
+  from?: string
+  to?: string
+  fieldId?: number
+}
+
+/** Tamanho de página da lista de visitas (o padrão do backend). */
+export const VISITAS_POR_PAGINA = 20
+
+/** Visitas de todos os talhões, paginadas no servidor, da mais recente para a mais antiga. */
+export async function listarVisitas(
+  filtro: FiltroVisitas,
+  pagina = 0,
+  tamanho = VISITAS_POR_PAGINA,
+): Promise<Pagina<Visita>> {
+  const params = new URLSearchParams()
+  if (filtro.from) params.set('from', filtro.from)
+  if (filtro.to) params.set('to', filtro.to)
+  if (filtro.fieldId !== undefined) params.set('fieldId', String(filtro.fieldId))
+  params.set('page', String(pagina))
+  params.set('size', String(tamanho))
+  const resultado = await getPagina<VisitaApi>(`/visits?${params.toString()}`)
+  return { ...resultado, itens: resultado.itens.map(paraVisita) }
+}
+
 export interface DiagnosticoItemPayload {
   name: string
   nivel: SeverityLevel
@@ -811,6 +838,11 @@ export async function listarCalculosAgronomicos(
   return getPagina<CalculoAgronomico>(
     `/fields/${fieldId}/agro-calculations?page=${pagina}&size=${tamanho}`,
   )
+}
+
+/** Previsão de 16 dias da fazenda (Open-Meteo, pelo backend). */
+export async function buscarPrevisaoDaFazenda(farmId: number): Promise<PrevisaoFazenda> {
+  return api.get<PrevisaoFazenda>(`/weather/farms/${farmId}/forecast`)
 }
 
 export async function excluirCalculoAgronomico(id: number): Promise<void> {

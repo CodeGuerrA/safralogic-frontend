@@ -54,6 +54,32 @@ export function formatarData(data: string | null | undefined): string {
   return `${partes[2]}/${partes[1]}/${partes[0]}`
 }
 
+/** Dia da previsão: "seg., 17/11". Monta a data local, sem passar pelo fuso. */
+export function formatarDiaCurto(data: string | null | undefined): string {
+  if (!data) return TRACO
+  const partes = data.split('-').map(Number)
+  if (partes.length !== 3 || partes.some(Number.isNaN)) return data
+  const [ano, mes, dia] = partes as [number, number, number]
+  const semana = new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR', {
+    weekday: 'short',
+  })
+  return `${semana}, ${String(dia).padStart(2, '0')}/${String(mes).padStart(2, '0')}`
+}
+
+/** Hora local (HH:mm) de um instante ISO; traço quando não dá para ler. */
+export function formatarHora(instante: string | null | undefined): string {
+  if (!instante) return TRACO
+  const data = new Date(instante)
+  if (Number.isNaN(data.getTime())) return TRACO
+  return data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+}
+
+/** Medida do clima em pt-BR, até uma casa; null vira traço. */
+export function formatarMedida(valor: number | null | undefined): string {
+  if (valor === null || valor === undefined || Number.isNaN(valor)) return TRACO
+  return valor.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
+}
+
 /** LocalDateTime do backend (sem timezone) → dd/mm/aaaa hh:mm. */
 export function formatarDataHora(dataHora: string | null | undefined): string {
   if (!dataHora) return TRACO
