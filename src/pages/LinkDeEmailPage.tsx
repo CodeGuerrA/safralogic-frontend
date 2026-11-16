@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CheckCircle2, TriangleAlert } from 'lucide-react'
+import { ApiError } from '@/data/erro-da-api'
 import {
-  ApiError,
   useCancelarTrocaDeEmailPeloLink,
   useConfirmarTrocaDeEmail,
   type ResultadoDaConfirmacao,

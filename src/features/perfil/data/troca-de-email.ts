@@ -10,7 +10,6 @@ import {
 import type { TrocaDeEmailPendente } from '@/api/users'
 
 export type { ResultadoDaConfirmacao, TrocaDeEmailPendente } from '@/api/users'
-export { ApiError } from '@/api/client'
 
 /** Pedido de troca de e-mail aguardando confirmação (`null` quando não há). */
 export const trocaDeEmailPendenteOptions = (userId: string) =>

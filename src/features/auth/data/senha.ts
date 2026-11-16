@@ -1,9 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { definirSenhaPermanente, forgotPassword, resetPassword } from '@/api/auth'
 
-/** O erro que a API devolve, para a página decidir a mensagem sem importar a camada api. */
-export { ApiError } from '@/api/client'
-
 /** Pede o código de recuperação por e-mail (tela "Esqueci a senha"). */
 export function useRecuperarSenha() {
   return useMutation({ mutationFn: (email: string) => forgotPassword(email) })

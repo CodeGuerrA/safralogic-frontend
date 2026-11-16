@@ -5,7 +5,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { campoConfirmacaoSenha, campoSenhaForte, SENHAS_DIFERENTES, senhasConferem } from '@/lib/validacoes'
 import { CheckCircle2, TriangleAlert } from 'lucide-react'
-import { ApiError, useDefinirSenhaPermanente } from '@/features/auth/data/senha'
+import { ApiError } from '@/data/erro-da-api'
+import { useDefinirSenhaPermanente } from '@/features/auth/data/senha'
 import {
   limparTrocaSenha,
   obterSenhaTemporaria,
