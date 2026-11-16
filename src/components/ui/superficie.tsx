@@ -33,7 +33,7 @@ export function SuperficieTitulo({
   readonly acoes?: ReactNode
 }) {
   return (
-    <div className="bg-muted/60 border-border flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-1 sm:px-6">
+    <div className="bg-muted/60 border-border flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-(--ring-reach) sm:px-6">
       <h2 className="text-corpo font-medium">
         {titulo}
         {contagem !== undefined && (

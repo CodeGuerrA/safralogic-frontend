@@ -70,6 +70,8 @@
   --ring-width: 3px;
   --ring-offset: 2px;
   --ring-inset: calc(var(--ring-width) * -1);
+  /* Quanto o anel passa da borda do elemento: o recuo que um contêiner com corte precisa dar. */
+  --ring-reach: calc(var(--ring-offset) + var(--ring-width));
 
   /* Estados semânticos */
   --success: #15803d;
@@ -292,6 +294,19 @@
     outline-style: solid;
     outline-width: var(--ring-width);
     outline-offset: var(--ring-offset);
+  }
+
+  /*
+   * Quem recebe foco rolando (Tab numa lista longa) para a 5 px da borda da área que
+   * rola, e não colado nela: senão o anel de foco sai cortado (SC 2.4.11 e 2.4.13).
+   */
+  :where(a[href], button, input, select, textarea, summary, [tabindex]) {
+    scroll-margin: var(--ring-reach);
+  }
+
+  /* Créditos do mapa encostam no pé do mapa, que corta: anel por dentro. */
+  .leaflet-control-attribution a:focus-visible {
+    outline-offset: var(--ring-inset);
   }
 
   /* O protótipo do UI-04 é o registro do que foi aprovado: mantém a barra lateral clara. */

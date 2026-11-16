@@ -28,7 +28,7 @@ export function TabsList({ className, ...props }: ComponentProps<typeof Primitiv
     <Primitiva.List
       ref={lista}
       className={cn(
-        'bg-muted/60 border-border relative flex [scrollbar-width:none] overflow-x-auto overscroll-x-contain border-b px-1 sm:px-2',
+        'bg-muted/60 border-border relative flex [scrollbar-width:none] overflow-x-auto overscroll-x-contain border-b px-1 focus-visible:outline-offset-(--ring-inset) sm:px-2',
         className,
       )}
       {...props}
