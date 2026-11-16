@@ -267,8 +267,12 @@ export async function atualizarLocalizacaoTalhao(
 }
 
 /** Série de NDVI e EVI da safra atual e da anterior (o servidor escolhe as safras). */
-export async function buscarVigorDoTalhao(id: number): Promise<SerieVigor> {
-  return api.get<SerieVigor>(`/ndvi/fields/${id}/series`)
+export async function buscarVigorDoTalhao(
+  id: number,
+  periodo?: { readonly from: string; readonly to: string },
+): Promise<SerieVigor> {
+  const busca = periodo ? `?from=${periodo.from}&to=${periodo.to}` : ''
+  return api.get<SerieVigor>(`/ndvi/fields/${id}/series${busca}`)
 }
 
 export async function excluirTalhao(id: number): Promise<void> {

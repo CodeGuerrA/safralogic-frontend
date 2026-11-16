@@ -42,7 +42,9 @@ import {
 import { OperacoesSemSafra } from '@/features/talhoes/OperacoesSemSafra'
 import {
   escolherSafra,
+  laudosDaSafra,
   operacoesDaSafra,
+  safraAnterior,
   safraEncerrada,
 } from '@/features/talhoes/safras'
 import { TopoDoTalhao } from '@/features/talhoes/TopoDoTalhao'
@@ -89,6 +91,7 @@ export function TalhaoDetalhePage() {
   }
 
   // A safra também fica no endereço (?safra=12), como a aba; vale o que existe neste talhão.
+  // Uma chamada só, em forma de função: os outros parâmetros (?aba=, filtros) ficam como estão.
   function trocarSafra(idDaSafra: number) {
     setParametros(
       (atuais) => {
@@ -136,7 +139,7 @@ export function TalhaoDetalhePage() {
       ? operacoesDaSafra(operacoes.data, talhaoId, safra).length
       : undefined,
     visitas: lendoSafraEncerrada ? visitasDaEncerrada.data?.length : visitas.data?.length,
-    laudos: laudos.data?.length,
+    laudos: laudos.data ? laudosDaSafra(laudos.data, safra).length : undefined,
     safras: ciclos.data?.length,
   }
 
@@ -243,6 +246,13 @@ export function TalhaoDetalhePage() {
 
           <Tabs asChild value={aba} onValueChange={trocarAba}>
             <Superficie>
+              {ciclos.data && safra && (
+                <SeletorDeSafra
+                  ciclos={ciclos.data}
+                  selecionada={safra}
+                  aoEscolher={trocarSafra}
+                />
+              )}
               <TabsList aria-label="Assuntos do talhão">
                 <TabsTrigger value="operacoes">
                   Operações <Contagem valor={contagens.operacoes} />
@@ -258,15 +268,6 @@ export function TalhaoDetalhePage() {
                 </TabsTrigger>
                 <TabsTrigger value="vigor">Vigor</TabsTrigger>
               </TabsList>
-
-              {ciclos.data && safra && aba !== 'laudos' && (
-                <SeletorDeSafra
-                  ciclos={ciclos.data}
-                  selecionada={safra}
-                  aoEscolher={trocarSafra}
-                  mostrarAvisoDeLeitura={aba === 'operacoes' || aba === 'visitas'}
-                />
-              )}
 
               <TabsContent value="operacoes">
                 {lendoSafraEncerrada ? (
@@ -299,9 +300,13 @@ export function TalhaoDetalhePage() {
               </TabsContent>
               <TabsContent value="laudos">
                 <PainelAnaliseSolo
+                  key={safra?.id}
                   talhaoId={talhao.id}
                   emAba
+                  safra={safra}
+                  somenteLeitura={lendoSafraEncerrada}
                   acaoPrincipal={
+                    lendoSafraEncerrada ? undefined : (
                     <Link
                       to={`/talhoes/${talhao.id}/calculadora`}
                       className={buttonVariants()}
@@ -309,6 +314,7 @@ export function TalhaoDetalhePage() {
                       <Calculator aria-hidden />
                       Abrir calculadora
                     </Link>
+                    )
                   }
                 />
               </TabsContent>
@@ -322,7 +328,12 @@ export function TalhaoDetalhePage() {
                 />
               </TabsContent>
               <TabsContent value="vigor">
-                <PainelVigor talhao={talhao} fazenda={fazenda} />
+                <PainelVigor
+                  talhao={talhao}
+                  fazenda={fazenda}
+                  safra={safra}
+                  safraAnterior={safraAnterior(ciclos.data, safra)}
+                />
               </TabsContent>
             </Superficie>
           </Tabs>

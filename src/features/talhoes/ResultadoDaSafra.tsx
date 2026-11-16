@@ -43,7 +43,8 @@ function Valor({
 
 interface ResultadoDaSafraProps {
   readonly safra: Ciclo
-  readonly aoLancarColheita: () => void
+  /** Só em safra em andamento: a colheita se lança antes de encerrar. */
+  readonly aoLancarColheita?: () => void
 }
 
 /**
@@ -62,14 +63,16 @@ export function ResultadoDaSafra({ safra, aoLancarColheita }: ResultadoDaSafraPr
     <section aria-label={`Resultado da safra ${safra.name}`} className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h3 className="text-secao font-semibold">Resultado: {safra.name}</h3>
-        <Button
-          variant="secondary"
-          size="sm"
-          className="max-lg:h-11"
-          onClick={aoLancarColheita}
-        >
-          {safra.harvestedBags == null ? 'Lançar colheita' : 'Corrigir colheita'}
-        </Button>
+        {aoLancarColheita && (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="max-lg:h-11"
+            onClick={aoLancarColheita}
+          >
+            {safra.harvestedBags == null ? 'Lançar colheita' : 'Corrigir colheita'}
+          </Button>
+        )}
       </div>
 
       {resultado.isError ? (

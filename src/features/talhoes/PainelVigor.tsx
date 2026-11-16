@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CloudOff, MapPin, MapPinned, Satellite, Pencil } from 'lucide-react'
 import { toast } from 'sonner'
 import { buscarVigorDoTalhao } from '@/api/recursos'
-import type { Fazenda, ImagemVigor, PeriodoVigor, Talhao } from '@/api/tipos'
+import type { Ciclo, Fazenda, ImagemVigor, PeriodoVigor, SerieVigor, Talhao } from '@/api/tipos'
 import { Aviso } from '@/components/Aviso'
 import { Dado } from '@/components/ResumoDaFicha'
 import { EstadoErro } from '@/components/EstadoErro'
@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatarData, plural } from '@/lib/formatadores'
 import { PontoDoTalhaoDialog } from './PontoDoTalhaoDialog'
+import { periodoDaSafra } from './safras'
 import { GraficoVigor } from './vigor/GraficoVigor'
 import { frase, imagensSemNuvem, umaPorData, type IndiceVigor } from './vigor/resumoDoVigor'
 
@@ -32,6 +33,10 @@ const SITUACAO: Record<ImagemVigor['quality'], string> = {
 interface PainelVigorProps {
   readonly talhao: Talhao
   readonly fazenda?: Fazenda
+  /** Safra escolhida na ficha: o período do gráfico é o dela. Sem ela, o servidor escolhe. */
+  readonly safra?: Ciclo | null
+  /** A safra que veio antes da escolhida: é a linha de comparação. */
+  readonly safraAnterior?: Ciclo | null
 }
 
 /**
@@ -39,7 +44,12 @@ interface PainelVigorProps {
  * anterior. O gráfico responde a uma pergunta ("a lavoura caiu?"), dita na frase em cima.
  * Sem ponto do talhão nem pergunta ao servidor: pede para marcar no mapa.
  */
-export function PainelVigor({ talhao, fazenda }: PainelVigorProps) {
+export function PainelVigor({
+  talhao,
+  fazenda,
+  safra = null,
+  safraAnterior = null,
+}: PainelVigorProps) {
   const [indice, setIndice] = useState<IndiceVigor>('ndvi')
   const [pontoAberto, setPontoAberto] = useState(false)
   const temPonto = talhao.latitude != null && talhao.longitude != null
@@ -47,9 +57,11 @@ export function PainelVigor({ talhao, fazenda }: PainelVigorProps) {
   const [baseDeConsultas, setBaseDeConsultas] = useState(0)
 
   const queryClient = useQueryClient()
-  const vigor = useQuery({
-    queryKey: ['vigor', talhao.id],
-    queryFn: () => buscarVigorDoTalhao(talhao.id),
+  const periodo = safra ? periodoDaSafra(safra) : undefined
+  const chaveDoVigor = ['vigor', talhao.id, periodo?.from ?? null, periodo?.to ?? null]
+  const vigorDaSafra = useQuery({
+    queryKey: chaveDoVigor,
+    queryFn: () => buscarVigorDoTalhao(talhao.id, periodo),
     enabled: temPonto,
     staleTime: 5 * 60_000,
     // Servidor devolve a série aos poucos na primeira vez (as imagens vão para o cache).
@@ -60,13 +72,37 @@ export function PainelVigor({ talhao, fazenda }: PainelVigorProps) {
         : false,
   })
 
-  const consultasFeitas = () => queryClient.getQueryState(['vigor', talhao.id])?.dataUpdateCount ?? 0
+  // Safra escolhida: a linha de comparação é a safra anterior (o servidor, com período
+  // pedido, compararia com o mesmo intervalo do ano passado, que não é a safra).
+  const periodoAnterior = safra && safraAnterior ? periodoDaSafra(safraAnterior) : undefined
+  const vigorAnterior = useQuery({
+    queryKey: ['vigor', talhao.id, periodoAnterior?.from ?? null, periodoAnterior?.to ?? null],
+    queryFn: () => buscarVigorDoTalhao(talhao.id, periodoAnterior),
+    enabled: temPonto && !!periodoAnterior,
+    staleTime: 5 * 60_000,
+  })
 
-  // Ponto novo: o servidor lê tudo de novo, e a contagem recomeça.
+  const vigor = useMemo(() => {
+    const base = vigorDaSafra.data
+    if (!safra || !base) return vigorDaSafra
+    const composta: SerieVigor = {
+      ...base,
+      current: base.current ? { ...base.current, label: safra.name } : null,
+      previous:
+        safraAnterior && vigorAnterior.data?.current
+          ? { ...vigorAnterior.data.current, label: safraAnterior.name }
+          : null,
+    }
+    return { ...vigorDaSafra, data: composta }
+  }, [vigorDaSafra, vigorAnterior.data, safra, safraAnterior])
+
+  const consultasFeitas = () => queryClient.getQueryState(chaveDoVigor)?.dataUpdateCount ?? 0
+
+  // Ponto novo ou outra safra: o servidor lê tudo de novo, e a contagem recomeça.
   useEffect(() => {
     setBaseDeConsultas(consultasFeitas())
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [talhao.latitude, talhao.longitude])
+  }, [talhao.latitude, talhao.longitude, periodo?.from, periodo?.to])
 
   const desistiu =
     vigor.data?.current?.partial === true &&
@@ -128,7 +164,7 @@ export function PainelVigor({ talhao, fazenda }: PainelVigorProps) {
       <EstadoErro
         titulo="Não deu para carregar o vigor da lavoura"
         erro={vigor.error}
-        aoTentarDeNovo={() => void vigor.refetch()}
+        aoTentarDeNovo={() => void vigorDaSafra.refetch()}
       />
     )
   } else if (vigor.data.availability === 'DISABLED') {
@@ -145,7 +181,7 @@ export function PainelVigor({ talhao, fazenda }: PainelVigorProps) {
       <EstadoErro
         titulo="O satélite não respondeu agora"
         erro={undefined}
-        aoTentarDeNovo={() => void vigor.refetch()}
+        aoTentarDeNovo={() => void vigorDaSafra.refetch()}
       />
     )
   } else if (atual.partial && atual.observations.length === 0) {
@@ -161,7 +197,7 @@ export function PainelVigor({ talhao, fazenda }: PainelVigorProps) {
             variant="secondary"
             onClick={() => {
               setBaseDeConsultas(consultasFeitas())
-              void vigor.refetch()
+              void vigorDaSafra.refetch()
             }}
           >
             Tentar de novo
@@ -196,7 +232,7 @@ export function PainelVigor({ talhao, fazenda }: PainelVigorProps) {
         desistiu={desistiu}
         aoTentarDeNovo={() => {
           setBaseDeConsultas(consultasFeitas())
-          void vigor.refetch()
+          void vigorDaSafra.refetch()
         }}
       />
     )

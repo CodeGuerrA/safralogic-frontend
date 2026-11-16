@@ -14,19 +14,17 @@ interface SeletorDeSafraProps {
   readonly ciclos: readonly Ciclo[]
   readonly selecionada: Ciclo
   readonly aoEscolher: (id: number) => void
-  /** Escreve o aviso de só leitura ao lado, nas abas que listam registros da safra. */
-  readonly mostrarAvisoDeLeitura: boolean
 }
 
 /**
- * Troca da safra que a ficha mostra. O estado de cada safra vai escrito na opção
+ * Troca da safra que a ficha mostra, no topo da caixa das abas: vale para todas as abas.
+ * O aviso de só leitura é escrito uma vez, aqui, e não por aba. O estado de cada safra vai escrito na opção
  * ("em andamento", "encerrada"), e a safra encerrada diz em texto que só se lê.
  */
 export function SeletorDeSafra({
   ciclos,
   selecionada,
   aoEscolher,
-  mostrarAvisoDeLeitura,
 }: SeletorDeSafraProps) {
   return (
     <div className="border-border flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-3 sm:px-6">
@@ -43,7 +41,7 @@ export function SeletorDeSafra({
           ))}
         </SelectContent>
       </Select>
-      {mostrarAvisoDeLeitura && safraEncerrada(selecionada) && (
+      {safraEncerrada(selecionada) && (
         <p className="text-corpo text-muted-foreground flex items-center gap-2">
           <Lock className="size-4 shrink-0" aria-hidden />
           {avisoDeSomenteLeitura(selecionada)}
