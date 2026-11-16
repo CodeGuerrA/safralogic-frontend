@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { KeyRound, Mail } from 'lucide-react'
 import { toast } from 'sonner'
-import { cancelarTrocaDeEmail, buscarTrocaDeEmailPendente } from '@/api/users'
+import {
+  trocaDeEmailPendenteOptions,
+  useCancelarTrocaDeEmail,
+  useGuardarTrocaPendente,
+} from '@/features/perfil/data/troca-de-email'
 import { useAuth } from '@/features/auth/useAuth'
 import { TrocarEmailDialog } from '@/features/perfil/TrocarEmailDialog'
 import { TrocarSenhaDialog } from '@/features/perfil/TrocarSenhaDialog'
@@ -28,16 +32,13 @@ const INTERVALO_DA_TROCA_PENDENTE_MS = 60_000
  */
 export function PerfilPage() {
   const { user, refreshUser } = useAuth()
-  const queryClient = useQueryClient()
   const userId = user?.userId ?? ''
   const [trocandoEmail, setTrocandoEmail] = useState(false)
   const [trocandoSenha, setTrocandoSenha] = useState(false)
 
-  const chaveTroca = ['troca-de-email', userId] as const
+  const guardarTroca = useGuardarTrocaPendente(userId)
   const troca = useQuery({
-    queryKey: chaveTroca,
-    queryFn: () => buscarTrocaDeEmailPendente(userId),
-    enabled: userId !== '',
+    ...trocaDeEmailPendenteOptions(userId),
     refetchOnWindowFocus: 'always',
     refetchInterval: (consulta) =>
       consulta.state.data ? INTERVALO_DA_TROCA_PENDENTE_MS : false,
@@ -46,11 +47,9 @@ export function PerfilPage() {
   const tinhaPendente = useRef(false)
   const cancelouAqui = useRef(false)
 
-  const cancelar = useMutation({
-    mutationFn: () => cancelarTrocaDeEmail(userId),
+  const cancelar = useCancelarTrocaDeEmail(userId, {
     onSuccess: () => {
       cancelouAqui.current = true
-      queryClient.setQueryData(chaveTroca, null)
       toast.success('Troca de e-mail cancelada')
     },
     onError: () => toast.error('Não foi possível cancelar a troca. Tente de novo.'),
@@ -121,7 +120,7 @@ export function PerfilPage() {
         aberto={trocandoEmail}
         aoMudarAberto={setTrocandoEmail}
         userId={userId}
-        aoPedir={(nova) => queryClient.setQueryData(chaveTroca, nova)}
+        aoPedir={guardarTroca}
       />
       <TrocarSenhaDialog
         aberto={trocandoSenha}
