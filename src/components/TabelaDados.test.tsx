@@ -111,6 +111,21 @@ describe('TabelaDados', () => {
     expect(aoClicar).toHaveBeenCalledWith(dados[1])
   })
 
+  it('só a linha clicável reage ao ponteiro: sem aoClicarLinha nem hrefLinha, não há hover nem active', () => {
+    const { unmount } = render(<TabelaDados dados={dados} colunas={colunas} />)
+    const semAcao = screen.getByText('Boa Vista').closest('tr') as HTMLElement
+    expect(semAcao.className).not.toContain('hover:bg-muted')
+    expect(semAcao.className).not.toContain('active:bg-muted')
+    expect(semAcao.className).not.toContain('cursor-pointer')
+    unmount()
+
+    render(<TabelaDados dados={dados} colunas={colunas} aoClicarLinha={vi.fn()} />)
+    const comAcao = screen.getByText('Boa Vista').closest('tr') as HTMLElement
+    expect(comAcao.className).toContain('hover:bg-muted')
+    expect(comAcao.className).toContain('active:bg-muted')
+    expect(comAcao.className).toContain('cursor-pointer')
+  })
+
   it('mostra esqueleto enquanto carrega', () => {
     const { container } = render(
       <TabelaDados dados={undefined} colunas={colunas} carregando />,
