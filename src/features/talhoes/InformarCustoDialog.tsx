@@ -11,14 +11,11 @@ import type { Ciclo, Operacao } from '@/api/tipos'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Paginacao } from '@/components/Paginacao'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { ModalPadrao } from '@/components/ui/modal-padrao'
 import { Skeleton } from '@/components/ui/skeleton'
-import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'
 import { lerCusto } from '@/features/operacoes/custo'
 import { invalidarOperacoes } from '@/features/operacoes/invalidarOperacoes'
-import { formatarData } from '@/lib/formatadores'
+import { LinhaDeCustoPendente } from './LinhaDeCustoPendente'
 
 interface InformarCustoDialogProps {
   readonly aberto: boolean
@@ -217,88 +214,20 @@ export function InformarCustoDialog({
       ) : (
         <>
           <ul className="divide-border divide-y" aria-busy={lista.isPlaceholderData}>
-            {itens.map((o) => {
-              const tipo = APARENCIA_OPERACAO[o.type]
-              const id = `custo-operacao-${o.id}`
-              const tituloId = `titulo-${id}`
-              const erro = erros[o.id]
-              return (
-                <li
-                  key={o.id}
-                  className={`space-y-2 py-4 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] first:pt-0 motion-reduce:transition-none ${
-                    saindo.has(o.id) ? 'translate-x-2 opacity-0' : ''
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <p
-                      id={tituloId}
-                      className="text-corpo font-medium [overflow-wrap:anywhere]"
-                    >
-                      {tipo.rotulo}, {formatarData(o.date)}
-                      {o.status === 'COMPLETED' && (
-                        <span className="text-meta text-muted-foreground font-normal">
-                          {' '}
-                          (finalizada)
-                        </span>
-                      )}
-                    </p>
-                    <p className="text-meta text-muted-foreground [overflow-wrap:anywhere]">
-                      {o.produto ?? 'Sem produto'}
-                    </p>
-                  </div>
-                  <div className="space-y-1">
-                    <Label id={`rotulo-${id}`} htmlFor={id}>
-                      Custo da operação (R$)
-                    </Label>
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-                      <Input
-                        id={id}
-                        type="text"
-                        inputMode="decimal"
-                        autoComplete="off" // design-ok: valor em reais, não há o que o navegador preencher
-                        placeholder="R$ 0,00"
-                        className="text-base tabular-nums sm:max-w-48 sm:text-sm"
-                        aria-labelledby={`${tituloId} rotulo-${id}`}
-                        value={campos[o.id] ?? ''}
-                        disabled={encerrada || salvando.has(o.id)}
-                        onChange={(e) => mudar(o.id, e.target.value)}
-                        onBlur={() => conferir(o.id)}
-                        enterKeyHint="done"
-
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault()
-                            void salvar(o)
-                          }
-                        }}
-                        invalid={!!erro}
-                        aria-describedby={erro ? `erro-${id}` : undefined}
-                      />
-                      {!encerrada && (
-                        <Button
-                          variant="secondary"
-                          className="max-lg:h-11"
-                          loading={salvando.has(o.id)}
-                          aria-label={`Salvar custo, ${tipo.rotulo} de ${formatarData(o.date)}`}
-                          onClick={() => void salvar(o)}
-                        >
-                          Salvar
-                        </Button>
-                      )}
-                    </div>
-                    {erro && (
-                      <p
-                        id={`erro-${id}`}
-                        role="alert"
-                        className="text-meta text-destructive-strong font-medium [overflow-wrap:anywhere]"
-                      >
-                        {erro}
-                      </p>
-                    )}
-                  </div>
-                </li>
-              )
-            })}
+            {itens.map((o) => (
+              <LinhaDeCustoPendente
+                key={o.id}
+                operacao={o}
+                valor={campos[o.id] ?? ''}
+                erro={erros[o.id]}
+                salvando={salvando.has(o.id)}
+                saindo={saindo.has(o.id)}
+                travada={encerrada}
+                aoMudar={(valor) => mudar(o.id, valor)}
+                aoSair={() => conferir(o.id)}
+                aoSalvar={() => void salvar(o)}
+              />
+            ))}
           </ul>
           {totalPaginas > 1 ? (
             <Paginacao
