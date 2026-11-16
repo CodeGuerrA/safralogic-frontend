@@ -24,6 +24,7 @@ const OPERACAO: Operacao = {
   estimativaProdutividade: null,
   umidadeGraos: null,
   destino: null,
+  completionNotes: null,
 }
 
 function Tela() {
@@ -73,7 +74,8 @@ describe('finalizar operação com insumos', () => {
     await userEvent.click(screen.getByText('abrir'))
 
     expect(await screen.findByText('Vai sair do estoque')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Finalizar' })).toBeEnabled()
+    await userEvent.type(screen.getByLabelText('O que foi feito'), 'Aplicado em todo o talhão.')
+    expect(screen.getByRole('button', { name: 'Finalizar operação' })).toBeEnabled()
   })
 
   it('com saldo insuficiente, bloqueia a confirmação e diz o que fazer', async () => {
@@ -83,7 +85,9 @@ describe('finalizar operação com insumos', () => {
     await userEvent.click(screen.getByText('abrir'))
 
     expect(await screen.findByText(/Não dá para finalizar com saldo insuficiente/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Finalizar' })).toBeDisabled()
+    // Mesmo com o relato preenchido, a falta de saldo segura a finalização.
+    await userEvent.type(screen.getByLabelText('O que foi feito'), 'Aplicado em todo o talhão.')
+    expect(screen.getByRole('button', { name: 'Finalizar operação' })).toBeDisabled()
   })
 
   it('o 422 do servidor vira um texto que explica o próximo passo', async () => {
@@ -99,7 +103,8 @@ describe('finalizar operação com insumos', () => {
 
     await userEvent.click(screen.getByText('abrir'))
     await screen.findByText('Vai sair do estoque')
-    await userEvent.click(screen.getByRole('button', { name: 'Finalizar' }))
+    await userEvent.type(screen.getByLabelText('O que foi feito'), 'Aplicado em todo o talhão.')
+    await userEvent.click(screen.getByRole('button', { name: 'Finalizar operação' }))
 
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent('O estoque não cobre os insumos'),

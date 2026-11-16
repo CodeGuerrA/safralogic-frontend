@@ -1,4 +1,4 @@
-import { CircleCheck, Clock, LandPlot, Pencil, RotateCcw, Trash2, User, Warehouse } from 'lucide-react'
+import { CircleCheck, CircleCheckBig, Clock, LandPlot, Pencil, RotateCcw, Trash2, User, Warehouse } from 'lucide-react'
 import type { Fazenda, Operacao, Produtor, Talhao } from '@/api/tipos'
 import { formatarArea } from '@/lib/formatadores'
 import { APARENCIA_OPERACAO } from './aparencia'
@@ -23,6 +23,8 @@ interface DetalheOperacaoDialogProps {
   readonly aoEditar: () => void
   /** Finalizada é só leitura: no lugar de Editar, ela oferece reabrir. */
   readonly aoReabrir: () => void
+  /** Pendente: abre o passo de finalizar, que pede o relato do que foi feito. */
+  readonly aoFinalizar: () => void
   readonly aoExcluir: () => void
 }
 
@@ -76,6 +78,7 @@ export function DetalheOperacaoDialog({
   aoFechar,
   aoEditar,
   aoReabrir,
+  aoFinalizar,
   aoExcluir,
 }: DetalheOperacaoDialogProps) {
   if (!operacao) return null
@@ -167,6 +170,17 @@ export function DetalheOperacaoDialog({
           </dl>
         )}
 
+        {concluida && operacao.completionNotes && (
+          <dl className="border-border mt-5 border-t pt-4">
+            <div className="space-y-1">
+              <dt className="text-muted-foreground text-xs">O que foi feito</dt>
+              <dd className="text-sm font-medium break-words whitespace-pre-line">
+                {operacao.completionNotes}
+              </dd>
+            </div>
+          </dl>
+        )}
+
         <DialogFooter className="mt-6">
           {/*
             Excluir à esquerda, longe de Editar: são ações de peso muito
@@ -185,10 +199,16 @@ export function DetalheOperacaoDialog({
               Reabrir operação
             </Button>
           ) : (
-            <Button size="sm" onClick={aoEditar}>
-              <Pencil aria-hidden />
-              Editar
-            </Button>
+            <>
+              <Button variant="secondary" size="sm" onClick={aoEditar}>
+                <Pencil aria-hidden />
+                Editar
+              </Button>
+              <Button size="sm" onClick={aoFinalizar}>
+                <CircleCheckBig aria-hidden />
+                Finalizar
+              </Button>
+            </>
           )}
         </DialogFooter>
       </DialogContent>

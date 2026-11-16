@@ -287,6 +287,7 @@ interface OperacaoApi {
   estimatedYield?: number | null
   grainMoisture?: number | null
   destination?: string | null
+  completionNotes?: string | null
 }
 
 const paraOperacao = (o: OperacaoApi): Operacao => ({
@@ -306,6 +307,7 @@ const paraOperacao = (o: OperacaoApi): Operacao => ({
   estimativaProdutividade: o.estimatedYield ?? null,
   umidadeGraos: o.grainMoisture ?? null,
   destino: o.destination ?? null,
+  completionNotes: o.completionNotes ?? null,
 })
 
 export async function listarOperacoes(): Promise<Operacao[]> {
@@ -348,8 +350,9 @@ export async function atualizarOperacao(
   return paraOperacao(atualizada)
 }
 
-export async function finalizarOperacao(id: number): Promise<Operacao> {
-  const finalizada = await api.put<OperacaoApi>(`/operations/${id}/finalize`)
+/** O relato do que foi feito é obrigatório: é ele que guarda o histórico da safra. */
+export async function finalizarOperacao(id: number, completionNotes: string): Promise<Operacao> {
+  const finalizada = await api.put<OperacaoApi>(`/operations/${id}/finalize`, { completionNotes })
   return paraOperacao(finalizada)
 }
 
