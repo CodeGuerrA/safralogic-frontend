@@ -410,6 +410,10 @@ export function DashboardPage() {
           if (operacaoDetalhada) situacao.pedir(operacaoDetalhada, 'reabrir')
           setOperacaoDetalhada(null)
         }}
+        aoFinalizar={() => {
+          if (operacaoDetalhada) situacao.pedir(operacaoDetalhada, 'finalizar')
+          setOperacaoDetalhada(null)
+        }}
         aoExcluir={() => {
           setOperacaoParaExcluir(operacaoDetalhada)
           setOperacaoDetalhada(null)

@@ -100,7 +100,7 @@ describe('PainelOperacoes', () => {
     expect(screen.getByRole('dialog', { name: 'Agendar operação' })).toBeInTheDocument()
   })
 
-  it('finalizar operação pendente confirma e dispara PUT no /finalize certo', async () => {
+  it('finalizar abre o passo do relato e só libera o botão com texto', async () => {
     const fetchMock = mockApi()
     const usuario = userEvent.setup()
     renderComProviders(<PainelOperacoes talhaoId={100} />)
@@ -108,14 +108,40 @@ describe('PainelOperacoes', () => {
     const linha = (await screen.findByText('Pulverização')).closest('tr')!
     await usuario.click(within(linha).getByRole('button', { name: /^Finalizar:/ }))
 
-    const dialog = screen.getByRole('alertdialog')
-    await usuario.click(within(dialog).getByRole('button', { name: 'Finalizar' }))
+    const dialog = screen.getByRole('dialog', { name: 'Finalizar operação' })
+    const botao = within(dialog).getByRole('button', { name: 'Finalizar operação' })
+    expect(within(dialog).getByLabelText('O que foi feito')).toBeInTheDocument()
+    expect(within(dialog).getByText('Fica no histórico da safra.')).toBeInTheDocument()
+    expect(within(dialog).getByText('Falta 1 item para finalizar.')).toBeInTheDocument()
+    expect(botao).toBeDisabled()
+
+    await usuario.type(within(dialog).getByLabelText('O que foi feito'), '   ')
+    expect(botao).toBeDisabled()
+    expect(
+      fetchMock.mock.calls.some(([url]) => String(url).endsWith('/operations/500/finalize')),
+    ).toBe(false)
+  })
+
+  it('finalizar manda o relato no corpo do PUT /finalize', async () => {
+    const fetchMock = mockApi()
+    const usuario = userEvent.setup()
+    renderComProviders(<PainelOperacoes talhaoId={100} />)
+
+    const linha = (await screen.findByText('Pulverização')).closest('tr')!
+    await usuario.click(within(linha).getByRole('button', { name: /^Finalizar:/ }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Finalizar operação' })
+    await usuario.type(within(dialog).getByLabelText('O que foi feito'), 'Aplicado 2 L/ha')
+    expect(within(dialog).getByText('15/2000')).toBeInTheDocument()
+    await usuario.click(within(dialog).getByRole('button', { name: 'Finalizar operação' }))
 
     await waitFor(() => {
       const chamada = fetchMock.mock.calls.find(([url]) =>
         String(url).endsWith('/operations/500/finalize'),
       )
       expect(chamada).toBeDefined()
+      expect(chamada![1]?.method).toBe('PUT')
+      expect(JSON.parse(String(chamada![1]?.body))).toEqual({ completionNotes: 'Aplicado 2 L/ha' })
     })
   })
 

@@ -5,6 +5,7 @@ import { finalizarOperacao, reabrirOperacao } from '@/api/recursos'
 import type { Operacao } from '@/api/tipos'
 import { ApiError } from '@/api/client'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
+import { FinalizarOperacaoDialog } from './FinalizarOperacaoDialog'
 import { APARENCIA_OPERACAO } from './aparencia'
 
 export type MudancaDeSituacao = 'finalizar' | 'reabrir'
@@ -17,7 +18,7 @@ const TEXTOS: Record<
     feito: string
     falha: string
     pergunta: (rotulo: string) => ReactNode
-    executar: (id: number) => Promise<Operacao>
+    executar: (id: number, completionNotes: string) => Promise<Operacao>
   }
 > = {
   finalizar: {
@@ -25,12 +26,8 @@ const TEXTOS: Record<
     confirmar: 'Finalizar',
     feito: 'Operação finalizada',
     falha: 'Não foi possível finalizar a operação.',
-    pergunta: (rotulo) => (
-      <>
-        Marcar <strong>{rotulo}</strong> como realizada? Depois de finalizada, ela só se
-        edita reabrindo.
-      </>
-    ),
+    // Finalizar não usa a confirmação simples: o passo pede o relato do que foi feito.
+    pergunta: () => null,
     executar: finalizarOperacao,
   },
   reabrir: {
@@ -44,7 +41,7 @@ const TEXTOS: Record<
         finalizar de novo.
       </>
     ),
-    executar: reabrirOperacao,
+    executar: (id) => reabrirOperacao(id),
   },
 }
 
@@ -67,13 +64,13 @@ export function useSituacaoOperacao() {
     setAlvo({ operacao, acao })
   }
 
-  async function confirmar() {
+  async function confirmar(completionNotes = '') {
     if (!alvo) return
     const textos = TEXTOS[alvo.acao]
     setProcessando(true)
     setErro(null)
     try {
-      await textos.executar(alvo.operacao.id)
+      await textos.executar(alvo.operacao.id, completionNotes)
       await queryClient.invalidateQueries({ queryKey: ['operacoes'] })
       toast.success(textos.feito, {
         description: APARENCIA_OPERACAO[alvo.operacao.type].rotulo,
@@ -87,13 +84,24 @@ export function useSituacaoOperacao() {
   }
 
   const textos = alvo && TEXTOS[alvo.acao]
-  const dialogo = (
+  const finalizando = alvo?.acao === 'finalizar'
+  const dialogo = finalizando ? (
+    <FinalizarOperacaoDialog
+      key={alvo.operacao.id}
+      rotuloOperacao={APARENCIA_OPERACAO[alvo.operacao.type].rotulo}
+      relatoInicial={alvo.operacao.completionNotes}
+      enviando={processando}
+      erro={erro}
+      aoConfirmar={confirmar}
+      aoFechar={() => setAlvo(null)}
+    />
+  ) : (
     <ConfirmacaoExclusao
       aberto={!!alvo}
       aoMudarAberto={(aberto) => !aberto && setAlvo(null)}
       titulo={textos?.titulo ?? ''}
       descricao={alvo && textos?.pergunta(APARENCIA_OPERACAO[alvo.operacao.type].rotulo)}
-      aoConfirmar={confirmar}
+      aoConfirmar={() => confirmar()}
       excluindo={processando}
       erro={erro}
       rotuloConfirmar={textos?.confirmar}

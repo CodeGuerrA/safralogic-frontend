@@ -87,6 +87,8 @@ export interface Operacao {
   estimativaProdutividade: number | null
   umidadeGraos: number | null
   destino: string | null
+  /** O que foi feito, escrito ao finalizar; fica depois de reabrir. Nulo se nunca finalizada. */
+  completionNotes: string | null
 }
 
 /** Estado da leitura automática do laudo pelo backend. */

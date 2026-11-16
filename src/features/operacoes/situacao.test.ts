@@ -27,6 +27,7 @@ function operacao(parcial: Partial<Operacao>): Operacao {
     estimativaProdutividade: null,
     umidadeGraos: null,
     destino: null,
+  completionNotes: null,
     ...parcial,
   }
 }
