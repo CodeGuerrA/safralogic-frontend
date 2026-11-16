@@ -137,8 +137,12 @@ function isSpringPage(value: unknown): value is SpringPage<unknown> {
   )
 }
 
-function criarHeaders(endpoint: string, ehFormData: boolean): Record<string, string> {
-  const headers: Record<string, string> = { Accept: 'application/json' }
+function criarHeaders(
+  endpoint: string,
+  ehFormData: boolean,
+  extras?: Record<string, string>,
+): Record<string, string> {
+  const headers: Record<string, string> = { Accept: 'application/json', ...extras }
   // FormData (upload de arquivo): o browser define o Content-Type com o
   // boundary sozinho — setar na mão quebra o multipart.
   if (!ehFormData) headers['Content-Type'] = 'application/json'
@@ -156,9 +160,10 @@ async function request<T>(
   data?: unknown,
   isRetry = false,
   manterPagina = false,
+  cabecalhos?: Record<string, string>,
 ): Promise<T> {
   const ehFormData = data instanceof FormData
-  const headers = criarHeaders(endpoint, ehFormData)
+  const headers = criarHeaders(endpoint, ehFormData, cabecalhos)
 
   const init: RequestInit = { method, headers }
   if (data !== undefined && method !== 'GET' && method !== 'DELETE') {
@@ -170,7 +175,7 @@ async function request<T>(
   // Interceptor de 401: tenta renovar uma vez e repete a chamada original.
   if (response.status === 401 && !isRetry && !isPublicEndpoint(endpoint)) {
     const refreshed = await attemptTokenRefresh()
-    if (refreshed) return request<T>(method, endpoint, data, true, manterPagina)
+    if (refreshed) return request<T>(method, endpoint, data, true, manterPagina, cabecalhos)
 
     clearTokens()
     onSessionExpired?.()
@@ -278,7 +283,9 @@ export async function postStream(
 
 export const api = {
   get: <T>(endpoint: string) => request<T>('GET', endpoint),
-  post: <T>(endpoint: string, data?: unknown) => request<T>('POST', endpoint, data),
+  /** `cabecalhos` extras, como o Idempotency-Key de um envio que não pode sair duas vezes. */
+  post: <T>(endpoint: string, data?: unknown, cabecalhos?: Record<string, string>) =>
+    request<T>('POST', endpoint, data, false, false, cabecalhos),
   put: <T>(endpoint: string, data?: unknown) => request<T>('PUT', endpoint, data),
   patch: <T>(endpoint: string, data?: unknown) => request<T>('PATCH', endpoint, data),
   del: <T>(endpoint: string) => request<T>('DELETE', endpoint),

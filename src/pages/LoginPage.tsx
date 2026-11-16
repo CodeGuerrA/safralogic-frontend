@@ -229,7 +229,7 @@ export function LoginPage() {
                       initial={{ opacity: 0, y: -8 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -8 }}
-                      className="bg-destructive-subtle text-destructive-strong ring-destructive/20 text-corpo rounded-controle mt-5 flex items-start gap-2.5 px-4 py-3 ring-1"
+                      className="bg-destructive-subtle text-destructive-strong border-destructive/20 text-corpo rounded-controle mt-5 flex items-start gap-2.5 px-4 py-3 border"
                     >
                       <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
                       <span>{erroApi}</span>

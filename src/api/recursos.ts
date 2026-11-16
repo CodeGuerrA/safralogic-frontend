@@ -757,11 +757,16 @@ export async function buscarPreviaEmailRelatorio(
   return api.post<PreviaEmailRelatorio>(`/reports/${id}/email/preview`, corpo)
 }
 
+/**
+ * `chave` identifica este envio: o servidor devolve o resultado anterior em vez de mandar o e-mail de
+ * novo se a mesma chave chegar outra vez (clique repetido, tentativa depois de um tempo esgotado).
+ */
 export async function enviarEmailRelatorio(
   id: number,
   corpo: CorpoEmailRelatorio,
+  chave: string,
 ): Promise<EnvioEmailRelatorio> {
-  return api.post<EnvioEmailRelatorio>(`/reports/${id}/email`, corpo)
+  return api.post<EnvioEmailRelatorio>(`/reports/${id}/email`, corpo, { 'Idempotency-Key': chave })
 }
 
 export interface GerarRelatorioPayload {

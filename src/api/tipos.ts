@@ -403,7 +403,8 @@ export interface RascunhoEmailRelatorio {
   attachmentFileName: string
   attachmentSizeBytes: number
   farmName: string
-  fieldName: string
+  /** Nulo no relatório sem talhão. */
+  fieldName: string | null
 }
 
 export interface CorpoEmailRelatorio {

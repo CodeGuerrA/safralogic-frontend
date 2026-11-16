@@ -8,6 +8,19 @@ import {
 } from './modelosDeMensagem'
 
 describe('modelos de mensagem', () => {
+  it('não repete a palavra "talhão" quando o nome já a traz', () => {
+    for (const modelo of MODELOS_DE_MENSAGEM) {
+      expect(modelo.texto('Talhão 01')).not.toMatch(/talhão Talhão/i)
+    }
+  })
+
+  it('sem talhão, o texto e o assunto não deixam sobra', () => {
+    for (const modelo of MODELOS_DE_MENSAGEM) {
+      expect(modelo.texto('')).not.toMatch(/\(\)| {2}/)
+    }
+    expect(assuntoInicial('visit', '')).toBe('Relatório de Visita Técnica')
+  })
+
   it('o texto de cada modelo cita o talhão', () => {
     for (const modelo of MODELOS_DE_MENSAGEM) {
       expect(modelo.texto('Talhão 12')).toContain('Talhão 12')

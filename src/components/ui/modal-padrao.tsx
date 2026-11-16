@@ -28,6 +28,11 @@ interface ModalPadraoProps {
   /** Completa "Descartar ...?": "o cadastro", "as alterações". */
   readonly oQueSePerde?: string
   readonly largura?: 'normal' | 'larga'
+  /**
+   * Envio que não se desfaz (e-mail): fechar enquanto `enviando` pergunta antes, dizendo o que pode
+   * acontecer. Sem isto, fechar durante o envio segue direto.
+   */
+  readonly avisoAoFecharEnviando?: { readonly titulo: string; readonly texto: string }
   /** Fluxo em etapas: mostra "Voltar" ao lado do botão principal. */
   readonly aoVoltar?: () => void
   /**
@@ -129,6 +134,7 @@ export function ModalPadrao({
   oQueSePerde = 'as alterações',
   largura = 'normal',
   aoVoltar,
+  avisoAoFecharEnviando,
   resumo,
   faltam,
   paraQue,
@@ -146,6 +152,7 @@ export function ModalPadrao({
 
   function pedirFechamento(abrir: boolean) {
     if (abrir) return aoMudarAberto(true)
+    if (enviando && avisoAoFecharEnviando) return setConfirmando(true)
     if (alterado) return setConfirmando(true)
     aoMudarAberto(false)
   }
@@ -287,10 +294,14 @@ export function ModalPadrao({
           <Alerta.Overlay className="overlay-modal bg-veu-modal fixed inset-0 z-50" />
           <Alerta.Content className="conteudo-modal bg-card text-foreground border-border rounded-modal fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 border p-5 shadow-xl">
             <Alerta.Title className="text-destaque font-semibold">
-              Descartar {oQueSePerde}?
+              {enviando && avisoAoFecharEnviando
+                ? avisoAoFecharEnviando.titulo
+                : `Descartar ${oQueSePerde}?`}
             </Alerta.Title>
             <Alerta.Description className="text-corpo text-muted-foreground mt-1">
-              O que você preencheu não será salvo.
+              {enviando && avisoAoFecharEnviando
+                ? avisoAoFecharEnviando.texto
+                : 'O que você preencheu não será salvo.'}
             </Alerta.Description>
             <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Alerta.Cancel
@@ -299,7 +310,7 @@ export function ModalPadrao({
                   botaoRodape,
                 )}
               >
-                Continuar editando
+                {enviando && avisoAoFecharEnviando ? 'Continuar aqui' : 'Continuar editando'}
               </Alerta.Cancel>
               <Alerta.Action
                 onClick={() => aoMudarAberto(false)}
@@ -308,7 +319,7 @@ export function ModalPadrao({
                   botaoRodape,
                 )}
               >
-                Descartar
+                {enviando && avisoAoFecharEnviando ? 'Fechar mesmo assim' : 'Descartar'}
               </Alerta.Action>
             </div>
           </Alerta.Content>
