@@ -9,7 +9,7 @@ import {
   useExcluirItemBiblioteca,
   type ItemBiblioteca,
 } from '@/features/biblioteca/data/itens'
-import { useCrudDialogs } from '@/lib/useCrudDialogs'
+import { useCrudDialogs } from '@/hooks/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
 import { AcoesLinha } from '@/components/AcoesLinha'
