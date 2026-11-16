@@ -249,7 +249,7 @@ export function AppShell() {
               <SheetTrigger
                 aria-label="Abrir menu"
                 className={cn(
-                  'hover:bg-muted rounded-botao -ml-3 grid size-11 shrink-0 place-items-center',
+                  'hover:bg-muted rounded-botao -ml-3 grid size-11 shrink-0 place-items-center focus-visible:outline-offset-(--ring-inset)',
                   APERTO,
                 )}
               >

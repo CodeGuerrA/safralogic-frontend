@@ -317,18 +317,18 @@ export function DashboardPage() {
             <div className="bg-muted/60 border-border flex items-center gap-2 border-b pr-4 sm:pr-6">
               <TabsList
                 aria-label="Visão do agendamento"
-                className="min-w-0 flex-1 border-b-0 bg-transparent"
+                className="min-w-0 flex-1 self-stretch border-b-0 bg-transparent"
               >
                 <TabsTrigger value="agenda">Agenda</TabsTrigger>
                 <TabsTrigger value="mes">Mês</TabsTrigger>
               </TabsList>
-              <Button
-                className="shrink-0 max-lg:h-11"
-                onClick={() => setDataNovaOperacao(hoje)}
-              >
-                <CalendarPlus aria-hidden />
-                Agendar operação
-              </Button>
+              {/* O recuo em volta é o alcance do anel de foco: a caixa corta (cantos redondos). */}
+              <div className="shrink-0 py-(--ring-reach)">
+                <Button className="max-lg:h-11" onClick={() => setDataNovaOperacao(hoje)}>
+                  <CalendarPlus aria-hidden />
+                  Agendar operação
+                </Button>
+              </div>
             </div>
 
             <TabsContent value="agenda">
