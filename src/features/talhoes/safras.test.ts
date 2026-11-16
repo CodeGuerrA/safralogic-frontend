@@ -52,6 +52,7 @@ function operacao(id: number, fieldId: number, cycleId: string | null): Operacao
     id, fieldId, cycleId, type: 'PLANTING', status: 'PENDING', date: '2026-10-01', hora: '07:00',
     produto: null, dosagem: null, area: null, equipamento: null, operador: null,
     variedadeCultura: null, estimativaProdutividade: null, umidadeGraos: null, destino: null,
+    completionNotes: null,
   }
 }
 
