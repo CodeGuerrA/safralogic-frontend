@@ -5,6 +5,7 @@ import { ajustarEstoque } from '@/api/recursos'
 import { ROTULO_UNIDADE, type Insumo } from '@/api/tipos'
 import { formatarQuantidade } from '@/lib/formatadores'
 import { ModalPadrao } from '@/components/ui/modal-padrao'
+import { FormSection } from '@/components/ui/form-section'
 import { Input } from '@/components/ui/input'
 import { Campo } from './Campo'
 import { lerValor } from './numero'
@@ -71,31 +72,60 @@ export function AjusteDialog({ aberto, aoMudarAberto, insumo, aoSalvar }: Ajuste
     }
   }
 
+  const dicaDiferenca =
+    diferenca === undefined || Math.abs(diferenca) < 0.0005
+      ? 'O que você contou no depósito, não a diferença.'
+      : `O estoque ${diferenca > 0 ? 'ganha' : 'perde'} ${formatarQuantidade(Math.abs(diferenca))} ${unidade}.`
+
   return (
     <ModalPadrao
       aberto={aberto}
       aoMudarAberto={aoMudarAberto}
       titulo="Ajustar estoque"
-      descricao={`${insumo.nome}, saldo no sistema: ${formatarQuantidade(insumo.saldo)} ${unidade}`}
-      rotuloPrincipal="Ajustar estoque"
+      rotuloPrincipal="Registrar ajuste"
       aoEnviar={() => void enviar()}
       enviando={enviando}
       erro={erroApi}
       alterado={contado !== '' || motivo !== ''}
       oQueSePerde="o ajuste"
       faltam={faltam}
-      paraQue="ajustar o estoque"
+      paraQue="registrar o ajuste"
+      resumo={{
+        titulo: 'Resumo do ajuste',
+        linhas: [
+          { rotulo: 'Insumo', valor: insumo.nome, vazio: '' },
+          {
+            rotulo: 'Saldo no sistema',
+            valor: `${formatarQuantidade(insumo.saldo)} ${unidade}`,
+            vazio: '',
+          },
+          {
+            rotulo: 'Saldo contado',
+            valor: contadoLido == null ? undefined : `${formatarQuantidade(contadoLido)} ${unidade}`,
+            vazio: 'Digite o que contou',
+          },
+          {
+            rotulo: 'Diferença',
+            valor:
+              diferenca === undefined || Math.abs(diferenca) < 0.0005
+                ? undefined
+                : `${diferenca > 0 ? '+' : '-'}${formatarQuantidade(Math.abs(diferenca))} ${unidade}`,
+            vazio: 'Sem diferença ainda',
+          },
+          { rotulo: 'Motivo', valor: motivo.trim(), vazio: 'Diga o motivo' },
+        ],
+      }}
     >
-      <div className="space-y-5">
+      <FormSection
+        number={1}
+        title="Quanto você contou"
+        description="O saldo contado no depósito; a diferença para o sistema vira um lançamento."
+      >
         <Campo
           id="ajuste-contado"
           rotulo={`Saldo contado (${unidade})`}
           erro={mostrar('contado') ?? mostrar('igual')}
-          dica={
-            diferenca === undefined || Math.abs(diferenca) < 0.0005
-              ? 'O que você contou no depósito, não a diferença.'
-              : `O estoque ${diferenca > 0 ? 'ganha' : 'perde'} ${formatarQuantidade(Math.abs(diferenca))} ${unidade}.`
-          }
+          dica={dicaDiferenca}
         >
           <Input
             id="ajuste-contado"
@@ -109,6 +139,13 @@ export function AjusteDialog({ aberto, aoMudarAberto, insumo, aoSalvar }: Ajuste
             onChange={(e) => setContado(e.target.value)}
           />
         </Campo>
+      </FormSection>
+
+      <FormSection
+        number={2}
+        title="Por que ajustar"
+        description="O motivo fica no extrato do insumo, junto da diferença."
+      >
         <Campo id="ajuste-motivo" rotulo="Motivo" erro={mostrar('motivo')}>
           <Input
             id="ajuste-motivo"
@@ -119,7 +156,7 @@ export function AjusteDialog({ aberto, aoMudarAberto, insumo, aoSalvar }: Ajuste
             onChange={(e) => setMotivo(e.target.value)}
           />
         </Campo>
-      </div>
+      </FormSection>
     </ModalPadrao>
   )
 }

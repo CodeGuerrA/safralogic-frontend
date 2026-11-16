@@ -51,6 +51,18 @@ describe('EntradaDialog', () => {
     expect(corpos[0]).toMatchObject({ quantity: 200, unitCost: 3.5 })
   })
 
+  it('mostra as seções numeradas e quantos itens faltam', () => {
+    renderComProviders(
+      <EntradaDialog aberto aoMudarAberto={vi.fn()} insumo={INSUMO} aoSalvar={vi.fn()} />,
+    )
+
+    expect(screen.getByRole('heading', { name: 'O que entrou' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Quando comprou' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Alguma observação' })).toBeInTheDocument()
+    expect(screen.getByText('Opcional')).toBeInTheDocument()
+    expect(screen.getByText('Faltam 2 itens para registrar a entrada.')).toBeInTheDocument()
+  })
+
   it('sem quantidade, mostra o erro e não envia', async () => {
     const corpos = mockPost()
     renderComProviders(
@@ -66,6 +78,16 @@ describe('EntradaDialog', () => {
 
 describe('AjusteDialog', () => {
   afterEach(() => vi.restoreAllMocks())
+
+  it('mostra as seções numeradas e quantos itens faltam', () => {
+    renderComProviders(
+      <AjusteDialog aberto aoMudarAberto={vi.fn()} insumo={INSUMO} aoSalvar={vi.fn()} />,
+    )
+
+    expect(screen.getByRole('heading', { name: 'Quanto você contou' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Por que ajustar' })).toBeInTheDocument()
+    expect(screen.getByText('Faltam 2 itens para registrar o ajuste.')).toBeInTheDocument()
+  })
 
   it('escreve a diferença que o ajuste causa', async () => {
     mockPost()
@@ -86,7 +108,7 @@ describe('AjusteDialog', () => {
 
     await userEvent.type(screen.getByLabelText('Saldo contado (kg)'), '500')
     await userEvent.type(screen.getByLabelText('Motivo'), 'Contagem')
-    await userEvent.click(screen.getByRole('button', { name: 'Ajustar estoque' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Registrar ajuste' }))
 
     expect(await screen.findByText(/não há o que ajustar/)).toBeInTheDocument()
     expect(corpos).toHaveLength(0)
@@ -101,7 +123,7 @@ describe('AjusteDialog', () => {
 
     await userEvent.type(screen.getByLabelText('Saldo contado (kg)'), '450')
     await userEvent.type(screen.getByLabelText('Motivo'), 'Perda no armazém')
-    await userEvent.click(screen.getByRole('button', { name: 'Ajustar estoque' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Registrar ajuste' }))
 
     await waitFor(() => expect(aoSalvar).toHaveBeenCalled())
     expect(corpos[0]).toEqual({ countedBalance: 450, reason: 'Perda no armazém' })
