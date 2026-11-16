@@ -17,6 +17,7 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>
 
 const EMAIL_EM_USO = 'Este e-mail já está em uso'
+const EMAIL_IGUAL = 'Este já é o e-mail da conta.'
 const EMAIL_INVALIDO = 'Confira o e-mail digitado.'
 const SENHA_INCORRETA = 'Senha incorreta. Confira e tente de novo.'
 
@@ -38,8 +39,8 @@ function MensagemDeErro({ id, texto }: { readonly id: string; readonly texto: st
 
 /**
  * Pedir a troca do e-mail da própria conta. Exige a senha atual (reautenticação) e NÃO troca nada
- * na hora: o servidor manda um link ao e-mail novo e só troca quando o dono abre esse link. Depois do
- * envio a janela vira o aviso do que acontece agora. O 409 (e-mail de outra conta), o 400 de e-mail
+ * na hora: o servidor manda um link ao e-mail novo e outro ao atual, e só troca quando os dois
+ * confirmam. Depois do envio a janela vira o aviso do que acontece agora. O 409 (e-mail de outra conta), o 400 de e-mail
  * e o de senha aparecem junto do campo certo, com o foco nele; outro erro vai no topo.
  */
 export function TrocarEmailDialog({
@@ -76,6 +77,8 @@ export function TrocarEmailDialog({
       const codigo = (error as ApiError | undefined)?.details as { code?: string } | undefined
       if (error instanceof ApiError && codigo?.code === 'EMAIL_CHANGE_WRONG_PASSWORD') {
         setError('senha', { message: SENHA_INCORRETA }, { shouldFocus: true })
+      } else if (error instanceof ApiError && codigo?.code === 'EMAIL_UNCHANGED') {
+        setError('email', { message: EMAIL_IGUAL }, { shouldFocus: true })
       } else if (error instanceof ApiError && error.status === 409) {
         setError('email', { message: EMAIL_EM_USO }, { shouldFocus: true })
       } else if (error instanceof ApiError && error.status === 400) {
@@ -106,13 +109,14 @@ export function TrocarEmailDialog({
         <output className="bg-success-subtle text-success-strong ring-success/20 text-corpo rounded-controle flex items-start gap-2.5 px-4 py-3 ring-1">
           <MailCheck className="mt-1 size-4 shrink-0" aria-hidden />
           <span>
-            Enviamos um link para <strong className="break-all">{enviadoPara}</strong>. O
-            e-mail só muda depois que você confirmar.
+            Enviamos um link para <strong className="break-all">{enviadoPara}</strong> e outro
+            para o seu e-mail de agora. O e-mail só muda depois que os dois confirmarem.
           </span>
         </output>
         <p className="text-corpo text-muted-foreground">
-          O link vale por 1 hora. Até lá, você continua entrando com o e-mail de agora, e
-          avisamos nele que a troca foi pedida.
+          Os links valem por 1 hora, em qualquer ordem. Até os dois confirmarem, você
+          continua entrando com o e-mail de agora. Se não foi você, use o &quot;Não fui eu&quot;
+          do e-mail que enviamos para o endereço de agora.
         </p>
       </ModalPadrao>
     )
@@ -123,7 +127,7 @@ export function TrocarEmailDialog({
       aberto={aberto}
       aoMudarAberto={mudarAberto}
       titulo="Trocar e-mail"
-      rotuloPrincipal="Enviar link de confirmação"
+      rotuloPrincipal="Enviar links de confirmação"
       aoEnviar={enviar}
       enviando={isSubmitting}
       erro={erroApi}
@@ -175,8 +179,8 @@ export function TrocarEmailDialog({
           <MensagemDeErro id="erro-trocar-email-senha" texto={errors.senha.message} />
         )}
         <p className="text-meta text-muted-foreground">
-          Pedimos a senha para confirmar que é você. O link de confirmação vai para o
-          e-mail novo.
+          Pedimos a senha para confirmar que é você. Os links de confirmação vão para o
+          e-mail novo e para o de agora.
         </p>
       </div>
     </ModalPadrao>

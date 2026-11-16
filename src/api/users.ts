@@ -8,13 +8,25 @@ export interface TrocarSenhaPayload {
 
 /**
  * Troca de e-mail em duas etapas: o pedido (com a senha atual) guarda o e-mail novo como pendente e
- * manda um link ao endereço novo; o e-mail só muda quando o dono abre esse link. O `id` é o do
- * próprio usuário logado (o `sub` do token); o servidor recusa outro, inclusive de DEV.
+ * manda um link a CADA endereço, o novo e o atual; o e-mail só muda quando os dois confirmam, em
+ * qualquer ordem (OWASP, conta sem MFA). O `id` é o do próprio usuário logado (o `sub` do token); o
+ * servidor recusa outro, inclusive de DEV.
  */
 export interface TrocaDeEmailPendente {
   readonly pendingEmail: string
-  /** Quando o link enviado deixa de valer (ISO 8601, UTC). */
+  /** Quando os links enviados deixam de valer (ISO 8601, UTC). */
   readonly expiresAt: string
+  /** O dono do endereço novo já confirmou. */
+  readonly newAddressConfirmed: boolean
+  /** O dono do endereço atual já confirmou. */
+  readonly currentAddressConfirmed: boolean
+}
+
+/** O que o link de confirmação fez: marcou um dos endereços ou concluiu a troca. */
+export interface ResultadoDaConfirmacao {
+  readonly status: 'COMPLETED' | 'WAITING_OTHER_ADDRESS'
+  /** Só em COMPLETED: falso quando as sessões da conta não puderam ser encerradas. */
+  readonly sessionsEnded: boolean
 }
 
 export async function pedirTrocaDeEmail(
@@ -36,11 +48,11 @@ export async function cancelarTrocaDeEmail(userId: string): Promise<void> {
 }
 
 /** Rota pública: quem abre o link do e-mail pode estar sem sessão; a prova é o token. */
-export async function confirmarTrocaDeEmail(token: string): Promise<void> {
-  await api.post('/users/email-change/confirm', { token })
+export async function confirmarTrocaDeEmail(token: string): Promise<ResultadoDaConfirmacao> {
+  return api.post<ResultadoDaConfirmacao>('/users/email-change/confirm', { token })
 }
 
-/** Rota pública: o link do aviso enviado ao e-mail antigo cancela o pedido. */
+/** Rota pública: o "não fui eu" do e-mail enviado ao endereço atual cancela o pedido. */
 export async function cancelarTrocaDeEmailPeloLink(token: string): Promise<void> {
   await api.post('/users/email-change/cancel', { token })
 }

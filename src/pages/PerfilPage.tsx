@@ -11,14 +11,18 @@ import { Dado } from '@/components/ResumoDaFicha'
 import { Button } from '@/components/ui/button'
 import { Superficie, SuperficieTitulo } from '@/components/ui/superficie'
 
-/** Enquanto há troca pendente, olha o servidor de tempos em tempos para notar a confirmação. */
-const INTERVALO_DA_TROCA_PENDENTE_MS = 15_000
+/**
+ * Enquanto há troca pendente, olha o servidor a cada minuto e sempre que a pessoa volta para a aba (ela
+ * sai para abrir o e-mail, então é na volta que a confirmação importa). Intervalo curto gastaria o limite
+ * de requisições por IP do servidor à toa.
+ */
+const INTERVALO_DA_TROCA_PENDENTE_MS = 60_000
 
 /**
  * Meu perfil: a conta de quem está logado. O servidor não tem consulta de perfil, então nome,
- * usuário e e-mail vêm do token. A troca de e-mail só vale depois do link no endereço novo: até
- * lá a caixa mostra o pedido como pendente (lido do servidor, então sobrevive a recarregar a
- * página). Quando o pedido some sem ter sido cancelado aqui, o token é renovado: se o servidor
+ * usuário e e-mail vêm do token. A troca de e-mail só vale depois dos links nos DOIS endereços, o
+ * novo e o atual: até lá a caixa mostra o pedido como pendente, com o estado de cada endereço (lido
+ * do servidor, então sobrevive a recarregar a página). Quando o pedido some sem ter sido cancelado aqui, o token é renovado: se o servidor
  * trocou o e-mail, ele encerrou as sessões e a pessoa entra de novo com o e-mail novo, em vez de
  * ver o antigo preso no token.
  */
@@ -34,6 +38,7 @@ export function PerfilPage() {
     queryKey: chaveTroca,
     queryFn: () => buscarTrocaDeEmailPendente(userId),
     enabled: userId !== '',
+    refetchOnWindowFocus: 'always',
     refetchInterval: (consulta) =>
       consulta.state.data ? INTERVALO_DA_TROCA_PENDENTE_MS : false,
   })
@@ -85,21 +90,29 @@ export function PerfilPage() {
           <Dado rotulo="Usuário">{user?.username || 'Não informado'}</Dado>
           <Dado rotulo="E-mail">{user?.email || 'Não informado'}</Dado>
           {pendente && (
-            <Dado rotulo="Troca pedida">
-              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="break-all">
-                  {pendente.pendingEmail}, aguardando a confirmação no link enviado
+            <>
+              <Dado rotulo="Troca pedida">
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="break-all">{pendente.pendingEmail}</span>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => cancelar.mutate()}
+                    disabled={cancelar.isPending}
+                  >
+                    Cancelar troca
+                  </Button>
                 </span>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => cancelar.mutate()}
-                  disabled={cancelar.isPending}
-                >
-                  Cancelar troca
-                </Button>
-              </span>
-            </Dado>
+              </Dado>
+              <Dado rotulo="E-mail novo">
+                {pendente.newAddressConfirmed ? 'Confirmado' : 'Falta confirmar no link enviado'}
+              </Dado>
+              <Dado rotulo="E-mail atual">
+                {pendente.currentAddressConfirmed
+                  ? 'Confirmado'
+                  : 'Falta confirmar no link enviado'}
+              </Dado>
+            </>
           )}
         </dl>
       </Superficie>

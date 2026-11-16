@@ -810,7 +810,12 @@ interface ContextoRequisicao {
 type HandlerRecurso = (ctx: ContextoRequisicao) => Response | undefined
 
 /** Troca de e-mail pedida e ainda não confirmada, só na memória do modo demo. */
-let trocaDeEmailDemo: { pendingEmail: string; expiresAt: string } | null = null
+let trocaDeEmailDemo: {
+  pendingEmail: string
+  expiresAt: string
+  newAddressConfirmed: boolean
+  currentAddressConfirmed: boolean
+} | null = null
 
 function tratarAuth({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
   if (url.includes('/auth/login')) {
@@ -845,6 +850,8 @@ function tratarAuth({ url, metodo, corpo }: ContextoRequisicao): Response | unde
       trocaDeEmailDemo = {
         pendingEmail: strOu(corpo.newEmail, ''),
         expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+        newAddressConfirmed: false,
+        currentAddressConfirmed: false,
       }
       return resposta(trocaDeEmailDemo, 202)
     }
@@ -855,8 +862,11 @@ function tratarAuth({ url, metodo, corpo }: ContextoRequisicao): Response | unde
     return trocaDeEmailDemo ? resposta(trocaDeEmailDemo) : resposta(undefined, 204)
   }
 
-  if (/\/users\/email-change\/(confirm|cancel)$/.exec(url) && metodo === 'POST') {
+  if (/\/users\/email-change\/cancel$/.exec(url) && metodo === 'POST') {
     return resposta(undefined, 204)
+  }
+  if (/\/users\/email-change\/confirm$/.exec(url) && metodo === 'POST') {
+    return resposta({ status: 'COMPLETED', sessionsEnded: true })
   }
 
   /* Senha "errada" (literal) simula a validação de currentPassword do backend — pra testar o erro sem precisar de backend de verdade. */
