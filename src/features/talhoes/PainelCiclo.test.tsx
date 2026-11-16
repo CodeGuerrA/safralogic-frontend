@@ -160,4 +160,66 @@ describe('PainelCiclo', () => {
       expect(chamada).toBeDefined()
     })
   })
+
+  it('a linha da safra em exibição se marca por aria-current e por texto, e a linha não repete o botão de colheita', async () => {
+    const ativa = {
+      id: 1,
+      fieldId: 100,
+      name: 'Safra Soja 2025/26',
+      culture: 'Soja',
+      startDate: '2025-10-01',
+      endDate: null,
+      status: 'ACTIVE' as const,
+    }
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (entrada) =>
+      String(entrada).endsWith('/result') ? json({}) : json([ativa]),
+    )
+
+    renderComProviders(
+      <PainelCiclo talhaoId={100} culturaAtual="Soja" safraSelecionada={ativa} />,
+    )
+
+    const nome = await screen.findByText('Safra Soja 2025/26')
+    const linha = nome.closest('tr')
+    expect(linha).toHaveAttribute('aria-current', 'true')
+    expect(within(linha as HTMLElement).getByText('Em exibição')).toBeInTheDocument()
+    // Sem data de fim, a coluna não repete o "Em andamento" do selo de situação.
+    expect(within(linha as HTMLElement).getByText('Sem data de fim')).toBeInTheDocument()
+    expect(within(linha as HTMLElement).getAllByText('Em andamento')).toHaveLength(1)
+    // Uma ação só: a colheita se lança no resultado, onde a conta muda.
+    expect(
+      within(linha as HTMLElement).queryByRole('button', { name: /colheita/i }),
+    ).not.toBeInTheDocument()
+    // Exatamente uma ação de colheita na página, com o nome do caso, sem depender de onde ela fica.
+    await screen.findByRole('button', { name: 'Lançar colheita' })
+    expect(
+      screen.getAllByRole('button', { name: /^(Lançar|Corrigir) colheita$/ }),
+    ).toHaveLength(1)
+  })
+
+  it('com colheita lançada, a página tem uma única ação, "Corrigir colheita"', async () => {
+    const ativa = {
+      id: 1,
+      fieldId: 100,
+      name: 'Safra Soja 2025/26',
+      culture: 'Soja',
+      startDate: '2025-10-01',
+      endDate: null,
+      status: 'ACTIVE' as const,
+      harvestedBags: 9000,
+    }
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (entrada) =>
+      String(entrada).endsWith('/result') ? json({ harvestedBags: 9000, salePricePerBag: 120 }) : json([ativa]),
+    )
+
+    renderComProviders(
+      <PainelCiclo talhaoId={100} culturaAtual="Soja" safraSelecionada={ativa} />,
+    )
+
+    await screen.findByRole('button', { name: 'Corrigir colheita' })
+    expect(
+      screen.getAllByRole('button', { name: /^(Lançar|Corrigir) colheita$/ }),
+    ).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'Lançar colheita' })).not.toBeInTheDocument()
+  })
 })

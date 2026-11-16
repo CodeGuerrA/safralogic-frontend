@@ -243,9 +243,11 @@ describe('TalhaoDetalhePage: o seletor e as listas dizem a mesma coisa', () => {
     mockApiComOperacoes([ANTIGA, ENCERRADA, ATIVA])
     renderComBusca('')
 
-    const aba = await screen.findByRole('tab', { name: /Operações/ })
-    await waitFor(() => expect(aba).toHaveTextContent('1'))
-    expect(aba).not.toHaveTextContent('3')
+    // O esqueleto troca as abas pelas definitivas: busca de novo a cada volta.
+    await waitFor(() =>
+      expect(screen.getByRole('tab', { name: /Operações/ })).toHaveTextContent('1'),
+    )
+    expect(screen.getByRole('tab', { name: /Operações/ })).not.toHaveTextContent('3')
   })
 
   it('registro antigo, sem safra, fica num grupo "Sem safra" com o nome escrito, fora das safras', async () => {

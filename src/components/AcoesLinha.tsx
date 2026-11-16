@@ -2,6 +2,18 @@ import type { MouseEvent } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { Check, Pencil, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+
+/*
+ * O botão da linha é só texto e fica centrado na altura dela. No hover ele vira branco (bg-card),
+ * para se destacar do fundo da linha (que já escurece no hover); com o mesmo cinza, ele virava um
+ * bloco próprio, mais alto que a linha. Sem margem negativa à direita: o botão acaba onde o recuo da
+ * linha manda, dentro do fundo. No celular o 1º botão recua -12 px para o texto alinhar com o nome.
+ */
+const ACAO_DA_LINHA =
+  'hover:bg-card max-lg:h-11 max-md:first:-ml-3 max-md:first:focus-visible:outline-offset-(--ring-inset)'
+const DESTRUTIVA =
+  'text-destructive-strong hover:bg-destructive-subtle hover:text-destructive-strong ml-1'
 
 interface AcaoExtra {
   rotulo: string
@@ -53,7 +65,7 @@ export function AcoesLinha({
           size="sm"
           onClick={so(aoSelecionar)}
           aria-label={`${rotulo}: ${descricao}`}
-          className="max-lg:h-11 max-md:first:-ml-3 max-md:first:focus-visible:outline-offset-(--ring-inset) md:last:-mr-3"
+          className={ACAO_DA_LINHA}
         >
           <Icone aria-hidden />
           {rotulo}
@@ -65,7 +77,7 @@ export function AcoesLinha({
           size="sm"
           onClick={so(aoEditar)}
           aria-label={`Editar ${descricao}`}
-          className="max-lg:h-11 max-md:first:-ml-3 max-md:first:focus-visible:outline-offset-(--ring-inset) md:last:-mr-3"
+          className={ACAO_DA_LINHA}
         >
           <Pencil aria-hidden />
           Editar
@@ -77,7 +89,7 @@ export function AcoesLinha({
           size="sm"
           onClick={so(aoExcluir)}
           aria-label={`Excluir ${descricao}`}
-          className="text-destructive-strong hover:bg-destructive-subtle hover:text-destructive-strong ml-1 max-lg:h-11 max-md:first:-ml-3 max-md:first:focus-visible:outline-offset-(--ring-inset) md:last:-mr-3"
+          className={cn(ACAO_DA_LINHA, DESTRUTIVA)}
         >
           <Trash2 aria-hidden />
           Excluir

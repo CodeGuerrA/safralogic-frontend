@@ -13,7 +13,7 @@ import {
 import type { Operacao, Talhao } from '@/api/tipos'
 import { ApiError } from '@/api/client'
 import { formatarArea } from '@/lib/formatadores'
-import { useCrudDialogs } from '@/lib/useCrudDialogs'
+import { useCrudDialogs } from '@/hooks/useCrudDialogs'
 import {
   avisarExclusaoComDesfazer,
   DESCRICAO_TALHAO_RESTAURADO,

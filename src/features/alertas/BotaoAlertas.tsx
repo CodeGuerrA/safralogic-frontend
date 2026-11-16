@@ -58,7 +58,10 @@ export function BotaoAlertas({ onde }: BotaoAlertasProps) {
         )}
       </SheetTrigger>
 
-      <SheetContent lado="direita" className="w-[min(28rem,100vw)] max-w-full">
+      <SheetContent
+        lado="direita"
+        className="bg-background w-[min(28rem,100vw)] max-w-full"
+      >
         <PainelAlertas aoFechar={() => setAberto(false)} />
       </SheetContent>
     </Sheet>
