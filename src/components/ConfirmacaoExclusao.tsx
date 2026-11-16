@@ -54,7 +54,7 @@ export function ConfirmacaoExclusao({
           {erro && (
             <div
               role="alert"
-              className="bg-destructive-subtle text-destructive-strong ring-destructive/20 text-corpo rounded-controle mt-4 flex items-start gap-2.5 px-4 py-3 ring-1"
+              className="bg-destructive-subtle text-destructive-strong border-destructive/20 text-corpo rounded-controle mt-4 flex items-start gap-2.5 px-4 py-3 border"
             >
               <TriangleAlert className="mt-1 size-4 shrink-0" aria-hidden />
               <span>{erro}</span>
