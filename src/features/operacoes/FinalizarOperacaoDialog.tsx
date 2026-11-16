@@ -99,7 +99,11 @@ export function FinalizarOperacaoDialog({
       </FormSection>
       {/* Etapa só quando há insumo a baixar: é a mesma condição em que o ResumoDaBaixa aparece. */}
       {insumos.some((i) => !i.baixado) && (
-        <FormSection number={2} title="Estoque">
+        <FormSection
+          number={2}
+          title="Estoque"
+          description="Confira o saldo que baixa ao finalizar."
+        >
           <ResumoDaBaixa insumos={insumos} />
         </FormSection>
       )}
