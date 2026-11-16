@@ -1838,13 +1838,26 @@ function imagensDemo(inicio: string, dias: number, fim: number, deslocamento: nu
       ndvi: nublada ? 0.08 : Math.round(ndvi * 1000) / 1000,
       evi: nublada ? 0.12 : Math.round(ndvi * 0.9 * 1000) / 1000,
       quality: nublada ? 'CLOUDY' : 'CLEAR',
+      pixels: nublada ? 42 : 25 + (d % 3) * 3,
     })
   }
   return imagens
 }
 
+function quadradoDemo(latitude: number, longitude: number) {
+  const meiaLatitude = 25 / 111_320
+  const meiaLongitude = meiaLatitude / Math.cos((latitude * Math.PI) / 180)
+  return {
+    sideMeters: 50,
+    south: latitude - meiaLatitude,
+    west: longitude - meiaLongitude,
+    north: latitude + meiaLatitude,
+    east: longitude + meiaLongitude,
+  }
+}
+
 function tratarVigor({ url }: ContextoRequisicao): Response | undefined {
-  const idTalhao = /\/ndvi\/fields\/(\d+)\/series$/.exec(url)?.[1]
+  const idTalhao = /\/ndvi\/fields\/(\d+)\/series(?:\?|$)/.exec(url)?.[1]
   if (!idTalhao) return undefined
   const fonte = { name: 'Sentinel-2 L2A', resolutionMeters: 10 }
   const talhao = talhoes.find((t) => t.id === Number(idTalhao))
@@ -1854,6 +1867,7 @@ function tratarVigor({ url }: ContextoRequisicao): Response | undefined {
       availability: 'NO_LOCATION',
       reason: 'Marque o ponto do talhão no mapa para ver o vigor da lavoura.',
       source: fonte,
+      readingArea: null,
       current: null,
       previous: null,
       generatedAt: new Date().toISOString(),
@@ -1874,6 +1888,8 @@ function tratarVigor({ url }: ContextoRequisicao): Response | undefined {
     availability: 'AVAILABLE',
     reason: null,
     source: fonte,
+    // O servidor de verdade faz esta conta; no demo, um quadrado de 50 m em volta do ponto.
+    readingArea: quadradoDemo(talhao.latitude, talhao.longitude ?? 0),
     current: periodo('Safra Soja 2025/26', '2025-10-01', '2026-02-07', atual),
     previous: periodo('Safra Milho 2024/25 safrinha', '2024-10-01', '2025-03-01', imagensDemo('2024-10-01', 150, 150, -0.06)),
     generatedAt: new Date().toISOString(),
