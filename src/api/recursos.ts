@@ -1209,6 +1209,13 @@ interface LancamentoApi {
   operationId?: number | null
   reversesMovementId?: number | null
   note?: string | null
+  operation?: {
+    id: number
+    type: TipoOperacao
+    date: string
+    fieldId: number
+    fieldName: string
+  } | null
 }
 
 const paraLancamento = (l: LancamentoApi): Lancamento => ({
@@ -1220,6 +1227,15 @@ const paraLancamento = (l: LancamentoApi): Lancamento => ({
   custoTotal: l.totalCost,
   data: l.occurredOn,
   operacaoId: l.operationId ?? null,
+  operacao: l.operation
+    ? {
+        id: l.operation.id,
+        tipo: l.operation.type,
+        data: l.operation.date,
+        talhaoId: l.operation.fieldId,
+        talhaoNome: l.operation.fieldName,
+      }
+    : null,
   estornaId: l.reversesMovementId ?? null,
   observacao: l.note ?? null,
 })

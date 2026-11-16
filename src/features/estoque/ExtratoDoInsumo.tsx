@@ -1,22 +1,34 @@
 import { useState } from 'react'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { listarLancamentos, INSUMOS_POR_PAGINA } from '@/api/recursos'
-import { ROTULO_UNIDADE, type Insumo } from '@/api/tipos'
+import { Link } from 'react-router-dom'
+import { INSUMOS_POR_PAGINA } from '@/api/recursos'
+import { ROTULO_OPERACAO, ROTULO_UNIDADE, type Insumo, type Lancamento } from '@/api/tipos'
 import { formatarData, formatarMoeda, formatarQuantidade } from '@/lib/formatadores'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Paginacao } from '@/components/Paginacao'
+import { LINK_DO_DADO } from '@/components/ResumoDaFicha'
 import { ROTULO_LANCAMENTO } from './aparencia'
+import { useExtratoDoInsumo } from './data/insumo'
 import { textoDoTotal } from './total'
+
+/**
+ * De qual operação a saída veio: "Adubação de 16/11/2026, Talhão 01", com o caminho até a operação no
+ * talhão. Se a operação foi excluída, o resumo não vem e a linha diz isso em texto.
+ */
+function OrigemDaSaida({ lancamento }: { readonly lancamento: Lancamento }) {
+  const operacao = lancamento.operacao
+  if (operacao === null) return <>Operação excluída</>
+  return (
+    <Link to={`/talhoes/${operacao.talhaoId}?aba=operacoes`} className={LINK_DO_DADO}>
+      {ROTULO_OPERACAO[operacao.tipo]} de {formatarData(operacao.data)}, {operacao.talhaoNome}
+    </Link>
+  )
+}
 
 /** Extrato do insumo, do mais recente ao mais antigo, 20 por página. */
 export function ExtratoDoInsumo({ insumo }: { readonly insumo: Insumo }) {
   const [pagina, setPagina] = useState(0)
-  const extrato = useQuery({
-    queryKey: ['lancamentos', insumo.id, pagina],
-    queryFn: () => listarLancamentos(insumo.id, pagina),
-    placeholderData: keepPreviousData,
-  })
+  const extrato = useExtratoDoInsumo(insumo.id, pagina)
   const unidade = ROTULO_UNIDADE[insumo.unidade]
 
   if (extrato.isPending) {
@@ -75,10 +87,13 @@ export function ExtratoDoInsumo({ insumo }: { readonly insumo: Insumo }) {
                 <td className="px-4 py-3 tabular-nums sm:px-6">{formatarData(l.data)}</td>
                 <td className="px-4 py-3">
                   <span className="font-medium">{ROTULO_LANCAMENTO[l.tipo]}</span>
-                  {(l.observacao || l.operacaoId) && (
+                  {l.operacaoId !== null && (
                     <span className="text-meta text-muted-foreground block">
-                      {l.observacao ?? `Operação ${l.operacaoId}`}
+                      <OrigemDaSaida lancamento={l} />
                     </span>
+                  )}
+                  {l.observacao && (
+                    <span className="text-meta text-muted-foreground block">{l.observacao}</span>
                   )}
                 </td>
                 <td className="px-4 py-3 text-right tabular-nums">

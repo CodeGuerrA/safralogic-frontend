@@ -1145,9 +1145,21 @@ export interface Lancamento {
   /** ISO date. */
   data: string
   operacaoId: number | null
+  /** A operação de onde a saída veio; nula em compra e ajuste, e quando a operação foi excluída (o `operacaoId` fica). */
+  operacao: ResumoDaOperacao | null
   /** No estorno, o lançamento de saída que ele desfez. */
   estornaId: number | null
   observacao: string | null
+}
+
+/** O bastante de uma operação para dizer de onde veio um lançamento e levar até ela. */
+export interface ResumoDaOperacao {
+  id: number
+  tipo: TipoOperacao
+  /** ISO date. */
+  data: string
+  talhaoId: number
+  talhaoNome: string
 }
 
 /** Uma linha de "Insumos usados" da operação, com o que a tela mostra do estoque. */

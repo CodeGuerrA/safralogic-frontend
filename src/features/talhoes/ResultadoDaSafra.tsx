@@ -6,7 +6,7 @@ import { Dado } from '@/components/ResumoDaFicha'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatarCasas, formatarMoeda } from '@/lib/formatadores'
+import { formatarArea, formatarCasas, formatarMoeda } from '@/lib/formatadores'
 import { resultadoDaSafraQuery } from './data/resultadoDaSafra'
 import { InformarCustoDialog } from './InformarCustoDialog'
 import { PrecoEsperadoDialog } from './PrecoEsperadoDialog'
@@ -172,6 +172,14 @@ export function ResultadoDaSafra({
           <dl className="divide-border divide-y">
             <Dado rotulo="Custo total">
               <Valor numero={r.totalCost} formatar={formatarMoeda} />
+            </Dado>
+            <Dado rotulo="Área da conta">
+              <Valor
+                numero={r.areaHectares}
+                formatar={(n) =>
+                  `${formatarArea(n)} ${safra.harvestedAreaHectares != null ? 'colhidos' : 'do talhão'}`
+                }
+              />
             </Dado>
             <Dado rotulo="Custo por hectare">
               <Valor

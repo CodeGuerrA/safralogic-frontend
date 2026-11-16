@@ -174,6 +174,42 @@ describe('OperacaoFormDialog', () => {
     expect(corpoDoPut().cost).toBe(1234.5)
   })
 
+  it('com insumo do estoque na operação, o resumo separa o custo informado do previsto dos insumos', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
+      String(url).endsWith('/inputs')
+        ? json([
+            {
+              itemId: 1,
+              itemName: 'Teste - Ureia',
+              unit: 'KG',
+              quantity: 50,
+              balance: 500,
+              shortage: 0,
+              unitCost: 3.2,
+              cost: 160,
+              consumed: false,
+            },
+          ])
+        : json(operacaoExistente),
+    )
+    renderComProviders(
+      <OperacaoFormDialog
+        aberto
+        aoMudarAberto={() => {}}
+        operacao={operacaoExistente}
+        fieldId={100}
+        cicloAtivoId={900}
+        aoSalvar={vi.fn()}
+      />,
+    )
+
+    const resumo = screen.getByRole('complementary', { name: 'Resumo da operação' })
+    await waitFor(() => expect(resumo).toHaveTextContent('Insumos do estoque (previsto)'))
+    expect(resumo).toHaveTextContent('Sem custo informado')
+    expect(resumo).toHaveTextContent('Custo total previsto')
+    expect(resumo).toHaveTextContent('R$ 160,00')
+  })
+
   it('sem mexer no custo, o PUT não leva o campo (o servidor mantém o que tem)', async () => {
     const fetchMock = vi
       .spyOn(globalThis, 'fetch')

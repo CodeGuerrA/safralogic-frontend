@@ -3,12 +3,13 @@ import { Controller } from 'react-hook-form'
 import { useQuery } from '@tanstack/react-query'
 import { listarCiclosDoTalhao, listarTalhoes } from '@/api/recursos'
 import type { Fazenda, Operacao, Talhao, TipoOperacao } from '@/api/tipos'
-import { formatarArea, formatarData, formatarMoeda } from '@/lib/formatadores'
+import { formatarArea, formatarData } from '@/lib/formatadores'
 import { useOperacaoForm } from './useOperacaoForm'
 import { APARENCIA_OPERACAO, TIPOS_OPERACAO } from './aparencia'
 import { PainelRiscoClimatico } from './PainelRiscoClimatico'
 import { InsumosDaOperacao } from '@/features/estoque/InsumosDaOperacao'
-import { useInsumosDaOperacao } from '@/features/estoque/useInsumosDaOperacao'
+import { linhasDoCusto } from '@/features/estoque/custoDaOperacao'
+import { custoPrevistoDaLinha, useInsumosDaOperacao } from '@/features/estoque/useInsumosDaOperacao'
 import { ModalPadrao } from '@/components/ui/modal-padrao'
 import { FormSection } from '@/components/ui/form-section'
 import { CampoCusto } from './CampoCusto'
@@ -69,6 +70,8 @@ interface EscolhasDaOperacao {
   readonly area?: number
   /** Texto do campo de custo, como digitado. */
   readonly custo?: string
+  /** Custo previsto de cada insumo do estoque já com quantidade válida (vazio na colheita, que não baixa estoque). */
+  readonly custosDosInsumos?: readonly number[]
 }
 
 /**
@@ -103,11 +106,11 @@ function resumoDaOperacao(e: EscolhasDaOperacao) {
       valor: area === undefined ? undefined : formatarArea(area),
       vazio: 'Digite a área em hectares',
     },
-    {
-      rotulo: 'Custo',
-      valor: custoLido.tipo === 'valor' ? formatarMoeda(custoLido.valor) : undefined,
-      vazio: 'Sem custo informado',
-    },
+    ...linhasDoCusto({
+      informado: custoLido.tipo === 'valor' ? custoLido.valor : undefined,
+      insumos: e.custosDosInsumos ?? [],
+      previsto: true,
+    }),
     {
       rotulo: 'Depois de salvar',
       valor: 'A operação entra na agenda e no talhão como pendente.',
@@ -225,6 +228,7 @@ export function OperacaoFormDialog({
     hora: horaSelecionada,
     area: areaDigitada,
     custo: watch('cost'),
+    custosDosInsumos: ehColheita ? [] : insumos.linhas.flatMap((l) => custoPrevistoDaLinha(l) ?? []),
   })
   const textos = operacao ? TEXTOS.editar : TEXTOS.criar
 

@@ -22,6 +22,12 @@ export function faltaDaLinha(linha: LinhaDeInsumo): number {
   return Math.max(quantidade - linha.saldo, 0)
 }
 
+/** Custo previsto de uma linha (quantidade vezes o custo médio de hoje); indefinido enquanto a quantidade é inválida. */
+export function custoPrevistoDaLinha(linha: LinhaDeInsumo): number | undefined {
+  const quantidade = lerValor(linha.quantidade)
+  return quantidade === undefined ? undefined : quantidade * linha.custoUnitario
+}
+
 /**
  * A lista de insumos do formulário da operação. Na edição carrega o que já foi salvo;
  * `salvar` troca a lista inteira no servidor depois que a operação é gravada.

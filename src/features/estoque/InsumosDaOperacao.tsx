@@ -16,7 +16,8 @@ import {
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { lerValor } from './numero'
-import { faltaDaLinha, type LinhaDeInsumo } from './useInsumosDaOperacao'
+import { somaDosCustos } from './custoDaOperacao'
+import { custoPrevistoDaLinha, faltaDaLinha, type LinhaDeInsumo } from './useInsumosDaOperacao'
 
 interface InsumosDaOperacaoProps {
   readonly linhas: readonly LinhaDeInsumo[]
@@ -74,10 +75,9 @@ export function InsumosDaOperacao({
     ])
   }
 
-  const custoPrevisto = linhas.reduce((soma, l) => {
-    const quantidade = lerValor(l.quantidade)
-    return quantidade === undefined ? soma : soma + quantidade * l.custoUnitario
-  }, 0)
+  const custoPrevisto = somaDosCustos(
+    linhas.flatMap((l) => custoPrevistoDaLinha(l) ?? []),
+  )
 
   return (
     <div className="space-y-4">

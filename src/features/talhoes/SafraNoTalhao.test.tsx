@@ -134,6 +134,34 @@ describe('resultado da safra', () => {
     expect(within(caixa).queryByRole('button', { name: 'Corrigir colheita' })).toBeNull()
   })
 
+  it('diz sobre qual área o custo por hectare foi dividido: a colhida, quando lançada', async () => {
+    const comArea: Ciclo = { ...colhida, harvestedAreaHectares: 100 }
+    mockApi({
+      ciclos: [comArea],
+      resultados: {
+        2: resultado(comArea, { totalCost: 170, costPerHectare: 1.7, areaHectares: 100 }),
+      },
+    })
+    renderPainel(comArea)
+
+    const caixa = await screen.findByRole('region', { name: /Resultado da safra/ })
+    expect(await within(caixa).findByText('100 ha colhidos')).toBeInTheDocument()
+    expect(within(caixa).getByText('Área da conta')).toBeInTheDocument()
+  })
+
+  it('sem colheita lançada, a área da conta é a do talhão', async () => {
+    mockApi({
+      ciclos: [ativa],
+      resultados: {
+        1: resultado(ativa, { totalCost: 170, costPerHectare: 1.14, areaHectares: 148.5 }),
+      },
+    })
+    renderPainel(ativa)
+
+    const caixa = await screen.findByRole('region', { name: /Resultado da safra/ })
+    expect(await within(caixa).findByText('148,5 ha do talhão')).toBeInTheDocument()
+  })
+
   it('com colheita e sem preço, a pendência pede o preço da saca', async () => {
     mockApi({
       ciclos: [ativa],
