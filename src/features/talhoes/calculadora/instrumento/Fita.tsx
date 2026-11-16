@@ -9,6 +9,7 @@ import {
   partesDaConta,
   type OrigemDaLetra,
 } from './leituraFita'
+import { ComoECalculado } from './ComoECalculado'
 import type { LeituraVisor } from './Visor'
 
 interface FitaProps {
@@ -109,7 +110,7 @@ export function Fita({ passos, metodo, desatualizado, total, acao }: FitaProps) 
         className="h-2 bg-[radial-gradient(circle_at_6px_0,transparent_4px,var(--fita)_4.5px)] bg-[length:12px_8px] bg-repeat-x"
       />
       <div className="bg-fita border-fita-borda rounded-b-cartao border border-t-0 px-5 pt-3 pb-5 shadow-[0_8px_24px_-16px_rgb(15_23_42/0.35)]">
-        <header className="flex items-start gap-2.5">
+        <header className="flex flex-wrap items-start gap-x-2.5 gap-y-1">
           <ReceiptText className="text-primary mt-0.5 size-5 shrink-0" aria-hidden />
           <div className="min-w-0">
             <h2 id="fita-titulo" className="text-foreground text-base font-semibold">
@@ -120,6 +121,9 @@ export function Fita({ passos, metodo, desatualizado, total, acao }: FitaProps) 
                 {metodo.name}
               </p>
             )}
+          </div>
+          <div className="ml-auto">
+            <ComoECalculado />
           </div>
         </header>
 
