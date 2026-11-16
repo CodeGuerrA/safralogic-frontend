@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Route, Routes } from 'react-router-dom'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { toast } from 'sonner'
 import { renderComProviders } from '@/test/render'
 import type { Alerta } from '@/api/tipos'
 import { AlertasPage } from '@/pages/AlertasPage'
@@ -27,6 +28,7 @@ function alerta(extra: Partial<Alerta> = {}): Alerta {
     fieldName: 'Talhão 12',
     operationId: 900,
     referenceDate: '2026-11-10',
+    daysLate: 6,
     read: false,
     resolved: false,
     readAt: null,
@@ -44,21 +46,34 @@ interface Estado {
   lista: Alerta[]
   naoLidos: number
   falhaNaLista?: boolean
+  /** Respostas por número de página (a partir de 0); sem entrada, vale `lista`. */
+  porPagina?: Record<number, ReturnType<typeof pagina>>
+  /** Faz marcar como lido falhar (500). */
+  falhaAoLer?: boolean
+  /** A contagem devolvida em cada consulta, na ordem; a última vale daí em diante. */
+  contagens?: number[]
 }
 
 function mockApi(estado: Estado) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = String(input)
     const metodo = init?.method ?? 'GET'
-    if (url.includes('/alerts/unread-count')) return json({ count: estado.naoLidos })
+    if (url.includes('/alerts/unread-count')) {
+      const fila = estado.contagens
+      return json({ count: fila && fila.length > 1 ? fila.shift() : (fila?.[0] ?? estado.naoLidos) })
+    }
     if (url.includes('/alerts/read-all')) {
       estado.naoLidos = 0
+      estado.lista = estado.lista.map((a) => ({ ...a, read: true }))
       return json({ updated: 2 })
     }
-    if (/\/alerts\/\d+\/read/.test(url) && metodo === 'PUT') return json(alerta({ read: true }))
+    if (/\/alerts\/\d+\/read/.test(url) && metodo === 'PUT') {
+      return estado.falhaAoLer ? json({ message: 'erro' }, 500) : json(alerta({ read: true }))
+    }
     if (url.includes('/alerts')) {
       if (estado.falhaNaLista) return json({ message: 'erro' }, 500)
-      return json(pagina(estado.lista))
+      const numero = Number(/[?&]page=(\d+)/.exec(url)?.[1] ?? 0)
+      return json(estado.porPagina?.[numero] ?? pagina(estado.lista))
     }
     return json([])
   })
@@ -101,7 +116,7 @@ describe('BotaoAlertas', () => {
     mockApi({
       lista: [
         alerta(),
-        alerta({ id: 2, type: 'SOIL_REPORT_EXPIRED', severity: 'MEDIUM', operationId: null, read: true, readAt: '2026-11-16T07:00:00' }),
+        alerta({ id: 2, type: 'SOIL_REPORT_EXPIRED', severity: 'MEDIUM', operationId: null, daysLate: null, read: true, readAt: '2026-11-16T07:00:00' }),
       ],
       naoLidos: 1,
     })
@@ -160,6 +175,52 @@ describe('BotaoAlertas', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Marcar todos como lidos' })).toBeDisabled())
   })
 
+  it('mostra os dias de atraso contados pelo servidor, só no alerta de atraso', async () => {
+    mockApi({
+      lista: [alerta({ daysLate: 1 }), alerta({ id: 2, type: 'WEATHER_RISK', severity: 'MEDIUM', daysLate: null })],
+      naoLidos: 2,
+    })
+    renderComProviders(<BotaoAlertas onde="topo" />)
+
+    await userEvent.click(await screen.findByRole('button', { name: /Alertas/ }))
+
+    const painel = await screen.findByRole('dialog')
+    expect(await within(painel).findByText('1 dia')).toBeInTheDocument()
+    expect(within(painel).getAllByText('Atraso')).toHaveLength(1)
+  })
+
+  it('a lista que chega confere a contagem de novo, sem esperar o minuto do sino', async () => {
+    const chamadas = mockApi({ lista: [alerta()], naoLidos: 1, contagens: [0, 1] })
+    renderComProviders(<BotaoAlertas onde="topo" />)
+
+    await userEvent.click(await screen.findByRole('button', { name: /Alertas/ }))
+
+    await waitFor(() =>
+      expect(chamadas.mock.calls.filter(([u]) => String(u).includes('/alerts/unread-count')).length).toBeGreaterThan(1),
+    )
+    expect(await screen.findByText(/1 alerta não lido/)).toBeInTheDocument()
+  })
+
+  it('"Marcar todos como lidos" liga quando a lista traz não lido, mesmo com a contagem atrasada em zero', async () => {
+    mockApi({ lista: [alerta()], naoLidos: 0 })
+    renderComProviders(<BotaoAlertas onde="topo" />)
+
+    await userEvent.click(await screen.findByRole('button', { name: /Alertas/ }))
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Marcar todos como lidos' })).toBeEnabled())
+  })
+
+  it('falha ao marcar como lido avisa com uma mensagem de erro', async () => {
+    mockApi({ lista: [alerta({ id: 7 })], naoLidos: 1, falhaAoLer: true })
+    const aviso = vi.spyOn(toast, 'error').mockReturnValue('x')
+    renderComProviders(<BotaoAlertas onde="topo" />)
+    await userEvent.click(await screen.findByRole('button', { name: /Alertas/ }))
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Marcar como lido' }))
+
+    await waitFor(() => expect(aviso).toHaveBeenCalledWith('Não foi possível marcar como lido', expect.anything()))
+  })
+
   it('"Marcar como lido" marca só aquele alerta', async () => {
     const chamadas = mockApi({ lista: [alerta({ id: 7 })], naoLidos: 1 })
     renderComProviders(<BotaoAlertas onde="topo" />)
@@ -213,7 +274,34 @@ describe('AlertasPage', () => {
     await userEvent.click(await screen.findByRole('link', { name: 'Abrir operação' }))
 
     expect(await screen.findByText('ficha do talhão')).toBeInTheDocument()
-    expect(chamadas.mock.calls.some(([u, i]) => String(u).includes('/alerts/5/read') && i?.method === 'PUT')).toBe(true)
+    // marca uma vez só: quem navega é o Link, a página não navega de novo
+    expect(
+      chamadas.mock.calls.filter(([u, i]) => String(u).includes('/alerts/5/read') && i?.method === 'PUT'),
+    ).toHaveLength(1)
+  })
+
+  it('o total encolheu e a página pedida deixou de existir: volta para a última página que existe', async () => {
+    const chamadas = mockApi({
+      lista: [alerta()],
+      naoLidos: 1,
+      porPagina: {
+        0: pagina([alerta()], 21, 0, 2),
+        // a página 1 sumiu (alertas resolvidos entre uma consulta e outra): vazia, e o total já cabe em uma
+        1: pagina([], 1, 1, 1),
+      },
+    })
+    renderizar()
+    await screen.findByText('Operação atrasada')
+
+    await userEvent.click(screen.getByRole('button', { name: /Próxima/ }))
+
+    await waitFor(() => {
+      const paginasPedidas = chamadas.mock.calls
+        .map(([u]) => /[?&]page=(\d+)/.exec(String(u))?.[1])
+        .filter((n): n is string => n !== undefined)
+      expect(paginasPedidas.slice(-1)[0]).toBe('0')
+    })
+    expect(await screen.findByText('Operação atrasada')).toBeInTheDocument()
   })
 
   it('sem alertas, diz "Nenhum alerta" e explica onde ver os resolvidos', async () => {

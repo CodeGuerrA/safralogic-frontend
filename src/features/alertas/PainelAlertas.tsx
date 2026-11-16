@@ -11,6 +11,7 @@ import { SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ItemAlerta } from './ItemAlerta'
 import {
+  haAlertaNaoLido,
   useContagemDeAlertas,
   useListaDeAlertas,
   useMarcarAlertaComoLido,
@@ -29,8 +30,8 @@ export function PainelAlertas({ aoFechar }: PainelAlertasProps) {
   const marcarLido = useMarcarAlertaComoLido()
   const marcarTodos = useMarcarTodosComoLidos()
 
-  const naoLidos = contagem.data ?? 0
   const itens = lista.data?.itens ?? []
+  const haNaoLido = haAlertaNaoLido(contagem.data, itens)
   const total = lista.data?.totalItens ?? 0
 
   function abrir(alerta: Alerta) {
@@ -48,7 +49,7 @@ export function PainelAlertas({ aoFechar }: PainelAlertasProps) {
         <Button
           variant="secondary"
           className="mt-3"
-          disabled={naoLidos === 0 || marcarTodos.isPending}
+          disabled={!haNaoLido || marcarTodos.isPending}
           onClick={() => marcarTodos.mutate()}
         >
           <CheckCheck aria-hidden />
