@@ -35,6 +35,9 @@ const encerrada: Ciclo = {
   salePricePerBag: 118.5,
 }
 
+/** Safra em andamento com colheita já lançada: a colheita só se corrige antes de encerrar. */
+const colhida: Ciclo = { ...encerrada, status: 'ACTIVE', endDate: null }
+
 const SEM_NUMEROS = {
   totalCost: null,
   operationsWithoutCost: 0,
@@ -141,9 +144,9 @@ describe('resultado da safra', () => {
 
   it('mostra os números formatados em pt-BR e o aviso das operações sem custo', async () => {
     mockApi({
-      ciclos: [encerrada],
+      ciclos: [colhida],
       resultados: {
-        2: resultado(encerrada, {
+        2: resultado(colhida, {
           totalCost: 98400,
           operationsWithoutCost: 2,
           harvestedBags: 9100,
@@ -158,7 +161,7 @@ describe('resultado da safra', () => {
         }),
       },
     })
-    renderPainel(encerrada)
+    renderPainel(colhida)
 
     const caixa = await screen.findByRole('region', {
       name: /Resultado da safra Safra Milho/,
@@ -348,8 +351,8 @@ describe('colheita', () => {
   })
 
   it('safra com colheita abre como "Corrigir colheita", já preenchida', async () => {
-    mockApi({ ciclos: [encerrada] })
-    renderPainel(encerrada)
+    mockApi({ ciclos: [colhida] })
+    renderPainel(colhida)
     const usuario = userEvent.setup()
 
     await usuario.click(await screen.findByRole('button', { name: 'Corrigir colheita' }))
@@ -361,8 +364,8 @@ describe('colheita', () => {
   })
 
   it('corrigir sem mexer em nada reenvia os mesmos valores (o campo lê o que ele mesmo escreveu)', async () => {
-    const fetchMock = mockApi({ ciclos: [encerrada] })
-    renderPainel(encerrada)
+    const fetchMock = mockApi({ ciclos: [colhida] })
+    renderPainel(colhida)
     const usuario = userEvent.setup()
 
     await usuario.click(await screen.findByRole('button', { name: 'Corrigir colheita' }))
@@ -481,7 +484,7 @@ describe('colheita', () => {
   })
 
   it('safra com área de 4 casas abre mostrando a área inteira, sem arredondar', async () => {
-    const comArea = { ...encerrada, harvestedAreaHectares: 12.3456 }
+    const comArea = { ...colhida, harvestedAreaHectares: 12.3456 }
     mockApi({ ciclos: [comArea] })
     renderPainel(comArea)
     const usuario = userEvent.setup()

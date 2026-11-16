@@ -17,6 +17,7 @@ import { AcoesLinha } from '@/components/AcoesLinha'
 import { ColheitaFormDialog } from './ColheitaFormDialog'
 import { ResultadoDaSafra } from './ResultadoDaSafra'
 import { ComparativoDeSafras } from './ComparativoDeSafras'
+import { safraEncerrada } from './safras'
 import { invalidarResultadosDaSafra } from '@/features/operacoes/invalidarOperacoes'
 
 interface PainelCicloProps {
@@ -62,6 +63,8 @@ export function PainelCiclo({
     setColheitaAberta(true)
   }
 
+  // Safra encerrada escolhida: nada que altere ela. A colheita se lança antes de encerrar.
+  const lendoEncerrada = safraEncerrada(safraSelecionada)
   const cicloAtivo = ciclos.data?.find((c) => c.status === 'ACTIVE') ?? null
   const historico = (ciclos.data ?? []).filter((c) => c.status !== 'ACTIVE')
 
@@ -124,6 +127,9 @@ export function PainelCiclo({
               aria-hidden
             />
             <span className="truncate">{row.original.name}</span>
+            {row.original.id === safraSelecionada?.id && (
+              <Badge variant="neutro">Em exibição</Badge>
+            )}
           </span>
         ),
       },
@@ -159,7 +165,7 @@ export function PainelCiclo({
           ),
       },
     ],
-    [],
+    [safraSelecionada?.id],
   )
 
   const acao: AcaoDaSecao = cicloAtivo
@@ -175,11 +181,13 @@ export function PainelCiclo({
         desabilitada: !culturaAtual,
         principal: emAba,
       }
+  // Encerrar só some com safra encerrada escolhida; iniciar outra não altera a antiga.
+  const acaoVisivel = cicloAtivo && lendoEncerrada ? undefined : acao
   const todas = [...(cicloAtivo ? [cicloAtivo] : []), ...historico]
 
   // Na aba, o botão vai para a linha da busca: uma faixa de controles só.
   return (
-    <Secao titulo="Safras" tituloOculto={emAba} acao={emAba ? undefined : acao}>
+    <Secao titulo="Safras" tituloOculto={emAba} acao={emAba ? undefined : acaoVisivel}>
       {ciclos.isError ? (
         <EstadoErro
           titulo="Não deu para carregar as safras"
@@ -192,14 +200,19 @@ export function PainelCiclo({
           colunas={colunas}
           carregando={ciclos.isPending}
           placeholderBusca="Buscar pelo nome da safra"
-          ferramentas={emAba && <BotaoDaSecao acao={acao} />}
+          ferramentas={emAba && acaoVisivel && <BotaoDaSecao acao={acaoVisivel} />}
           acoes={(c) => (
             <AcoesLinha
               descricao={c.name}
-              acaoExtra={{
-                rotulo: c.harvestedBags == null ? 'Lançar colheita' : 'Corrigir colheita',
-                aoSelecionar: () => abrirColheita(c),
-              }}
+              acaoExtra={
+                c.status === 'ACTIVE'
+                  ? {
+                      rotulo:
+                        c.harvestedBags == null ? 'Lançar colheita' : 'Corrigir colheita',
+                      aoSelecionar: () => abrirColheita(c),
+                    }
+                  : undefined
+              }
             />
           )}
           vazio={{
@@ -221,7 +234,11 @@ export function PainelCiclo({
         <div className="border-border space-y-8 border-t pt-6">
           <ResultadoDaSafra
             safra={safraSelecionada}
-            aoLancarColheita={() => abrirColheita(safraSelecionada)}
+            aoLancarColheita={
+              safraSelecionada.status === 'ACTIVE'
+                ? () => abrirColheita(safraSelecionada)
+                : undefined
+            }
           />
           <ComparativoDeSafras
             talhaoId={talhaoId}
@@ -263,6 +280,25 @@ export function PainelCiclo({
           <>
             Encerrar <strong>{cicloAtivo?.name}</strong>? A data de colheita será
             preenchida com a data de hoje e ela vai para o histórico.
+            {cicloAtivo && cicloAtivo.harvestedBags == null && (
+              <span className="mt-3 block space-y-2">
+                <span className="block">
+                  A colheita ainda não foi lançada. Depois de encerrar, a safra fica só
+                  para leitura.
+                </span>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="max-lg:h-11"
+                  onClick={() => {
+                    setEncerrarAberto(false)
+                    abrirColheita(cicloAtivo)
+                  }}
+                >
+                  Lançar colheita antes
+                </Button>
+              </span>
+            )}
           </>
         }
         aoConfirmar={confirmarEncerrar}
