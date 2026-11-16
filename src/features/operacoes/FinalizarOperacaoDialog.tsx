@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import type { OperacaoPayload } from '@/api/recursos'
 import type { InsumoDaOperacao } from '@/api/tipos'
+import { linhasDoCusto } from '@/features/estoque/custoDaOperacao'
 import { ResumoDaBaixa } from '@/features/estoque/ResumoDaBaixa'
 import { ModalPadrao } from '@/components/ui/modal-padrao'
 import { FormSection } from '@/components/ui/form-section'
 import { Label } from '@/components/ui/label'
-import { formatarMoeda } from '@/lib/formatadores'
 import { Textarea } from '@/components/ui/textarea'
 import { CampoCusto } from './CampoCusto'
 import { custoParaEnviar, lerCusto, textoDoCusto } from './custo'
@@ -58,7 +58,8 @@ export function FinalizarOperacaoDialog({
   const preenchido = relato.trim().length > 0
   const leituraDoCusto = lerCusto(custo)
   const custoComErro = leituraDoCusto.tipo === 'erro'
-  const comFalta = insumos.some((i) => !i.baixado && i.falta > 0)
+  const aBaixar = insumos.filter((i) => !i.baixado)
+  const comFalta = aBaixar.some((i) => i.falta > 0)
 
   return (
     <ModalPadrao
@@ -86,14 +87,10 @@ export function FinalizarOperacaoDialog({
             valor: preenchido ? resumirRelato(relato) : undefined,
             vazio: 'Conte o que foi feito',
           },
-          {
-            rotulo: 'Custo',
-            valor:
-              leituraDoCusto.tipo === 'valor'
-                ? formatarMoeda(leituraDoCusto.valor)
-                : undefined,
-            vazio: 'Sem custo informado',
-          },
+          ...linhasDoCusto({
+            informado: leituraDoCusto.tipo === 'valor' ? leituraDoCusto.valor : undefined,
+            insumos: aBaixar.map((i) => i.custo),
+          }),
         ],
       }}
     >
@@ -135,7 +132,7 @@ export function FinalizarOperacaoDialog({
         />
       </FormSection>
       {/* Etapa só quando há insumo a baixar: é a mesma condição em que o ResumoDaBaixa aparece. */}
-      {insumos.some((i) => !i.baixado) && (
+      {aBaixar.length > 0 && (
         <FormSection
           number={3}
           title="Estoque"
