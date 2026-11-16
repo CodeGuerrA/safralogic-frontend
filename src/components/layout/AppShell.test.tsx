@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Route, Routes } from 'react-router-dom'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -21,6 +21,21 @@ function renderizarShell(caminho = '/produtores') {
     { initialEntries: [caminho] },
   )
 }
+
+// O sino do menu consulta os alertas; sem resposta, o cliente trata como sessão vencida e sai para o login.
+beforeEach(() => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (entrada) => {
+    const corpo = String(entrada).includes('unread-count')
+      ? { count: 0 }
+      : { content: [], page: { size: 20, number: 0, totalElements: 0, totalPages: 0 } }
+    return new Response(JSON.stringify(corpo), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  })
+})
+
+afterEach(() => vi.restoreAllMocks())
 
 const menuLateral = () =>
   screen.getAllByRole('navigation', { name: 'Navegação principal' })[0]!

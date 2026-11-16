@@ -897,3 +897,30 @@ export interface FaixaPlausivel {
   minimum: string
   maximum: string
 }
+
+// ── Alertas e lembretes ────────────────────────────────────────────────────
+
+export type TipoAlerta = 'OVERDUE_OPERATION' | 'WEATHER_RISK' | 'SOIL_REPORT_EXPIRED'
+
+export type GravidadeAlerta = 'HIGH' | 'MEDIUM'
+
+export interface Alerta {
+  id: number
+  type: TipoAlerta
+  severity: GravidadeAlerta
+  /** Frase pronta, em português, escrita pelo servidor no dia em que o alerta nasceu. */
+  message: string
+  farmId: number | null
+  farmName: string | null
+  fieldId: number | null
+  fieldName: string | null
+  /** Vazio no alerta de laudo, que não nasce de uma operação. */
+  operationId: number | null
+  /** Dia da operação ou do laudo, ISO (AAAA-MM-DD). */
+  referenceDate: string | null
+  read: boolean
+  resolved: boolean
+  readAt: string | null
+  resolvedAt: string | null
+  createdAt: string
+}

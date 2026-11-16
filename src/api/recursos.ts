@@ -1,5 +1,6 @@
 import { api, getBlob, getPagina, type Pagina } from './client'
 import type {
+  Alerta,
   AmostraSolo,
   RegiaoManual,
   AnaliseSolo,
@@ -874,4 +875,28 @@ export async function obterPadroesDaCultura(
 /** Região de manual da UF e o método de calagem que ela indica (regra do backend). */
 export async function obterRegiaoManual(uf: string): Promise<RegiaoManual> {
   return api.get<RegiaoManual>(`/agro-calculations/regions/${encodeURIComponent(uf)}`)
+}
+
+// ── Alertas ────────────────────────────────────────────────────────────────
+
+export const TAMANHO_PAGINA_ALERTAS = 20
+
+/** Uma página dos alertas do usuário: não lidos primeiro, depois os mais recentes. */
+export function listarAlertas(pagina: number, incluirResolvidos: boolean) {
+  return getPagina<Alerta>(
+    `/alerts?page=${pagina}&size=${TAMANHO_PAGINA_ALERTAS}&includeResolved=${incluirResolvidos}`,
+  )
+}
+
+export async function contarAlertasNaoLidos(): Promise<number> {
+  const resposta = await api.get<{ count: number }>('/alerts/unread-count')
+  return resposta?.count ?? 0
+}
+
+export function marcarAlertaComoLido(id: number) {
+  return api.put<Alerta>(`/alerts/${id}/read`)
+}
+
+export function marcarTodosAlertasComoLidos() {
+  return api.put<{ updated: number }>('/alerts/read-all')
 }
