@@ -11,8 +11,12 @@ import { Dado } from '@/components/ResumoDaFicha'
 import { Button } from '@/components/ui/button'
 import { Superficie, SuperficieTitulo } from '@/components/ui/superficie'
 
-/** Enquanto há troca pendente, olha o servidor de tempos em tempos para notar a confirmação. */
-const INTERVALO_DA_TROCA_PENDENTE_MS = 15_000
+/**
+ * Enquanto há troca pendente, olha o servidor a cada minuto e sempre que a pessoa volta para a aba (ela
+ * sai para abrir o e-mail, então é na volta que a confirmação importa). Intervalo curto gastaria o limite
+ * de requisições por IP do servidor à toa.
+ */
+const INTERVALO_DA_TROCA_PENDENTE_MS = 60_000
 
 /**
  * Meu perfil: a conta de quem está logado. O servidor não tem consulta de perfil, então nome,
@@ -34,6 +38,7 @@ export function PerfilPage() {
     queryKey: chaveTroca,
     queryFn: () => buscarTrocaDeEmailPendente(userId),
     enabled: userId !== '',
+    refetchOnWindowFocus: 'always',
     refetchInterval: (consulta) =>
       consulta.state.data ? INTERVALO_DA_TROCA_PENDENTE_MS : false,
   })

@@ -210,6 +210,31 @@ describe('PerfilPage', () => {
     expect(atual).not.toHaveTextContent('Falta confirmar')
   })
 
+  it('com troca pendente consulta o servidor a cada 60 segundos, não a cada 15', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const fetchMock = mockRotas({
+        'GET /api/v1/users/u-1/email-change': () => Response.json(PENDENTE),
+      })
+      const consultas = () =>
+        fetchMock.mock.calls.filter(
+          ([url, init]) =>
+            String(url).endsWith('/users/u-1/email-change') && (init?.method ?? 'GET') === 'GET',
+        ).length
+      renderComProviders(<PerfilPage />)
+      expect(await screen.findByText('nova@fazenda.com.br')).toBeInTheDocument()
+      const inicio = consultas()
+
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect(consultas()).toBe(inicio)
+
+      await vi.advanceTimersByTimeAsync(31_000)
+      await waitFor(() => expect(consultas()).toBe(inicio + 1))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('pedido que some sem ser cancelado aqui renova a sessão (o e-mail foi trocado)', async () => {
     let pendente = true
     const fetchMock = mockRotas({
