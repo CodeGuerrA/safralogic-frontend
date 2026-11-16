@@ -1,12 +1,16 @@
+import { useEffect } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import {
   contarAlertasNaoLidos,
   listarAlertas,
   marcarAlertaComoLido,
   marcarTodosAlertasComoLidos,
 } from '@/api/recursos'
+import type { Alerta } from '@/api/tipos'
 
 export const CHAVE_ALERTAS = ['alertas'] as const
+const CHAVE_CONTAGEM = [...CHAVE_ALERTAS, 'contagem'] as const
 
 /**
  * De quanto em quanto tempo o número do sino é conferido. Um minuto: o servidor só gera alertas
@@ -17,7 +21,7 @@ export const INTERVALO_CONTAGEM_MS = 60_000
 
 export function useContagemDeAlertas() {
   return useQuery({
-    queryKey: [...CHAVE_ALERTAS, 'contagem'],
+    queryKey: CHAVE_CONTAGEM,
     queryFn: contarAlertasNaoLidos,
     refetchInterval: INTERVALO_CONTAGEM_MS,
     // Ao voltar para a aba, confere logo (a contagem é uma consulta barata).
@@ -26,8 +30,18 @@ export function useContagemDeAlertas() {
   })
 }
 
+/**
+ * Há alerta para ler? O número do sino é a fonte, mas a lista que acabou de chegar também diz: se ela
+ * traz um aberto e não lido, o botão de ler tudo não pode ficar desligado só porque a contagem
+ * (que se atualiza de minuto em minuto) ainda não percebeu.
+ */
+export function haAlertaNaoLido(contagem: number | undefined, itens: readonly Alerta[]) {
+  return (contagem ?? 0) > 0 || itens.some((a) => !a.read && !a.resolved)
+}
+
 export function useListaDeAlertas(pagina: number, incluirResolvidos: boolean, ativo = true) {
-  return useQuery({
+  const queryClient = useQueryClient()
+  const consulta = useQuery({
     queryKey: [...CHAVE_ALERTAS, 'lista', pagina, incluirResolvidos],
     queryFn: () => listarAlertas(pagina, incluirResolvidos),
     enabled: ativo,
@@ -35,6 +49,15 @@ export function useListaDeAlertas(pagina: number, incluirResolvidos: boolean, at
     staleTime: 0,
     placeholderData: keepPreviousData,
   })
+  // O servidor reconcilia ao listar (tira o que se resolveu) e a lista chegou mais nova que a contagem:
+  // confere a contagem junto, em vez de esperar o próximo minuto.
+  const chegouEm = consulta.dataUpdatedAt
+  useEffect(() => {
+    if (chegouEm > 0) {
+      void queryClient.invalidateQueries({ queryKey: CHAVE_CONTAGEM })
+    }
+  }, [chegouEm, queryClient])
+  return consulta
 }
 
 export function useMarcarAlertaComoLido() {
@@ -42,6 +65,8 @@ export function useMarcarAlertaComoLido() {
   return useMutation({
     mutationFn: marcarAlertaComoLido,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: CHAVE_ALERTAS }),
+    onError: () =>
+      toast.error('Não foi possível marcar como lido', { description: 'Tente de novo em instantes.' }),
   })
 }
 
@@ -50,5 +75,7 @@ export function useMarcarTodosComoLidos() {
   return useMutation({
     mutationFn: marcarTodosAlertasComoLidos,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: CHAVE_ALERTAS }),
+    onError: () =>
+      toast.error('Não foi possível marcar todos como lidos', { description: 'Tente de novo em instantes.' }),
   })
 }

@@ -57,6 +57,11 @@ export function ItemAlerta({ alerta, aoAbrir, aoMarcarLido }: ItemAlertaProps) {
           <dl className="mt-3">
             <Dado rotulo="Onde">{ondeDoAlerta(alerta) || 'Talhão excluído'}</Dado>
             <Dado rotulo="Gerado em">{formatarDataHora(alerta.createdAt)}</Dado>
+            {alerta.daysLate !== null && (
+              <Dado rotulo="Atraso">
+                {alerta.daysLate} {alerta.daysLate === 1 ? 'dia' : 'dias'}
+              </Dado>
+            )}
             {alerta.referenceDate && (
               <Dado rotulo={alerta.type === 'SOIL_REPORT_EXPIRED' ? 'Data do laudo' : 'Data da operação'}>
                 {formatarData(alerta.referenceDate)}

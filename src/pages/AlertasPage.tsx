@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { BellOff, CheckCheck } from 'lucide-react'
 import { TAMANHO_PAGINA_ALERTAS } from '@/api/recursos'
 import type { Alerta } from '@/api/tipos'
@@ -14,16 +13,15 @@ import { Superficie, SuperficieTitulo } from '@/components/ui/superficie'
 import { Switch } from '@/components/ui/switch'
 import { ItemAlerta } from '@/features/alertas/ItemAlerta'
 import {
+  haAlertaNaoLido,
   useContagemDeAlertas,
   useListaDeAlertas,
   useMarcarAlertaComoLido,
   useMarcarTodosComoLidos,
 } from '@/features/alertas/useAlertas'
-import { destinoDoAlerta } from '@/features/alertas/tipoDeAlerta'
 
 /** A lista inteira de alertas, paginada, com o histórico dos que já se resolveram. */
 export function AlertasPage() {
-  const navigate = useNavigate()
   const [pagina, setPagina] = useState(0)
   const [comHistorico, setComHistorico] = useState(false)
   const lista = useListaDeAlertas(pagina, comHistorico)
@@ -37,10 +35,16 @@ export function AlertasPage() {
   const primeiro = pagina * TAMANHO_PAGINA_ALERTAS + 1
   const ultimo = pagina * TAMANHO_PAGINA_ALERTAS + itens.length
 
+  // Quem navega é o Link do próprio item; abrir só marca como lido (navegar de novo aqui duplicaria a ida).
   function abrir(alerta: Alerta) {
     if (!alerta.read) marcarLido.mutate(alerta.id)
-    const destino = destinoDoAlerta(alerta)
-    if (destino) void navigate(destino)
+  }
+
+  // O total encolheu (alertas resolvidos, "marcar todos" no histórico): volta à última página que existe,
+  // em vez de ficar numa página vazia que parece "nenhum alerta". Ajuste do próprio estado durante a
+  // renderização, o padrão recomendado pelo React no lugar de um efeito.
+  if (lista.isSuccess && !lista.isPlaceholderData && pagina > 0 && pagina > totalPaginas - 1) {
+    setPagina(Math.max(0, totalPaginas - 1))
   }
 
   return (
@@ -54,7 +58,7 @@ export function AlertasPage() {
           acoes={
             <Button
               variant="secondary"
-              disabled={(contagem.data ?? 0) === 0 || marcarTodos.isPending}
+              disabled={!haAlertaNaoLido(contagem.data, itens) || marcarTodos.isPending}
               onClick={() => marcarTodos.mutate()}
             >
               <CheckCheck aria-hidden />
