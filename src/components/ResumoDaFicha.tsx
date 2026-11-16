@@ -195,7 +195,7 @@ export function ResumoDaFicha({
       className={cn(MOLDURA, 'grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]')}
     >
       {/* Faixa de título igual à das outras caixas (SuperficieTitulo): o nome e as ações. */}
-      <div className="bg-muted/60 border-border flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-1 sm:px-6 lg:col-span-2">
+      <div className="bg-muted/60 border-border flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-(--ring-reach) sm:px-6 lg:col-span-2">
         <h2 id={dadosId} className="text-corpo font-medium">
           {tituloDados}
         </h2>
