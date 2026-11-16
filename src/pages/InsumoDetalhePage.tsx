@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ClipboardCheck, PackagePlus, SearchX } from 'lucide-react'
 import { toast } from 'sonner'
-import { ApiError } from '@/api/client'
-import { buscarInsumo, excluirInsumo, listarFazendas } from '@/api/recursos'
-import { ROTULO_GRUPO, ROTULO_UNIDADE } from '@/api/tipos'
+import { ApiError } from '@/data/erro-da-api'
+import { fazendasOptions } from '@/features/fazendas/data/consultas'
+import { ROTULO_GRUPO, ROTULO_UNIDADE, insumoOptions } from '@/features/estoque/data/consultas'
+import { useExcluirInsumo } from '@/features/estoque/data/gravacoes'
 import { formatarMoeda, formatarQuantidade } from '@/lib/formatadores'
 import { Aviso } from '@/components/Aviso'
 import { AcoesDaFicha } from '@/components/AcoesDaFicha'
@@ -27,14 +28,10 @@ export function InsumoDetalhePage() {
   const { id } = useParams<{ id: string }>()
   const insumoId = Number(id)
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
+  const excluir = useExcluirInsumo()
 
-  const insumo = useQuery({
-    queryKey: ['insumo', insumoId],
-    queryFn: () => buscarInsumo(insumoId),
-    retry: false,
-  })
-  const fazendas = useQuery({ queryKey: ['fazendas'], queryFn: listarFazendas })
+  const insumo = useQuery(insumoOptions(insumoId))
+  const fazendas = useQuery(fazendasOptions())
 
   const [editarAberto, setEditarAberto] = useState(false)
   const [entradaAberta, setEntradaAberta] = useState(false)
@@ -48,8 +45,7 @@ export function InsumoDetalhePage() {
     setExcluindo(true)
     setErroExclusao(null)
     try {
-      await excluirInsumo(insumo.data.id)
-      await queryClient.invalidateQueries({ queryKey: ['insumos'] })
+      await excluir.mutateAsync(insumo.data.id)
       toast.success('Insumo excluído', { description: insumo.data.nome })
       navigate('/estoque')
     } catch (error) {
