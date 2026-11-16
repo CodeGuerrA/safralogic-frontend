@@ -10,12 +10,13 @@ import {
 import type { Alerta } from '@/api/tipos'
 
 export const CHAVE_ALERTAS = ['alertas'] as const
-const CHAVE_CONTAGEM = [...CHAVE_ALERTAS, 'contagem'] as const
+export const CHAVE_CONTAGEM = [...CHAVE_ALERTAS, 'contagem'] as const
 
 /**
- * De quanto em quanto tempo o número do sino é conferido. Um minuto: o servidor só gera alertas
- * uma vez por dia (6h), então o que muda no meio do dia é quem lê e quem resolve; não precisa
- * de mais rápido. O TanStack Query pausa o intervalo quando a aba está em segundo plano.
+ * De quanto em quanto tempo o número do sino é conferido. Um minuto: o servidor gera o atraso e o laudo
+ * vencido na hora em que a contagem é lida, e o clima de hora em hora; depois de qualquer gravação a
+ * contagem já é pedida de novo (lib/queryClient.ts). O TanStack Query pausa o intervalo quando a aba
+ * está em segundo plano.
  */
 export const INTERVALO_CONTAGEM_MS = 60_000
 
