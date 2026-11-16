@@ -5,6 +5,7 @@ import { registrarEntrada } from '@/api/recursos'
 import { ROTULO_UNIDADE, type Insumo } from '@/api/tipos'
 import { hojeIso } from '@/lib/datas'
 import { ModalPadrao } from '@/components/ui/modal-padrao'
+import { FormSection } from '@/components/ui/form-section'
 import { Input } from '@/components/ui/input'
 import { Campo } from './Campo'
 import { lerValor } from './numero'
@@ -83,7 +84,6 @@ export function EntradaDialog({ aberto, aoMudarAberto, insumo, aoSalvar }: Entra
       aberto={aberto}
       aoMudarAberto={aoMudarAberto}
       titulo="Registrar entrada"
-      descricao={insumo.nome}
       rotuloPrincipal="Registrar entrada"
       aoEnviar={() => void enviar()}
       enviando={enviando}
@@ -92,8 +92,38 @@ export function EntradaDialog({ aberto, aoMudarAberto, insumo, aoSalvar }: Entra
       oQueSePerde="a entrada"
       faltam={faltam}
       paraQue="registrar a entrada"
+      resumo={{
+        titulo: 'Resumo da entrada',
+        linhas: [
+          { rotulo: 'Insumo', valor: insumo.nome, vazio: '' },
+          {
+            rotulo: 'Quantidade',
+            valor:
+              quantidadeLida == null ? undefined : `${quantidadeLida.toLocaleString('pt-BR')} ${unidade}`,
+            vazio: 'Digite a quantidade comprada',
+          },
+          {
+            rotulo: `Preço de cada ${unidade}`,
+            valor:
+              precoLido == null
+                ? undefined
+                : precoLido.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }),
+            vazio: 'Digite o preço',
+          },
+          {
+            rotulo: 'Data da compra',
+            valor: data && data <= hojeIso() ? data.split('-').reverse().join('/') : undefined,
+            vazio: 'Escolha a data',
+          },
+          { rotulo: 'Observação', valor: observacao.trim(), vazio: 'Sem observação' },
+        ],
+      }}
     >
-      <div className="space-y-5">
+      <FormSection
+        number={1}
+        title="O que entrou"
+        description="Quanto chegou e quanto custou cada unidade; o custo médio do insumo é refeito com isso."
+      >
         <div className="grid gap-5 sm:grid-cols-2">
           <Campo
             id="entrada-quantidade"
@@ -126,6 +156,9 @@ export function EntradaDialog({ aberto, aoMudarAberto, insumo, aoSalvar }: Entra
             />
           </Campo>
         </div>
+      </FormSection>
+
+      <FormSection number={2} title="Quando comprou" description="A data da compra, até hoje.">
         <Campo id="entrada-data" rotulo="Data da compra" erro={mostrar('data')}>
           <Input
             id="entrada-data"
@@ -137,6 +170,14 @@ export function EntradaDialog({ aberto, aoMudarAberto, insumo, aoSalvar }: Entra
             onChange={(e) => setData(e.target.value)}
           />
         </Campo>
+      </FormSection>
+
+      <FormSection
+        number={3}
+        title="Alguma observação"
+        description="Nota fiscal, fornecedor ou qualquer detalhe que ajude a lembrar."
+        optional
+      >
         <Campo id="entrada-observacao" rotulo="Observação" opcional>
           <Input
             id="entrada-observacao"
@@ -145,7 +186,7 @@ export function EntradaDialog({ aberto, aoMudarAberto, insumo, aoSalvar }: Entra
             onChange={(e) => setObservacao(e.target.value)}
           />
         </Campo>
-      </div>
+      </FormSection>
     </ModalPadrao>
   )
 }

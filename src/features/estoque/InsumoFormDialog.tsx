@@ -13,6 +13,7 @@ import {
   type UnidadeInsumo,
 } from '@/api/tipos'
 import { ModalPadrao } from '@/components/ui/modal-padrao'
+import { FormSection } from '@/components/ui/form-section'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -138,39 +139,57 @@ export function InsumoFormDialog({
   }
 
   const rotuloUnidade = unidade ? ROTULO_UNIDADE[unidade] : 'unidade'
+  const nomeDaFazenda = fazendas.find((f) => String(f.id) === fazendaId)?.name
+  // Na edição a fazenda é fixa e a seção "Onde fica" não existe; os números seguem a ordem real.
+  const numeroSaldo = edicao ? 0 : 3
+  const numeroMinimo = edicao ? 2 : 4
 
   return (
     <ModalPadrao
       aberto={aberto}
       aoMudarAberto={aoMudarAberto}
       titulo={edicao ? 'Editar insumo' : 'Cadastrar insumo'}
-      rotuloPrincipal="Salvar insumo"
+      rotuloPrincipal={edicao ? 'Salvar insumo' : 'Cadastrar insumo'}
       aoEnviar={() => void enviar()}
       enviando={enviando}
       erro={erroApi}
       alterado={nome !== (insumo?.nome ?? '') || saldoInicial !== '' || (!edicao && grupo !== '')}
       oQueSePerde={edicao ? 'as alterações' : 'o cadastro'}
       faltam={tentou || !edicao ? faltam : 0}
-      paraQue="salvar o insumo"
+      paraQue={edicao ? 'salvar o insumo' : 'cadastrar o insumo'}
+      resumo={{
+        titulo: 'Resumo do insumo',
+        linhas: [
+          { rotulo: 'Nome', valor: nome.trim(), vazio: 'Digite o nome do insumo' },
+          { rotulo: 'Grupo', valor: grupo ? ROTULO_GRUPO[grupo] : undefined, vazio: 'Escolha o grupo' },
+          { rotulo: 'Unidade', valor: unidade ? ROTULO_UNIDADE[unidade] : undefined, vazio: 'Escolha a unidade' },
+          ...(edicao
+            ? []
+            : [
+                { rotulo: 'Depósito da fazenda', valor: nomeDaFazenda, vazio: 'Escolha a fazenda' },
+                {
+                  rotulo: 'Saldo inicial',
+                  valor:
+                    saldoLido != null
+                      ? `${saldoLido.toLocaleString('pt-BR')} ${rotuloUnidade}`
+                      : undefined,
+                  vazio: 'Sem saldo inicial',
+                },
+              ]),
+          {
+            rotulo: 'Estoque mínimo',
+            valor:
+              minimoLido == null ? undefined : `${minimoLido.toLocaleString('pt-BR')} ${rotuloUnidade}`,
+            vazio: 'Sem aviso de estoque baixo',
+          },
+        ],
+      }}
     >
-      <div className="space-y-5">
-        {!edicao && (
-          <Campo id="insumo-fazenda" rotulo="Fazenda" erro={mostrar('fazenda')}>
-            <Select value={fazendaId} onValueChange={setFazendaId}>
-              <SelectTrigger id="insumo-fazenda" aria-label="Fazenda">
-                <SelectValue placeholder="Selecione a fazenda do depósito" />
-              </SelectTrigger>
-              <SelectContent>
-                {fazendas.map((fazenda) => (
-                  <SelectItem key={fazenda.id} value={String(fazenda.id)}>
-                    {fazenda.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Campo>
-        )}
-
+      <FormSection
+        number={1}
+        title="Qual insumo"
+        description="O nome pelo qual você o reconhece, o grupo a que pertence e a unidade em que é contado."
+      >
         <Campo id="insumo-nome" rotulo="Nome" erro={mostrar('nome')}>
           <Input
             id="insumo-nome"
@@ -222,26 +241,38 @@ export function InsumoFormDialog({
             </Select>
           </Campo>
         </div>
+      </FormSection>
 
-        <Campo
-          id="insumo-minimo"
-          rotulo={`Estoque mínimo (${rotuloUnidade})`}
-          opcional
-          erro={mostrar('minimo')}
-          dica="Abaixo dele, o insumo aparece como “Abaixo do mínimo”."
+      {!edicao && (
+        <FormSection
+          number={2}
+          title="Onde fica"
+          description="A fazenda cujo depósito guarda este insumo; o saldo é contado nele."
         >
-          <Input
-            id="insumo-minimo"
-            type="text"
-            inputMode="decimal"
-            value={minimo}
-            invalid={!!mostrar('minimo')}
-            aria-describedby={mostrar('minimo') ? 'erro-insumo-minimo' : 'dica-insumo-minimo'}
-            onChange={(e) => setMinimo(e.target.value)}
-          />
-        </Campo>
+          <Campo id="insumo-fazenda" rotulo="Fazenda" erro={mostrar('fazenda')}>
+            <Select value={fazendaId} onValueChange={setFazendaId}>
+              <SelectTrigger id="insumo-fazenda" aria-label="Fazenda">
+                <SelectValue placeholder="Selecione a fazenda do depósito" />
+              </SelectTrigger>
+              <SelectContent>
+                {fazendas.map((fazenda) => (
+                  <SelectItem key={fazenda.id} value={String(fazenda.id)}>
+                    {fazenda.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Campo>
+        </FormSection>
+      )}
 
-        {!edicao && (
+      {!edicao && (
+        <FormSection
+          number={numeroSaldo}
+          title="Quanto já tem"
+          description="O que está no depósito hoje; entra no extrato como uma compra."
+          optional
+        >
           <div className="grid gap-5 sm:grid-cols-2">
             <Campo
               id="insumo-saldo"
@@ -276,8 +307,32 @@ export function InsumoFormDialog({
               />
             </Campo>
           </div>
-        )}
-      </div>
+        </FormSection>
+      )}
+
+      <FormSection
+        number={numeroMinimo}
+        title="Quando avisar que está acabando"
+        description="Abaixo deste saldo, o insumo aparece como “Abaixo do mínimo”."
+        optional
+      >
+        <Campo
+          id="insumo-minimo"
+          rotulo={`Estoque mínimo (${rotuloUnidade})`}
+          opcional
+          erro={mostrar('minimo')}
+        >
+          <Input
+            id="insumo-minimo"
+            type="text"
+            inputMode="decimal"
+            value={minimo}
+            invalid={!!mostrar('minimo')}
+            aria-describedby={mostrar('minimo') ? 'erro-insumo-minimo' : undefined}
+            onChange={(e) => setMinimo(e.target.value)}
+          />
+        </Campo>
+      </FormSection>
     </ModalPadrao>
   )
 }
