@@ -1,5 +1,9 @@
 import { api, getBlob, getPagina, type Pagina } from './client'
 import type {
+  CorpoEmailRelatorio,
+  EnvioEmailRelatorio,
+  PreviaEmailRelatorio,
+  RascunhoEmailRelatorio,
   AmostraSolo,
   RegiaoManual,
   AnaliseSolo,
@@ -623,6 +627,27 @@ export async function buscarFotoVisita(objectKey: string): Promise<string> {
 export async function listarRelatorios(): Promise<Relatorio[]> {
   const dados = await api.get<Relatorio[]>('/reports')
   return dados ?? []
+}
+
+// ── E-mail do relatório ao produtor ──────────────────────────────────────
+// O endereço nunca vai no corpo: o servidor usa o e-mail do produtor dono do relatório.
+
+export async function buscarRascunhoEmailRelatorio(id: number): Promise<RascunhoEmailRelatorio> {
+  return api.get<RascunhoEmailRelatorio>(`/reports/${id}/email`)
+}
+
+export async function buscarPreviaEmailRelatorio(
+  id: number,
+  corpo: CorpoEmailRelatorio,
+): Promise<PreviaEmailRelatorio> {
+  return api.post<PreviaEmailRelatorio>(`/reports/${id}/email/preview`, corpo)
+}
+
+export async function enviarEmailRelatorio(
+  id: number,
+  corpo: CorpoEmailRelatorio,
+): Promise<EnvioEmailRelatorio> {
+  return api.post<EnvioEmailRelatorio>(`/reports/${id}/email`, corpo)
 }
 
 export interface GerarRelatorioPayload {

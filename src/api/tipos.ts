@@ -339,6 +339,33 @@ export interface Relatorio {
   failureCode?: MotivoFalhaRelatorio | null
 }
 
+/** Para quem o e-mail do relatório vai (sempre o produtor dono) e o PDF que segue anexado. */
+export interface RascunhoEmailRelatorio {
+  recipientName: string
+  recipientEmail: string
+  attachmentFileName: string
+  attachmentSizeBytes: number
+  farmName: string
+  fieldName: string
+}
+
+export interface CorpoEmailRelatorio {
+  subject: string
+  message: string
+}
+
+/** O e-mail como o servidor monta: o mesmo HTML e texto do envio. */
+export interface PreviaEmailRelatorio {
+  subject: string
+  html: string
+  text: string
+}
+
+export interface EnvioEmailRelatorio {
+  recipientName: string
+  recipientEmail: string
+}
+
 export type SituacaoRelatorio = 'GENERATING' | 'READY' | 'FAILED'
 export type MotivoFalhaRelatorio =
   | 'GENERATION_ERROR'

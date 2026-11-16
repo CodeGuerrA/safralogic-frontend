@@ -28,6 +28,8 @@ interface ModalPadraoProps {
   /** Completa "Descartar ...?": "o cadastro", "as alterações". */
   readonly oQueSePerde?: string
   readonly largura?: 'normal' | 'larga'
+  /** Fluxo em etapas: mostra "Voltar" ao lado do botão principal. */
+  readonly aoVoltar?: () => void
   /**
    * Cadastro em seções (FormSection) com resumo ao lado no computador e abaixo
    * no celular, como no "Agendar visita" da Emater. Com resumo, o modal fica
@@ -126,6 +128,7 @@ export function ModalPadrao({
   alterado = false,
   oQueSePerde = 'as alterações',
   largura = 'normal',
+  aoVoltar,
   resumo,
   faltam,
   paraQue,
@@ -249,6 +252,18 @@ export function ModalPadrao({
                       >
                         {textoDoRodape(faltam, paraQue)}
                       </p>
+                    )}
+                    {aoVoltar && (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="lg"
+                        onClick={aoVoltar}
+                        disabled={enviando}
+                        className={botaoRodape}
+                      >
+                        Voltar
+                      </Button>
                     )}
                     <Button
                       type="submit"

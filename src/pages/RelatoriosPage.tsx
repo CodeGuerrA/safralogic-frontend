@@ -252,15 +252,7 @@ export function RelatoriosPage() {
         aoMudarAberto={(aberto) => !aberto && setEnvioAlvo(null)}
         relatorio={envioAlvo}
         nomeTalhao={envioAlvo ? (nomeTalhao.get(envioAlvo.fieldId) ?? '') : ''}
-        nomeProdutor={
-          envioAlvo ? (produtorDoTalhao.get(envioAlvo.fieldId)?.name ?? '') : ''
-        }
-        whatsappProdutor={
-          envioAlvo ? (produtorDoTalhao.get(envioAlvo.fieldId)?.whatsapp ?? '') : ''
-        }
-        emailProdutor={
-          envioAlvo ? (produtorDoTalhao.get(envioAlvo.fieldId)?.email ?? '') : ''
-        }
+        produtorId={envioAlvo ? produtorDoTalhao.get(envioAlvo.fieldId)?.id : undefined}
       />
     </div>
   )
