@@ -399,6 +399,35 @@ export async function listarOperacoesDaSafra(cycleId: number): Promise<Operacao[
   return (dados ?? []).map(paraOperacao)
 }
 
+/** Operações por página na lista de custo pendente (o padrão do servidor é 1000). */
+export const TAMANHO_DA_PAGINA_DE_CUSTO = 20
+
+/**
+ * Operações ativas da safra sem custo, da mais recente para a mais antiga, uma página por vez.
+ * O servidor filtra (`withoutCost=true`): a tela não baixa a safra inteira para descobrir o que falta.
+ */
+export async function listarOperacoesSemCusto(
+  cycleId: number,
+  pagina: number,
+): Promise<Pagina<Operacao>> {
+  const resultado = await getPagina<OperacaoApi>(
+    `/cycles/${cycleId}/operations?withoutCost=true&size=${TAMANHO_DA_PAGINA_DE_CUSTO}&page=${pagina}`,
+  )
+  return { ...resultado, itens: resultado.itens.map(paraOperacao) }
+}
+
+/**
+ * Troca só o custo, também de operação finalizada (não reabre nada nem mexe no estoque).
+ * `null` limpa o custo. Safra encerrada responde 422 `OPERATION_COST_CYCLE_COMPLETED`.
+ */
+export async function informarCustoDaOperacao(
+  id: number,
+  cost: number | null,
+): Promise<Operacao> {
+  const atualizada = await api.patch<OperacaoApi>(`/operations/${id}/cost`, { cost })
+  return paraOperacao(atualizada)
+}
+
 /**
  * Corpo do create/update — `UpdateOperationRequest` exige o objeto inteiro
  * (não é PATCH), então tanto criar quanto editar mandam todos os campos.

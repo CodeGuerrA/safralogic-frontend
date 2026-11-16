@@ -1,18 +1,20 @@
-import { useState, type SubmitEvent } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { toast } from 'sonner'
-import { ApiError } from '@/api/client'
-import { atualizarOperacao, listarOperacoesDaSafra } from '@/api/recursos'
 import type { Ciclo, Operacao } from '@/api/tipos'
 import { EstadoErro } from '@/components/EstadoErro'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Paginacao } from '@/components/Paginacao'
+import { Button } from '@/components/ui/button'
 import { ModalPadrao } from '@/components/ui/modal-padrao'
 import { Skeleton } from '@/components/ui/skeleton'
-import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'
-import { custoParaEnviar, lerCusto, payloadDaOperacao } from '@/features/operacoes/custo'
-import { invalidarOperacoes } from '@/features/operacoes/invalidarOperacoes'
-import { formatarData, plural } from '@/lib/formatadores'
+import { lerCusto } from '@/features/operacoes/custo'
+import {
+  TAMANHO_DA_PAGINA_DE_CUSTO,
+  lerFalhaDoCusto,
+  useCustoDaOperacao,
+  useOperacoesSemCusto,
+} from './data/custoPendente'
+import { idDoCampoDeCusto } from './idDoCampoDeCusto'
+import { LinhaDeCustoPendente } from './LinhaDeCustoPendente'
 
 interface InformarCustoDialogProps {
   readonly aberto: boolean
@@ -20,96 +22,122 @@ interface InformarCustoDialogProps {
   readonly safra: Ciclo
 }
 
+/** O botão que fica quando a lista esvazia: recebe o foco da última linha salva. */
+const ID_DO_VOLTAR = 'custo-voltar'
+const MENSAGEM_SAFRA_ENCERRADA =
+  'Safra encerrada: o custo não muda depois do encerramento.'
+/** Tempo da saída da linha salva; com menos movimento ela só some aos poucos, sem deslocar. */
+const SAIDA_MS = 150
+
+/** Depois que a linha sai, o foco vai para o campo vizinho: sem isso ele cai no começo do diálogo. */
+const focarDepois = (id: string) =>
+  requestAnimationFrame(() => document.getElementById(id)?.focus())
+
+const esperar = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+function comMarca(
+  conjunto: ReadonlySet<number>,
+  id: number,
+  presente: boolean,
+): ReadonlySet<number> {
+  const novo = new Set(conjunto)
+  if (presente) novo.add(id)
+  else novo.delete(id)
+  return novo
+}
+
 /**
- * Operações da safra que ainda estão sem custo, cada uma com o seu campo. Só operação
- * pendente aceita o custo aqui: o servidor não deixa editar a finalizada, e quem
- * finaliza informa o custo na própria finalização.
+ * As operações ativas da safra que ainda estão sem custo, vinte por página, cada uma com o seu
+ * campo e o seu botão Salvar. A linha salva sai da lista e o resultado da safra se recalcula.
+ * Vale também para operação finalizada: o servidor troca só o custo, sem reabrir nada.
  */
 export function InformarCustoDialog({
   aberto,
   aoMudarAberto,
   safra,
 }: InformarCustoDialogProps) {
-  const queryClient = useQueryClient()
-  const operacoes = useQuery({
-    queryKey: ['operacoes-da-safra', safra.id],
-    queryFn: () => listarOperacoesDaSafra(safra.id),
-    enabled: aberto,
-  })
+  const custo = useCustoDaOperacao()
+  const [pagina, setPagina] = useState(0)
   const [campos, setCampos] = useState<Record<number, string>>({})
   const [erros, setErros] = useState<Record<number, string>>({})
-  const [erroApi, setErroApi] = useState<string | null>(null)
-  const [enviando, setEnviando] = useState(false)
+  const [salvando, setSalvando] = useState<ReadonlySet<number>>(new Set())
+  const [saindo, setSaindo] = useState<ReadonlySet<number>>(new Set())
+  const [encerrada, setEncerrada] = useState(false)
+
+  const lista = useOperacoesSemCusto(safra.id, pagina, aberto)
+  const itens = lista.data?.itens ?? []
+  const total = lista.data?.totalItens ?? 0
+  const totalPaginas = lista.data?.totalPaginas ?? 0
+
+  // Ao abrir de novo, começa limpo: o que foi digitado e não salvo não volta.
   const [chave, setChave] = useState('')
   const chaveAtual = `${aberto}-${safra.id}`
   if (chave !== chaveAtual) {
     setChave(chaveAtual)
     if (aberto) {
+      setPagina(0)
       setCampos({})
       setErros({})
-      setErroApi(null)
+      setSaindo(new Set())
+      setEncerrada(false)
     }
   }
 
-  const semCusto = (operacoes.data ?? []).filter((o) => o.custo == null)
-  const editaveis = semCusto.filter((o) => o.status === 'PENDING')
-  const finalizadas = semCusto.filter((o) => o.status === 'COMPLETED')
-  const preenchidos = editaveis.filter((o) => (campos[o.id] ?? '').trim() !== '')
+  // Salvou a última linha de uma página que não é a primeira: volta uma página.
+  if (lista.data && itens.length === 0 && pagina > 0 && !lista.isFetching) {
+    setPagina(pagina - 1)
+  }
+
+  const digitados = Object.values(campos).filter((v) => v.trim() !== '').length
+
+  function conferir(id: number) {
+    const leitura = lerCusto(campos[id] ?? '')
+    if (leitura.tipo === 'erro')
+      setErros((atuais) => ({ ...atuais, [id]: leitura.mensagem }))
+  }
 
   function mudar(id: number, valor: string) {
     setCampos((atuais) => ({ ...atuais, [id]: valor }))
     setErros((atuais) => ({ ...atuais, [id]: '' }))
   }
 
-  async function enviar(evento: SubmitEvent<HTMLFormElement>) {
-    evento.preventDefault()
-    const novos: Record<number, string> = {}
-    const aEnviar: { operacao: Operacao; valor: number }[] = []
-    for (const o of preenchidos) {
-      const leitura = lerCusto(campos[o.id] ?? '')
-      if (leitura.tipo === 'erro') novos[o.id] = leitura.mensagem
-      else if (leitura.tipo === 'valor')
-        aEnviar.push({ operacao: o, valor: leitura.valor })
-    }
-    setErros(novos)
-    if (Object.keys(novos).length > 0) {
-      const primeiro = Object.keys(novos)[0]
-      document.getElementById(`custo-operacao-${primeiro}`)?.focus()
+  async function salvar(operacao: Operacao) {
+    const posicao = itens.findIndex((o) => o.id === operacao.id)
+    const vizinha = itens[posicao + 1] ?? itens[posicao - 1]
+    const leitura = lerCusto(campos[operacao.id] ?? '')
+    if (leitura.tipo !== 'valor') {
+      focarDepois(idDoCampoDeCusto(operacao.id))
+      setErros((atuais) => ({
+        ...atuais,
+        [operacao.id]:
+          leitura.tipo === 'erro' ? leitura.mensagem : 'Digite o custo em reais.',
+      }))
       return
     }
-    if (aEnviar.length === 0) {
-      setErroApi('Digite o custo de pelo menos uma operação.')
-      return
-    }
-    setEnviando(true)
-    setErroApi(null)
-    let salvos = 0
+    setSalvando((atuais) => comMarca(atuais, operacao.id, true))
     try {
-      for (const { operacao, valor } of aEnviar) {
-        await atualizarOperacao(
-          operacao.id,
-          payloadDaOperacao(
-            operacao,
-            custoParaEnviar({ tipo: 'valor', valor }, operacao.custo),
-          ),
-        )
-        salvos += 1
-      }
-      await invalidarOperacoes(queryClient)
-      aoMudarAberto(false)
-      toast.success(salvos === 1 ? 'Custo salvo' : `Custo de ${salvos} operações salvo`)
+      await custo.gravar(operacao.id, leitura.valor)
+      setSaindo((atuais) => comMarca(atuais, operacao.id, true))
+      setCampos((atuais) => {
+        const resto = { ...atuais }
+        delete resto[operacao.id]
+        return resto
+      })
+      await esperar(SAIDA_MS)
+      await custo.recalcular()
+      toast.success('Custo salvo')
+      focarDepois(vizinha ? idDoCampoDeCusto(vizinha.id) : ID_DO_VOLTAR)
     } catch (error) {
-      // As que já foram ficam salvas; a lista recarrega e mostra só as que faltam.
-      await invalidarOperacoes(queryClient)
-      setErroApi(
-        error instanceof ApiError
-          ? error.message
-          : 'Não foi possível salvar o custo. Tente de novo.',
-      )
+      const falha = lerFalhaDoCusto(error)
+      if (falha.tipo === 'safra-encerrada') setEncerrada(true)
+      else setErros((atuais) => ({ ...atuais, [operacao.id]: falha.texto }))
     } finally {
-      setEnviando(false)
+      setSalvando((atuais) => comMarca(atuais, operacao.id, false))
     }
   }
+
+  const primeiro = pagina * TAMANHO_DA_PAGINA_DE_CUSTO + 1
+  const ultimo = pagina * TAMANHO_DA_PAGINA_DE_CUSTO + itens.length
 
   return (
     <ModalPadrao
@@ -117,110 +145,81 @@ export function InformarCustoDialog({
       aoMudarAberto={aoMudarAberto}
       titulo="Informar custo das operações"
       descricao={safra.name}
-      rotuloPrincipal="Salvar custos"
-      aoEnviar={enviar}
-      enviando={enviando}
-      desabilitado={editaveis.length === 0}
-      erro={erroApi}
-      alterado={preenchidos.length > 0}
+      alterado={digitados > 0}
       oQueSePerde="os custos digitados"
-      faltam={preenchidos.length === 0 ? 1 : 0}
-      paraQue="salvar os custos"
       largura="larga"
     >
-      <p className="text-corpo text-muted-foreground">
-        Digite o que cada operação custou em reais: serviço, combustível, mão de obra e
-        máquina. Os insumos baixados do estoque com preço já entram sozinhos, não digite
-        de novo. Deixe em branco o que ainda não souber.
-      </p>
-
-      {operacoes.isError ? (
-        <EstadoErro
-          titulo="Não deu para carregar as operações da safra"
-          erro={operacoes.error}
-          aoTentarDeNovo={() => void operacoes.refetch()}
-        />
-      ) : operacoes.isPending ? (
-        <div role="status" aria-label="Carregando as operações" className="space-y-3">
-          {['a', 'b', 'c'].map((k) => (
-            <Skeleton key={k} className="h-11 w-full" />
-          ))}
-        </div>
-      ) : semCusto.length === 0 ? (
-        <p className="text-corpo font-medium">
-          Todas as operações da safra já têm custo.
+      {encerrada ? (
+        <p role="alert" className="text-corpo text-destructive-strong font-medium">
+          {MENSAGEM_SAFRA_ENCERRADA}
         </p>
       ) : (
-        <>
-          {editaveis.length > 0 && (
-            <ul className="divide-border divide-y">
-              {editaveis.map((o) => {
-                const tipo = APARENCIA_OPERACAO[o.type]
-                const id = `custo-operacao-${o.id}`
-                return (
-                  <li
-                    key={o.id}
-                    className="grid gap-x-4 gap-y-2 py-3 first:pt-0 sm:grid-cols-[minmax(0,1fr)_11rem] sm:items-start"
-                  >
-                    <div className="min-w-0">
-                      <Label htmlFor={id}>
-                        {tipo.rotulo}, {formatarData(o.date)}
-                      </Label>
-                      <p className="text-meta text-muted-foreground">
-                        {o.produto ?? 'Sem produto'}
-                      </p>
-                    </div>
-                    <div className="space-y-1">
-                      <Input
-                        id={id}
-                        type="text"
-                        inputMode="decimal"
-                        autoComplete="off" // design-ok: valor em reais, não há o que o navegador preencher
-                        placeholder="R$ 0,00"
-                        value={campos[o.id] ?? ''}
-                        onChange={(e) => mudar(o.id, e.target.value)}
-                        invalid={!!erros[o.id]}
-                        aria-describedby={erros[o.id] ? `erro-${id}` : undefined}
-                      />
-                      {erros[o.id] && (
-                        <p
-                          id={`erro-${id}`}
-                          role="alert"
-                          className="text-meta text-destructive-strong font-medium"
-                        >
-                          {erros[o.id]}
-                        </p>
-                      )}
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
+        <p className="text-corpo text-muted-foreground">
+          Digite o que cada operação custou em reais: serviço, combustível, mão de obra e
+          máquina. Os insumos baixados do estoque com preço já entram sozinhos, não digite
+          de novo.
+        </p>
+      )}
 
-          {finalizadas.length > 0 && (
-            <div className="border-border space-y-2 border-t pt-4 first:border-t-0 first:pt-0">
-              <h3 className="text-corpo font-semibold">
-                {finalizadas.length}{' '}
-                {plural(
-                  finalizadas.length,
-                  'operação finalizada',
-                  'operações finalizadas',
-                )}{' '}
-                sem custo
-              </h3>
-              <p className="text-meta text-muted-foreground">
-                Operação finalizada não aceita edição. Na aba Operações do talhão, reabra,
-                informe o custo e finalize de novo.
-              </p>
-              <ul className="space-y-1">
-                {finalizadas.map((o) => (
-                  <li key={o.id} className="text-corpo">
-                    {APARENCIA_OPERACAO[o.type].rotulo}, {formatarData(o.date)}
-                  </li>
-                ))}
-              </ul>
+      {lista.isError ? (
+        <EstadoErro
+          titulo="Não deu para carregar as operações sem custo"
+          erro={lista.error}
+          aoTentarDeNovo={() => void lista.refetch()}
+        />
+      ) : lista.isPending ? (
+        <div role="status" aria-label="Carregando as operações" className="space-y-4">
+          {['a', 'b', 'c'].map((k) => (
+            <div key={k} className="space-y-2">
+              <Skeleton className="h-5 w-48" />
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-11 w-full max-w-sm" />
             </div>
+          ))}
+        </div>
+      ) : itens.length === 0 ? (
+        <div className="space-y-3">
+          <p role="status" className="text-corpo font-medium">
+            Todas as operações têm custo.
+          </p>
+          <Button
+            id={ID_DO_VOLTAR}
+            variant="secondary"
+            onClick={() => aoMudarAberto(false)}
+          >
+            Voltar ao resultado da safra
+          </Button>
+        </div>
+      ) : (
+        <>
+          <ul className="divide-border divide-y" aria-busy={lista.isPlaceholderData}>
+            {itens.map((o) => (
+              <LinhaDeCustoPendente
+                key={o.id}
+                operacao={o}
+                valor={campos[o.id] ?? ''}
+                erro={erros[o.id]}
+                salvando={salvando.has(o.id)}
+                saindo={saindo.has(o.id)}
+                travada={encerrada}
+                aoMudar={(valor) => mudar(o.id, valor)}
+                aoSair={() => conferir(o.id)}
+                aoSalvar={() => void salvar(o)}
+              />
+            ))}
+          </ul>
+          {totalPaginas > 1 ? (
+            <Paginacao
+              pagina={pagina}
+              totalPaginas={totalPaginas}
+              resumo={`mostrando ${primeiro}–${ultimo} de ${total}`}
+              aoAnterior={() => setPagina((p) => Math.max(0, p - 1))}
+              aoProxima={() => setPagina((p) => p + 1)}
+            />
+          ) : (
+            <p className="text-meta text-muted-foreground">
+              Mostrando {primeiro}–{ultimo} de {total}
+            </p>
           )}
         </>
       )}
