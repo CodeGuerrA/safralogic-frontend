@@ -12,7 +12,14 @@ import { ABAS_DO_TALHAO, ORDEM_DO_RESUMO } from './rotulosDaFicha'
  * de atenção" depende do dado, por isso a ficha pronta só entra quando o resumo inteiro
  * chegou: um bloco no lugar do outro, sem empurrar nada que já estava na tela (CLS).
  */
-export function EsqueletoDoTalhao({ aba }: { readonly aba: string }) {
+export function EsqueletoDoTalhao({
+  aba,
+  aoMedirLinha,
+}: {
+  readonly aba: string
+  /** Recebe a largura que a linha da safra mediu, para a ficha pronta já nascer com ela. */
+  readonly aoMedirLinha: (largura: number) => void
+}) {
   return (
     <div aria-busy="true" className="space-y-6">
       <p role="status" className="sr-only">
@@ -34,7 +41,7 @@ export function EsqueletoDoTalhao({ aba }: { readonly aba: string }) {
             <Skeleton className="my-1 h-4 w-32 max-w-full" />
           </Dado>
         ))}
-        faixa={<LinhaDaSafra operacoes={[]} carregando />}
+        faixa={<LinhaDaSafra operacoes={[]} carregando aoMedir={aoMedirLinha} />}
       />
 
       <Tabs asChild value={aba}>

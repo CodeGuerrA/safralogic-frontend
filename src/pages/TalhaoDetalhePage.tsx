@@ -94,6 +94,9 @@ export function TalhaoDetalhePage() {
   const talhao = talhoes.data?.find((t) => t.id === talhaoId)
   const fazenda = fazendas.data?.find((f) => f.id === talhao?.farmId)
 
+  // A largura que o esqueleto mediu na linha da safra, para a linha pronta nascer na medida.
+  const [larguraDaLinha, setLarguraDaLinha] = useState<number>()
+
   const [editarAberto, setEditarAberto] = useState(false)
   const [excluirAberto, setExcluirAberto] = useState(false)
   const excluirTalhao = useExcluirTalhao()
@@ -154,13 +157,14 @@ export function TalhaoDetalhePage() {
         carregando={carregando}
       />
 
-      {carregandoTopo && <EsqueletoDoTalhao aba={aba} />}
+      {carregandoTopo && <EsqueletoDoTalhao aba={aba} aoMedirLinha={setLarguraDaLinha} />}
 
       {talhao && !carregandoTopo && (
         <>
           <TopoDoTalhao
             talhao={talhao}
             fazenda={fazenda}
+            larguraDaLinha={larguraDaLinha}
             aoVerOperacoes={() => trocarAba('operacoes')}
             acoes={
               <AcoesDaFicha

@@ -52,15 +52,21 @@ interface LinhaDaSafraProps {
   /** Início da safra atual; sem ele, a operação mais antiga abre o trilho. */
   readonly inicio?: string | null
   readonly carregando?: boolean
+  /** A última largura medida do trilho, para a linha nascer na medida certa (CLS). */
+  readonly larguraInicial?: number
+  /** Avisa cada largura medida, para quem monta a linha guardá-la. */
+  readonly aoMedir?: (largura: number) => void
 }
 
 export function LinhaDaSafra({
   operacoes,
   inicio,
   carregando = false,
+  larguraInicial,
+  aoMedir,
 }: LinhaDaSafraProps) {
   const hoje = hojeIso()
-  const { ref, largura } = useLarguraDoTrilho()
+  const { ref, largura } = useLarguraDoTrilho(larguraInicial, aoMedir)
   const [aberto, setAberto] = useState<{ chave: string; ancora: HTMLElement } | null>(
     null,
   )

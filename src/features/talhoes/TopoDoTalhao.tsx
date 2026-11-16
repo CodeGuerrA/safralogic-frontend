@@ -40,6 +40,8 @@ interface TopoDoTalhaoProps {
   readonly aoVerOperacoes: () => void
   /** Editar e Excluir da ficha, no alto da caixa. */
   readonly acoes?: ReactNode
+  /** A largura que o esqueleto mediu para a linha da safra (evita o salto de altura). */
+  readonly larguraDaLinha?: number
 }
 
 /**
@@ -52,6 +54,7 @@ export function TopoDoTalhao({
   fazenda,
   aoVerOperacoes,
   acoes,
+  larguraDaLinha,
 }: TopoDoTalhaoProps) {
   const operacoes = useQuery({ queryKey: ['operacoes'], queryFn: listarOperacoes })
   const ciclos = useQuery({
@@ -182,6 +185,7 @@ export function TopoDoTalhao({
             operacoes={daSafra}
             inicio={cicloAtivo?.startDate}
             carregando={carregando}
+            larguraInicial={larguraDaLinha}
           />
         }
       />
