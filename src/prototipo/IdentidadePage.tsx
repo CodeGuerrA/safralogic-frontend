@@ -211,7 +211,7 @@ export function IdentidadePage() {
 
       <Secao
         titulo="Cor com função"
-        descricao="Verde só na ação principal, no foco e no item selecionado. Estado tem cor e sempre tem texto. Categoria de operação é um ponto colorido ao lado do nome, nunca texto branco sobre a cor."
+        descricao="Verde só na ação principal, no foco e no item selecionado. Estado tem cor e sempre tem texto. Categoria de operação é o ícone e o nome escrito, nunca texto branco sobre a cor."
       >
         <div className="grid gap-4 lg:grid-cols-3">
           <div className="bg-card border-border rounded-cartao space-y-4 border p-5">
