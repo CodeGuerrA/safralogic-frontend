@@ -908,7 +908,7 @@ export interface Alerta {
   id: number
   type: TipoAlerta
   severity: GravidadeAlerta
-  /** Frase pronta, em português, escrita pelo servidor no dia em que o alerta nasceu. */
+  /** Frase pronta, em português, escrita pelo servidor; não leva os dias de atraso (eles envelhecem: vão em `daysLate`). */
   message: string
   farmId: number | null
   farmName: string | null
@@ -918,6 +918,8 @@ export interface Alerta {
   operationId: number | null
   /** Dia da operação ou do laudo, ISO (AAAA-MM-DD). */
   referenceDate: string | null
+  /** Dias de atraso contados hoje pelo servidor; só no alerta de operação atrasada. */
+  daysLate: number | null
   read: boolean
   resolved: boolean
   readAt: string | null
