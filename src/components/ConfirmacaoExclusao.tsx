@@ -44,7 +44,7 @@ export function ConfirmacaoExclusao({
   return (
     <Alerta.Root open={aberto} onOpenChange={aoMudarAberto}>
       <Alerta.Portal>
-        <Alerta.Overlay className="overlay-modal fixed inset-0 z-50 bg-black/50" />
+        <Alerta.Overlay className="overlay-modal fixed inset-0 z-50 bg-veu-modal" />
         <Alerta.Content className="conteudo-modal bg-card text-foreground border-border rounded-modal fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 border p-5 shadow-xl">
           <Alerta.Title className="text-destaque font-semibold">{titulo}</Alerta.Title>
           <Alerta.Description className="text-corpo text-muted-foreground mt-1">

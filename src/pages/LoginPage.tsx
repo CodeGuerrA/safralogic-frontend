@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { Eye, EyeOff, Leaf, Lock, TriangleAlert, User } from 'lucide-react'
+import { Eye, EyeOff, Lock, TriangleAlert, User } from 'lucide-react'
+import { SimboloSafraLogic } from '@/components/layout/MarcaSafraLogic'
 import { useAuth } from '@/features/auth/useAuth'
 import { useLoginForm } from '@/features/auth/useLoginForm'
 import { Button } from '@/components/ui/button'
@@ -75,7 +76,7 @@ export function LoginPage() {
   const linhasTitulo = ['Do talhão ao relatório,', 'a safra inteira sob controle.']
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-slate-950">
+    <div className="bg-sidebar relative min-h-dvh overflow-hidden">
       {/* Abertura: cortina escura com a marca ao centro, que depois migra para o topo */}
       <AnimatePresence>
         {mostrarIntro && (
@@ -89,14 +90,14 @@ export function LoginPage() {
              * usuário ficaria com a tela bloqueada. Assim, no pior caso ele vê
              * uma cortina que não sai, mas continua conseguindo usar o login.
              */
-            className="pointer-events-none fixed inset-0 z-50 grid place-items-center bg-slate-950"
+            className="bg-sidebar pointer-events-none fixed inset-0 z-50 grid place-items-center"
             exit={{ opacity: 0, transition: { duration: 0.45, ease: 'easeInOut' } }}
           >
             <motion.div layoutId="marca-safralogic" className="flex items-center gap-4">
-              <span className="grid size-16 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/20">
-                <Leaf className="size-8 text-white" aria-hidden />
+              <span className="bg-sidebar-selecionado text-sidebar-active rounded-controle grid size-16 place-items-center">
+                <SimboloSafraLogic className="size-8" />
               </span>
-              <span className="text-4xl font-semibold tracking-tight text-white">
+              <span className="text-sidebar-foreground text-4xl font-semibold tracking-tight">
                 SafraLogic
               </span>
             </motion.div>
@@ -116,13 +117,14 @@ export function LoginPage() {
         className="ken-burns absolute inset-0 size-full object-cover contrast-[1.12] saturate-[1.2]"
       />
       {/*
-        Véus bem mais leves do que antes. Eles foram calibrados quando o cartão
+        Véus na cor da moldura (--sidebar), a mesma do menu e do topo do sistema: o login e o
+        lado de dentro falam a mesma cor. Bem mais leves do que antes. Eles foram calibrados quando o cartão
         era de vidro com texto branco e precisava de fundo escuro; agora o
         cartão é sólido e opaco, então o escurecimento só precisa servir ao
         título da esquerda. Era isso que deixava a foto lavada.
       */}
       <div
-        className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/45 to-slate-950/25"
+        className="from-sidebar/95 via-sidebar/45 to-sidebar/25 absolute inset-0 bg-gradient-to-t"
         aria-hidden
       />
       {/*
@@ -131,26 +133,16 @@ export function LoginPage() {
         e a foto tem áreas claras.
       */}
       <div
-        className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/30 to-transparent"
-        aria-hidden
-      />
-      {/*
-        Véu de cor em verde, não azul: a foto é de milho e o verde já está lá,
-        então a cor conversa com a imagem em vez de brigar. Começa transparente
-        e só aparece no canto inferior direito, longe do texto — foi assim que
-        o título deixou de parecer apagado.
-      */}
-      <div
-        className="absolute inset-0 bg-gradient-to-br from-transparent via-transparent to-emerald-500/12"
+        className="from-sidebar/85 via-sidebar/30 absolute inset-0 bg-gradient-to-r to-transparent"
         aria-hidden
       />
 
       <div className="relative mx-auto flex min-h-screen max-w-6xl flex-col px-6 py-10 lg:px-10">
-        <header className="flex items-center gap-3 text-white">
+        <header className="text-sidebar-foreground flex items-center gap-3">
           {!mostrarIntro && (
             <motion.div layoutId="marca-safralogic" className="flex items-center gap-3">
-              <span className="grid size-10 place-items-center rounded-xl bg-white/10 ring-1 ring-white/20">
-                <Leaf className="size-5" aria-hidden />
+              <span className="bg-sidebar-selecionado text-sidebar-active rounded-controle grid size-10 place-items-center">
+                <SimboloSafraLogic />
               </span>
               <span className="text-xl font-semibold tracking-tight">SafraLogic</span>
             </motion.div>
@@ -159,7 +151,7 @@ export function LoginPage() {
 
         <div className="grid flex-1 items-center gap-12 py-12 lg:grid-cols-2">
           {/* Manifesto */}
-          <div className="hidden text-white lg:block">
+          <div className="text-sidebar-foreground hidden lg:block">
             <h1 className="text-5xl leading-[1.05] font-bold tracking-tight xl:text-6xl">
               {linhasTitulo.map((linha, i) => (
                 <span key={linha} className="block overflow-hidden pb-1">
@@ -168,7 +160,7 @@ export function LoginPage() {
                     variants={linhaMascara}
                     initial="oculto"
                     animate={mostrarIntro ? 'oculto' : 'visivel'}
-                    className="block text-white"
+                    className="block"
                   >
                     {linha}
                   </motion.span>
@@ -181,7 +173,7 @@ export function LoginPage() {
               variants={cascata}
               initial="oculto"
               animate={mostrarIntro ? 'oculto' : 'visivel'}
-              className="mt-6 max-w-md text-lg leading-relaxed text-white/70"
+              className="text-sidebar-muted mt-6 max-w-md text-lg leading-relaxed"
             >
               Visitas, operações, laudos e ciclos no mesmo lugar, com o assistente
               agronômico a um clique.
@@ -201,13 +193,13 @@ export function LoginPage() {
                   animate={mostrarIntro ? 'oculto' : 'visivel'}
                 >
                   <dt className="text-base font-semibold">{titulo}</dt>
-                  <dd className="text-sm text-white/50">{desc}</dd>
+                  <dd className="text-sidebar-muted text-sm">{desc}</dd>
                 </motion.div>
               ))}
             </dl>
           </div>
 
-          {/* Cartão de vidro */}
+          {/* Cartão de entrada */}
           <motion.div
             initial={{ opacity: 0, y: semMovimento ? 0 : 30 }}
             animate={mostrarIntro ? { opacity: 0, y: 30 } : { opacity: 1, y: 0 }}
@@ -256,7 +248,7 @@ export function LoginPage() {
                       <Input
                         id="username"
                         autoComplete="username"
-                        /* Campo branco sobre cartão slate-50: invertido de
+                        /* Campo branco sobre cartão claro (--background): invertido de
                            propósito, para o campo se destacar do cartão. */
                         className="bg-card pl-9"
                         invalid={!!errors.username}
@@ -336,7 +328,7 @@ export function LoginPage() {
           </motion.div>
         </div>
 
-        <p className="text-meta text-white/60">© 2026 SafraLogic</p>
+        <p className="text-meta text-sidebar-muted">© 2026 SafraLogic</p>
       </div>
     </div>
   )

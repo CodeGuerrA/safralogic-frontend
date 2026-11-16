@@ -143,7 +143,7 @@ export function ModalPadrao({
     <>
       <Dialogo.Root open={aberto} onOpenChange={pedirFechamento}>
         <Dialogo.Portal>
-          <Dialogo.Overlay className="overlay-modal fixed inset-0 z-50 bg-black/40" />
+          <Dialogo.Overlay className="overlay-modal fixed inset-0 z-50 bg-veu-modal" />
           <Dialogo.Content
             className={cn(
               'conteudo-modal-padrao bg-card text-foreground sm:rounded-modal sm:border-border fixed inset-0 z-50 flex flex-col outline-none sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[calc(100dvh-4rem)] sm:w-full sm:-translate-x-1/2 sm:-translate-y-1/2 sm:border sm:shadow-xl', // design-ok: o contêiner do diálogo só recebe foco programático; o Radix leva o foco ao primeiro campo
@@ -235,7 +235,7 @@ export function ModalPadrao({
 
       <Alerta.Root open={confirmando} onOpenChange={setConfirmando}>
         <Alerta.Portal>
-          <Alerta.Overlay className="overlay-modal fixed inset-0 z-50 bg-black/50" />
+          <Alerta.Overlay className="overlay-modal fixed inset-0 z-50 bg-veu-modal" />
           <Alerta.Content className="conteudo-modal bg-card text-foreground border-border rounded-modal fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 border p-5 shadow-xl">
             <Alerta.Title className="text-destaque font-semibold">
               Descartar {oQueSePerde}?

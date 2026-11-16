@@ -139,6 +139,9 @@
   --visor-accent: #6ee7b7; /* emerald-300 */
   --visor-warning: #fcd34d; /* amber-300 */
   --visor-line: rgb(255 255 255 / 0.12);
+  /* Véu atrás de diálogo e gaveta: o verde da moldura, não preto nem azul, para o
+     sistema inteiro escurecer numa cor só (login, menu e diálogos). */
+  --veu-modal: color-mix(in oklab, var(--sidebar) 55%, transparent);
   --fita: #ffffff;
   --fita-borda: #e2e8f0;
 
@@ -201,6 +204,7 @@
   --color-sidebar-hover: var(--sidebar-hover);
   --color-sidebar-selecionado: var(--sidebar-selecionado);
 
+  --color-veu-modal: var(--veu-modal);
   --color-visor: var(--visor);
   --color-visor-foreground: var(--visor-foreground);
   --color-visor-muted: var(--visor-muted);
@@ -430,7 +434,7 @@
   }
 
   .conteudo-gaveta[data-state='closed'] {
-    animation: gaveta-sai 160ms ease-in forwards;
+    animation: gaveta-sai 180ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
   }
 
   /*

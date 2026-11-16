@@ -27,7 +27,7 @@ export function SheetContent({
 }: Readonly<SheetContentProps>) {
   return (
     <Primitiva.Portal>
-      <Primitiva.Overlay className="overlay-modal fixed inset-0 z-50 bg-black/40" />
+      <Primitiva.Overlay className="overlay-modal fixed inset-0 z-50 bg-veu-modal" />
       <Primitiva.Content
         style={
           { '--gaveta-origem': lado === 'esquerda' ? '-100%' : '100%' } as CSSProperties
