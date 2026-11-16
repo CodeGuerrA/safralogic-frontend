@@ -35,9 +35,23 @@ export interface EntradaAssistente {
   mimeType: string | null
 }
 
-/** Só caminho interno do portal: `//host` e `https://` levariam para fora. */
-function linkInterno(link: unknown): string | null {
-  return typeof link === 'string' && link.startsWith('/') && !link.startsWith('//') ? link : null
+const CAMINHO_INTERNO = /^\/(?![/\\])[A-Za-z0-9/_\-?=&#.%]*$/
+
+/**
+ * Só caminho interno do portal. A lista de caracteres barra a barra invertida
+ * ("/\\evil.com" o navegador lê como "//evil.com") e os de controle; a conferência
+ * pela URL resolvida garante a mesma origem, e o que volta é só caminho, busca e âncora.
+ */
+export function linkInterno(link: unknown): string | null {
+  if (typeof link !== 'string' || !CAMINHO_INTERNO.test(link)) return null
+  try {
+    const origem = globalThis.location.origin
+    const url = new URL(link, origem)
+    if (url.origin !== origem) return null
+    return url.pathname + url.search + url.hash
+  } catch {
+    return null
+  }
 }
 
 const MAPA_TIPO_ACAO: Record<string, TipoAcao> = {

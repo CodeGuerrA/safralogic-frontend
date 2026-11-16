@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { decidirAcao, enviarMensagemAssistente, type EventoAssistente } from './assistente'
+import { decidirAcao, enviarMensagemAssistente, linkInterno, type EventoAssistente } from './assistente'
 
 function respostaSse(linhas: string[]) {
   const codificador = new TextEncoder()
@@ -133,5 +133,31 @@ describe('decidirAcao', () => {
       situacao: 'falhou',
       mensagem: 'Esta safra já foi encerrada.',
     })
+  })
+})
+
+describe('linkInterno', () => {
+  it.each([
+    '/\\evil.com',
+    '/\\\\evil.com',
+    '//evil.com',
+    '/%5Cevil.com/../x\\y',
+    'https://evil.com',
+    'javascript:alert(1)',
+    '/fazendas/12\n',
+    '/fazendas/12\t',
+    '',
+  ])('recusa %j', (link) => {
+    expect(linkInterno(link)).toBeNull()
+  })
+
+  it('recusa o que não é texto', () => {
+    expect(linkInterno(null)).toBeNull()
+    expect(linkInterno(42)).toBeNull()
+  })
+
+  it('aceita caminho com busca e âncora e devolve pathname, busca e âncora', () => {
+    expect(linkInterno('/fazendas/12?aba=talhoes#x')).toBe('/fazendas/12?aba=talhoes#x')
+    expect(linkInterno('/talhoes/7')).toBe('/talhoes/7')
   })
 })
