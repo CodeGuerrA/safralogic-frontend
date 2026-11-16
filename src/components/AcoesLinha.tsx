@@ -1,12 +1,7 @@
+import type { MouseEvent } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import { Check, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { Check, Pencil, Trash2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 
 interface AcaoExtra {
   rotulo: string
@@ -17,25 +12,22 @@ interface AcaoExtra {
 interface AcoesLinhaProps {
   readonly aoEditar?: () => void
   readonly aoExcluir?: () => void
-  /** Ação extra opcional no topo do menu (ex.: finalizar operação, baixar PDF). */
+  /** Ação extra opcional, a primeira da linha (ex.: finalizar operação, baixar PDF). */
   readonly acaoExtra?: AcaoExtra
-  /** Mais de uma ação extra, na ordem do menu (ex.: baixar e gerar diagnóstico do laudo). */
+  /** Mais de uma ação extra, na ordem (ex.: baixar e gerar diagnóstico do laudo). */
   readonly acoesExtras?: readonly AcaoExtra[]
-  /** Nome do registro — entra no rótulo acessível do gatilho. */
+  /** Nome do registro: completa o nome lido de cada botão ("Editar Talhão 01"). */
   readonly descricao: string
 }
 
 /**
- * Menu de ações da linha.
+ * Ações da linha, escritas e à vista. O menu de três pontos saiu (Carlos,
+ * 16/11/2026: "odeio aquilo"): quem não conhece o sistema não adivinha o que mora
+ * atrás dele. Para não encher a tabela, cada botão é só texto, sem fundo; Excluir
+ * vem por último, em vermelho e afastado, e a confirmação continua na janela.
  *
- * O sistema anterior tinha uma coluna "Ações" com botões soltos em cada
- * linha, o que enche a tabela de ruído visual em telas com muitos registros.
- * Aqui vira um menu discreto, e as ações destrutivas ficam separadas por
- * divisor — clicar em excluir por engano é o erro clássico de tabela.
- *
- * Editar/Excluir só aparecem se a tela passar o handler — análise de solo,
- * por exemplo, não tem edição (o backend não expõe isso), e mostrar um
- * "Editar" que não faz nada é pior do que não mostrar.
+ * Editar/Excluir só aparecem se a tela passar o handler: análise de solo, por
+ * exemplo, não tem edição (o backend não expõe isso).
  */
 export function AcoesLinha({
   aoEditar,
@@ -45,48 +37,52 @@ export function AcoesLinha({
   descricao,
 }: AcoesLinhaProps) {
   const extras = acaoExtra ? [acaoExtra, ...acoesExtras] : acoesExtras
+  // O clique no botão não pode abrir a linha, que também é clicável.
+  const so = (acao: () => void) => (e: MouseEvent) => {
+    e.stopPropagation()
+    acao()
+  }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label={`Ações de ${descricao}`}
-        onClick={(e) => e.stopPropagation()}
-        className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring grid size-10 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none max-lg:size-11"
-      >
-        <MoreHorizontal className="size-5" aria-hidden />
-      </DropdownMenuTrigger>
-
-      <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-        {extras.length > 0 && (
-          <>
-            {extras.map(({ rotulo, aoSelecionar, icone: Icone = Check }) => (
-              <DropdownMenuItem key={rotulo} onSelect={aoSelecionar}>
-                <Icone aria-hidden />
-                {rotulo}
-              </DropdownMenuItem>
-            ))}
-            {(aoEditar || aoExcluir) && <DropdownMenuSeparator />}
-          </>
-        )}
-        {aoEditar && (
-          <>
-            <DropdownMenuItem onSelect={aoEditar}>
-              <Pencil aria-hidden />
-              Editar
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-          </>
-        )}
-        {aoExcluir && (
-          <DropdownMenuItem
-            onSelect={aoExcluir}
-            className="text-destructive-strong focus:bg-destructive-subtle data-[highlighted]:bg-destructive-subtle"
-          >
-            <Trash2 className="text-destructive-strong!" aria-hidden />
-            Excluir
-          </DropdownMenuItem>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    // Lado a lado à direita na tabela (a coluna cresce até caber); no celular, embaixo do cartão, à esquerda.
+    <div className="flex flex-wrap items-center gap-1 md:flex-nowrap md:justify-end">
+      {extras.map(({ rotulo, aoSelecionar, icone: Icone = Check }) => (
+        <Button
+          key={rotulo}
+          variant="ghost"
+          size="sm"
+          onClick={so(aoSelecionar)}
+          aria-label={`${rotulo}: ${descricao}`}
+          className="max-lg:h-11 max-md:first:-ml-3 md:last:-mr-3"
+        >
+          <Icone aria-hidden />
+          {rotulo}
+        </Button>
+      ))}
+      {aoEditar && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={so(aoEditar)}
+          aria-label={`Editar ${descricao}`}
+          className="max-lg:h-11 max-md:first:-ml-3 md:last:-mr-3"
+        >
+          <Pencil aria-hidden />
+          Editar
+        </Button>
+      )}
+      {aoExcluir && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={so(aoExcluir)}
+          aria-label={`Excluir ${descricao}`}
+          className="text-destructive-strong hover:bg-destructive-subtle hover:text-destructive-strong ml-1 max-lg:h-11 max-md:first:-ml-3 md:last:-mr-3"
+        >
+          <Trash2 aria-hidden />
+          Excluir
+        </Button>
+      )}
+    </div>
   )
 }

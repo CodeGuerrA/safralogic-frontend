@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 // Contexto e hook ficam em arquivo próprio: este exporta só componentes (Fast Refresh).
 import { DentroDaSuperficie, MOLDURA } from './moldura'
@@ -24,13 +24,16 @@ export function Superficie({ className, children, ...props }: ComponentProps<'di
 export function SuperficieTitulo({
   titulo,
   contagem,
+  acoes,
 }: {
   readonly titulo: string
   /** Some enquanto carrega, em vez de mostrar 0. */
   readonly contagem?: number
+  /** Ações da caixa, à direita da faixa (ex.: Editar e Excluir da ficha). */
+  readonly acoes?: ReactNode
 }) {
   return (
-    <div className="bg-muted/60 border-border flex min-h-12 items-center border-b px-4 sm:px-6">
+    <div className="bg-muted/60 border-border flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-1 sm:px-6">
       <h2 className="text-corpo font-medium">
         {titulo}
         {contagem !== undefined && (
@@ -39,6 +42,7 @@ export function SuperficieTitulo({
           </span>
         )}
       </h2>
+      {acoes}
     </div>
   )
 }
