@@ -1,21 +1,14 @@
 import { useMemo, useState } from 'react'
-import { useQueries, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Download, Eye, FilePlus, LoaderCircle, RotateCcw, Send } from 'lucide-react'
 import { toast } from 'sonner'
 import { ApiError } from '@/data/erro-da-api'
 import {
-  fazendasOptions,
-  type Produtor,
-  produtoresOptions,
-  talhoesOptions,
-} from '@/data/cadastros'
-import {
   MOTIVO_FALHA_RELATORIO,
   ROTULO_SITUACAO_RELATORIO,
   ROTULO_TIPO_RELATORIO,
   baixarPdfRelatorio,
-  ciclosDoRelatorioOptions,
   relatoriosOptions,
   useGerarRelatorio,
   type Relatorio,
@@ -28,6 +21,7 @@ import { BotaoDaSecao } from '@/components/Secao'
 import { EnviarRelatorioDialog } from '@/features/relatorios/EnviarRelatorioDialog'
 import { GerarRelatorioDialog } from '@/features/relatorios/GerarRelatorioDialog'
 import { AcoesLinha } from '@/components/AcoesLinha'
+import { useReferenciasDosRelatorios } from '@/features/relatorios/useReferenciasDosRelatorios'
 import { PreviewPdfDialog } from '@/features/talhoes/PreviewPdfDialog'
 import { salvarBlobComoArquivo } from '@/lib/arquivo'
 import { CabecalhoPagina } from '@/components/CabecalhoPagina'
@@ -60,9 +54,6 @@ export function RelatoriosPage() {
     refetchInterval: (query) =>
       temRelatorioEmGeracao(query.state.data) ? INTERVALO_ACOMPANHAMENTO_MS : false,
   })
-  const talhoes = useQuery(talhoesOptions())
-  const fazendas = useQuery(fazendasOptions())
-  const produtores = useQuery(produtoresOptions())
   const [previewAlvo, setPreviewAlvo] = useState<Relatorio | null>(null)
   const [envioAlvo, setEnvioAlvo] = useState<Relatorio | null>(null)
   const [gerarAberto, setGerarAberto] = useState(false)
@@ -78,41 +69,9 @@ export function RelatoriosPage() {
     }
   }
 
-  const fieldIdsComCiclo = useMemo(() => {
-    const ids = new Set<number>()
-    for (const r of relatorios.data ?? []) if (r.cycleId) ids.add(r.fieldId)
-    return [...ids]
-  }, [relatorios.data])
-
-  const ciclosPorTalhao = useQueries({
-    queries: fieldIdsComCiclo.map((fieldId) => ciclosDoRelatorioOptions(fieldId)),
-  })
-
-  const nomeTalhao = useMemo(() => {
-    const mapa = new Map<number, string>()
-    for (const t of talhoes.data ?? []) mapa.set(t.id, t.name)
-    return mapa
-  }, [talhoes.data])
-
-  const nomeCiclo = useMemo(() => {
-    const mapa = new Map<number, string>()
-    for (const consulta of ciclosPorTalhao) {
-      for (const c of consulta.data ?? []) mapa.set(c.id, c.name)
-    }
-    return mapa
-  }, [ciclosPorTalhao])
-
-  /** talhão → fazenda → produtor, pra prefiller o destinatário no envio. */
-  const produtorDoTalhao = useMemo(() => {
-    const fazendaPorId = new Map((fazendas.data ?? []).map((f) => [f.id, f]))
-    const produtorPorId = new Map((produtores.data ?? []).map((p) => [p.id, p]))
-    const mapa = new Map<number, Produtor | undefined>()
-    for (const t of talhoes.data ?? []) {
-      const fazenda = fazendaPorId.get(t.farmId)
-      mapa.set(t.id, fazenda ? produtorPorId.get(fazenda.producerId) : undefined)
-    }
-    return mapa
-  }, [talhoes.data, fazendas.data, produtores.data])
+  const { nomeTalhao, nomeCiclo, produtorDoTalhao } = useReferenciasDosRelatorios(
+    relatorios.data,
+  )
 
   /*
    * Nomes cruzados nos dados, como em fazendas e talhões: a busca da tabela compara o

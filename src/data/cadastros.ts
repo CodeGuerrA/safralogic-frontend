@@ -1,10 +1,18 @@
+import { useQueries } from '@tanstack/react-query'
+import { fazendasOptions } from '@/features/fazendas/data/consultas'
+import { operacoesOptions } from '@/features/operacoes/data/consultas'
+import { produtoresOptions } from '@/features/produtores/data/consultas'
+import { talhoesOptions } from '@/features/talhoes/data/lista'
+
 /**
- * Entrada única das quatro listas de cadastro que as telas cruzam no cliente (produtores, fazendas,
- * talhões e operações). Cada página que monta o "talhão → fazenda → produtor" importava as quatro
- * fábricas de quatro features; esta fachada deixa a página com uma dependência só (solid-srp, facade).
- * A definição de cada consulta continua na `data/` da sua feature.
+ * As quatro listas de cadastro que as telas cruzam no cliente (talhão → fazenda → produtor, mais as
+ * operações para o atraso). Seis páginas repetiam o mesmo `useQueries` com as mesmas quatro chaves;
+ * aqui fica a montagem uma vez (dry). Cada consulta continua definida na `data/` da sua feature e
+ * cada página decide o que fazer com os erros e com o carregamento.
  */
-export { fazendasOptions, type Fazenda } from '@/features/fazendas/data/consultas'
-export { operacoesOptions, type Operacao } from '@/features/operacoes/data/consultas'
-export { produtoresOptions, type Produtor } from '@/features/produtores/data/consultas'
-export { talhoesOptions, type Talhao } from '@/features/talhoes/data/lista'
+export function useCadastros() {
+  const [produtores, fazendas, talhoes, operacoes] = useQueries({
+    queries: [produtoresOptions(), fazendasOptions(), talhoesOptions(), operacoesOptions()],
+  })
+  return { produtores, fazendas, talhoes, operacoes }
+}

@@ -1,15 +1,9 @@
 import { useMemo, useState } from 'react'
-import { useQueries } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { toast } from 'sonner'
 import { ApiError } from '@/data/erro-da-api'
-import {
-  type Fazenda,
-  fazendasOptions,
-  operacoesOptions,
-  produtoresOptions,
-  talhoesOptions,
-} from '@/data/cadastros'
+import { useCadastros } from '@/data/cadastros'
+import type { Fazenda } from '@/features/fazendas/data/consultas'
 import { useExcluirFazenda } from '@/features/fazendas/data/gravacoes'
 import { formatarArea } from '@/lib/formatadores'
 import { useCrudDialogs } from '@/lib/useCrudDialogs'
@@ -54,14 +48,7 @@ interface FazendaNaTela extends Fazenda {
 export function FazendasPage() {
   const excluir = useExcluirFazenda()
 
-  const [fazendas, produtores, talhoes, operacoes] = useQueries({
-    queries: [
-      fazendasOptions(),
-      produtoresOptions(),
-      talhoesOptions(),
-      operacoesOptions(),
-    ],
-  })
+  const { fazendas, produtores, talhoes, operacoes } = useCadastros()
 
   // Sem as operações a coluna diria "Em dia" sem ser verdade: erro também.
   const erro = fazendas.error ?? produtores.error ?? talhoes.error ?? operacoes.error

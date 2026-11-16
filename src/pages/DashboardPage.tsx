@@ -1,17 +1,11 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { useQueries } from '@tanstack/react-query'
 import { CalendarPlus, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { ApiError } from '@/data/erro-da-api'
-import {
-  fazendasOptions,
-  type Operacao,
-  operacoesOptions,
-  produtoresOptions,
-  type Talhao,
-  talhoesOptions,
-} from '@/data/cadastros'
+import { useCadastros } from '@/data/cadastros'
+import type { Talhao } from '@/features/talhoes/data/lista'
+import type { Operacao } from '@/features/operacoes/data/consultas'
 import {
   useAtualizarListaDeOperacoes,
   useAtualizarOperacoes,
@@ -105,14 +99,7 @@ function visaoAberta(visao: string | null, celular: boolean): Visao {
 }
 
 export function DashboardPage() {
-  const [produtores, fazendas, talhoes, operacoes] = useQueries({
-    queries: [
-      produtoresOptions(),
-      fazendasOptions(),
-      talhoesOptions(),
-      operacoesOptions(),
-    ],
-  })
+  const { produtores, fazendas, talhoes, operacoes } = useCadastros()
 
   const carregando =
     produtores.isPending || fazendas.isPending || talhoes.isPending || operacoes.isPending

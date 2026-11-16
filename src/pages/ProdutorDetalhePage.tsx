@@ -1,16 +1,10 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useQueries } from '@tanstack/react-query'
 import { ArrowLeft, Mail, SearchX } from 'lucide-react'
 import { toast } from 'sonner'
 import { ApiError } from '@/data/erro-da-api'
-import {
-  type Fazenda,
-  fazendasOptions,
-  operacoesOptions,
-  produtoresOptions,
-  talhoesOptions,
-} from '@/data/cadastros'
+import { useCadastros } from '@/data/cadastros'
+import type { Fazenda } from '@/features/fazendas/data/consultas'
 import { useExcluirProdutor } from '@/features/produtores/data/gravacoes'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Aviso } from '@/components/Aviso'
@@ -43,14 +37,7 @@ export function ProdutorDetalhePage() {
   const navigate = useNavigate()
   const excluir = useExcluirProdutor()
 
-  const [produtores, fazendas, talhoes, operacoes] = useQueries({
-    queries: [
-      produtoresOptions(),
-      fazendasOptions(),
-      talhoesOptions(),
-      operacoesOptions(),
-    ],
-  })
+  const { produtores, fazendas, talhoes, operacoes } = useCadastros()
 
   // Sem talhões e operações, o resumo e a lista diriam "Em dia" sem ser verdade: erro também.
   const erro = produtores.error ?? fazendas.error ?? talhoes.error ?? operacoes.error

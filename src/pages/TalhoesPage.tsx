@@ -1,23 +1,12 @@
-import { useMemo, useState } from 'react'
-import { useQueries } from '@tanstack/react-query'
+import { useMemo } from 'react'
 import type { ColumnDef } from '@tanstack/react-table'
 import { toast } from 'sonner'
-import { ApiError } from '@/data/erro-da-api'
-import {
-  fazendasOptions,
-  type Operacao,
-  operacoesOptions,
-  produtoresOptions,
-  type Talhao,
-  talhoesOptions,
-} from '@/data/cadastros'
-import { useAtualizarTalhoes, useExcluirTalhao, useRestaurarTalhao } from '@/features/talhoes/data/lista'
+import { useCadastros } from '@/data/cadastros'
+import type { Operacao } from '@/features/operacoes/data/consultas'
+import type { Talhao } from '@/features/talhoes/data/lista'
+import { useExclusaoDeTalhao } from '@/features/talhoes/useExclusaoDeTalhao'
 import { formatarArea } from '@/lib/formatadores'
 import { useCrudDialogs } from '@/lib/useCrudDialogs'
-import {
-  avisarExclusaoComDesfazer,
-  DESCRICAO_TALHAO_RESTAURADO,
-} from '@/lib/desfazerExclusao'
 import { TabelaDados } from '@/components/TabelaDados'
 import type { FiltroDaLista, OrdenacaoDaLista } from '@/components/filtrosDaLista'
 import { EstadoErro } from '@/components/EstadoErro'
@@ -49,18 +38,7 @@ interface TalhaoNaTela extends Talhao {
 }
 
 export function TalhoesPage() {
-  const excluir = useExcluirTalhao()
-  const restaurar = useRestaurarTalhao()
-  const atualizarTalhoes = useAtualizarTalhoes()
-
-  const [talhoes, fazendas, produtores, operacoes] = useQueries({
-    queries: [
-      talhoesOptions(),
-      fazendasOptions(),
-      produtoresOptions(),
-      operacoesOptions(),
-    ],
-  })
+  const { talhoes, fazendas, produtores, operacoes } = useCadastros()
 
   // Sem as operações a coluna diria "Nenhuma agendada" sem ser verdade: erro também.
   const erro = talhoes.error ?? fazendas.error ?? produtores.error ?? operacoes.error
@@ -75,33 +53,9 @@ export function TalhoesPage() {
     abrirExclusao,
     aoMudarExclusaoAberta,
   } = useCrudDialogs<Talhao>()
-  const [excluindo, setExcluindo] = useState(false)
-  const [erroExclusao, setErroExclusao] = useState<string | null>(null)
-
-  async function confirmarExclusao() {
-    if (!itemExclusao) return
-    setExcluindo(true)
-    setErroExclusao(null)
-    try {
-      await excluir.mutateAsync(itemExclusao.id)
-      aoMudarExclusaoAberta(false)
-      const { id, name } = itemExclusao
-      avisarExclusaoComDesfazer({
-        titulo: 'Talhão excluído',
-        descricao: name,
-        restaurar: () => restaurar.mutateAsync(id),
-        aoRestaurar: atualizarTalhoes,
-        tituloRestaurado: 'Talhão restaurado',
-        descricaoRestaurado: DESCRICAO_TALHAO_RESTAURADO,
-      })
-    } catch (error) {
-      setErroExclusao(
-        error instanceof ApiError ? error.message : 'Não foi possível excluir o talhão.',
-      )
-    } finally {
-      setExcluindo(false)
-    }
-  }
+  const { excluindo, erroExclusao, confirmarExclusao } = useExclusaoDeTalhao(itemExclusao, () =>
+    aoMudarExclusaoAberta(false),
+  )
 
   /*
    * Join de dois níveis: talhão → fazenda → produtor. É o caso que mais

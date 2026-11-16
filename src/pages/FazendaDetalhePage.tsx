@@ -1,16 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useQueries } from '@tanstack/react-query'
 import { ArrowLeft, SearchX } from 'lucide-react'
 import { toast } from 'sonner'
 import { ApiError } from '@/data/erro-da-api'
-import {
-  fazendasOptions,
-  operacoesOptions,
-  produtoresOptions,
-  type Talhao,
-  talhoesOptions,
-} from '@/data/cadastros'
+import { useCadastros } from '@/data/cadastros'
+import type { Talhao } from '@/features/talhoes/data/lista'
 import { useExcluirFazenda } from '@/features/fazendas/data/gravacoes'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Aviso } from '@/components/Aviso'
@@ -44,14 +38,7 @@ export function FazendaDetalhePage() {
   const navigate = useNavigate()
   const excluir = useExcluirFazenda()
 
-  const [fazendas, produtores, talhoes, operacoes] = useQueries({
-    queries: [
-      fazendasOptions(),
-      produtoresOptions(),
-      talhoesOptions(),
-      operacoesOptions(),
-    ],
-  })
+  const { fazendas, produtores, talhoes, operacoes } = useCadastros()
 
   // Sem as operações, a lista diria "Nenhuma agendada" sem ser verdade: erro também.
   const erro = fazendas.error ?? produtores.error ?? talhoes.error ?? operacoes.error

@@ -1,16 +1,10 @@
 import { useMemo, useState } from 'react'
-import { useQueries } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Mail } from 'lucide-react'
 import { toast } from 'sonner'
 import { ApiError } from '@/data/erro-da-api'
-import {
-  fazendasOptions,
-  operacoesOptions,
-  type Produtor,
-  produtoresOptions,
-  talhoesOptions,
-} from '@/data/cadastros'
+import { useCadastros } from '@/data/cadastros'
+import type { Produtor } from '@/features/produtores/data/consultas'
 import { useExcluirProdutor } from '@/features/produtores/data/gravacoes'
 import { formatarTelefone } from '@/lib/formatadores'
 import { useCrudDialogs } from '@/lib/useCrudDialogs'
@@ -41,14 +35,7 @@ const ORDENACOES: OrdenacaoDaLista[] = [
 export function ProdutoresPage() {
   const excluir = useExcluirProdutor()
 
-  const [produtores, fazendas, talhoes, operacoes] = useQueries({
-    queries: [
-      produtoresOptions(),
-      fazendasOptions(),
-      talhoesOptions(),
-      operacoesOptions(),
-    ],
-  })
+  const { produtores, fazendas, talhoes, operacoes } = useCadastros()
 
   // Sem talhões e operações a coluna diria "Em dia" sem ser verdade: erro também.
   const erro = produtores.error ?? fazendas.error ?? talhoes.error ?? operacoes.error
