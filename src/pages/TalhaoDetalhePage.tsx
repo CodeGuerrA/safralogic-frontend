@@ -18,6 +18,7 @@ import { PainelAnaliseSolo } from '@/features/talhoes/PainelAnaliseSolo'
 import { PainelVisitas } from '@/features/visitas/PainelVisitas'
 import { TopoDoTalhao } from '@/features/talhoes/TopoDoTalhao'
 import { EsqueletoDoTalhao } from '@/features/talhoes/EsqueletoDoTalhao'
+import { ABAS_DO_TALHAO, type AbaDoTalhao } from '@/features/talhoes/rotulosDaFicha'
 import {
   mensagemDoErro,
   useAbasDoTalhao,
@@ -25,11 +26,8 @@ import {
   useTalhoesEFazendas,
 } from '@/features/talhoes/data/fichaDoTalhao'
 
-const ABAS = ['operacoes', 'visitas', 'laudos', 'safras'] as const
-type Aba = (typeof ABAS)[number]
-
-function abaDoEndereco(valor: string | null): Aba {
-  return ABAS.find((aba) => aba === valor) ?? 'operacoes'
+function abaDoEndereco(valor: string | null): AbaDoTalhao {
+  return ABAS_DO_TALHAO.find((aba) => aba.valor === valor)?.valor ?? 'operacoes'
 }
 
 /**
@@ -76,7 +74,7 @@ export function TalhaoDetalhePage() {
 
   // As mesmas chaves dos painéis: as contagens das abas não fazem requisição a mais.
   const { operacoes, visitas, laudos, ciclos } = useAbasDoTalhao(talhaoId)
-  const contagens: Record<Aba, number | undefined> = {
+  const contagens: Record<AbaDoTalhao, number | undefined> = {
     operacoes: operacoes.data?.filter((o) => o.fieldId === talhaoId).length,
     visitas: visitas.data?.length,
     laudos: laudos.data?.length,
@@ -179,18 +177,11 @@ export function TalhaoDetalhePage() {
           <Tabs asChild value={aba} onValueChange={trocarAba}>
             <Superficie>
               <TabsList aria-label="Assuntos do talhão">
-                <TabsTrigger value="operacoes">
-                  Operações <Contagem valor={contagens.operacoes} />
-                </TabsTrigger>
-                <TabsTrigger value="visitas">
-                  Visitas <Contagem valor={contagens.visitas} />
-                </TabsTrigger>
-                <TabsTrigger value="laudos">
-                  Laudos e cálculo <Contagem valor={contagens.laudos} />
-                </TabsTrigger>
-                <TabsTrigger value="safras">
-                  Safras <Contagem valor={contagens.safras} />
-                </TabsTrigger>
+                {ABAS_DO_TALHAO.map(({ valor, nome }) => (
+                  <TabsTrigger key={valor} value={valor}>
+                    {nome} <Contagem valor={contagens[valor]} />
+                  </TabsTrigger>
+                ))}
               </TabsList>
 
               <TabsContent value="operacoes">

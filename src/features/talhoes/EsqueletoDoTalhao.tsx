@@ -3,24 +3,7 @@ import { Superficie } from '@/components/ui/superficie'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Dado, ResumoDaFicha } from '@/components/ResumoDaFicha'
 import { LinhaDaSafra } from './LinhaDaSafra'
-
-/** Os mesmos rótulos do resumo carregado (TopoDoTalhao): só os valores faltam. */
-const ROTULOS_DO_RESUMO = [
-  'Área',
-  'Cultura',
-  'Solo',
-  'Fazenda',
-  'Safra atual',
-  'Operações',
-] as const
-
-/** Os mesmos valores e nomes das abas da ficha pronta (TalhaoDetalhePage). */
-const ABAS = [
-  ['operacoes', 'Operações'],
-  ['visitas', 'Visitas'],
-  ['laudos', 'Laudos e cálculo'],
-  ['safras', 'Safras'],
-] as const
+import { ABAS_DO_TALHAO, ORDEM_DO_RESUMO } from './rotulosDaFicha'
 
 /**
  * A ficha do talhão enquanto o resumo e as abas esperam os dados. Tem a estrutura da
@@ -46,7 +29,7 @@ export function EsqueletoDoTalhao({ aba }: { readonly aba: string }) {
           </div>
         }
         acao={{ pendentes: 0, carregando: true }}
-        dados={ROTULOS_DO_RESUMO.map((rotulo) => (
+        dados={ORDEM_DO_RESUMO.map((rotulo) => (
           <Dado key={rotulo} rotulo={rotulo}>
             <Skeleton className="my-1 h-4 w-32 max-w-full" />
           </Dado>
@@ -57,7 +40,7 @@ export function EsqueletoDoTalhao({ aba }: { readonly aba: string }) {
       <Tabs asChild value={aba}>
         <Superficie>
           <TabsList aria-label="Assuntos do talhão">
-            {ABAS.map(([valor, nome]) => (
+            {ABAS_DO_TALHAO.map(({ valor, nome }) => (
               <TabsTrigger key={valor} value={valor} disabled>
                 {nome}
               </TabsTrigger>

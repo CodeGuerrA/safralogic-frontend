@@ -22,6 +22,7 @@ import {
   quandoAcontece,
 } from '@/features/operacoes/situacao'
 import { LinhaDaSafra } from './LinhaDaSafra'
+import { ROTULOS_DO_RESUMO } from './rotulosDaFicha'
 
 const MAXIMO_DE_LINHAS = 3
 
@@ -140,10 +141,12 @@ export function TopoDoTalhao({
         }}
         dados={
           <>
-            <Dado rotulo="Área">{formatarArea(talhao.area)}</Dado>
-            <Dado rotulo="Cultura">{talhao.crop || 'Sem cultura'}</Dado>
-            <Dado rotulo="Solo">{talhao.soilType || 'Não informado'}</Dado>
-            <Dado rotulo="Fazenda">
+            <Dado rotulo={ROTULOS_DO_RESUMO.area}>{formatarArea(talhao.area)}</Dado>
+            <Dado rotulo={ROTULOS_DO_RESUMO.cultura}>{talhao.crop || 'Sem cultura'}</Dado>
+            <Dado rotulo={ROTULOS_DO_RESUMO.solo}>
+              {talhao.soilType || 'Não informado'}
+            </Dado>
+            <Dado rotulo={ROTULOS_DO_RESUMO.fazenda}>
               {fazenda ? (
                 <Link to={`/fazendas/${fazenda.id}`} className={LINK_DO_DADO}>
                   {fazenda.name}
@@ -152,14 +155,20 @@ export function TopoDoTalhao({
                 '—'
               )}
             </Dado>
-            <Dado rotulo="Safra atual">
+            <Dado rotulo={ROTULOS_DO_RESUMO.safraAtual}>
               {ciclos.isPending
                 ? '—'
                 : cicloAtivo
                   ? `${cicloAtivo.name}, desde ${formatarData(cicloAtivo.startDate)}`
                   : 'Nenhuma safra aberta'}
             </Dado>
-            <Dado rotulo={cicloAtivo ? 'Operações da safra' : 'Operações'}>
+            <Dado
+              rotulo={
+                cicloAtivo
+                  ? ROTULOS_DO_RESUMO.operacoesDaSafra
+                  : ROTULOS_DO_RESUMO.operacoes
+              }
+            >
               {carregando
                 ? '—'
                 : daSafra.length === 0
