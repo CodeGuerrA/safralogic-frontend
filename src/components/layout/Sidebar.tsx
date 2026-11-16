@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from 'react'
-import { NavLink, matchPath, useLocation, useMatch } from 'react-router-dom'
+import { Link, NavLink, matchPath, useLocation, useMatch } from 'react-router-dom'
 import { ChevronDown } from 'lucide-react'
 import { GRUPOS, type GrupoNav, type ItemNav } from './navegacao'
 import { MarcaSafraLogic } from './MarcaSafraLogic'
@@ -221,10 +221,24 @@ export function Navegacao({
   )
 }
 
-export function Marca() {
+/** Para onde a marca leva: a Agenda, a tela de abertura do sistema. */
+export const ROTA_INICIAL = '/dashboard'
+
+/**
+ * A marca leva à Agenda, como o logo de quase todo sistema leva ao início. O nome lido
+ * começa pelo que se vê ("SafraLogic"), para o comando de voz achar (WCAG 2.5.3).
+ */
+export function Marca({ aoNavegar }: NavegacaoProps) {
   return (
-    <div className="flex h-16 shrink-0 items-center px-3">
-      <MarcaSafraLogic />
+    <div className="flex h-16 shrink-0 items-center">
+      <Link
+        to={ROTA_INICIAL}
+        onClick={aoNavegar}
+        aria-label="SafraLogic, ir para a Agenda"
+        className="rounded-controle flex h-11 items-center px-3 transition-transform duration-[120ms] ease-[cubic-bezier(0.23,1,0.32,1)] select-none active:scale-[0.98]"
+      >
+        <MarcaSafraLogic />
+      </Link>
     </div>
   )
 }

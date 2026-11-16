@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Link, Outlet } from 'react-router-dom'
 import { KeyRound, LogOut, Menu, MessageCircle } from 'lucide-react'
 import { useAuth } from '@/features/auth/useAuth'
 import { useAssistente } from '@/features/assistente/useAssistente'
 import { useAcoesAssistente } from '@/features/assistente/useAcoesAssistente'
 import { ATRIBUTO_BOTAO_ASSISTENTE } from '@/features/assistente/assistente-context'
 import { TrocarSenhaDialog } from '@/features/perfil/TrocarSenhaDialog'
-import { Marca, Navegacao, Sidebar } from './Sidebar'
+import { Marca, Navegacao, ROTA_INICIAL, Sidebar } from './Sidebar'
 import { MarcaSafraLogic } from './MarcaSafraLogic'
 import {
   DropdownMenu,
@@ -222,7 +222,7 @@ export function AppShell() {
           <SheetDescription className="sr-only">
             Navegação principal do SafraLogic
           </SheetDescription>
-          <Marca />
+          <Marca aoNavegar={() => setGavetaAberta(false)} />
           <nav
             aria-label="Navegação principal"
             className="flex-1 overflow-y-auto overscroll-contain py-4"
@@ -255,8 +255,14 @@ export function AppShell() {
               >
                 <Menu className="size-5" aria-hidden />
               </SheetTrigger>
-              <MarcaSafraLogic sobre="claro" className="min-w-0 flex-1" />
-              <div className="-mr-1 flex items-center gap-1">
+              <Link
+                to={ROTA_INICIAL}
+                aria-label="SafraLogic, ir para a Agenda"
+                className={cn('rounded-controle flex h-11 min-w-0 items-center', APERTO)}
+              >
+                <MarcaSafraLogic sobre="claro" className="min-w-0" />
+              </Link>
+              <div className="-mr-1 ml-auto flex items-center gap-1">
                 <BotaoAssistente onde="topo" />
                 <MenuDaConta onde="topo" aoTrocarSenha={trocarSenha} />
               </div>
