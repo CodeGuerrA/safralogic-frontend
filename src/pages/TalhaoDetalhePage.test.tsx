@@ -86,9 +86,21 @@ describe('TalhaoDetalhePage', () => {
     ).toEqual(['/fazendas/10', '/fazendas/10'])
   })
 
+  it('segura o resumo e as abas num esqueleto até o topo chegar inteiro, para nada se deslocar', async () => {
+    mockApi()
+    renderComId('100')
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Carregando o talhão')
+    expect(screen.queryByText('Em dia')).not.toBeInTheDocument()
+    expect(await screen.findByText('Em dia')).toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
   it('abre na aba de operações; a aba vem do endereço e muda pelo clique', async () => {
     mockApi()
     renderComId('100')
+    // As abas só valem depois do topo da ficha: antes dele há o esqueleto, com as abas travadas.
+    await screen.findByText('Em dia')
 
     expect(await screen.findByRole('tab', { name: /Operações/ })).toHaveAttribute(
       'aria-selected',

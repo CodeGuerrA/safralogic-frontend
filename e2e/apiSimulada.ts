@@ -71,7 +71,28 @@ const resultadoDe = (c: CicloSimulado) => ({
   breakEvenBagsPerHectare: null,
 })
 
-export async function simularTalhao(page: Page, ciclos: CicloSimulado[]) {
+export interface OpcoesDaApi {
+  /** Latência de cada resposta, em ms: sem ela, tudo chega no mesmo quadro e o carregando não aparece. */
+  atrasoMs?: number
+  /** Operações do talhão 100; sem elas a ficha mostra "Em dia". */
+  operacoes?: OperacaoSimulada[]
+}
+
+export interface OperacaoSimulada {
+  id: number
+  fieldId: number
+  cycleId: string | null
+  type: 'PLANTING' | 'SPRAYING' | 'FERTILIZING' | 'HARVESTING' | 'LIMING' | 'OTHER'
+  status: 'PENDING' | 'COMPLETED'
+  date: string
+  time: string
+}
+
+export async function simularTalhao(
+  page: Page,
+  ciclos: CicloSimulado[],
+  { atrasoMs = 0, operacoes = [] }: OpcoesDaApi = {},
+) {
   await page.addInitScript((token) => {
     sessionStorage.setItem('safraLogic_access_token', token)
     sessionStorage.setItem('safraLogic_refresh_token', 'teste-refresh')
@@ -85,6 +106,7 @@ export async function simularTalhao(page: Page, ciclos: CicloSimulado[]) {
   await page.route('**/api/v1/**', async (rota) => {
     const url = rota.request().url()
     const caminho = new URL(url).pathname.replace('/api/v1', '')
+    if (atrasoMs > 0) await new Promise((r) => setTimeout(r, atrasoMs))
     const resultado = /^\/cycles\/(\d+)\/result$/.exec(caminho)
     if (resultado) {
       const c = ciclos.find((x) => x.id === Number(resultado[1]))
@@ -95,6 +117,7 @@ export async function simularTalhao(page: Page, ciclos: CicloSimulado[]) {
       return rota.fulfill(json({ content: [] }))
     if (/^\/fields\/100\/cycles$/.test(caminho)) return rota.fulfill(json(ciclos))
     if (caminho === '/fields/100') return rota.fulfill(json(talhao()))
+    if (caminho === '/operations') return rota.fulfill(json(operacoes))
     if (caminho === '/fields') return rota.fulfill(json(TALHOES))
     if (caminho === '/producers') return rota.fulfill(json(PRODUTORES))
     if (caminho.startsWith('/farms')) return rota.fulfill(json(FAZENDAS))

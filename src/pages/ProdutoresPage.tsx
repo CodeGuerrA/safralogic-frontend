@@ -13,7 +13,7 @@ import {
 import type { Produtor } from '@/api/tipos'
 import { ApiError } from '@/api/client'
 import { formatarTelefone } from '@/lib/formatadores'
-import { useCrudDialogs } from '@/lib/useCrudDialogs'
+import { useCrudDialogs } from '@/hooks/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
 import type { FiltroDaLista, OrdenacaoDaLista } from '@/components/filtrosDaLista'
 import { EstadoErro } from '@/components/EstadoErro'

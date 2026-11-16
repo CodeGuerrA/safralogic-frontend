@@ -7,7 +7,7 @@ import {
   campoSenhaForte,
   SENHAS_DIFERENTES,
   senhasConferem,
-} from '@/lib/validacoes'
+} from '@/schemas/validacoes'
 import { ApiError } from '@/api/client'
 import { trocarSenha } from '@/api/users'
 

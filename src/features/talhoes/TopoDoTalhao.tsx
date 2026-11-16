@@ -13,7 +13,7 @@ import {
 } from '@/components/ResumoDaFicha'
 import { diasEntre, hojeIso } from '@/lib/datas'
 import { formatarArea, formatarData, plural } from '@/lib/formatadores'
-import { useCrudDialogs } from '@/lib/useCrudDialogs'
+import { useCrudDialogs } from '@/hooks/useCrudDialogs'
 import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'
 import { OperacaoFormDialog } from '@/features/operacoes/OperacaoFormDialog'
 import {
@@ -22,6 +22,7 @@ import {
   quandoAcontece,
 } from '@/features/operacoes/situacao'
 import { LinhaDaSafra } from './LinhaDaSafra'
+import { ROTULOS_DO_RESUMO } from './rotulosDaFicha'
 
 const MAXIMO_DE_LINHAS = 3
 
@@ -39,6 +40,8 @@ interface TopoDoTalhaoProps {
   readonly aoVerOperacoes: () => void
   /** Editar e Excluir da ficha, no alto da caixa. */
   readonly acoes?: ReactNode
+  /** A largura que o esqueleto mediu para a linha da safra (evita o salto de altura). */
+  readonly larguraDaLinha?: number
 }
 
 /**
@@ -51,6 +54,7 @@ export function TopoDoTalhao({
   fazenda,
   aoVerOperacoes,
   acoes,
+  larguraDaLinha,
 }: TopoDoTalhaoProps) {
   const operacoes = useQuery({ queryKey: ['operacoes'], queryFn: listarOperacoes })
   const ciclos = useQuery({
@@ -140,10 +144,12 @@ export function TopoDoTalhao({
         }}
         dados={
           <>
-            <Dado rotulo="Área">{formatarArea(talhao.area)}</Dado>
-            <Dado rotulo="Cultura">{talhao.crop || 'Sem cultura'}</Dado>
-            <Dado rotulo="Solo">{talhao.soilType || 'Não informado'}</Dado>
-            <Dado rotulo="Fazenda">
+            <Dado rotulo={ROTULOS_DO_RESUMO.area}>{formatarArea(talhao.area)}</Dado>
+            <Dado rotulo={ROTULOS_DO_RESUMO.cultura}>{talhao.crop || 'Sem cultura'}</Dado>
+            <Dado rotulo={ROTULOS_DO_RESUMO.solo}>
+              {talhao.soilType || 'Não informado'}
+            </Dado>
+            <Dado rotulo={ROTULOS_DO_RESUMO.fazenda}>
               {fazenda ? (
                 <Link to={`/fazendas/${fazenda.id}`} className={LINK_DO_DADO}>
                   {fazenda.name}
@@ -152,14 +158,20 @@ export function TopoDoTalhao({
                 '—'
               )}
             </Dado>
-            <Dado rotulo="Safra atual">
+            <Dado rotulo={ROTULOS_DO_RESUMO.safraAtual}>
               {ciclos.isPending
                 ? '—'
                 : cicloAtivo
                   ? `${cicloAtivo.name}, desde ${formatarData(cicloAtivo.startDate)}`
                   : 'Nenhuma safra aberta'}
             </Dado>
-            <Dado rotulo={cicloAtivo ? 'Operações da safra' : 'Operações'}>
+            <Dado
+              rotulo={
+                cicloAtivo
+                  ? ROTULOS_DO_RESUMO.operacoesDaSafra
+                  : ROTULOS_DO_RESUMO.operacoes
+              }
+            >
               {carregando
                 ? '—'
                 : daSafra.length === 0
@@ -173,6 +185,7 @@ export function TopoDoTalhao({
             operacoes={daSafra}
             inicio={cicloAtivo?.startDate}
             carregando={carregando}
+            larguraInicial={larguraDaLinha}
           />
         }
       />
