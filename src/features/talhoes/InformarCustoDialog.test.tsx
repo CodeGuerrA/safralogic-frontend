@@ -222,6 +222,26 @@ describe('InformarCustoDialog', () => {
       }),
     ).toBeEnabled()
   })
+  it('exatamente 20 operações cabem numa página só, sem navegação', async () => {
+    mockApi(Array.from({ length: 20 }, (_, i) => op(i + 1)))
+    abrir()
+    await screen.findAllByRole('textbox')
+    expect(screen.getAllByRole('textbox')).toHaveLength(20)
+    expect(screen.getByText('Mostrando 1–20 de 20')).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Paginação' })).toBeNull()
+  })
+
+  it('21 operações abrem a segunda página, com uma linha só', async () => {
+    mockApi(Array.from({ length: 21 }, (_, i) => op(i + 1)))
+    abrir()
+    const usuario = userEvent.setup()
+    await screen.findAllByRole('textbox')
+    expect(screen.getByText(/Página 1 de 2, mostrando 1–20 de 21/)).toBeInTheDocument()
+    await usuario.click(screen.getByRole('button', { name: /Próxima/ }))
+    await waitFor(() => expect(screen.getAllByRole('textbox')).toHaveLength(1))
+    expect(screen.getByText(/Página 2 de 2, mostrando 21–21 de 21/)).toBeInTheDocument()
+  })
+
   it('depois de salvar, o foco vai para o campo da linha vizinha', async () => {
     mockApi([op(1), op(2, { type: 'FERTILIZING' })])
     abrir()
