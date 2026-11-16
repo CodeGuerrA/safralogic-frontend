@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import type { InsumoDaOperacao } from '@/api/tipos'
+import { ResumoDaBaixa } from '@/features/estoque/ResumoDaBaixa'
 import { ModalPadrao } from '@/components/ui/modal-padrao'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -11,6 +13,8 @@ interface FinalizarOperacaoDialogProps {
   readonly rotuloOperacao: string
   /** Relato anterior: preenche o campo ao finalizar de novo uma operação reaberta. */
   readonly relatoInicial?: string | null
+  /** Insumos da operação: o que vai baixar do estoque; com falta, a finalização fica bloqueada. */
+  readonly insumos?: readonly InsumoDaOperacao[]
   readonly enviando: boolean
   readonly erro: string | null
   readonly aoConfirmar: (completionNotes: string) => void
@@ -24,6 +28,7 @@ interface FinalizarOperacaoDialogProps {
 export function FinalizarOperacaoDialog({
   rotuloOperacao,
   relatoInicial,
+  insumos = [],
   enviando,
   erro,
   aoConfirmar,
@@ -32,6 +37,7 @@ export function FinalizarOperacaoDialog({
   const inicial = relatoInicial ?? ''
   const [relato, setRelato] = useState(inicial)
   const preenchido = relato.trim().length > 0
+  const comFalta = insumos.some((i) => !i.baixado && i.falta > 0)
 
   return (
     <ModalPadrao
@@ -42,11 +48,11 @@ export function FinalizarOperacaoDialog({
       rotuloPrincipal="Finalizar operação"
       aoEnviar={() => aoConfirmar(relato.trim())}
       enviando={enviando}
-      desabilitado={!preenchido}
+      desabilitado={!preenchido || comFalta}
       erro={erro}
       alterado={relato !== inicial}
       oQueSePerde="o relato"
-      faltam={preenchido ? 0 : 1}
+      faltam={(preenchido ? 0 : 1) + (comFalta ? 1 : 0)}
       paraQue="finalizar"
     >
       <div className="space-y-2">
@@ -67,6 +73,7 @@ export function FinalizarOperacaoDialog({
           </p>
         </div>
       </div>
+      <ResumoDaBaixa insumos={insumos} />
     </ModalPadrao>
   )
 }

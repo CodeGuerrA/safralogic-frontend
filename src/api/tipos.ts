@@ -1046,3 +1046,84 @@ export interface Alerta {
   resolvedAt: string | null
   createdAt: string
 }
+
+// ── Estoque de insumos ─────────────────────────────────────────────────────
+
+export type UnidadeInsumo = 'KG' | 'T' | 'L' | 'BAG' | 'UNIT'
+
+export const ROTULO_UNIDADE: Record<UnidadeInsumo, string> = {
+  KG: 'kg',
+  T: 't',
+  L: 'L',
+  BAG: 'saca',
+  UNIT: 'unidade',
+}
+
+export type GrupoInsumo = 'SEED' | 'FERTILIZER' | 'SOIL_CORRECTIVE' | 'PESTICIDE' | 'OTHER'
+
+export const ROTULO_GRUPO: Record<GrupoInsumo, string> = {
+  SEED: 'Sementes',
+  FERTILIZER: 'Fertilizantes',
+  SOIL_CORRECTIVE: 'Corretivos',
+  PESTICIDE: 'Defensivos',
+  OTHER: 'Outros',
+}
+
+export const GRUPOS_INSUMO = Object.keys(ROTULO_GRUPO) as GrupoInsumo[]
+export const UNIDADES_INSUMO = Object.keys(ROTULO_UNIDADE) as UnidadeInsumo[]
+
+/** Situação escrita na tela: "Abaixo do mínimo", "Sem saldo" ou "Em estoque". */
+export type SituacaoEstoque = 'OK' | 'BELOW_MINIMUM' | 'OUT_OF_STOCK'
+
+export interface Insumo {
+  id: number
+  /** A fazenda dona do depósito: o estoque é por fazenda. */
+  farmId: number
+  nome: string
+  grupo: GrupoInsumo
+  unidade: UnidadeInsumo
+  saldo: number
+  /** Custo médio ponderado de cada unidade, em R$. */
+  custoMedio: number
+  /** Saldo vezes custo médio, em R$. */
+  valorEmEstoque: number
+  /** Abaixo dele a tela avisa; nulo quando não foi definido. */
+  minimo: number | null
+  situacao: SituacaoEstoque
+}
+
+export type TipoLancamento = 'ENTRY' | 'OUTPUT' | 'ADJUSTMENT' | 'REVERSAL'
+
+/** Uma linha do extrato do insumo. A quantidade leva sinal: a saída vem negativa. */
+export interface Lancamento {
+  id: number
+  insumoId: number
+  tipo: TipoLancamento
+  quantidade: number
+  custoUnitario: number
+  /** Com sinal, em R$. */
+  custoTotal: number
+  /** ISO date. */
+  data: string
+  operacaoId: number | null
+  /** No estorno, o lançamento de saída que ele desfez. */
+  estornaId: number | null
+  observacao: string | null
+}
+
+/** Uma linha de "Insumos usados" da operação, com o que a tela mostra do estoque. */
+export interface InsumoDaOperacao {
+  insumoId: number
+  nome: string
+  unidade: UnidadeInsumo | null
+  quantidade: number
+  /** Saldo de hoje do insumo. */
+  saldo: number | null
+  /** O que falta para a baixa; 0 quando o saldo cobre ou quando já baixou. */
+  falta: number
+  custoUnitario: number
+  /** Quantidade vezes custo unitário, em R$. */
+  custo: number
+  /** A baixa já aconteceu (operação finalizada). */
+  baixado: boolean
+}

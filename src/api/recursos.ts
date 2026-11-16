@@ -49,6 +49,13 @@ import type {
   InterpretacaoCamada,
   AdubacaoCamada,
   PedidoAdubacao,
+  GrupoInsumo,
+  Insumo,
+  InsumoDaOperacao,
+  Lancamento,
+  SituacaoEstoque,
+  TipoLancamento,
+  UnidadeInsumo,
 } from './tipos'
 
 /*
@@ -1037,4 +1044,182 @@ export function marcarAlertaComoLido(id: number) {
 
 export function marcarTodosAlertasComoLidos() {
   return api.put<{ updated: number }>('/alerts/read-all')
+}
+
+// ── Estoque de insumos ─────────────────────────────────────────────────────
+
+interface InsumoApi {
+  id: number
+  farmId: number
+  name: string
+  category: GrupoInsumo
+  unit: UnidadeInsumo
+  balance: number
+  averageCost: number
+  stockValue: number
+  minimumBalance: number | null
+  status: SituacaoEstoque
+}
+
+const paraInsumo = (i: InsumoApi): Insumo => ({
+  id: i.id,
+  farmId: i.farmId,
+  nome: i.name,
+  grupo: i.category,
+  unidade: i.unit,
+  saldo: i.balance,
+  custoMedio: i.averageCost,
+  valorEmEstoque: i.stockValue,
+  minimo: i.minimumBalance ?? null,
+  situacao: i.status,
+})
+
+interface LancamentoApi {
+  id: number
+  itemId: number
+  type: TipoLancamento
+  quantity: number
+  unitCost: number
+  totalCost: number
+  occurredOn: string
+  operationId?: number | null
+  reversesMovementId?: number | null
+  note?: string | null
+}
+
+const paraLancamento = (l: LancamentoApi): Lancamento => ({
+  id: l.id,
+  insumoId: l.itemId,
+  tipo: l.type,
+  quantidade: l.quantity,
+  custoUnitario: l.unitCost,
+  custoTotal: l.totalCost,
+  data: l.occurredOn,
+  operacaoId: l.operationId ?? null,
+  estornaId: l.reversesMovementId ?? null,
+  observacao: l.note ?? null,
+})
+
+interface InsumoDaOperacaoApi {
+  itemId: number
+  itemName: string
+  unit: UnidadeInsumo | null
+  quantity: number
+  balance: number | null
+  shortage: number
+  unitCost: number
+  cost: number
+  consumed: boolean
+}
+
+const paraInsumoDaOperacao = (i: InsumoDaOperacaoApi): InsumoDaOperacao => ({
+  insumoId: i.itemId,
+  nome: i.itemName,
+  unidade: i.unit,
+  quantidade: i.quantity,
+  saldo: i.balance,
+  falta: i.shortage,
+  custoUnitario: i.unitCost,
+  custo: i.cost,
+  baixado: i.consumed,
+})
+
+/** 20 por página, como as demais listas que crescem. */
+export const INSUMOS_POR_PAGINA = 20
+
+export interface FiltroDeInsumos {
+  readonly fazendaId?: number
+  readonly busca?: string
+  readonly abaixoDoMinimo?: boolean
+  readonly pagina?: number
+}
+
+/** Estoque do usuário, uma página por vez, por ordem de nome. */
+export async function listarInsumos(filtro: FiltroDeInsumos = {}): Promise<Pagina<Insumo>> {
+  const params = new URLSearchParams({
+    page: String(filtro.pagina ?? 0),
+    size: String(INSUMOS_POR_PAGINA),
+  })
+  if (filtro.fazendaId !== undefined) params.set('farmId', String(filtro.fazendaId))
+  if (filtro.busca?.trim()) params.set('query', filtro.busca.trim())
+  if (filtro.abaixoDoMinimo) params.set('belowMinimum', 'true')
+  const pagina = await getPagina<InsumoApi>(`/inventory-items?${params.toString()}`)
+  return { ...pagina, itens: pagina.itens.map(paraInsumo) }
+}
+
+export async function buscarInsumo(id: number): Promise<Insumo> {
+  return paraInsumo(await api.get<InsumoApi>(`/inventory-items/${id}`))
+}
+
+export interface InsumoPayload {
+  farmId: number
+  name: string
+  category: GrupoInsumo
+  unit: UnidadeInsumo
+  minimumBalance?: number
+  /** Saldo inicial: entra no extrato como uma compra. Vem junto do preço. */
+  initialQuantity?: number
+  initialUnitCost?: number
+}
+
+export async function criarInsumo(dados: InsumoPayload): Promise<Insumo> {
+  return paraInsumo(await api.post<InsumoApi>('/inventory-items', dados))
+}
+
+/** A unidade e o saldo não mudam por aqui: a unidade é fixa e o saldo muda por lançamento. */
+export async function atualizarInsumo(
+  id: number,
+  dados: { name: string; category: GrupoInsumo; minimumBalance?: number },
+): Promise<Insumo> {
+  return paraInsumo(await api.put<InsumoApi>(`/inventory-items/${id}`, dados))
+}
+
+export async function excluirInsumo(id: number): Promise<void> {
+  await api.del(`/inventory-items/${id}`)
+}
+
+export async function registrarEntrada(
+  id: number,
+  dados: { quantity: number; unitCost: number; date: string; note?: string },
+): Promise<Lancamento> {
+  return paraLancamento(await api.post<LancamentoApi>(`/inventory-items/${id}/entries`, dados))
+}
+
+export async function ajustarEstoque(
+  id: number,
+  dados: { countedBalance: number; reason: string },
+): Promise<Lancamento> {
+  return paraLancamento(
+    await api.post<LancamentoApi>(`/inventory-items/${id}/adjustments`, dados),
+  )
+}
+
+/** Extrato do insumo, do mais recente ao mais antigo, 20 por página. */
+export async function listarLancamentos(
+  insumoId: number,
+  pagina = 0,
+): Promise<Pagina<Lancamento>> {
+  const resposta = await getPagina<LancamentoApi>(
+    `/inventory-items/${insumoId}/movements?page=${pagina}&size=${INSUMOS_POR_PAGINA}`,
+  )
+  return { ...resposta, itens: resposta.itens.map(paraLancamento) }
+}
+
+/** Insumos da operação, com saldo, falta e custo: o que vai baixar ao finalizar. */
+export async function listarInsumosDaOperacao(
+  operacaoId: number,
+): Promise<InsumoDaOperacao[]> {
+  const dados = await api.get<InsumoDaOperacaoApi[]>(`/operations/${operacaoId}/inputs`)
+  return (dados ?? []).map(paraInsumoDaOperacao)
+}
+
+/** Troca a lista inteira de insumos da operação pendente; o que não vier sai. */
+export async function substituirInsumosDaOperacao(
+  operacaoId: number,
+  linhas: readonly { insumoId: number; quantidade: number }[],
+): Promise<InsumoDaOperacao[]> {
+  const dados = await api.put<InsumoDaOperacaoApi[]>(`/operations/${operacaoId}/inputs`, {
+    inputs: linhas.map((l) => ({ itemId: l.insumoId, quantity: l.quantidade })),
+  })
+  return (dados ?? []).map(paraInsumoDaOperacao)
 }

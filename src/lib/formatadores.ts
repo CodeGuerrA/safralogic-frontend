@@ -199,3 +199,9 @@ export function lerDecimalBrasileiro(texto: string): LeituraDecimal {
   }
   return lerDecimal(limpo)
 }
+
+/** Quantidade com até 3 casas (a precisão do estoque), sem zeros à toa: "12,5". */
+export function formatarQuantidade(valor: number | null | undefined): string {
+  if (valor == null) return TRACO
+  return valor.toLocaleString('pt-BR', { maximumFractionDigits: 3 })
+}

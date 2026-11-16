@@ -3,6 +3,7 @@ import {
   CalendarDays,
   FileText,
   LandPlot,
+  PackageOpen,
   Users,
   Warehouse,
   type LucideIcon,
@@ -43,6 +44,7 @@ export const GRUPOS: GrupoNav[] = [
       { rota: '/produtores', rotulo: 'Produtores', icone: Users },
       { rota: '/fazendas', rotulo: 'Fazendas', icone: Warehouse },
       { rota: '/talhoes', rotulo: 'Talhões', icone: LandPlot },
+      { rota: '/estoque', rotulo: 'Estoque', icone: PackageOpen },
     ],
   },
   {

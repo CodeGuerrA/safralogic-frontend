@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
@@ -49,6 +50,11 @@ export function useOperacaoForm(
    * no calendário. Na edição não vale: ali a data vem da própria operação.
    */
   dataInicial?: string,
+  /**
+   * Roda depois da operação gravada (os insumos do estoque). Se falhar, a operação já
+   * existe: avisa e segue, em vez de deixar o formulário aberto para criar outra igual.
+   */
+  depoisDeSalvar?: (o: Operacao) => Promise<void>,
 ) {
   const queryClient = useQueryClient()
   const [erroApi, setErroApi] = useState<string | null>(null)
@@ -107,7 +113,18 @@ export function useOperacaoForm(
       const resultado = operacao
         ? await atualizarOperacao(operacao.id, payload)
         : await criarOperacao(payload)
+      try {
+        await depoisDeSalvar?.(resultado)
+      } catch (error) {
+        toast.error('A operação foi salva, mas os insumos não', {
+          description:
+            (error instanceof ApiError ? error.message : 'Não foi possível salvar os insumos.') +
+            ' Abra a operação para tentar de novo.',
+        })
+      }
       await invalidarOperacoes(queryClient)
+      await queryClient.invalidateQueries({ queryKey: ['insumos-da-operacao'] })
+      await queryClient.invalidateQueries({ queryKey: ['insumos'] })
       aoSucesso(resultado)
     } catch (error) {
       setErroApi(
