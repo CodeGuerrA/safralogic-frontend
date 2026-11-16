@@ -5,8 +5,12 @@ import { ArrowLeft, ClipboardCheck, PackagePlus, SearchX } from 'lucide-react'
 import { toast } from 'sonner'
 import { ApiError } from '@/data/erro-da-api'
 import { fazendasOptions } from '@/features/fazendas/data/consultas'
-import { ROTULO_GRUPO, ROTULO_UNIDADE, insumoOptions } from '@/features/estoque/data/consultas'
-import { useExcluirInsumo } from '@/features/estoque/data/gravacoes'
+import {
+  ROTULO_GRUPO,
+  ROTULO_UNIDADE,
+  insumoOptions,
+  useExcluirInsumo,
+} from '@/features/estoque/data/insumos'
 import { formatarMoeda, formatarQuantidade } from '@/lib/formatadores'
 import { Aviso } from '@/components/Aviso'
 import { AcoesDaFicha } from '@/components/AcoesDaFicha'

@@ -1,5 +1,10 @@
-import { keepPreviousData, queryOptions } from '@tanstack/react-query'
-import { buscarInsumo, listarInsumos, type FiltroDeInsumos } from '@/api/recursos'
+import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  buscarInsumo,
+  excluirInsumo,
+  listarInsumos,
+  type FiltroDeInsumos,
+} from '@/api/recursos'
 
 export { INSUMOS_POR_PAGINA } from '@/api/recursos'
 export { ROTULO_GRUPO, ROTULO_UNIDADE } from '@/api/tipos'
@@ -28,3 +33,12 @@ export const insumoOptions = (id: number) =>
     queryFn: () => buscarInsumo(id),
     retry: false,
   })
+
+/** Exclui o insumo e só termina depois de as páginas do estoque serem buscadas de novo. */
+export function useExcluirInsumo() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => excluirInsumo(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: CHAVE_DOS_INSUMOS }),
+  })
+}

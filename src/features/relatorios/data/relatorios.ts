@@ -1,5 +1,10 @@
-import { queryOptions } from '@tanstack/react-query'
-import { listarCiclosDoTalhao, listarRelatorios } from '@/api/recursos'
+import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  gerarRelatorio,
+  listarCiclosDoTalhao,
+  listarRelatorios,
+  type GerarRelatorioPayload,
+} from '@/api/recursos'
 
 export {
   MOTIVO_FALHA_RELATORIO,
@@ -19,3 +24,12 @@ export const ciclosDoRelatorioOptions = (fieldId: number) =>
     queryKey: ['ciclos', String(fieldId)] as const,
     queryFn: () => listarCiclosDoTalhao(fieldId),
   })
+
+/** Pede um relatório e só termina depois de a lista de relatórios ser buscada de novo. */
+export function useGerarRelatorio() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (pedido: GerarRelatorioPayload) => gerarRelatorio(pedido),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: relatoriosOptions().queryKey }),
+  })
+}

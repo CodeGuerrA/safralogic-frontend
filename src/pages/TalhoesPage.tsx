@@ -3,16 +3,15 @@ import { useQueries } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { toast } from 'sonner'
 import { ApiError } from '@/data/erro-da-api'
-import { fazendasOptions } from '@/features/fazendas/data/consultas'
-import { operacoesOptions, type Operacao } from '@/features/operacoes/data/consultas'
-import { produtoresOptions } from '@/features/produtores/data/consultas'
 import {
-  talhoesOptions,
-  useAtualizarTalhoes,
-  useExcluirTalhao,
-  useRestaurarTalhao,
+  fazendasOptions,
+  type Operacao,
+  operacoesOptions,
+  produtoresOptions,
   type Talhao,
-} from '@/features/talhoes/data/lista'
+  talhoesOptions,
+} from '@/data/cadastros'
+import { useAtualizarTalhoes, useExcluirTalhao, useRestaurarTalhao } from '@/features/talhoes/data/lista'
 import { formatarArea } from '@/lib/formatadores'
 import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import {

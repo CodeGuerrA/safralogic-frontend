@@ -9,7 +9,7 @@ import {
   ROTULO_GRUPO,
   ROTULO_UNIDADE,
   insumosOptions,
-} from '@/features/estoque/data/consultas'
+} from '@/features/estoque/data/insumos'
 import { formatarMoeda, formatarQuantidade } from '@/lib/formatadores'
 import { Aviso } from '@/components/Aviso'
 import { BotaoDaSecao } from '@/components/Secao'

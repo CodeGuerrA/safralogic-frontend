@@ -4,8 +4,14 @@ import { useQueries } from '@tanstack/react-query'
 import { CalendarPlus, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { ApiError } from '@/data/erro-da-api'
-import { fazendasOptions } from '@/features/fazendas/data/consultas'
-import { operacoesOptions, type Operacao } from '@/features/operacoes/data/consultas'
+import {
+  fazendasOptions,
+  type Operacao,
+  operacoesOptions,
+  produtoresOptions,
+  type Talhao,
+  talhoesOptions,
+} from '@/data/cadastros'
 import {
   useAtualizarListaDeOperacoes,
   useAtualizarOperacoes,
@@ -13,8 +19,6 @@ import {
   useReagendarOperacao,
   useRestaurarOperacao,
 } from '@/features/operacoes/data/gravacoes'
-import { produtoresOptions } from '@/features/produtores/data/consultas'
-import { talhoesOptions, type Talhao } from '@/features/talhoes/data/lista'
 import { remarcarComAviso } from '@/features/operacoes/avisoRemarcacao'
 import { paraPayloadReagendamento } from '@/features/operacoes/reagendamento'
 import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'

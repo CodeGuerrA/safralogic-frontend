@@ -4,8 +4,12 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { Download, Eye, FilePlus, LoaderCircle, RotateCcw, Send } from 'lucide-react'
 import { toast } from 'sonner'
 import { ApiError } from '@/data/erro-da-api'
-import { fazendasOptions } from '@/features/fazendas/data/consultas'
-import { produtoresOptions, type Produtor } from '@/features/produtores/data/consultas'
+import {
+  fazendasOptions,
+  type Produtor,
+  produtoresOptions,
+  talhoesOptions,
+} from '@/data/cadastros'
 import {
   MOTIVO_FALHA_RELATORIO,
   ROTULO_SITUACAO_RELATORIO,
@@ -13,10 +17,9 @@ import {
   baixarPdfRelatorio,
   ciclosDoRelatorioOptions,
   relatoriosOptions,
+  useGerarRelatorio,
   type Relatorio,
-} from '@/features/relatorios/data/consultas'
-import { useGerarRelatorio } from '@/features/relatorios/data/gravacoes'
-import { talhoesOptions } from '@/features/talhoes/data/lista'
+} from '@/features/relatorios/data/relatorios'
 import { formatarDataHora } from '@/lib/formatadores'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'

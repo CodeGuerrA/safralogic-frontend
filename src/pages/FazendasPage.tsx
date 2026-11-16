@@ -3,11 +3,14 @@ import { useQueries } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { toast } from 'sonner'
 import { ApiError } from '@/data/erro-da-api'
-import { fazendasOptions, type Fazenda } from '@/features/fazendas/data/consultas'
+import {
+  type Fazenda,
+  fazendasOptions,
+  operacoesOptions,
+  produtoresOptions,
+  talhoesOptions,
+} from '@/data/cadastros'
 import { useExcluirFazenda } from '@/features/fazendas/data/gravacoes'
-import { operacoesOptions } from '@/features/operacoes/data/consultas'
-import { produtoresOptions } from '@/features/produtores/data/consultas'
-import { talhoesOptions } from '@/features/talhoes/data/lista'
 import { formatarArea } from '@/lib/formatadores'
 import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'

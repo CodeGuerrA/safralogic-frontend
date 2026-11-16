@@ -4,11 +4,14 @@ import { useQueries } from '@tanstack/react-query'
 import { ArrowLeft, SearchX } from 'lucide-react'
 import { toast } from 'sonner'
 import { ApiError } from '@/data/erro-da-api'
-import { fazendasOptions } from '@/features/fazendas/data/consultas'
+import {
+  fazendasOptions,
+  operacoesOptions,
+  produtoresOptions,
+  type Talhao,
+  talhoesOptions,
+} from '@/data/cadastros'
 import { useExcluirFazenda } from '@/features/fazendas/data/gravacoes'
-import { operacoesOptions } from '@/features/operacoes/data/consultas'
-import { produtoresOptions } from '@/features/produtores/data/consultas'
-import { talhoesOptions, type Talhao } from '@/features/talhoes/data/lista'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Aviso } from '@/components/Aviso'
 import { Button } from '@/components/ui/button'

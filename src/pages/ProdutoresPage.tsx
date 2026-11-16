@@ -4,11 +4,14 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { Mail } from 'lucide-react'
 import { toast } from 'sonner'
 import { ApiError } from '@/data/erro-da-api'
-import { fazendasOptions } from '@/features/fazendas/data/consultas'
-import { operacoesOptions } from '@/features/operacoes/data/consultas'
-import { produtoresOptions, type Produtor } from '@/features/produtores/data/consultas'
+import {
+  fazendasOptions,
+  operacoesOptions,
+  type Produtor,
+  produtoresOptions,
+  talhoesOptions,
+} from '@/data/cadastros'
 import { useExcluirProdutor } from '@/features/produtores/data/gravacoes'
-import { talhoesOptions } from '@/features/talhoes/data/lista'
 import { formatarTelefone } from '@/lib/formatadores'
 import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
