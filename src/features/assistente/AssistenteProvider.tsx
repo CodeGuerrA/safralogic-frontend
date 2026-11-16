@@ -171,7 +171,7 @@ export function AssistenteProvider({ children }: { readonly children: ReactNode 
   }, [])
 
   /*
-   * Confirmar e Cancelar mandam o id da proposta; Desfazer manda o id da ação
+   * Confirmar e Descartar mandam o id da proposta; Desfazer manda o id da ação
    * inversa que voltou no Salvo. O cartão é sempre achado pelo id da proposta,
    * então os três desfechos ficam no mesmo cartão.
    */

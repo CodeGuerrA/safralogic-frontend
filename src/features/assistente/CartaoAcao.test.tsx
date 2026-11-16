@@ -67,7 +67,7 @@ describe('CartaoAcao', () => {
     expect(screen.getByText('Sinop')).toBeInTheDocument()
     expect(screen.getByText('Ainda não foi salvo')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Confirmar' })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Descartar' })).toBeEnabled()
     expect(screen.getByText(/vale até \d{2}:\d{2}/)).toBeInTheDocument()
   })
 
@@ -78,16 +78,16 @@ describe('CartaoAcao', () => {
     expect(decidir).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1' }), 'confirmar')
   })
 
-  it('Cancelar chama decidir com cancelar', async () => {
+  it('Descartar chama decidir com cancelar', async () => {
     const { decidir } = desenhar(mensagem({ acao: acao() }))
-    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Descartar' }))
     expect(decidir).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1' }), 'cancelar')
   })
 
   it('enviando: os dois botões ficam desligados', () => {
     desenhar(mensagem({ acao: acao({ situacao: 'enviando' }) }))
     expect(screen.getByRole('button', { name: 'Confirmar' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Descartar' })).toBeDisabled()
   })
 
   it('salva: escreve Salvo, a mensagem do servidor, Abrir e Desfazer', async () => {
@@ -109,7 +109,7 @@ describe('CartaoAcao', () => {
 
   it.each([
     ['desfeita', 'Desfeito'],
-    ['cancelada', 'Cancelado'],
+    ['cancelada', 'Descartado'],
     ['vencida', 'Venceu'],
     ['substituida', 'Substituída'],
     ['falhou', 'Não salvou'],

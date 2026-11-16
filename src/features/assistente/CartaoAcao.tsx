@@ -38,7 +38,7 @@ const ESTADO: Record<Exclude<SituacaoAcao, 'enviando'>, Estado> = {
   aguardando: { texto: 'Ainda não foi salvo', icone: Clock, cor: 'text-muted-foreground' },
   salva: { texto: 'Salvo', icone: Check, cor: 'text-success-strong' },
   desfeita: { texto: 'Desfeito', icone: Undo2, cor: 'text-muted-foreground' },
-  cancelada: { texto: 'Cancelado', icone: X, cor: 'text-muted-foreground' },
+  cancelada: { texto: 'Descartado', icone: X, cor: 'text-muted-foreground' },
   vencida: { texto: 'Venceu', icone: Clock, cor: 'text-muted-foreground' },
   substituida: { texto: 'Substituída', icone: X, cor: 'text-muted-foreground' },
   falhou: { texto: 'Não salvou', icone: CircleAlert, cor: 'text-destructive-strong' },
@@ -87,7 +87,7 @@ export function CartaoAcao({ acao }: CartaoAcaoProps) {
   const IconeTipo = ICONE_TIPO[acao.tipo]
   const linhas = acao.resumo.map(interpretarLinhaResumo)
   const vence = horaDeVencimento(acao.venceEm)
-  // Cancelado e Desfeito já dizem tudo no selo; a frase do servidor só repetiria.
+  // Descartado e Desfeito já dizem tudo no selo; a frase do servidor só repetiria.
   const repetida = situacao === 'cancelada' || situacao === 'desfeita'
   const mensagem = repetida ? (TEXTO_PADRAO[situacao] ?? null) : (acao.mensagem ?? (inativa ? TEXTO_PADRAO[situacao] : null))
   const comErro = situacao === 'aguardando' && !!acao.mensagem
@@ -175,7 +175,7 @@ export function CartaoAcao({ acao }: CartaoAcaoProps) {
                 disabled={enviando}
                 onClick={() => decidirAcao('cancelar')}
               >
-                Cancelar
+                Descartar
               </Button>
               {vence && (
                 <span className="text-muted-foreground text-legenda w-full @[22rem]:ml-auto @[22rem]:w-auto">

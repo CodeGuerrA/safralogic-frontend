@@ -19,7 +19,7 @@ export interface AnexoPendente {
 export interface AssistenteAcoes {
   enviar: (texto: string, anexo?: AnexoPendente) => void
   cancelar: () => void
-  /** Confirmar, Cancelar ou Desfazer a proposta do cartão. */
+  /** Confirmar, Descartar ou Desfazer a proposta do cartão. */
   decidir: (acao: AcaoNaMensagem, decisao: DecisaoAcao) => Promise<void>
   abrir: () => void
   fechar: () => void

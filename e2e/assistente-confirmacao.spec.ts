@@ -143,6 +143,8 @@ async function enviar(page: Page, texto: string) {
 
 async function foto(page: Page, nome: string, largura: number) {
   if (!PASTA_PRINTS || ![390, 1440].includes(largura)) return
+  // O fade de 120 ms do cartão (reduced-motion) não pode aparecer meio apagado na foto.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))))
   await page.screenshot({ path: `${PASTA_PRINTS}/${nome}-${largura}.png` })
 }
 
@@ -185,7 +187,7 @@ test('proposta: aguardando, confirma, abre e desfaz, sem estouro e com alvos de 
   await semEstouro(page)
 
   const confirmar = cartao.getByRole('button', { name: 'Confirmar' })
-  const cancelar = cartao.getByRole('button', { name: 'Cancelar' })
+  const cancelar = cartao.getByRole('button', { name: 'Descartar' })
   if (largura < 1024) {
     for (const botao of [confirmar, cancelar]) {
       const caixa = await botao.boundingBox()
@@ -193,7 +195,7 @@ test('proposta: aguardando, confirma, abre e desfaz, sem estouro e com alvos de 
     }
   }
 
-  // teclado: a ordem é Confirmar, depois Cancelar, com o foco visível
+  // teclado: a ordem é Confirmar, depois Descartar, com o foco visível
   await confirmar.focus()
   await page.keyboard.press('Tab')
   await expect(cancelar).toBeFocused()
@@ -259,14 +261,14 @@ for (const movimento of ['reduce', 'no-preference'] as const) {
   })
 }
 
-test('cancelar fecha o cartão como cancelado e nada é confirmado', async ({ page }, info) => {
+test('descartar fecha o cartão como descartado e nada é confirmado', async ({ page }, info) => {
   const cenario: Cenario = { decisoes: [], mensagens: [] }
   await interceptarApi(page, cenario)
   await abrirAssistente(page, info.project.use.viewport!.width)
   await enviar(page, 'editar a fazenda')
   const cartao = page.getByRole('region', { name: 'Alteração de cadastro' })
-  await cartao.getByRole('button', { name: 'Cancelar' }).click()
-  await expect(cartao.getByText('Cancelado', { exact: true })).toBeVisible()
+  await cartao.getByRole('button', { name: 'Descartar' }).click()
+  await expect(cartao.getByText('Descartado', { exact: true })).toBeVisible()
   expect(cenario.decisoes).toEqual(['cancel:acao-1'])
 })
 
