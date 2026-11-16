@@ -1156,11 +1156,13 @@ function tratarTalhoes({ url, metodo, corpo }: ContextoRequisicao): Response | u
   return undefined
 }
 
-function tratarFinalizarOperacao({ url, metodo }: ContextoRequisicao): Response | undefined {
+function tratarFinalizarOperacao({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
   const idOperacaoFinalize = /\/operations\/(\d+)\/finalize$/.exec(url)?.[1]
   if (!idOperacaoFinalize || metodo !== 'PUT') return undefined
   const alvo = operacoes.find((o) => o.id === Number(idOperacaoFinalize))
-  if (alvo) alvo.status = 'COMPLETED'
+  if (alvo) {
+    Object.assign(alvo, { status: 'COMPLETED', completionNotes: strOu(corpo.completionNotes, '') })
+  }
   return resposta(alvo)
 }
 

@@ -138,6 +138,23 @@ describe('DashboardPage', () => {
       }
     })
 
+    it('do detalhe da operação na agenda, "Finalizar" abre o passo do relato obrigatório', async () => {
+      const usuario = userEvent.setup()
+      renderComProviders(<DashboardPage />, {
+        initialEntries: ['/dashboard?visao=agenda'],
+      })
+
+      const hoje = (await screen.findByRole('heading', { name: /^Hoje/ })).closest(
+        'section',
+      )!
+      await usuario.click(within(hoje).getByRole('button', { name: /Pulverização/ }))
+      await usuario.click(await screen.findByRole('button', { name: 'Finalizar' }))
+
+      const passo = await screen.findByRole('dialog', { name: 'Finalizar operação' })
+      expect(within(passo).getByLabelText('O que foi feito')).toBeInTheDocument()
+      expect(within(passo).getByRole('button', { name: 'Finalizar operação' })).toBeDisabled()
+    })
+
     it('"Próximos 7 dias" agrupa por dia', async () => {
       renderComProviders(<DashboardPage />, {
         initialEntries: ['/dashboard?visao=agenda'],

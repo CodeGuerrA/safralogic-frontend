@@ -22,6 +22,7 @@ const operacao: Operacao = {
   estimativaProdutividade: null,
   umidadeGraos: null,
   destino: null,
+  completionNotes: null,
 }
 
 const talhao: Talhao = {
@@ -62,6 +63,7 @@ function renderizar(props: Partial<Parameters<typeof DetalheOperacaoDialog>[0]> 
       aoFechar={vi.fn()}
       aoEditar={vi.fn()}
       aoReabrir={vi.fn()}
+      aoFinalizar={vi.fn()}
       aoExcluir={vi.fn()}
       {...props}
     />,
@@ -156,5 +158,35 @@ describe('DetalheOperacaoDialog', () => {
     renderizar({ operacao: null })
 
     expect(screen.queryByText('Talhão Norte')).not.toBeInTheDocument()
+  })
+
+  it('pendente oferece Finalizar, que avisa quem chamou', async () => {
+    const aoFinalizar = vi.fn()
+    const usuario = userEvent.setup()
+    renderizar({ aoFinalizar })
+
+    await usuario.click(screen.getByRole('button', { name: 'Finalizar' }))
+
+    expect(aoFinalizar).toHaveBeenCalledOnce()
+  })
+
+  it('finalizada mostra "O que foi feito" como rótulo e valor, sem Finalizar', () => {
+    renderizar({
+      operacao: {
+        ...operacao,
+        status: 'COMPLETED',
+        completionNotes: 'Aplicado 2 L/ha em todo o talhão.',
+      },
+    })
+
+    expect(screen.getByText('O que foi feito')).toBeInTheDocument()
+    expect(screen.getByText('Aplicado 2 L/ha em todo o talhão.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Finalizar' })).not.toBeInTheDocument()
+  })
+
+  it('pendente reaberta não mostra o relato antigo', () => {
+    renderizar({ operacao: { ...operacao, completionNotes: 'Relato antigo' } })
+
+    expect(screen.queryByText('O que foi feito')).not.toBeInTheDocument()
   })
 })

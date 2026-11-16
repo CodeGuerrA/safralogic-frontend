@@ -29,6 +29,7 @@ const operacaoExistente: Operacao = {
   estimativaProdutividade: null,
   umidadeGraos: null,
   destino: null,
+  completionNotes: null,
 }
 
 describe('OperacaoFormDialog', () => {

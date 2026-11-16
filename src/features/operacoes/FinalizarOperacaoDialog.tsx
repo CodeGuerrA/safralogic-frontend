@@ -1,0 +1,72 @@
+import { useState } from 'react'
+import { ModalPadrao } from '@/components/ui/modal-padrao'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+
+/** Mesmo teto do backend (`FinalizeOperationRequest`). */
+export const LIMITE_RELATO = 2000
+
+interface FinalizarOperacaoDialogProps {
+  /** Nome do tipo da operação ("Pulverização"), para o título dizer o que se finaliza. */
+  readonly rotuloOperacao: string
+  /** Relato anterior: preenche o campo ao finalizar de novo uma operação reaberta. */
+  readonly relatoInicial?: string | null
+  readonly enviando: boolean
+  readonly erro: string | null
+  readonly aoConfirmar: (completionNotes: string) => void
+  readonly aoFechar: () => void
+}
+
+/**
+ * Passo de finalizar: o relato do que foi feito é obrigatório porque é ele que
+ * guarda o histórico da safra. O botão só libera com texto, e o rodapé diz o que falta.
+ */
+export function FinalizarOperacaoDialog({
+  rotuloOperacao,
+  relatoInicial,
+  enviando,
+  erro,
+  aoConfirmar,
+  aoFechar,
+}: FinalizarOperacaoDialogProps) {
+  const inicial = relatoInicial ?? ''
+  const [relato, setRelato] = useState(inicial)
+  const preenchido = relato.trim().length > 0
+
+  return (
+    <ModalPadrao
+      aberto
+      aoMudarAberto={(aberto) => !aberto && aoFechar()}
+      titulo="Finalizar operação"
+      descricao={`Conte o que foi feito em ${rotuloOperacao}.`}
+      rotuloPrincipal="Finalizar operação"
+      aoEnviar={() => aoConfirmar(relato.trim())}
+      enviando={enviando}
+      desabilitado={!preenchido}
+      erro={erro}
+      alterado={relato !== inicial}
+      oQueSePerde="o relato"
+      faltam={preenchido ? 0 : 1}
+      paraQue="finalizar"
+    >
+      <div className="space-y-2">
+        <Label htmlFor="relato-da-operacao">O que foi feito</Label>
+        <Textarea
+          id="relato-da-operacao"
+          value={relato}
+          maxLength={LIMITE_RELATO}
+          rows={5}
+          required
+          aria-describedby="relato-da-operacao-ajuda"
+          onChange={(evento) => setRelato(evento.target.value)}
+        />
+        <div className="text-meta text-muted-foreground flex justify-between gap-3">
+          <p id="relato-da-operacao-ajuda">Fica no histórico da safra.</p>
+          <p aria-live="off">
+            {relato.length}/{LIMITE_RELATO}
+          </p>
+        </div>
+      </div>
+    </ModalPadrao>
+  )
+}

@@ -22,6 +22,7 @@ function operacao(id: number, date: string, parcial: Partial<Operacao> = {}): Op
     estimativaProdutividade: null,
     umidadeGraos: null,
     destino: null,
+  completionNotes: null,
     ...parcial,
   }
 }
