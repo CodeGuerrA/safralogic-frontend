@@ -1,21 +1,22 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { useQueries, useQueryClient } from '@tanstack/react-query'
+import { useQueries } from '@tanstack/react-query'
 import { CalendarPlus, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
+import { ApiError } from '@/data/erro-da-api'
+import { fazendasOptions } from '@/features/fazendas/data/consultas'
+import { operacoesOptions, type Operacao } from '@/features/operacoes/data/consultas'
 import {
-  excluirOperacao,
-  restaurarOperacao,
-  listarFazendas,
-  listarOperacoes,
-  listarProdutores,
-  listarTalhoes,
-  reagendarOperacao,
-} from '@/api/recursos'
-import { ApiError } from '@/api/client'
+  useAtualizarListaDeOperacoes,
+  useAtualizarOperacoes,
+  useExcluirOperacao,
+  useReagendarOperacao,
+  useRestaurarOperacao,
+} from '@/features/operacoes/data/gravacoes'
+import { produtoresOptions } from '@/features/produtores/data/consultas'
+import { talhoesOptions, type Talhao } from '@/features/talhoes/data/lista'
 import { remarcarComAviso } from '@/features/operacoes/avisoRemarcacao'
 import { paraPayloadReagendamento } from '@/features/operacoes/reagendamento'
-import type { Operacao, Talhao } from '@/api/tipos'
 import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'
 import { LegendaOperacoes } from '@/features/operacoes/LegendaOperacoes'
 import { DetalheOperacaoDialog } from '@/features/operacoes/DetalheOperacaoDialog'
@@ -35,7 +36,6 @@ import { CabecalhoPagina } from '@/components/CabecalhoPagina'
 import { diasEntre, hojeIso } from '@/lib/datas'
 import { plural } from '@/lib/formatadores'
 import { cn } from '@/lib/utils'
-import { invalidarOperacoes } from '@/features/operacoes/invalidarOperacoes'
 import { avisarExclusaoComDesfazer } from '@/lib/desfazerExclusao'
 
 /*
@@ -103,10 +103,10 @@ function visaoAberta(visao: string | null, celular: boolean): Visao {
 export function DashboardPage() {
   const [produtores, fazendas, talhoes, operacoes] = useQueries({
     queries: [
-      { queryKey: ['produtores'], queryFn: listarProdutores },
-      { queryKey: ['fazendas'], queryFn: listarFazendas },
-      { queryKey: ['talhoes'], queryFn: listarTalhoes },
-      { queryKey: ['operacoes'], queryFn: listarOperacoes },
+      produtoresOptions(),
+      fazendasOptions(),
+      talhoesOptions(),
+      operacoesOptions(),
     ],
   })
 
@@ -114,7 +114,11 @@ export function DashboardPage() {
     produtores.isPending || fazendas.isPending || talhoes.isPending || operacoes.isPending
   const erro = produtores.error ?? fazendas.error ?? talhoes.error ?? operacoes.error
 
-  const queryClient = useQueryClient()
+  const excluir = useExcluirOperacao()
+  const restaurar = useRestaurarOperacao()
+  const reagendar = useReagendarOperacao()
+  const atualizarOperacoes = useAtualizarOperacoes()
+  const atualizarListaDeOperacoes = useAtualizarListaDeOperacoes()
   const [erroRemarcacao, setErroRemarcacao] = useState<string | null>(null)
   const [dataNovaOperacao, setDataNovaOperacao] = useState<string | null>(null)
   const [operacaoDetalhada, setOperacaoDetalhada] = useState<Operacao | null>(null)
@@ -129,15 +133,14 @@ export function DashboardPage() {
     setExcluindo(true)
     setErroExclusao(null)
     try {
-      await excluirOperacao(operacaoParaExcluir.id)
-      await invalidarOperacoes(queryClient)
+      await excluir.mutateAsync(operacaoParaExcluir.id)
       setOperacaoParaExcluir(null)
       const { id, type } = operacaoParaExcluir
       avisarExclusaoComDesfazer({
         titulo: 'Operação excluída',
         descricao: APARENCIA_OPERACAO[type].rotulo,
-        restaurar: () => restaurarOperacao(id),
-        aoRestaurar: () => queryClient.invalidateQueries({ queryKey: ['operacoes'] }),
+        restaurar: () => restaurar.mutateAsync(id),
+        aoRestaurar: atualizarListaDeOperacoes,
         tituloRestaurado: 'Operação restaurada',
       })
     } catch (error) {
@@ -163,18 +166,17 @@ export function DashboardPage() {
     try {
       const operacao = operacoes.data?.find((o) => o.id === operacaoId)
       const novo = paraPayloadReagendamento(quando)
-      const atualizar = () => invalidarOperacoes(queryClient)
       if (operacao) {
         await remarcarComAviso({
           operacao,
           talhao: talhaoPorId.get(operacao.fieldId),
           novo,
-          reagendar: reagendarOperacao,
-          atualizar,
+          reagendar: (id, dados) => reagendar.mutateAsync({ id, dados }),
+          atualizar: atualizarOperacoes,
         })
       } else {
-        await reagendarOperacao(operacaoId, novo)
-        await atualizar()
+        await reagendar.mutateAsync({ id: operacaoId, dados: novo })
+        await atualizarOperacoes()
       }
     } catch (error) {
       setErroRemarcacao(
