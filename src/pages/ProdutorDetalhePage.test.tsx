@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderComProviders } from '@/test/render'
@@ -70,88 +70,125 @@ describe('ProdutorDetalhePage', () => {
     navegarMock.mockClear()
   })
 
-  it('cada fazenda é um link para a ficha dela', async () => {
+  it('cada fazenda é um link para a ficha dela, uma vez só', async () => {
     mockApi()
     renderComId('1')
 
-    expect(
-      await screen.findByRole('link', { name: /Fazenda Boa Vista/ }),
-    ).toHaveAttribute('href', '/fazendas/10')
+    // Só a linha da lista: a área e a situação não se repetem numa divisão à parte.
+    const links = await screen.findAllByRole('link', { name: /Fazenda Boa Vista/ })
+    expect(links).toHaveLength(1)
+    expect(links[0]).toHaveAttribute('href', '/fazendas/10')
   })
 
-  it('mostra os dados do produtor formatados', async () => {
+  it('mostra os dados do produtor na caixa, um por linha, formatados', async () => {
     mockApi()
     renderComId('1')
 
     expect(
       await screen.findByRole('heading', { name: 'João Batista Moreira' }),
     ).toBeInTheDocument()
-    // O documento saiu do cabeçalho: a API só devolve a máscara
-    // ("***.***.***-**"), que não informa nada a quem lê.
-    expect(screen.queryByText('123.456.789-01')).not.toBeInTheDocument()
-    expect(screen.getByText('(62) 98765-4321')).toBeInTheDocument()
-    expect(screen.getByText('joao@fazenda.com.br')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Produtor' })).toBeInTheDocument()
+    expect(screen.getByText('Documento').nextSibling).toHaveTextContent('123.456.789-01')
+    expect(screen.getByText('WhatsApp').nextSibling).toHaveTextContent('(62) 98765-4321')
+    expect(screen.getByRole('link', { name: 'joao@fazenda.com.br' })).toHaveAttribute(
+      'href',
+      'mailto:joao@fazenda.com.br',
+    )
+    // O que pede ação mora na ficha do talhão: nada de caixa de atenção aqui.
+    expect(
+      screen.queryByRole('region', { name: 'Resumo do produtor' }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Remarcar/ })).not.toBeInTheDocument()
   })
 
-  it('diz "Sem e-mail" quando o produtor não tem e-mail', async () => {
+  it('só mostra o contato que existe', async () => {
     mockApi()
     renderComId('2')
 
     expect(
       await screen.findByRole('heading', { name: 'Maria Nunes' }),
     ).toBeInTheDocument()
-    const secaoEmail = screen.getByText('E-mail').closest('div')!
-    expect(within(secaoEmail).getByText('Sem e-mail')).toBeInTheDocument()
+    expect(screen.queryByText('E-mail')).not.toBeInTheDocument()
+    expect(screen.queryByText('WhatsApp')).not.toBeInTheDocument()
+    expect(screen.getByText('Documento').nextSibling).toHaveTextContent('987.654.321-00')
   })
 
-  it('a fazenda com operação atrasada pede atenção no resumo e sobe para o topo', async () => {
-    mockApi({
-      talhoes: [
-        {
-          id: 100,
-          farmId: 11,
-          identification: 'Talhão 1',
-          area: 40,
-          soilType: 'Latossolo',
-        },
-        {
-          id: 101,
-          farmId: 10,
-          identification: 'Talhão 2',
-          area: 60,
-          soilType: 'Latossolo',
-        },
-      ],
-      operacoes: [
-        {
-          id: 1,
-          fieldId: 100,
-          type: 'LIMING',
-          status: 'PENDING',
-          date: '2026-01-05',
-          time: '06:00:00',
-        },
-      ],
+  describe('com operação atrasada', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(2026, 0, 15, 12, 0))
+    })
+    afterEach(() => vi.useRealTimers())
+
+    const talhoes = [
+      {
+        id: 100,
+        farmId: 11,
+        identification: 'Talhão 1',
+        area: 40,
+        soilType: 'Latossolo',
+      },
+      {
+        id: 101,
+        farmId: 10,
+        identification: 'Talhão 2',
+        area: 60,
+        soilType: 'Latossolo',
+      },
+    ]
+    const operacoes = [
+      {
+        id: 1,
+        fieldId: 100,
+        type: 'LIMING',
+        status: 'PENDING',
+        date: '2026-01-05',
+        time: '06:00:00',
+      },
+      {
+        id: 2,
+        fieldId: 100,
+        type: 'SPRAYING',
+        status: 'PENDING',
+        date: '2026-01-06',
+        time: '06:00:00',
+      },
+    ]
+
+    it('escreve a soma das atrasadas na linha da fazenda e a leva para o topo', async () => {
+      mockApi({ talhoes, operacoes })
+      renderComId('1')
+
+      expect(await screen.findByText('2 atrasadas')).toBeInTheDocument()
+      const linhas = screen.getAllByRole('row').slice(1) as [HTMLElement, HTMLElement]
+      expect(within(linhas[0]).getByText('Sítio Recanto')).toBeInTheDocument()
+      expect(within(linhas[0]).getByText('2 atrasadas')).toBeInTheDocument()
+      expect(screen.getByText('Área total').nextSibling).toHaveTextContent('100 ha')
+    })
+  })
+
+  it('produtor sem fazenda mostra um único vazio e um único "Cadastrar fazenda"', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input)
+      if (url.includes('/producers'))
+        return json([{ id: 1, name: 'João Batista Moreira', document: '12345678901' }])
+      return json([])
     })
     renderComId('1')
 
-    const resumo = await screen.findByRole('region', { name: 'Resumo do produtor' })
-    expect(await within(resumo).findByText('1 operação atrasada')).toBeInTheDocument()
-    expect(within(resumo).getByText('na Sítio Recanto')).toBeInTheDocument()
-    expect(resumo).toHaveTextContent('100ha')
-
-    const links = screen.getAllByRole('link', { name: /Fazenda Boa Vista|Sítio Recanto/ })
-    expect(links[0]).toHaveTextContent('Sítio Recanto')
-    // Uma no resumo e outra na linha da fazenda.
-    expect(screen.getAllByText('1 operação atrasada')).toHaveLength(2)
+    expect(await screen.findByText('Nenhuma fazenda neste produtor')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /Cadastrar/ })).toHaveLength(1)
+    expect(
+      screen.queryByRole('heading', { name: 'Divisão da área' }),
+    ).not.toBeInTheDocument()
   })
 
   it('lista só as fazendas deste produtor, não as de outro', async () => {
     mockApi()
     renderComId('1')
 
-    expect(await screen.findByText('Fazenda Boa Vista')).toBeInTheDocument()
-    expect(screen.getByText('Sítio Recanto')).toBeInTheDocument()
+    expect((await screen.findAllByText('Fazenda Boa Vista')).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Sítio Recanto').length).toBeGreaterThan(0)
     expect(screen.queryByText('Fazenda Nunes')).not.toBeInTheDocument()
   })
 
@@ -167,13 +204,7 @@ describe('ProdutorDetalhePage', () => {
     renderComId('1')
 
     await screen.findByRole('heading', { name: 'João Batista Moreira' })
-    // Excluir fica em "Mais ações", longe do clique por engano.
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Mais ações de João Batista Moreira' }),
-    )
-    await userEvent.click(
-      await screen.findByRole('menuitem', { name: 'Excluir produtor' }),
-    )
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir produtor' }))
 
     const dialog = screen.getByRole('alertdialog')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Excluir' }))
@@ -185,6 +216,35 @@ describe('ProdutorDetalhePage', () => {
           String(url).includes('/producers/1') && chamadaInit?.method === 'DELETE',
       ),
     ).toBe(true)
+  })
+
+  it('mostra na janela a mensagem do servidor quando a exclusão é recusada (409)', async () => {
+    mockApi()
+    const base = vi.mocked(globalThis.fetch).getMockImplementation()!
+    vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
+      if (init?.method === 'DELETE') {
+        return new Response(
+          JSON.stringify({
+            status: 409,
+            error: 'Conflict',
+            messages: ['Encerre a safra antes de excluir o talhão'],
+          }),
+          { status: 409, headers: { 'Content-Type': 'application/json' } },
+        )
+      }
+      return base(input, init)
+    })
+    renderComId('1')
+
+    await screen.findByRole('heading', { name: 'João Batista Moreira' })
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir produtor' }))
+    const dialog = screen.getByRole('alertdialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Excluir' }))
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Encerre a safra antes de excluir o talhão',
+    )
+    expect(navegarMock).not.toHaveBeenCalled()
   })
 
   it('mostra erro com ação de recarregar quando a API falha', async () => {

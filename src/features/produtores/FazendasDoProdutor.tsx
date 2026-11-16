@@ -6,7 +6,7 @@ import { hojeIso } from '@/lib/datas'
 import { TabelaDados } from '@/components/TabelaDados'
 import { BotaoDaSecao } from '@/components/Secao'
 import { estaAtrasada } from '@/features/operacoes/situacao'
-import { CelulaAtrasos } from '@/features/operacoes/CelulasDeSituacao'
+import { CelulaSituacao } from '@/features/operacoes/CelulasDeSituacao'
 
 interface LinhaFazenda {
   readonly id: number
@@ -15,6 +15,7 @@ interface LinhaFazenda {
   readonly talhoes: number
   readonly area: number
   readonly atrasadas: number
+  readonly pendentes: number
 }
 
 interface FazendasDoProdutorProps {
@@ -26,10 +27,10 @@ interface FazendasDoProdutorProps {
 }
 
 /**
- * Fazendas do produtor: o que identifica (nome e cidade), o tamanho (talhões
- * e área) e se há operação atrasada, escrita em vermelho. Abre com as
- * atrasadas no topo; busca e 20 por página dão conta de produtor com muitas
- * fazendas.
+ * Fazendas do produtor: nome, local, talhões, área e a situação (as atrasadas dos
+ * talhões da fazenda somadas, escritas). Abre com as atrasadas no topo; busca e 20 por
+ * página dão conta de produtor com muitas fazendas. Sem fazenda nenhuma, o único vazio
+ * da ficha é o daqui, com o único botão de cadastrar.
  */
 export function FazendasDoProdutor({
   fazendas,
@@ -44,15 +45,15 @@ export function FazendasDoProdutor({
       .map((f) => {
         const daFazenda = talhoes.filter((t) => t.farmId === f.id)
         const ids = new Set(daFazenda.map((t) => t.id))
+        const dosTalhoes = (operacoes ?? []).filter((o) => ids.has(o.fieldId))
         return {
           id: f.id,
           name: f.name,
           cidade: [f.city, f.state].filter(Boolean).join(', '),
           talhoes: daFazenda.length,
           area: daFazenda.reduce((soma, t) => soma + t.area, 0),
-          atrasadas: (operacoes ?? []).filter(
-            (o) => ids.has(o.fieldId) && estaAtrasada(o, hoje),
-          ).length,
+          atrasadas: dosTalhoes.filter((o) => estaAtrasada(o, hoje)).length,
+          pendentes: dosTalhoes.filter((o) => o.status === 'PENDING').length,
         }
       })
       .sort(
@@ -65,22 +66,22 @@ export function FazendasDoProdutor({
   const colunas = useMemo<ColumnDef<LinhaFazenda, unknown>[]>(
     () => [
       {
-        // Nome e cidade no mesmo valor: a busca acha "Rio Verde" e ordenar segue pelo nome.
-        id: 'fazenda',
-        accessorFn: (linha) => `${linha.name} ${linha.cidade}`,
+        accessorKey: 'name',
         header: 'Fazenda',
-        cell: ({ row }) => (
-          <span className="block min-w-0">
-            <span className="block font-medium">{row.original.name}</span>
-            <span className="text-meta text-muted-foreground block">
-              {row.original.cidade || 'Sem cidade'}
-            </span>
-          </span>
-        ),
+        cell: ({ row }) => <span className="font-medium">{row.original.name}</span>,
+      },
+      {
+        accessorKey: 'cidade',
+        header: 'Local',
+        cell: ({ row }) =>
+          row.original.cidade || (
+            <span className="text-muted-foreground">Sem cidade</span>
+          ),
       },
       {
         accessorKey: 'talhoes',
         header: 'Talhões',
+        enableGlobalFilter: false,
         // O valor diz o que é: no celular a linha vira bloco e perde o cabeçalho.
         cell: ({ row }) =>
           row.original.talhoes === 0 ? (
@@ -94,6 +95,7 @@ export function FazendasDoProdutor({
       {
         accessorKey: 'area',
         header: 'Área',
+        enableGlobalFilter: false,
         cell: ({ row }) =>
           row.original.talhoes === 0 ? (
             <span className="text-muted-foreground">Sem área</span>
@@ -102,9 +104,16 @@ export function FazendasDoProdutor({
           ),
       },
       {
-        accessorKey: 'atrasadas',
-        header: 'Operações',
-        cell: ({ row }) => <CelulaAtrasos atrasadas={row.original.atrasadas} />,
+        id: 'situacao',
+        header: 'Situação',
+        enableGlobalFilter: false,
+        accessorFn: (linha) => linha.atrasadas,
+        cell: ({ row }) => (
+          <CelulaSituacao
+            atrasadas={row.original.atrasadas}
+            pendentes={row.original.pendentes}
+          />
+        ),
       },
     ],
     [],
@@ -124,7 +133,7 @@ export function FazendasDoProdutor({
         />
       }
       vazio={{
-        titulo: 'Nenhuma fazenda cadastrada',
+        titulo: 'Nenhuma fazenda neste produtor',
         descricao: 'Cada fazenda agrupa os talhões do produtor.',
       }}
     />

@@ -1,3 +1,4 @@
+import { AlertTriangle, CircleCheck } from 'lucide-react'
 import type { Operacao } from '@/api/tipos'
 import { plural } from '@/lib/formatadores'
 import { hojeIso } from '@/lib/datas'
@@ -46,6 +47,36 @@ export function CelulaProximaOperacao({
       >
         {quandoAcontece(operacao, hoje)}
       </span>
+    </span>
+  )
+}
+
+/**
+ * Situação de um talhão, de uma fazenda ou de um produtor: "2 atrasadas" em vermelho
+ * com o triângulo, "Em dia" com o visto, ou "Sem operação" quando não há nada
+ * pendente. Sempre texto e ícone, nunca só a cor.
+ */
+export function CelulaSituacao({
+  atrasadas,
+  pendentes,
+}: {
+  readonly atrasadas: number
+  /** Operações ainda por fazer (atrasadas incluídas). */
+  readonly pendentes: number
+}) {
+  if (atrasadas > 0) {
+    return (
+      <span className="text-destructive-strong inline-flex items-center gap-1.5 font-medium tabular-nums">
+        <AlertTriangle className="size-4 shrink-0" aria-hidden />
+        {atrasadas} {plural(atrasadas, 'atrasada', 'atrasadas')}
+      </span>
+    )
+  }
+  if (pendentes === 0) return <span className="text-muted-foreground">Sem operação</span>
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <CircleCheck className="text-success size-4 shrink-0" aria-hidden />
+      Em dia
     </span>
   )
 }

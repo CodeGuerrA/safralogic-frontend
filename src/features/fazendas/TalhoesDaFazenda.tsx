@@ -1,22 +1,20 @@
 import { useMemo } from 'react'
 import type { ColumnDef } from '@tanstack/react-table'
 import type { Operacao, Talhao } from '@/api/tipos'
-import { formatarArea, plural } from '@/lib/formatadores'
+import { formatarArea } from '@/lib/formatadores'
 import { hojeIso } from '@/lib/datas'
 import { TabelaDados } from '@/components/TabelaDados'
 import { BotaoDaSecao } from '@/components/Secao'
-import { estaAtrasada, proximaOperacao } from '@/features/operacoes/situacao'
-import { CelulaProximaOperacao } from '@/features/operacoes/CelulasDeSituacao'
+import { estaAtrasada } from '@/features/operacoes/situacao'
+import { CelulaSituacao } from '@/features/operacoes/CelulasDeSituacao'
 
 interface LinhaTalhao {
   readonly id: number
   readonly name: string
   readonly crop: string | null
   readonly area: number
-  readonly proxima: Operacao | undefined
   readonly atrasadas: number
-  readonly feitas: number
-  readonly total: number
+  readonly pendentes: number
 }
 
 interface TalhoesDaFazendaProps {
@@ -26,20 +24,19 @@ interface TalhoesDaFazendaProps {
   readonly aoCadastrar: () => void
 }
 
-/** Atrasados primeiro, depois a próxima operação mais cedo, depois o nome. */
+/** Quem está atrasado primeiro, depois pelo nome. */
 function ordemDeAtencao(a: LinhaTalhao, b: LinhaTalhao) {
   if (a.atrasadas !== b.atrasadas) return b.atrasadas - a.atrasadas
-  const quandoA = a.proxima ? `${a.proxima.date} ${a.proxima.hora}` : '~'
-  const quandoB = b.proxima ? `${b.proxima.date} ${b.proxima.hora}` : '~'
-  if (quandoA !== quandoB) return quandoA.localeCompare(quandoB)
   return a.name.localeCompare(b.name, 'pt-BR', { numeric: true })
 }
 
 /**
- * Talhões da fazenda, para quem tem muitos: cada linha diz o que identifica
- * (nome e cultura), o tamanho, o que vem a seguir e como andam as operações,
- * com o atraso escrito em vermelho. A lista abre com o que pede atenção no
- * topo; busca e 20 por página dão conta de fazendas com dezenas de talhões.
+ * Talhões da fazenda, para quem tem muitos: nome, cultura, área e a situação das
+ * operações, com o atraso escrito. A lista abre com o que pede atenção no topo; busca
+ * e 20 por página dão conta de fazendas com dezenas de talhões. O que fazer com a
+ * operação atrasada (Remarcar) mora na ficha do talhão, para onde a linha leva.
+ *
+ * Sem talhão nenhum, o único vazio da ficha é o daqui, com o único botão de cadastrar.
  */
 export function TalhoesDaFazenda({
   talhoes,
@@ -57,10 +54,8 @@ export function TalhoesDaFazenda({
           name: t.name,
           crop: t.crop,
           area: t.area,
-          proxima: proximaOperacao(doTalhao),
           atrasadas: doTalhao.filter((o) => estaAtrasada(o, hoje)).length,
-          feitas: doTalhao.filter((o) => o.status === 'COMPLETED').length,
-          total: doTalhao.length,
+          pendentes: doTalhao.filter((o) => o.status === 'PENDING').length,
         }
       })
       .sort(ordemDeAtencao)
@@ -69,55 +64,36 @@ export function TalhoesDaFazenda({
   const colunas = useMemo<ColumnDef<LinhaTalhao, unknown>[]>(
     () => [
       {
-        // Nome e cultura no mesmo valor: a busca acha "soja" e ordenar segue pelo nome.
-        id: 'talhao',
-        accessorFn: (linha) => `${linha.name} ${linha.crop ?? ''}`,
+        accessorKey: 'name',
         header: 'Talhão',
-        cell: ({ row }) => (
-          <span className="block min-w-0">
-            <span className="block font-medium">{row.original.name}</span>
-            <span className="text-meta text-muted-foreground block">
-              {row.original.crop || 'Sem cultura'}
-            </span>
-          </span>
-        ),
+        cell: ({ row }) => <span className="font-medium">{row.original.name}</span>,
+      },
+      {
+        // A busca acha "soja"; no celular o texto diz o que é, porque a linha perde o cabeçalho.
+        accessorKey: 'crop',
+        header: 'Cultura',
+        cell: ({ row }) =>
+          row.original.crop || <span className="text-muted-foreground">Sem cultura</span>,
       },
       {
         accessorKey: 'area',
         header: 'Área',
+        enableGlobalFilter: false,
         cell: ({ row }) => (
           <span className="tabular-nums">{formatarArea(row.original.area)}</span>
         ),
       },
       {
-        id: 'proxima',
-        header: 'Próxima operação',
-        accessorFn: (linha) =>
-          linha.proxima ? `${linha.proxima.date} ${linha.proxima.hora}` : '~',
-        cell: ({ row }) => <CelulaProximaOperacao operacao={row.original.proxima} />,
-      },
-      {
-        id: 'operacoes',
-        header: 'Operações',
+        id: 'situacao',
+        header: 'Situação',
+        enableGlobalFilter: false,
         accessorFn: (linha) => linha.atrasadas,
-        cell: ({ row }) => {
-          const { feitas, total, atrasadas } = row.original
-          if (total === 0) {
-            return <span className="text-muted-foreground">Nenhuma</span>
-          }
-          return (
-            <span className="block tabular-nums">
-              <span className="block">
-                {feitas} de {total} {plural(total, 'feita', 'feitas')}
-              </span>
-              {atrasadas > 0 && (
-                <span className="text-meta text-destructive-strong block font-medium">
-                  {atrasadas} {plural(atrasadas, 'atrasada', 'atrasadas')}
-                </span>
-              )}
-            </span>
-          )
-        },
+        cell: ({ row }) => (
+          <CelulaSituacao
+            atrasadas={row.original.atrasadas}
+            pendentes={row.original.pendentes}
+          />
+        ),
       },
     ],
     [],
@@ -137,9 +113,8 @@ export function TalhoesDaFazenda({
         />
       }
       vazio={{
-        titulo: 'Nenhum talhão cadastrado',
-        descricao:
-          'É no talhão que ficam as visitas, as operações e as análises de solo.',
+        titulo: 'Nenhum talhão nesta fazenda',
+        descricao: 'Cadastre o primeiro para registrar visitas, operações e análises.',
       }}
     />
   )

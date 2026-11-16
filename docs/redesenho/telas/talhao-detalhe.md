@@ -70,3 +70,11 @@ flowchart LR
 | Operações feitas | Barra contínua e "N a fazer, M atrasadas"; aguenta 10+ operações | `ResumoTalhao.test.tsx` |
 | Colheita | Ícone da espiga no lugar da tesoura | `src/features/operacoes/aparencia.ts` |
 | UI-02 e AA | 9 larguras e axe sem falha | `e2e/responsividade.spec.ts`, `e2e/acessibilidade.spec.ts` |
+
+## Revisão de 16/11/2026: ficha em uma caixa
+
+A faixa de três números (`ResumoTalhao`) saiu e o `ResumoTalhao.test.tsx` foi junto: as linhas acima
+que o citam descrevem a versão de 03/11. O topo agora é o `ResumoDaFicha` (o que precisa de atenção,
+com Remarcar, e os dados em rótulo e valor) com a linha da safra embaixo; a evidência passou a ser
+`TopoDoTalhao.test.tsx` e `LinhaDaSafra.test.tsx`. As visitas deixaram a linha do tempo
+(`VisitaTimelineItem`, removido) e viraram tabela, como as outras abas (`PainelVisitas.test.tsx`).

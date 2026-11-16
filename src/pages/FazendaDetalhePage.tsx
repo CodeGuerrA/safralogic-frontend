@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, SearchX } from 'lucide-react'
 import { toast } from 'sonner'
@@ -15,62 +15,33 @@ import { ApiError } from '@/api/client'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Aviso } from '@/components/Aviso'
 import { Button } from '@/components/ui/button'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Superficie } from '@/components/ui/superficie'
+import { Dado, LINK_DO_DADO } from '@/components/ResumoDaFicha'
+import { formatarArea } from '@/lib/formatadores'
+import { Superficie, SuperficieTitulo } from '@/components/ui/superficie'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
+import { AcoesDaFicha } from '@/components/AcoesDaFicha'
 import { CabecalhoDetalhe } from '@/components/CabecalhoDetalhe'
 import { FazendaFormDialog } from '@/features/fazendas/FazendaFormDialog'
 import { LocalizacaoCard } from '@/features/fazendas/LocalizacaoCard'
 import { LocalizacaoDialog } from '@/features/fazendas/LocalizacaoDialog'
 import { TalhaoFormDialog } from '@/features/talhoes/TalhaoFormDialog'
-import { ResumoFazenda } from '@/features/fazendas/ResumoFazenda'
 import { TalhoesDaFazenda } from '@/features/fazendas/TalhoesDaFazenda'
 
-const ABAS = ['talhoes', 'localizacao'] as const
-type Aba = (typeof ABAS)[number]
-
-function abaDoEndereco(valor: string | null): Aba {
-  return ABAS.find((aba) => aba === valor) ?? 'talhoes'
-}
-
 /**
- * Perfil da fazenda, pensado para fazendas com muitos talhões: o resumo diz o
- * que pede atenção, e a superfície traz a aba Talhões (lista com busca, 20 por
- * página, atrasados no topo) e a aba Localização. Produtor, cidade, talhões e
- * área já estão na trilha, no subtítulo e no resumo, por isso não há seção de
- * dados. A aba aberta fica no endereço (?aba=localizacao).
+ * Perfil da fazenda, pensado para fazendas com muitos talhões: uma caixa com os dados
+ * dela, a caixa dos talhões com a lista e a situação de cada um, e a caixa da
+ * localização embaixo. O que pede ação (operação
+ * atrasada, Remarcar) mora só na ficha do talhão; aqui a situação aponta para ele.
  *
  * Mesmo padrão de ProdutorDetalhePage: join no cliente sobre as listagens já
  * cacheadas (mesma queryKey), sem endpoint novo e sem refetch ao vir de
  * dentro do app.
  */
-/** "De João Batista Moreira, em Rio Verde, GO": de quem é e onde fica, numa frase. */
-function linhaDeApoio(produtor: string | undefined, cidade: string) {
-  const partes = [produtor && `de ${produtor}`, cidade && `em ${cidade}`].filter(Boolean)
-  const frase = partes.join(', ')
-  return frase.charAt(0).toUpperCase() + frase.slice(1)
-}
-
 export function FazendaDetalhePage() {
   const { id } = useParams<{ id: string }>()
   const fazendaId = Number(id)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-
-  const [parametros, setParametros] = useSearchParams()
-  const aba = abaDoEndereco(parametros.get('aba'))
-
-  // replace: trocar de aba não empilha histórico; os outros parâmetros ficam.
-  function trocarAba(valor: string) {
-    setParametros(
-      (atuais) => {
-        const novos = new URLSearchParams(atuais)
-        novos.set('aba', valor)
-        return novos
-      },
-      { replace: true, preventScrollReset: true },
-    )
-  }
 
   const [fazendas, produtores, talhoes, operacoes] = useQueries({
     queries: [
@@ -155,7 +126,12 @@ export function FazendaDetalhePage() {
   }
 
   const cadastrarTalhao = () => setNovoTalhaoAberto(true)
-  const cidade = [fazenda?.city, fazenda?.state].filter(Boolean).join(', ')
+  const talhoesCarregados = talhoes.data !== undefined
+  const local = fazenda ? [fazenda.city, fazenda.state].filter(Boolean).join(', ') : ''
+  const semDado = <span className="text-muted-foreground font-normal">Não informado</span>
+  const carregandoDado = (
+    <span className="text-muted-foreground font-normal">Carregando</span>
+  )
 
   return (
     <div className="w-full max-w-7xl space-y-6">
@@ -168,50 +144,67 @@ export function FazendaDetalhePage() {
           { rotulo: fazenda?.name ?? '' },
         ]}
         nome={fazenda?.name ?? ''}
-        subtitulo={linhaDeApoio(produtor?.name, cidade)}
         carregando={carregando}
-        aoEditar={() => setEditarAberto(true)}
-        rotuloEditarNoMenu="Editar fazenda"
-        aoExcluir={() => setExcluirAberto(true)}
-        rotuloExcluir="Excluir fazenda"
       />
 
       {fazenda && (
         <>
-          <ResumoFazenda talhoes={talhoesDaFazenda} operacoes={operacoesDaFazenda} />
-
-          <Tabs asChild value={aba} onValueChange={trocarAba}>
-            <Superficie>
-              <TabsList aria-label="Assuntos da fazenda">
-                <TabsTrigger value="talhoes">
-                  Talhões{' '}
-                  {talhoes.data && (
-                    <span className="text-muted-foreground font-normal tabular-nums">
-                      {talhoesDaFazenda.length}
-                    </span>
-                  )}
-                </TabsTrigger>
-                <TabsTrigger value="localizacao">Localização</TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="talhoes">
-                <h2 className="sr-only">Talhões</h2>
-                <TalhoesDaFazenda
-                  talhoes={talhoesDaFazenda}
-                  operacoes={operacoesDaFazenda}
-                  carregando={talhoes.isPending}
-                  aoCadastrar={cadastrarTalhao}
+          <Superficie>
+            <SuperficieTitulo
+              titulo="Fazenda"
+              acoes={
+                <AcoesDaFicha
+                  aoEditar={() => setEditarAberto(true)}
+                  aoExcluir={() => setExcluirAberto(true)}
+                  rotuloExcluir="Excluir fazenda"
                 />
-              </TabsContent>
-              <TabsContent value="localizacao">
-                <LocalizacaoCard
-                  fazenda={fazenda}
-                  emAba
-                  aoEditar={() => setLocalizacaoAberto(true)}
-                />
-              </TabsContent>
-            </Superficie>
-          </Tabs>
+              }
+            />
+            <dl className="divide-border max-w-xl divide-y p-4 sm:p-6">
+              {produtor && (
+                <Dado rotulo="Produtor">
+                  <Link to={`/produtores/${produtor.id}`} className={LINK_DO_DADO}>
+                    {produtor.name}
+                  </Link>
+                </Dado>
+              )}
+              <Dado rotulo="Local">{local || semDado}</Dado>
+              <Dado rotulo="Área total">
+                {talhoesCarregados
+                  ? formatarArea(talhoesDaFazenda.reduce((soma, t) => soma + t.area, 0))
+                  : carregandoDado}
+              </Dado>
+              <Dado rotulo="Talhões">
+                {talhoesCarregados ? talhoesDaFazenda.length : carregandoDado}
+              </Dado>
+            </dl>
+          </Superficie>
+
+          <Superficie>
+            <SuperficieTitulo
+              titulo="Talhões"
+              contagem={talhoesCarregados ? talhoesDaFazenda.length : undefined}
+            />
+            <div className="p-4 sm:p-6">
+              <TalhoesDaFazenda
+                talhoes={talhoesDaFazenda}
+                operacoes={operacoesDaFazenda}
+                carregando={talhoes.isPending}
+                aoCadastrar={cadastrarTalhao}
+              />
+            </div>
+          </Superficie>
+
+          <Superficie>
+            <SuperficieTitulo titulo="Localização" />
+            <div className="p-4 sm:p-6">
+              <LocalizacaoCard
+                fazenda={fazenda}
+                semTitulo
+                aoEditar={() => setLocalizacaoAberto(true)}
+              />
+            </div>
+          </Superficie>
         </>
       )}
 

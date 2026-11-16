@@ -55,7 +55,8 @@ describe('LocalizacaoCard', () => {
     )
 
     expect(screen.getByText('Localização definida')).toBeInTheDocument()
-    expect(screen.getByText('-16.600091, -49.272974')).toBeInTheDocument()
+    expect(screen.getByText('Latitude').nextSibling).toHaveTextContent('-16,600091')
+    expect(screen.getByText('Longitude').nextSibling).toHaveTextContent('-49,272974')
     // O mapa (Leaflet) é carregado sob demanda: chega depois do resto do cartão.
     expect(
       await screen.findByRole('img', { name: /prévia da localização/i }),
@@ -75,7 +76,8 @@ describe('LocalizacaoCard', () => {
       />,
     )
 
-    expect(screen.getByText('-16.600000, -49.000000')).toBeInTheDocument()
+    expect(screen.getByText('Latitude').nextSibling).toHaveTextContent('-16,600000')
+    expect(screen.getByText('Longitude').nextSibling).toHaveTextContent('-49,000000')
   })
 
   it('clicar no botao pede a edicao da localizacao', async () => {

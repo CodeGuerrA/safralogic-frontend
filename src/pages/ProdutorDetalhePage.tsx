@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, SearchX } from 'lucide-react'
+import { ArrowLeft, Mail, SearchX } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   listarFazendas,
@@ -15,18 +15,22 @@ import { ApiError } from '@/api/client'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Aviso } from '@/components/Aviso'
 import { Button } from '@/components/ui/button'
+import { Dado, LINK_DO_DADO } from '@/components/ResumoDaFicha'
+import { cn } from '@/lib/utils'
+import { formatarArea, formatarDocumento, formatarTelefone } from '@/lib/formatadores'
 import { Superficie, SuperficieTitulo } from '@/components/ui/superficie'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
+import { AcoesDaFicha } from '@/components/AcoesDaFicha'
 import { CabecalhoDetalhe } from '@/components/CabecalhoDetalhe'
 import { ProdutorFormDialog } from '@/features/produtores/ProdutorFormDialog'
 import { FazendaFormDialog } from '@/features/fazendas/FazendaFormDialog'
-import { ResumoProdutor } from '@/features/produtores/ResumoProdutor'
 import { FazendasDoProdutor } from '@/features/produtores/FazendasDoProdutor'
 
 /**
- * Perfil do produtor + fazendas dele. O resumo traz o tamanho, o que pede
- * atenção e o contato; a superfície traz as fazendas com as atrasadas no
- * topo, busca e 20 por página. Editar e Excluir ficam no menu •••.
+ * Perfil do produtor + fazendas dele: uma caixa com o documento, o contato e os
+ * totais, e a caixa das fazendas com a lista e a situação de cada uma (atrasadas no
+ * topo, busca e 20 por página). O que pede ação
+ * (operação atrasada, Remarcar) mora só na ficha do talhão; aqui a situação aponta.
  *
  * Segue o mesmo join no cliente das listagens (ProdutoresPage, FazendasPage):
  * os dois recursos já são buscados por elas com a mesma queryKey, então
@@ -126,7 +130,14 @@ export function ProdutorDetalhePage() {
   }
 
   const totalFazendas = fazendasDoProdutor.length
+  // A API pode devolver só a máscara ("***.***.***-**"), que não informa nada: só aparece o que dá para ler.
+  const digitos = produtor?.document?.replaceAll(/\D/g, '').length
+  const documentoLegivel = digitos === 11 || digitos === 14
   const cadastrarFazenda = () => setNovaFazendaAberta(true)
+  const dadosCarregados = fazendas.data !== undefined && talhoes.data !== undefined
+  const carregandoDado = (
+    <span className="text-muted-foreground font-normal">Carregando</span>
+  )
 
   return (
     <div className="w-full max-w-7xl space-y-6">
@@ -137,20 +148,55 @@ export function ProdutorDetalhePage() {
         ]}
         nome={produtor?.name ?? ''}
         carregando={carregando}
-        aoEditar={() => setEditarAberto(true)}
-        rotuloEditarNoMenu="Editar produtor"
-        aoExcluir={() => setExcluirAberto(true)}
-        rotuloExcluir="Excluir produtor"
       />
 
       {produtor && (
         <>
-          <ResumoProdutor
-            produtor={produtor}
-            fazendas={fazendasDoProdutor}
-            talhoes={talhoesDoProdutor}
-            operacoes={operacoesDoProdutor}
-          />
+          <Superficie>
+            <SuperficieTitulo
+              titulo="Produtor"
+              acoes={
+                <AcoesDaFicha
+                  aoEditar={() => setEditarAberto(true)}
+                  aoExcluir={() => setExcluirAberto(true)}
+                  rotuloExcluir="Excluir produtor"
+                />
+              }
+            />
+            <dl className="divide-border max-w-xl divide-y p-4 sm:p-6">
+              {documentoLegivel && (
+                <Dado rotulo="Documento">{formatarDocumento(produtor.document)}</Dado>
+              )}
+              {produtor.whatsapp && (
+                <Dado rotulo="WhatsApp">{formatarTelefone(produtor.whatsapp)}</Dado>
+              )}
+              {produtor.email && (
+                <Dado rotulo="E-mail">
+                  <a
+                    href={`mailto:${produtor.email}`}
+                    className={cn(LINK_DO_DADO, 'break-words')}
+                  >
+                    {/* Ícone dentro do texto: com e-mail longo, ele fica na primeira linha. */}
+                    <Mail
+                      className="mr-1.5 inline size-3.5 align-[-0.125em]"
+                      aria-hidden
+                    />
+                    {/* Quebra só no @, nunca no meio da palavra. */}
+                    {produtor.email.split('@')[0]}
+                    <wbr />@{produtor.email.split('@').slice(1).join('@')}
+                  </a>
+                </Dado>
+              )}
+              <Dado rotulo="Fazendas">
+                {fazendas.data ? totalFazendas : carregandoDado}
+              </Dado>
+              <Dado rotulo="Área total">
+                {dadosCarregados
+                  ? formatarArea(talhoesDoProdutor.reduce((soma, t) => soma + t.area, 0))
+                  : carregandoDado}
+              </Dado>
+            </dl>
+          </Superficie>
 
           <Superficie>
             <SuperficieTitulo

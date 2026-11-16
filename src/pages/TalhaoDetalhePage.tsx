@@ -20,13 +20,14 @@ import { Aviso } from '@/components/Aviso'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Superficie } from '@/components/ui/superficie'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
+import { AcoesDaFicha } from '@/components/AcoesDaFicha'
 import { CabecalhoDetalhe } from '@/components/CabecalhoDetalhe'
 import { TalhaoFormDialog } from '@/features/talhoes/TalhaoFormDialog'
 import { PainelCiclo } from '@/features/talhoes/PainelCiclo'
 import { PainelOperacoes } from '@/features/talhoes/PainelOperacoes'
 import { PainelAnaliseSolo } from '@/features/talhoes/PainelAnaliseSolo'
 import { PainelVisitas } from '@/features/visitas/PainelVisitas'
-import { ResumoTalhao } from '@/features/talhoes/ResumoTalhao'
+import { TopoDoTalhao } from '@/features/talhoes/TopoDoTalhao'
 
 const ABAS = ['operacoes', 'visitas', 'laudos', 'safras'] as const
 type Aba = (typeof ABAS)[number]
@@ -94,6 +95,9 @@ export function TalhaoDetalhePage() {
     laudos: laudos.data?.length,
     safras: ciclos.data?.length,
   }
+
+  // Talhão com safra em andamento não se exclui: o servidor também recusa (409).
+  const safraEmAndamento = ciclos.data?.some((c) => c.status === 'ACTIVE') ?? false
 
   const erro = talhoes.error ?? fazendas.error
   const carregando = talhoes.isPending
@@ -164,22 +168,26 @@ export function TalhaoDetalhePage() {
           { rotulo: talhao?.name ?? '' },
         ]}
         nome={talhao?.name ?? ''}
-        subtitulo={
-          talhao &&
-          [talhao.crop || 'Sem cultura', fazenda && `na ${fazenda.name}`]
-            .filter(Boolean)
-            .join(', ')
-        }
         carregando={carregando}
-        aoEditar={() => setEditarAberto(true)}
-        rotuloEditarNoMenu="Editar talhão"
-        aoExcluir={() => setExcluirAberto(true)}
-        rotuloExcluir="Excluir talhão"
       />
 
       {talhao && (
         <>
-          <ResumoTalhao talhao={talhao} />
+          <TopoDoTalhao
+            talhao={talhao}
+            fazenda={fazenda}
+            aoVerOperacoes={() => trocarAba('operacoes')}
+            acoes={
+              <AcoesDaFicha
+                aoEditar={() => setEditarAberto(true)}
+                aoExcluir={() => setExcluirAberto(true)}
+                rotuloExcluir="Excluir talhão"
+                motivoSemExcluir={
+                  safraEmAndamento ? 'Encerre a safra para excluir' : undefined
+                }
+              />
+            }
+          />
 
           <Tabs asChild value={aba} onValueChange={trocarAba}>
             <Superficie>
@@ -252,8 +260,7 @@ export function TalhaoDetalhePage() {
             descricao={
               <>
                 Excluir <strong>{talhao.name}</strong> tira o talhão e as operações dele
-                das listas e encerra a safra em andamento. As visitas e os laudos ficam
-                guardados. Não dá para desfazer.
+                das listas. As visitas e os laudos ficam guardados. Não dá para desfazer.
               </>
             }
             aoConfirmar={confirmarExclusao}
