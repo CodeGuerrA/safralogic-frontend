@@ -17,6 +17,7 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>
 
 const EMAIL_EM_USO = 'Este e-mail já está em uso'
+const EMAIL_IGUAL = 'Este já é o e-mail da conta.'
 const EMAIL_INVALIDO = 'Confira o e-mail digitado.'
 const SENHA_INCORRETA = 'Senha incorreta. Confira e tente de novo.'
 
@@ -76,6 +77,8 @@ export function TrocarEmailDialog({
       const codigo = (error as ApiError | undefined)?.details as { code?: string } | undefined
       if (error instanceof ApiError && codigo?.code === 'EMAIL_CHANGE_WRONG_PASSWORD') {
         setError('senha', { message: SENHA_INCORRETA }, { shouldFocus: true })
+      } else if (error instanceof ApiError && codigo?.code === 'EMAIL_UNCHANGED') {
+        setError('email', { message: EMAIL_IGUAL }, { shouldFocus: true })
       } else if (error instanceof ApiError && error.status === 409) {
         setError('email', { message: EMAIL_EM_USO }, { shouldFocus: true })
       } else if (error instanceof ApiError && error.status === 400) {

@@ -180,6 +180,25 @@ describe('PerfilPage', () => {
     )
   })
 
+  it('o mesmo e-mail da conta mostra "Este já é o e-mail da conta." junto do campo', async () => {
+    mockRotas({
+      'POST /api/v1/users/u-1/email-change': () =>
+        Response.json({ code: 'EMAIL_UNCHANGED', messages: ['x'] }, { status: 400 }),
+    })
+    renderComProviders(<PerfilPage />)
+    const dialogo = await abrirTrocaDeEmail()
+
+    await userEvent.type(within(dialogo).getByLabelText('Novo e-mail'), 'ana@fazenda.com.br')
+    await userEvent.type(within(dialogo).getByLabelText('Senha atual'), 'Atual@123')
+    await userEvent.click(
+      within(dialogo).getByRole('button', { name: 'Enviar links de confirmação' }),
+    )
+
+    expect(await within(dialogo).findByText('Este já é o e-mail da conta.')).toBeInTheDocument()
+    expect(within(dialogo).getByLabelText('Novo e-mail')).toHaveFocus()
+    expect(within(dialogo).queryByText('Confira o e-mail digitado.')).not.toBeInTheDocument()
+  })
+
   it('troca pendente vinda do servidor aparece ao abrir a página e pode ser cancelada', async () => {
     const fetchMock = mockRotas({
       'GET /api/v1/users/u-1/email-change': () => Response.json(PENDENTE),
