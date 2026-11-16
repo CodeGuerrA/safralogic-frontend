@@ -96,16 +96,15 @@ test('biblioteca: salvar e excluir', async ({ page }) => {
   await esperarAviso(page, 'Item salvo', 'Item Aviso')
 })
 
-test('perfil: e-mail e senha', async ({ page }) => {
-  await abrir(page, '/perfil')
-  await page.getByLabel('E-mail').fill('novo@safralogic.dev')
-  await page.getByRole('button', { name: 'Salvar e-mail' }).click()
-  await esperarAviso(page, 'E-mail salvo')
-
-  await page.getByLabel('Senha atual').fill('Atual@123')
-  await page.getByLabel('Nova senha', { exact: true }).fill('Nova@1234')
-  await page.getByLabel('Confirmar nova senha').fill('Nova@1234')
-  await page.getByRole('button', { name: 'Trocar senha' }).click()
+test('conta: trocar senha pelo menu do nome', async ({ page }) => {
+  await abrir(page, '/dashboard')
+  await page.getByRole('button', { name: /Guilherme Rubatto/ }).click()
+  await page.getByRole('menuitem', { name: 'Trocar senha' }).click()
+  const modal = page.getByRole('dialog', { name: 'Trocar senha' })
+  await modal.getByLabel('Senha atual').fill('Atual@123')
+  await modal.getByLabel('Nova senha', { exact: true }).fill('Nova@1234')
+  await modal.getByLabel('Confirmar nova senha').fill('Nova@1234')
+  await modal.getByRole('button', { name: 'Trocar senha' }).click()
   await esperarAviso(page, 'Senha trocada')
 })
 
@@ -117,7 +116,9 @@ test('relatório: gerar', async ({ page }) => {
   await modal.getByRole('button', { name: 'Gerar PDF' }).click()
   await esperarAviso(page, 'Gerando o relatório')
   // A demo deixa o PDF pronto 3 s depois do 202; a lista acompanha e avisa.
-  await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Relatório pronto' })).toBeVisible({
+  await expect(
+    page.locator('[data-sonner-toast]').filter({ hasText: 'Relatório pronto' }),
+  ).toBeVisible({
     timeout: 10_000,
   })
 })

@@ -1,144 +1,258 @@
-import { NavLink, useMatch } from 'react-router-dom'
-import { Leaf, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { GRUPOS, type ItemNav } from './navegacao'
+import { useId, useState, type ReactNode } from 'react'
+import { NavLink, matchPath, useLocation, useMatch } from 'react-router-dom'
+import { ChevronDown } from 'lucide-react'
+import { GRUPOS, type GrupoNav, type ItemNav } from './navegacao'
+import { MarcaSafraLogic } from './MarcaSafraLogic'
 import { cn } from '@/lib/utils'
 
 interface NavegacaoProps {
-  readonly recolhida?: boolean
   /** Na gaveta do celular, escolher um item fecha a gaveta. */
   readonly aoNavegar?: () => void
 }
 
+/** Tópicos que a pessoa fechou; ficam guardados no navegador dela. */
+const CHAVE_TOPICOS_FECHADOS = 'safralogic.menu.topicosFechados'
+
+function lerTopicosFechados(): Set<string> {
+  try {
+    const salvo: unknown = JSON.parse(
+      localStorage.getItem(CHAVE_TOPICOS_FECHADOS) ?? '[]',
+    )
+    return new Set(Array.isArray(salvo) ? salvo.filter((t) => typeof t === 'string') : [])
+  } catch {
+    return new Set()
+  }
+}
+
+function guardarTopicosFechados(fechados: Set<string>) {
+  try {
+    localStorage.setItem(CHAVE_TOPICOS_FECHADOS, JSON.stringify([...fechados]))
+  } catch {
+    // Sem armazenamento (janela anônima, bloqueio): o menu só não lembra na próxima visita.
+  }
+}
+
+function topicoDaRota(pathname: string) {
+  return GRUPOS.find((grupo) =>
+    grupo.itens.some((item) => matchPath({ path: item.rota, end: false }, pathname)),
+  )?.titulo
+}
+
+function semTopico(fechados: Set<string>, titulo: string | undefined) {
+  if (!titulo || !fechados.has(titulo)) return fechados
+  const proximo = new Set(fechados)
+  proximo.delete(titulo)
+  return proximo
+}
+
+/**
+ * Lembra os tópicos fechados, mas o da página aberta nunca fica fechado: ao chegar a
+ * Produtores por um link, "Cadastros" se abre sozinho para a pessoa ver onde está.
+ */
+function useTopicosFechados() {
+  const { pathname } = useLocation()
+  const [fechados, setFechados] = useState(() =>
+    semTopico(lerTopicosFechados(), topicoDaRota(pathname)),
+  )
+  const [rotaVista, setRotaVista] = useState(pathname)
+
+  // Ajuste durante a renderização (padrão do React para estado que depende de outro valor).
+  if (rotaVista !== pathname) {
+    setRotaVista(pathname)
+    const aberto = semTopico(fechados, topicoDaRota(pathname))
+    if (aberto !== fechados) setFechados(aberto)
+  }
+
+  const alternar = (titulo: string) => {
+    const proximo = new Set(fechados)
+    if (proximo.has(titulo)) proximo.delete(titulo)
+    else proximo.add(titulo)
+    guardarTopicosFechados(proximo)
+    setFechados(proximo)
+  }
+
+  return { fechados, alternar }
+}
+
 function ItemMenu({
   item: { rota, rotulo, icone: Icone },
-  recolhida,
   aoNavegar,
 }: NavegacaoProps & { readonly item: ItemNav }) {
-  /*
-   * Ativo calculado aqui, e não pelo className em função do NavLink: recolhido, o
-   * link fica dentro do TooltipTrigger asChild, e o Slot do Radix junta classes como
-   * texto. A função virava a string do próprio código e cada item ganhava a sombra
-   * do ativo. Mesmo critério do NavLink (end: false): /produtores/1 ativa Produtores.
-   */
+  // Mesmo critério do NavLink (end: false): /produtores/1 ainda é Produtores.
   const ativo = useMatch({ path: rota, end: false }) !== null
 
-  const link = (
+  return (
     <NavLink
       to={rota}
       onClick={aoNavegar}
-      // Recolhido, o ícone é tudo que aparece: o nome vai no aria-label
-      // para o leitor de tela e na dica para quem enxerga.
-      aria-label={recolhida ? rotulo : undefined}
       className={cn(
-        'text-corpo rounded-controle flex h-10 items-center gap-3 px-3 font-medium transition-colors',
-        recolhida && 'justify-center px-0',
+        // Aperto de 120ms: a navegação é usada dezenas de vezes por dia, então só a
+        // resposta ao toque se move; a troca do item aberto é instantânea.
+        'text-corpo rounded-controle flex h-11 items-center gap-3 px-3 transition-transform duration-[120ms] ease-[cubic-bezier(0.23,1,0.32,1)] select-none active:scale-[0.98]',
+        // O item aberto se marca por três sinais, não só pela cor: a placa clara no
+        // verde, o peso do texto e o ícone na cor da marca.
         ativo
-          ? 'bg-sidebar-selecionado text-sidebar-foreground'
-          : 'text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground',
+          ? 'bg-background text-foreground font-semibold'
+          : 'text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground font-medium',
       )}
     >
       <Icone
-        className={cn('size-5 shrink-0', ativo && 'text-sidebar-active')}
+        className={cn('size-5 shrink-0', ativo ? 'text-primary' : 'text-current')}
         aria-hidden
       />
-      {!recolhida && <span className="truncate">{rotulo}</span>}
+      <span className="min-w-0 truncate">{rotulo}</span>
     </NavLink>
-  )
-
-  if (!recolhida) return link
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>{link}</TooltipTrigger>
-      <TooltipContent side="right">{rotulo}</TooltipContent>
-    </Tooltip>
   )
 }
 
-export function Navegacao({ recolhida = false, aoNavegar }: NavegacaoProps) {
+function ListaDeItens({
+  grupo,
+  inicio,
+  aoNavegar,
+  id,
+  rotulo,
+}: NavegacaoProps & {
+  readonly grupo: GrupoNav
+  readonly inicio?: ReactNode
+  readonly id: string
+  /** id do título fixo, que dá nome à lista para o leitor de tela. */
+  readonly rotulo?: string
+}) {
+  return (
+    <ul id={id} aria-labelledby={rotulo} className="space-y-1">
+      {inicio && <li>{inicio}</li>}
+      {grupo.itens.map((item) => (
+        <li key={item.rota}>
+          <ItemMenu item={item} aoNavegar={aoNavegar} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** A mesma régua nos dois tipos de título: 32 px no computador, 44 px no toque. */
+const TITULO_DO_TOPICO =
+  'text-legenda text-sidebar-muted rounded-controle flex h-11 w-full items-center justify-between px-3 font-medium select-none lg:h-8'
+
+function Topico({
+  grupo,
+  aberto,
+  aoAlternar,
+  inicio,
+  aoNavegar,
+}: NavegacaoProps & {
+  readonly grupo: GrupoNav
+  readonly aberto: boolean
+  readonly aoAlternar: () => void
+  readonly inicio?: ReactNode
+}) {
+  const id = useId()
+  return (
+    <div>
+      {grupo.fixo ? (
+        // Fixo: texto, sem seta e sem cor ao passar o mouse, para não parecer clicável.
+        <p id={`${id}-titulo`} className={TITULO_DO_TOPICO}>
+          {grupo.titulo}
+        </p>
+      ) : (
+        /*
+          O título é o botão de abrir e fechar, com a seta à direita (Notion, Linear). A
+          troca é instantânea, porque o menu se usa o dia todo; só a seta gira, para
+          mostrar o que aconteceu.
+        */
+        <button
+          type="button"
+          aria-expanded={aberto}
+          aria-controls={id}
+          onClick={aoAlternar}
+          className={cn(
+            TITULO_DO_TOPICO,
+            'hover:bg-sidebar-hover hover:text-sidebar-foreground',
+          )}
+        >
+          {grupo.titulo}
+          <ChevronDown
+            className={cn(
+              'size-4 shrink-0 transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
+              !aberto && '-rotate-90',
+            )}
+            aria-hidden
+          />
+        </button>
+      )}
+      <div hidden={!aberto} className="pt-1">
+        <ListaDeItens
+          grupo={grupo}
+          inicio={inicio}
+          aoNavegar={aoNavegar}
+          id={id}
+          rotulo={grupo.fixo ? `${id}-titulo` : undefined}
+        />
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Todo bloco tem nome: "Dia a dia" (fixo, com o Assistente e o Agendamento), depois os
+ * tópicos que abrem e fecham pelo título.
+ */
+export function Navegacao({
+  aoNavegar,
+  inicio,
+}: NavegacaoProps & {
+  /** Entra antes dos itens do tópico fixo: o botão do Assistente. */
+  readonly inicio?: ReactNode
+}) {
+  const { fechados, alternar } = useTopicosFechados()
   return (
     <div className="space-y-5">
-      {GRUPOS.map((grupo, i) => (
-        <div key={grupo.titulo ?? i} className="space-y-1">
-          {grupo.titulo &&
-            (recolhida ? (
-              <hr className="border-sidebar-border mx-3 mb-2" />
-            ) : (
-              <>
-                <hr className="border-sidebar-border mx-3 mb-4" />
-                <p className="text-legenda text-sidebar-muted px-3 pb-1 font-medium">
-                  {grupo.titulo}
-                </p>
-              </>
-            ))}
-          <ul className="space-y-0.5">
-            {grupo.itens.map((item) => (
-              <li key={item.rota}>
-                <ItemMenu item={item} recolhida={recolhida} aoNavegar={aoNavegar} />
-              </li>
-            ))}
-          </ul>
-        </div>
+      {GRUPOS.map((grupo) => (
+        <Topico
+          key={grupo.titulo}
+          grupo={grupo}
+          aberto={grupo.fixo || !fechados.has(grupo.titulo)}
+          aoAlternar={() => alternar(grupo.titulo)}
+          inicio={grupo.fixo ? inicio : undefined}
+          aoNavegar={aoNavegar}
+        />
       ))}
     </div>
   )
 }
 
-export function Marca({ recolhida = false }: { readonly recolhida?: boolean }) {
+export function Marca() {
   return (
-    <div
-      className={cn(
-        'flex h-16 items-center gap-2.5 px-3',
-        recolhida && 'justify-center px-0',
-      )}
-    >
-      <span className="bg-sidebar-selecionado text-sidebar-active rounded-controle grid size-8 shrink-0 place-items-center">
-        <Leaf className="size-4.5" aria-hidden />
-      </span>
-      {!recolhida && (
-        <span className="text-destaque text-sidebar-foreground font-semibold">
-          SafraLogic
-        </span>
-      )}
+    <div className="flex h-16 shrink-0 items-center px-3">
+      <MarcaSafraLogic />
     </div>
   )
 }
 
-interface SidebarProps {
-  readonly recolhida: boolean
-  readonly aoAlternar: () => void
-}
-
-export function Sidebar({ recolhida, aoAlternar }: SidebarProps) {
+/**
+ * Menu do computador: verde, sempre aberto e com o nome em cada item (o menu recolhido
+ * só com ícones saiu porque quem não decorou os ícones se perdia). O Assistente abre o
+ * menu, no "Dia a dia" junto do Agendamento (como o Notion AI na barra lateral), e a
+ * conta mora no pé; por isso o sistema não tem barra no topo.
+ */
+export function Sidebar({
+  assistente,
+  conta,
+}: {
+  readonly assistente: ReactNode
+  readonly conta: ReactNode
+}) {
   return (
-    <aside
-      className={cn(
-        'bg-sidebar moldura flex h-full flex-col transition-[width] duration-200',
-        recolhida ? 'w-[4.5rem] px-2' : 'w-72 px-3',
-      )}
-    >
-      <Marca recolhida={recolhida} />
-      <nav aria-label="Navegação principal" className="flex-1 overflow-y-auto py-3">
-        <Navegacao recolhida={recolhida} />
+    <aside className="bg-sidebar text-sidebar-foreground moldura flex h-full w-72 flex-col px-3">
+      <Marca />
+      {/* pt-4: o título "Dia a dia" fica em y=80, a altura do título da página. */}
+      <nav
+        aria-label="Navegação principal"
+        className="-mx-3 flex-1 [scrollbar-width:thin] overflow-y-auto px-3 pt-4 pb-6"
+      >
+        <Navegacao inicio={assistente} />
       </nav>
-      <div className="border-sidebar-border border-t py-3">
-        <button
-          type="button"
-          onClick={aoAlternar}
-          aria-label={recolhida ? 'Expandir menu' : 'Recolher menu'}
-          className={cn(
-            'text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground text-corpo rounded-controle flex h-10 w-full items-center gap-3 px-3 transition-colors',
-            recolhida && 'justify-center px-0',
-          )}
-        >
-          {recolhida ? (
-            <PanelLeftOpen className="size-5 shrink-0" aria-hidden />
-          ) : (
-            <PanelLeftClose className="size-5 shrink-0" aria-hidden />
-          )}
-          {!recolhida && <span className="truncate">Recolher menu</span>}
-        </button>
-      </div>
+      <div className="border-sidebar-border -mx-3 border-t px-3 py-3">{conta}</div>
     </aside>
   )
 }

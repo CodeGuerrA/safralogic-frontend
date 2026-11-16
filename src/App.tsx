@@ -62,12 +62,6 @@ const BibliotecaAgricolaPage = lazy(() =>
     default: m.BibliotecaAgricolaPage,
   })),
 )
-const PerfilPage = lazy(() =>
-  import('@/pages/PerfilPage').then((m) => ({ default: m.PerfilPage })),
-)
-const ConfiguracoesPage = lazy(() =>
-  import('@/pages/ConfiguracoesPage').then((m) => ({ default: m.ConfiguracoesPage })),
-)
 const RevisarLaudoPage = lazy(() =>
   import('@/pages/RevisarLaudoPage').then((m) => ({ default: m.RevisarLaudoPage })),
 )
@@ -142,8 +136,6 @@ export default function App() {
                     />
                     <Route path="/biblioteca" element={<BibliotecaAgricolaPage />} />
                     <Route path="/relatorios" element={<RelatoriosPage />} />
-                    <Route path="/configuracoes" element={<ConfiguracoesPage />} />
-                    <Route path="/perfil" element={<PerfilPage />} />
                   </Route>
                 </Route>
 

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { Route, Routes } from 'react-router-dom'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -12,6 +12,7 @@ function renderizarShell(caminho = '/produtores') {
       <Routes>
         <Route element={<AppShell />}>
           <Route path="/produtores" element={<p>tela de produtores</p>} />
+          <Route path="/produtores/:id" element={<p>ficha do produtor</p>} />
           <Route path="/fazendas" element={<p>tela de fazendas</p>} />
         </Route>
       </Routes>
@@ -24,14 +25,18 @@ const menuLateral = () =>
   screen.getAllByRole('navigation', { name: 'Navegação principal' })[0]!
 
 describe('AppShell (UI-01)', () => {
-  afterEach(() => localStorage.clear())
-
   it('agrupa os itens do menu e não mostra mais "Módulo N"', () => {
     renderizarShell()
 
     const menu = within(menuLateral())
+    expect(menu.getByText('Dia a dia')).toBeInTheDocument()
     expect(menu.getByText('Cadastros')).toBeInTheDocument()
-    expect(menu.getByText('Conhecimento')).toBeInTheDocument()
+    expect(menu.getByText('Consultas')).toBeInTheDocument()
+    // "Dia a dia" é fixo: título sem botão, sempre aberto, com o Assistente dentro.
+    expect(menu.queryByRole('button', { name: 'Dia a dia' })).not.toBeInTheDocument()
+    expect(menu.getByRole('list', { name: 'Dia a dia' })).toContainElement(
+      menu.getByRole('button', { name: 'Assistente' }),
+    )
     expect(menu.getByRole('link', { name: 'Produtores' })).toHaveAttribute(
       'aria-current',
       'page',
@@ -41,34 +46,51 @@ describe('AppShell (UI-01)', () => {
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
   })
 
-  it('recolhido, cada ícone mantém o nome para o teclado e o leitor de tela', async () => {
-    const usuario = userEvent.setup()
+  it('o menu mostra sempre o nome de cada item, sem modo recolhido', () => {
     renderizarShell()
-
-    await usuario.click(screen.getByRole('button', { name: 'Recolher menu' }))
 
     const menu = within(menuLateral())
-    expect(menu.queryByText('Cadastros')).not.toBeInTheDocument()
-    const fazendas = menu.getByRole('link', { name: 'Fazendas' })
-    expect(fazendas).not.toHaveTextContent('Fazendas')
-    // Regressão: dentro do TooltipTrigger o className em função virava texto e cada
-    // item recolhido ganhava a sombra do ativo.
-    expect(menu.getByRole('link', { name: 'Produtores' })).toHaveClass('bg-sidebar-selecionado')
-    expect(fazendas).not.toHaveClass('bg-sidebar-selecionado')
-
-    fazendas.focus()
-    expect(await screen.findByRole('tooltip')).toHaveTextContent('Fazendas')
+    for (const nome of ['Agendamento', 'Produtores', 'Fazendas', 'Talhões']) {
+      expect(menu.getByRole('link', { name: nome })).toHaveTextContent(nome)
+    }
+    expect(
+      screen.queryByRole('button', { name: /Recolher menu|Expandir menu/ }),
+    ).not.toBeInTheDocument()
   })
 
-  it('lembra o menu recolhido na próxima visita', async () => {
-    const usuario = userEvent.setup()
-    const { unmount } = renderizarShell()
-    await usuario.click(screen.getByRole('button', { name: 'Recolher menu' }))
-    unmount()
+  it('o item aberto se marca além da cor: aria-current e peso do texto', () => {
+    renderizarShell('/produtores/12')
 
+    const menu = within(menuLateral())
+    const aberto = menu.getByRole('link', { name: 'Produtores' })
+    const outro = menu.getByRole('link', { name: 'Fazendas' })
+    expect(aberto).toHaveAttribute('aria-current', 'page')
+    expect(aberto).toHaveClass('font-semibold')
+    expect(outro).not.toHaveAttribute('aria-current')
+    expect(outro).not.toHaveClass('font-semibold')
+  })
+
+  it('o menu da conta tem só Trocar senha e Sair', async () => {
+    const usuario = userEvent.setup()
     renderizarShell()
 
-    expect(screen.getByRole('button', { name: 'Expandir menu' })).toBeInTheDocument()
+    await usuario.click(screen.getAllByRole('button', { name: /Usuário/ })[0]!)
+
+    const itens = await screen.findAllByRole('menuitem')
+    expect(itens.map((item) => item.textContent)).toEqual(['Trocar senha', 'Sair'])
+  })
+
+  it('Trocar senha abre a janela com os três campos', async () => {
+    const usuario = userEvent.setup()
+    renderizarShell()
+
+    await usuario.click(screen.getAllByRole('button', { name: /Usuário/ })[0]!)
+    await usuario.click(await screen.findByRole('menuitem', { name: 'Trocar senha' }))
+
+    const janela = await screen.findByRole('dialog', { name: 'Trocar senha' })
+    expect(within(janela).getByLabelText('Senha atual')).toBeInTheDocument()
+    expect(within(janela).getByLabelText('Nova senha')).toBeInTheDocument()
+    expect(within(janela).getByLabelText('Confirmar nova senha')).toBeInTheDocument()
   })
 
   it('a gaveta fecha com Esc e devolve o foco ao botão que abriu', async () => {
@@ -96,16 +118,50 @@ describe('AppShell (UI-01)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
-  it('o assistente abre pelo cabeçalho, sem botão flutuante sobre a página', async () => {
+  it('cada tópico abre e fecha pelo título, e o menu lembra o que foi fechado', async () => {
+    const usuario = userEvent.setup()
+    localStorage.clear()
+    renderizarShell('/fazendas')
+    const menu = within(menuLateral())
+    const consultas = menu.getByRole('button', { name: 'Consultas' })
+
+    expect(consultas).toHaveAttribute('aria-expanded', 'true')
+    await usuario.click(consultas)
+
+    expect(consultas).toHaveAttribute('aria-expanded', 'false')
+    expect(
+      menu.queryByRole('link', { name: 'Biblioteca agrícola' }),
+    ).not.toBeInTheDocument()
+    expect(localStorage.getItem('safralogic.menu.topicosFechados')).toBe('["Consultas"]')
+    localStorage.clear()
+  })
+
+  it('o tópico da página aberta nunca fica fechado', () => {
+    localStorage.setItem('safralogic.menu.topicosFechados', '["Cadastros"]')
+    renderizarShell('/produtores')
+    const menu = within(menuLateral())
+
+    expect(menu.getByRole('button', { name: 'Cadastros' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(menu.getByRole('link', { name: 'Produtores' })).toBeVisible()
+    localStorage.clear()
+  })
+
+  it('o assistente tem lugar fixo no menu e no cabeçalho, sem botão flutuante', async () => {
     const usuario = userEvent.setup()
     renderizarShell()
-    const assistente = screen.getByRole('button', { name: 'Assistente' })
+    // Os dois existem no DOM; o CSS mostra o do menu no computador e o do cabeçalho no celular.
+    const [noMenu, noCabecalho] = screen.getAllByRole('button', { name: 'Assistente' })
 
-    expect(assistente.closest('header')).not.toBeNull()
-    expect(assistente).toHaveAttribute('aria-expanded', 'false')
+    expect(noMenu!.closest('aside')).not.toBeNull()
+    expect(noCabecalho!.closest('header')).not.toBeNull()
+    expect(noMenu).toHaveAttribute('aria-expanded', 'false')
 
-    await usuario.click(assistente)
+    await usuario.click(noMenu!)
 
-    expect(assistente).toHaveAttribute('aria-expanded', 'true')
+    expect(noMenu).toHaveAttribute('aria-expanded', 'true')
+    expect(noCabecalho).toHaveAttribute('aria-expanded', 'true')
   })
 })
