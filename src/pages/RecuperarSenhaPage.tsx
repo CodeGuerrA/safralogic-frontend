@@ -5,8 +5,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { campoEmail } from '@/schemas/validacoes'
 import { ArrowRight, MailCheck, TriangleAlert } from 'lucide-react'
-import { forgotPassword } from '@/api/auth'
-import { ApiError } from '@/api/client'
+import { ApiError } from '@/data/erro-da-api'
+import { useRecuperarSenha } from '@/features/auth/data/senha'
 import { PaginaPublica } from '@/components/layout/PaginaPublica'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -29,6 +29,7 @@ function mensagemErro(error: unknown): string {
 
 export function RecuperarSenhaPage() {
   const navigate = useNavigate()
+  const recuperar = useRecuperarSenha()
   const [enviado, setEnviado] = useState(false)
   const [emailEnviado, setEmailEnviado] = useState('')
   const [erroApi, setErroApi] = useState<string | null>(null)
@@ -40,7 +41,7 @@ export function RecuperarSenhaPage() {
   const onSubmit = handleSubmit(async (dados) => {
     setErroApi(null)
     try {
-      await forgotPassword(dados.email)
+      await recuperar.mutateAsync(dados.email)
       setEmailEnviado(dados.email)
       setEnviado(true)
     } catch (error) {

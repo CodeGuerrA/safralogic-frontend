@@ -1,10 +1,14 @@
 import { useMemo, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { toast } from 'sonner'
-import { listarBibliotecaAgricola, excluirItemBiblioteca } from '@/api/recursos'
-import { ROTULO_TIPO_BIBLIOTECA, type ItemBiblioteca } from '@/api/tipos'
-import { ApiError } from '@/api/client'
+import { ApiError } from '@/data/erro-da-api'
+import {
+  ROTULO_TIPO_BIBLIOTECA,
+  bibliotecaAgricolaOptions,
+  useExcluirItemBiblioteca,
+  type ItemBiblioteca,
+} from '@/features/biblioteca/data/itens'
 import { useCrudDialogs } from '@/hooks/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
@@ -17,11 +21,8 @@ import { ItemBibliotecaFormDialog } from '@/features/biblioteca/ItemBibliotecaFo
 import { CabecalhoPagina } from '@/components/CabecalhoPagina'
 
 export function BibliotecaAgricolaPage() {
-  const queryClient = useQueryClient()
-  const itens = useQuery({
-    queryKey: ['biblioteca-agricola'],
-    queryFn: listarBibliotecaAgricola,
-  })
+  const excluir = useExcluirItemBiblioteca()
+  const itens = useQuery(bibliotecaAgricolaOptions())
 
   const {
     formAberto,
@@ -41,8 +42,7 @@ export function BibliotecaAgricolaPage() {
     setExcluindo(true)
     setErroExclusao(null)
     try {
-      await excluirItemBiblioteca(itemExclusao.id)
-      await queryClient.invalidateQueries({ queryKey: ['biblioteca-agricola'] })
+      await excluir.mutateAsync(itemExclusao.id)
       aoMudarExclusaoAberta(false)
       toast.success('Item excluído', { description: itemExclusao.name })
     } catch (error) {

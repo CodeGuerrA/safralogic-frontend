@@ -1,30 +1,15 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { CalendarPlus, TriangleAlert } from 'lucide-react'
-import { toast } from 'sonner'
-import {
-  excluirOperacao,
-  restaurarOperacao,
-  listarFazendas,
-  listarOperacoes,
-  listarProdutores,
-  listarTalhoes,
-  reagendarOperacao,
-} from '@/api/recursos'
-import { ApiError } from '@/api/client'
-import { remarcarComAviso } from '@/features/operacoes/avisoRemarcacao'
-import { paraPayloadReagendamento } from '@/features/operacoes/reagendamento'
-import type { Operacao, Talhao } from '@/api/tipos'
-import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'
+import { useCadastros } from '@/data/cadastros'
 import { LegendaOperacoes } from '@/features/operacoes/LegendaOperacoes'
-import { DetalheOperacaoDialog } from '@/features/operacoes/DetalheOperacaoDialog'
-import { OperacaoFormDialog } from '@/features/operacoes/OperacaoFormDialog'
-import { useSituacaoOperacao } from '@/features/operacoes/useSituacaoOperacao'
+import { ResumoDaAgenda } from '@/features/operacoes/ResumoDaAgenda'
+import { useAgendaDoDia } from '@/features/operacoes/useAgendaDoDia'
+import { useDialogosDaAgenda } from '@/features/operacoes/useDialogosDaAgenda'
+import { useRemarcacaoDeOperacao } from '@/features/operacoes/useRemarcacaoDeOperacao'
 import { AgendaOperacoes } from '@/features/operacoes/AgendaOperacoes'
 import { VisitasDeTodosTalhoes } from '@/features/visitas/VisitasDeTodosTalhoes'
 import { useCelular } from '@/hooks/useCelular'
-import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Secao } from '@/components/Secao'
 import { Button } from '@/components/ui/button'
@@ -32,11 +17,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Superficie } from '@/components/ui/superficie'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { CabecalhoPagina } from '@/components/CabecalhoPagina'
-import { diasEntre, hojeIso } from '@/lib/datas'
-import { plural } from '@/lib/formatadores'
-import { cn } from '@/lib/utils'
-import { invalidarOperacoes } from '@/features/operacoes/invalidarOperacoes'
-import { avisarExclusaoComDesfazer } from '@/lib/desfazerExclusao'
 
 /*
  * O calendário do mês é a visão de abertura (pedido do Carlos, 14/10/2026); a
@@ -49,49 +29,6 @@ const CalendarioOperacoes = lazy(() =>
   })),
 )
 
-/** Ordem da agenda: dia e, dentro do dia, a hora. */
-const porDataEHora = (a: Operacao, b: Operacao) =>
-  `${a.date} ${a.hora}`.localeCompare(`${b.date} ${b.hora}`)
-
-function Indicador({
-  rotulo,
-  valor,
-  apoio,
-  alerta = false,
-  destaque = false,
-  className,
-}: {
-  readonly rotulo: string
-  readonly valor: number | undefined
-  readonly apoio: string
-  readonly alerta?: boolean
-  /** O número que responde "o que faço hoje": maior; os outros ficam densos ao lado. */
-  readonly destaque?: boolean
-  readonly className?: string
-}) {
-  return (
-    <div className={cn(destaque ? 'p-5' : 'px-4 py-5', 'border-border', className)}>
-      <p
-        className={cn(
-          'text-meta',
-          alerta ? 'text-destructive-strong font-medium' : 'text-muted-foreground',
-        )}
-      >
-        {rotulo}
-      </p>
-      <p
-        className={cn(
-          'mt-1 font-semibold tabular-nums',
-          destaque ? 'text-numero' : 'text-titulo',
-        )}
-      >
-        {valor ?? '–'}
-      </p>
-      <p className="text-meta text-muted-foreground mt-1">{apoio}</p>
-    </div>
-  )
-}
-
 type Visao = 'agenda' | 'mes' | 'visitas'
 
 /** Sem escolha na URL, o mês abre no tablet e no computador e a agenda no celular. */
@@ -101,116 +38,24 @@ function visaoAberta(visao: string | null, celular: boolean): Visao {
 }
 
 export function DashboardPage() {
-  const [produtores, fazendas, talhoes, operacoes] = useQueries({
-    queries: [
-      { queryKey: ['produtores'], queryFn: listarProdutores },
-      { queryKey: ['fazendas'], queryFn: listarFazendas },
-      { queryKey: ['talhoes'], queryFn: listarTalhoes },
-      { queryKey: ['operacoes'], queryFn: listarOperacoes },
-    ],
-  })
+  const { produtores, fazendas, talhoes, operacoes } = useCadastros()
 
   const carregando =
     produtores.isPending || fazendas.isPending || talhoes.isPending || operacoes.isPending
   const erro = produtores.error ?? fazendas.error ?? talhoes.error ?? operacoes.error
 
-  const queryClient = useQueryClient()
-  const [erroRemarcacao, setErroRemarcacao] = useState<string | null>(null)
-  const [dataNovaOperacao, setDataNovaOperacao] = useState<string | null>(null)
-  const [operacaoDetalhada, setOperacaoDetalhada] = useState<Operacao | null>(null)
-  const situacao = useSituacaoOperacao()
-  const [operacaoEmEdicao, setOperacaoEmEdicao] = useState<Operacao | null>(null)
-  const [operacaoParaExcluir, setOperacaoParaExcluir] = useState<Operacao | null>(null)
-  const [excluindo, setExcluindo] = useState(false)
-  const [erroExclusao, setErroExclusao] = useState<string | null>(null)
-
-  async function confirmarExclusao() {
-    if (!operacaoParaExcluir) return
-    setExcluindo(true)
-    setErroExclusao(null)
-    try {
-      await excluirOperacao(operacaoParaExcluir.id)
-      await invalidarOperacoes(queryClient)
-      setOperacaoParaExcluir(null)
-      const { id, type } = operacaoParaExcluir
-      avisarExclusaoComDesfazer({
-        titulo: 'Operação excluída',
-        descricao: APARENCIA_OPERACAO[type].rotulo,
-        restaurar: () => restaurarOperacao(id),
-        aoRestaurar: () => queryClient.invalidateQueries({ queryKey: ['operacoes'] }),
-        tituloRestaurado: 'Operação restaurada',
-      })
-    } catch (error) {
-      setErroExclusao(
-        error instanceof ApiError
-          ? error.message
-          : 'Não foi possível excluir a operação.',
-      )
-    } finally {
-      setExcluindo(false)
-    }
-  }
-
-  /**
-   * Salva a nova data de uma operação arrastada no calendário.
-   *
-   * Propaga o erro de propósito: é isso que faz o calendário devolver a pílula
-   * ao dia de origem. Engolir aqui deixaria a operação parecendo remarcada numa
-   * data que o servidor recusou.
-   */
-  async function remarcarOperacao(operacaoId: number, quando: Date) {
-    setErroRemarcacao(null)
-    try {
-      const operacao = operacoes.data?.find((o) => o.id === operacaoId)
-      const novo = paraPayloadReagendamento(quando)
-      const atualizar = () => invalidarOperacoes(queryClient)
-      if (operacao) {
-        await remarcarComAviso({
-          operacao,
-          talhao: talhaoPorId.get(operacao.fieldId),
-          novo,
-          reagendar: reagendarOperacao,
-          atualizar,
-        })
-      } else {
-        await reagendarOperacao(operacaoId, novo)
-        await atualizar()
-      }
-    } catch (error) {
-      setErroRemarcacao(
-        error instanceof ApiError
-          ? error.message
-          : 'Não foi possível remarcar a operação.',
-      )
-      throw error
-    }
-  }
-
-  /*
-   * O backend é REST puro e não devolve objeto aninhado: a operação traz
-   * fieldId, não o talhão. O join é no cliente, via mapa — mesma estratégia do
-   * sistema anterior, agora memoizada em vez de remontada a cada render.
-   */
-  const talhaoPorId = useMemo(() => {
-    const mapa = new Map<number, Talhao>()
-    for (const t of talhoes.data ?? []) mapa.set(t.id, t)
-    return mapa
-  }, [talhoes.data])
-
-  /*
-   * Cadeia do detalhe: a operação só guarda fieldId, então fazenda e produtor
-   * saem de dois saltos. Tudo já está em memória (as quatro listas alimentam os
-   * indicadores e o calendário), então é lookup, não requisição nova.
-   */
-  const talhaoDaOperacao = operacaoDetalhada
-    ? talhaoPorId.get(operacaoDetalhada.fieldId)
-    : undefined
-  const fazendaDaOperacao = talhaoDaOperacao
-    ? (fazendas.data ?? []).find((f) => f.id === talhaoDaOperacao.farmId)
-    : undefined
-  const produtorDaOperacao = fazendaDaOperacao
-    ? (produtores.data ?? []).find((p) => p.id === fazendaDaOperacao.producerId)
-    : undefined
+  const { hoje, talhaoPorId, pendentes, paraHoje, atrasadas, proximosDias } =
+    useAgendaDoDia(operacoes.data, talhoes.data)
+  const { erroRemarcacao, remarcarOperacao } = useRemarcacaoDeOperacao(
+    operacoes.data,
+    talhaoPorId,
+  )
+  const { abrirDetalhe, agendarEm, dialogos } = useDialogosDaAgenda({
+    talhoes: talhoes.data,
+    fazendas: fazendas.data,
+    produtores: produtores.data,
+    talhaoPorId,
+  })
 
   const [parametros, setParametros] = useSearchParams()
   /*
@@ -230,18 +75,6 @@ export function DashboardPage() {
       },
       { preventScrollReset: true },
     )
-
-  const hoje = hojeIso()
-  const pendentes = (operacoes.data ?? []).filter((o) => o.status === 'PENDING')
-  const paraHoje = pendentes.filter((o) => o.date <= hoje).sort(porDataEHora)
-  const atrasadas = paraHoje.filter((o) => o.date < hoje).length
-  const proximosDias = pendentes
-    .filter((o) => {
-      const dias = diasEntre(hoje, o.date)
-      return dias >= 1 && dias <= 7
-    })
-    .sort(porDataEHora)
-  const abrirDetalhe = (op: Operacao) => setOperacaoDetalhada(op)
 
   function recarregar() {
     void produtores.refetch()
@@ -264,40 +97,13 @@ export function DashboardPage() {
     <div className="w-full max-w-7xl space-y-6">
       <CabecalhoPagina titulo="Agendamento" />
 
-      <section
-        aria-label="Resumo da agenda"
-        className="bg-card border-border rounded-cartao grid grid-cols-3 border sm:grid-cols-[1.6fr_1fr_1fr_1fr]"
-      >
-        <Indicador
-          destaque
-          className="col-span-3 max-sm:border-b sm:col-span-1 sm:border-r"
-          rotulo="Para hoje"
-          valor={carregando ? undefined : paraHoje.length}
-          apoio={
-            atrasadas > 0
-              ? `operações, ${atrasadas} ${plural(atrasadas, 'atrasada', 'atrasadas')}`
-              : 'operações'
-          }
-        />
-        <Indicador
-          rotulo="Nos próximos 7 dias"
-          valor={carregando ? undefined : proximosDias.length}
-          apoio="operações"
-        />
-        <Indicador
-          className="border-l"
-          rotulo="Atrasadas"
-          valor={carregando ? undefined : atrasadas}
-          apoio={atrasadas > 0 ? 'precisam remarcar' : 'tudo em dia'}
-          alerta={atrasadas > 0}
-        />
-        <Indicador
-          className="border-l"
-          rotulo="A fazer"
-          valor={carregando ? undefined : pendentes.length}
-          apoio="no total"
-        />
-      </section>
+      <ResumoDaAgenda
+        carregando={carregando}
+        paraHoje={paraHoje.length}
+        proximosDias={proximosDias.length}
+        atrasadas={atrasadas}
+        pendentes={pendentes.length}
+      />
 
       {erroRemarcacao && (
         <div
@@ -335,7 +141,7 @@ export function DashboardPage() {
               </TabsList>
               {/* O recuo em volta é o alcance do anel de foco: a caixa corta (cantos redondos). */}
               <div className="shrink-0 py-(--ring-reach)">
-                <Button className="max-lg:h-11" onClick={() => setDataNovaOperacao(hoje)}>
+                <Button className="max-lg:h-11" onClick={() => agendarEm(hoje)}>
                   <CalendarPlus aria-hidden />
                   Agendar operação
                 </Button>
@@ -382,11 +188,9 @@ export function DashboardPage() {
                   operacoes={operacoes.data ?? []}
                   talhaoPorId={talhaoPorId}
                   aoRemarcar={remarcarOperacao}
-                  aoClicarData={setDataNovaOperacao}
+                  aoClicarData={agendarEm}
                   aoClicarOperacao={(id) =>
-                    setOperacaoDetalhada(
-                      (operacoes.data ?? []).find((o) => o.id === id) ?? null,
-                    )
+                    abrirDetalhe((operacoes.data ?? []).find((o) => o.id === id) ?? null)
                   }
                 />
               </Suspense>
@@ -402,98 +206,7 @@ export function DashboardPage() {
         </Tabs>
       )}
 
-      {/*
-        Sem fieldId: aqui o calendário é de todos os talhões, então quem escolhe
-        é o usuário, dentro do próprio diálogo.
-      */}
-      {/*
-        Um modal por vez: acionar "Editar" fecha o detalhe e só então abre o
-        formulário. Empilhar dois diálogos do Radix embaralha foco e trava de
-        rolagem, e o sistema antigo também trocava um pelo outro.
-      */}
-      <DetalheOperacaoDialog
-        operacao={operacaoDetalhada}
-        talhao={talhaoDaOperacao}
-        fazenda={fazendaDaOperacao}
-        produtor={produtorDaOperacao}
-        aoFechar={() => setOperacaoDetalhada(null)}
-        aoEditar={() => {
-          setOperacaoEmEdicao(operacaoDetalhada)
-          setOperacaoDetalhada(null)
-        }}
-        aoReabrir={() => {
-          if (operacaoDetalhada) situacao.pedir(operacaoDetalhada, 'reabrir')
-          setOperacaoDetalhada(null)
-        }}
-        aoFinalizar={() => {
-          if (operacaoDetalhada) situacao.pedir(operacaoDetalhada, 'finalizar')
-          setOperacaoDetalhada(null)
-        }}
-        aoExcluir={() => {
-          setOperacaoParaExcluir(operacaoDetalhada)
-          setOperacaoDetalhada(null)
-        }}
-      />
-      {situacao.dialogo}
-
-      {/* Em edição o talhão já é conhecido, então o diálogo não pergunta. */}
-      {operacaoEmEdicao && (
-        <OperacaoFormDialog
-          aberto
-          aoMudarAberto={(aberto) => {
-            if (!aberto) setOperacaoEmEdicao(null)
-          }}
-          operacao={operacaoEmEdicao}
-          fieldId={operacaoEmEdicao.fieldId}
-          cicloAtivoId={
-            operacaoEmEdicao.cycleId ? Number(operacaoEmEdicao.cycleId) : null
-          }
-          aoSalvar={(op) => {
-            setOperacaoEmEdicao(null)
-            toast.success('Operação salva', {
-              description: APARENCIA_OPERACAO[op.type].rotulo,
-            })
-          }}
-        />
-      )}
-
-      <ConfirmacaoExclusao
-        aberto={operacaoParaExcluir !== null}
-        aoMudarAberto={(aberto) => {
-          if (!aberto) setOperacaoParaExcluir(null)
-        }}
-        titulo="Excluir operação"
-        descricao={
-          <>
-            Excluir a operação de{' '}
-            <strong>
-              {operacaoParaExcluir
-                ? APARENCIA_OPERACAO[operacaoParaExcluir.type].rotulo
-                : ''}
-            </strong>
-            {'? Não dá para desfazer.'}
-          </>
-        }
-        aoConfirmar={confirmarExclusao}
-        excluindo={excluindo}
-        erro={erroExclusao}
-      />
-
-      <OperacaoFormDialog
-        aberto={dataNovaOperacao !== null}
-        aoMudarAberto={(aberto) => {
-          if (!aberto) setDataNovaOperacao(null)
-        }}
-        talhoes={talhoes.data ?? []}
-        fazendas={fazendas.data ?? []}
-        dataInicial={dataNovaOperacao ?? undefined}
-        aoSalvar={(op) => {
-          setDataNovaOperacao(null)
-          toast.success('Operação agendada', {
-            description: APARENCIA_OPERACAO[op.type].rotulo,
-          })
-        }}
-      />
+      {dialogos}
     </div>
   )
 }

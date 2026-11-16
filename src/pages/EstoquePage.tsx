@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { PackageSearch, Search } from 'lucide-react'
 import { toast } from 'sonner'
-import { INSUMOS_POR_PAGINA, listarFazendas, listarInsumos } from '@/api/recursos'
-import { ROTULO_GRUPO, ROTULO_UNIDADE } from '@/api/tipos'
+import { fazendasOptions } from '@/features/fazendas/data/consultas'
+import {
+  INSUMOS_POR_PAGINA,
+  ROTULO_GRUPO,
+  ROTULO_UNIDADE,
+  insumosOptions,
+} from '@/features/estoque/data/insumos'
 import { formatarMoeda, formatarQuantidade } from '@/lib/formatadores'
 import { Aviso } from '@/components/Aviso'
 import { BotaoDaSecao } from '@/components/Secao'
@@ -50,14 +55,11 @@ export function EstoquePage() {
     return () => clearTimeout(espera)
   }, [busca])
 
-  const fazendas = useQuery({ queryKey: ['fazendas'], queryFn: listarFazendas })
+  const fazendas = useQuery(fazendasOptions())
   const fazendaId = fazenda === TODAS ? undefined : Number(fazenda)
-  const insumos = useQuery({
-    queryKey: ['insumos', fazendaId, buscaAplicada, soAbaixo, pagina],
-    queryFn: () =>
-      listarInsumos({ fazendaId, busca: buscaAplicada, abaixoDoMinimo: soAbaixo, pagina }),
-    placeholderData: keepPreviousData,
-  })
+  const insumos = useQuery(
+    insumosOptions({ fazendaId, busca: buscaAplicada, abaixoDoMinimo: soAbaixo, pagina }),
+  )
 
   const nomeDaFazenda = new Map((fazendas.data ?? []).map((f) => [f.id, f.name]))
   const filtrando = buscaAplicada.trim() !== '' || soAbaixo || fazendaId !== undefined

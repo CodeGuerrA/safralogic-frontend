@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CheckCircle2, TriangleAlert } from 'lucide-react'
-import { ApiError } from '@/api/client'
+import { ApiError } from '@/data/erro-da-api'
 import {
-  cancelarTrocaDeEmailPeloLink,
-  confirmarTrocaDeEmail,
+  useCancelarTrocaDeEmailPeloLink,
+  useConfirmarTrocaDeEmail,
   type ResultadoDaConfirmacao,
-} from '@/api/users'
+} from '@/features/perfil/data/troca-de-email'
 import { PaginaPublica } from '@/components/layout/PaginaPublica'
 import { Button } from '@/components/ui/button'
 import { buttonVariants } from '@/components/ui/button-variants'
@@ -145,25 +145,27 @@ function desfechoDaConfirmacao(resultado: ResultadoDaConfirmacao): Desfecho {
 
 /** Link de confirmação, enviado ao e-mail NOVO e também ao ATUAL: a troca vale quando os dois confirmam. */
 export function ConfirmarEmailPage() {
+  const confirmar = useConfirmarTrocaDeEmail()
   return (
     <AcaoPorLink
       titulo="Confirmar a troca de e-mail"
       explicacao="A troca só vale depois que o e-mail novo e o atual confirmarem, cada um no seu link. Quando os dois confirmarem, o e-mail da conta muda e encerramos as suas sessões: você entra de novo com o e-mail novo."
       rotuloDoBotao="Confirmar a troca"
-      executar={async (token) => desfechoDaConfirmacao(await confirmarTrocaDeEmail(token))}
+      executar={async (token) => desfechoDaConfirmacao(await confirmar.mutateAsync(token))}
     />
   )
 }
 
 /** "Não fui eu", no e-mail enviado ao endereço ATUAL: quem não pediu a troca cancela o pedido. */
 export function CancelarTrocaDeEmailPage() {
+  const cancelar = useCancelarTrocaDeEmailPeloLink()
   return (
     <AcaoPorLink
       titulo="Cancelar troca de e-mail"
       explicacao="Se você não pediu para trocar o e-mail da conta, cancele o pedido. O e-mail continua o mesmo. Depois, entre e troque a sua senha por precaução."
       rotuloDoBotao="Não fui eu, cancelar a troca"
       executar={async (token) => {
-        await cancelarTrocaDeEmailPeloLink(token)
+        await cancelar.mutateAsync(token)
         return {
           titulo: 'Troca cancelada',
           texto:

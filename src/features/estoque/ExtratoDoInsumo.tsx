@@ -8,7 +8,7 @@ import { EstadoErro } from '@/components/EstadoErro'
 import { Paginacao } from '@/components/Paginacao'
 import { LINK_DO_DADO } from '@/components/ResumoDaFicha'
 import { ROTULO_LANCAMENTO } from './aparencia'
-import { useExtratoDoInsumo } from './data/insumo'
+import { useExtratoDoInsumo } from './data/insumos'
 import { textoDoTotal } from './total'
 
 /**

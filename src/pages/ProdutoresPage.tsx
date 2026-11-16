@@ -1,17 +1,11 @@
 import { useMemo, useState } from 'react'
-import { useQueries, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Mail } from 'lucide-react'
 import { toast } from 'sonner'
-import {
-  listarFazendas,
-  listarProdutores,
-  listarTalhoes,
-  listarOperacoes,
-  excluirProdutor,
-} from '@/api/recursos'
-import type { Produtor } from '@/api/tipos'
-import { ApiError } from '@/api/client'
+import { ApiError } from '@/data/erro-da-api'
+import { useCadastros } from '@/data/cadastros'
+import type { Produtor } from '@/features/produtores/data/consultas'
+import { useExcluirProdutor } from '@/features/produtores/data/gravacoes'
 import { formatarTelefone } from '@/lib/formatadores'
 import { useCrudDialogs } from '@/hooks/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
@@ -39,16 +33,9 @@ const ORDENACOES: OrdenacaoDaLista[] = [
 ]
 
 export function ProdutoresPage() {
-  const queryClient = useQueryClient()
+  const excluir = useExcluirProdutor()
 
-  const [produtores, fazendas, talhoes, operacoes] = useQueries({
-    queries: [
-      { queryKey: ['produtores'], queryFn: listarProdutores },
-      { queryKey: ['fazendas'], queryFn: listarFazendas },
-      { queryKey: ['talhoes'], queryFn: listarTalhoes },
-      { queryKey: ['operacoes'], queryFn: listarOperacoes },
-    ],
-  })
+  const { produtores, fazendas, talhoes, operacoes } = useCadastros()
 
   // Sem talhões e operações a coluna diria "Em dia" sem ser verdade: erro também.
   const erro = produtores.error ?? fazendas.error ?? talhoes.error ?? operacoes.error
@@ -71,8 +58,7 @@ export function ProdutoresPage() {
     setExcluindo(true)
     setErroExclusao(null)
     try {
-      await excluirProdutor(itemExclusao.id)
-      await queryClient.invalidateQueries({ queryKey: ['produtores'] })
+      await excluir.mutateAsync(itemExclusao.id)
       aoMudarExclusaoAberta(false)
       toast.success('Produtor excluído', { description: itemExclusao.name })
     } catch (error) {
