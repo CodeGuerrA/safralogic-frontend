@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 import { LARGURAS } from './e2e/telas'
 
-const PORTA = 5180
+const PORTA = Number(process.env.PORTA_E2E ?? 5180)
 
 export default defineConfig({
   testDir: './e2e',
