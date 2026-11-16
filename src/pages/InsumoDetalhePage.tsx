@@ -1,10 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ClipboardCheck, PackagePlus, SearchX } from 'lucide-react'
 import { toast } from 'sonner'
 import { ApiError } from '@/api/client'
-import { buscarInsumo, excluirInsumo, listarFazendas } from '@/api/recursos'
 import { ROTULO_GRUPO, ROTULO_UNIDADE } from '@/api/tipos'
 import { formatarMoeda, formatarQuantidade } from '@/lib/formatadores'
 import { Aviso } from '@/components/Aviso'
@@ -21,20 +19,20 @@ import { EntradaDialog } from '@/features/estoque/EntradaDialog'
 import { ExtratoDoInsumo } from '@/features/estoque/ExtratoDoInsumo'
 import { InsumoFormDialog } from '@/features/estoque/InsumoFormDialog'
 import { SITUACAO } from '@/features/estoque/aparencia'
+import {
+  useExcluirInsumo,
+  useFazendasDoEstoque,
+  useInsumo,
+} from '@/features/estoque/data/insumo'
 
 /** Ficha do insumo: os dados e o saldo numa caixa, o extrato com as ações de movimentar em outra. */
 export function InsumoDetalhePage() {
   const { id } = useParams<{ id: string }>()
   const insumoId = Number(id)
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
-
-  const insumo = useQuery({
-    queryKey: ['insumo', insumoId],
-    queryFn: () => buscarInsumo(insumoId),
-    retry: false,
-  })
-  const fazendas = useQuery({ queryKey: ['fazendas'], queryFn: listarFazendas })
+  const insumo = useInsumo(insumoId)
+  const fazendas = useFazendasDoEstoque()
+  const excluir = useExcluirInsumo()
 
   const [editarAberto, setEditarAberto] = useState(false)
   const [entradaAberta, setEntradaAberta] = useState(false)
@@ -48,8 +46,7 @@ export function InsumoDetalhePage() {
     setExcluindo(true)
     setErroExclusao(null)
     try {
-      await excluirInsumo(insumo.data.id)
-      await queryClient.invalidateQueries({ queryKey: ['insumos'] })
+      await excluir(insumo.data.id)
       toast.success('Insumo excluído', { description: insumo.data.nome })
       navigate('/estoque')
     } catch (error) {
