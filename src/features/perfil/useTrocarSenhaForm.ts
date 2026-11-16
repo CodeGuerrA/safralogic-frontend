@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { campoConfirmacaoSenha, campoSenhaForte, SENHAS_DIFERENTES, senhasConferem } from '@/lib/validacoes'
+import { campoConfirmacaoSenha, campoSenhaForte, SENHAS_DIFERENTES, senhasConferem } from '@/schemas/validacoes'
 import { ApiError } from '@/api/client'
 import { trocarSenha } from '@/api/users'
 
