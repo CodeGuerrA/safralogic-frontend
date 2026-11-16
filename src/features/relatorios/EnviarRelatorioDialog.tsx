@@ -1,40 +1,19 @@
-import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { FileText, TriangleAlert } from 'lucide-react'
-import { toast } from 'sonner'
-import {
-  buscarPreviaEmailRelatorio,
-  buscarRascunhoEmailRelatorio,
-  enviarEmailRelatorio,
-} from '@/api/recursos'
+import type { ReactNode } from 'react'
+import { FileText } from 'lucide-react'
 import { ROTULO_TIPO_RELATORIO, type Relatorio } from '@/api/tipos'
 import { EstadoErro } from '@/components/EstadoErro'
-import { buttonVariants } from '@/components/ui/button-variants'
 import { FormSection } from '@/components/ui/form-section'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { ModalPadrao } from '@/components/ui/modal-padrao'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Textarea } from '@/components/ui/textarea'
 import { formatarDataHora } from '@/lib/formatadores'
-import { cn } from '@/lib/utils'
-import { novaChaveDeEnvio } from './chaveDeEnvio'
 import { IndicadorDeEtapas } from './IndicadorDeEtapas'
-import { faltaEmailDoProdutor, mensagemDeErroDoEnvio } from './mensagemDeErroDoEnvio'
-import {
-  assuntoInicial,
-  formatarTamanhoDoArquivo,
-  MODELOS_DE_MENSAGEM,
-  modeloPadrao,
-  textoDoModelo,
-  type IdModelo,
-} from './modelosDeMensagem'
+import { AvisoSemEmailDoProdutor } from './AvisoSemEmailDoProdutor'
+import { EtapaMensagem } from './EtapaMensagem'
+import { formatarTamanhoDoArquivo } from './modelosDeMensagem'
 import { PreviaDoEmail } from './PreviaDoEmail'
+import { useEnvioDoRelatorio } from './useEnvioDoRelatorio'
 
 const ETAPAS = ['Relatório e destinatário', 'Mensagem', 'Prévia e envio'] as const
-const LIMITE_ASSUNTO = 150
-const LIMITE_MENSAGEM = 5000
 
 interface EnviarRelatorioDialogProps {
   readonly aberto: boolean
@@ -66,83 +45,28 @@ export function EnviarRelatorioDialog({
   nomeTalhao,
   produtorId,
 }: EnviarRelatorioDialogProps) {
-  const [etapa, setEtapa] = useState(1)
-  const [modelo, setModelo] = useState<IdModelo>('visita')
-  const [assunto, setAssunto] = useState('')
-  const [mensagem, setMensagem] = useState('')
-  // Uma chave por abertura: toda tentativa deste envio a reusa, e o servidor não manda o e-mail duas vezes.
-  const [chaveDoEnvio, setChaveDoEnvio] = useState(novaChaveDeEnvio)
-
-  /*
-   * Começa do zero a cada abertura, durante a renderização e não num efeito: é o padrão do React para
-   * estado que acompanha uma prop (react.dev, "You Might Not Need an Effect").
-   */
-  const [abertoAntes, setAbertoAntes] = useState(false)
-  if (aberto !== abertoAntes) {
-    setAbertoAntes(aberto)
-    if (aberto && relatorio) {
-      const inicial = modeloPadrao(relatorio.type)
-      setEtapa(1)
-      setChaveDoEnvio(novaChaveDeEnvio())
-      setModelo(inicial)
-      setAssunto(assuntoInicial(relatorio.type, nomeTalhao))
-      setMensagem(textoDoModelo(inicial, nomeTalhao))
-    }
-  }
-
-  const idRelatorio = relatorio?.id
-  const rascunho = useQuery({
-    queryKey: ['relatorio-email-rascunho', idRelatorio],
-    queryFn: () => buscarRascunhoEmailRelatorio(idRelatorio!),
-    enabled: aberto && idRelatorio !== undefined,
-    retry: false,
-    gcTime: 0,
-  })
-
-  const corpo = { subject: assunto.trim(), message: mensagem.trim() }
-  const previa = useQuery({
-    queryKey: ['relatorio-email-previa', idRelatorio, corpo.subject, corpo.message],
-    queryFn: () => buscarPreviaEmailRelatorio(idRelatorio!, corpo),
-    enabled: aberto && etapa === 3 && idRelatorio !== undefined,
-    retry: false,
-    gcTime: 0,
-  })
-
-  const envio = useMutation({
-    mutationFn: () => enviarEmailRelatorio(idRelatorio!, corpo, chaveDoEnvio),
-    onSuccess: (enviado) => {
-      toast.success(`E-mail enviado para ${enviado.recipientName}`, {
-        description: enviado.recipientEmail,
-      })
-      aoMudarAberto(false)
-    },
-  })
+  const {
+    etapa,
+    voltar,
+    modelo,
+    assunto,
+    mensagem,
+    corpo,
+    rascunho,
+    previa,
+    envio,
+    erroDoEnvio,
+    semEmail,
+    faltam,
+    desabilitado,
+    alterado,
+    editarAssunto,
+    editarMensagem,
+    escolherModelo,
+    avancarOuEnviar,
+  } = useEnvioDoRelatorio({ aberto, aoMudarAberto, relatorio, nomeTalhao })
 
   if (!relatorio) return null
-
-  const faltam = etapa === 2 ? Number(!corpo.subject) + Number(!corpo.message) : 0
-  const semEmail = faltaEmailDoProdutor(rascunho.error)
-  const desabilitado =
-    (etapa === 1 && !rascunho.data) ||
-    (etapa === 2 && faltam > 0) ||
-    (etapa === 3 && (!previa.data || previa.isFetching))
-  const alterado =
-    etapa > 1 ||
-    assunto !== assuntoInicial(relatorio.type, nomeTalhao) ||
-    mensagem !== textoDoModelo(modeloPadrao(relatorio.type), nomeTalhao)
-
-  function avancarOuEnviar() {
-    if (etapa < 3) {
-      setEtapa(etapa + 1)
-      return
-    }
-    envio.mutate()
-  }
-
-  function escolherModelo(id: IdModelo) {
-    setModelo(id)
-    setMensagem(textoDoModelo(id, nomeTalhao))
-  }
 
   const tipo = ROTULO_TIPO_RELATORIO[relatorio.type]
   const dados = rascunho.data
@@ -153,7 +77,7 @@ export function EnviarRelatorioDialog({
       titulo="Enviar relatório ao produtor"
       rotuloPrincipal={etapa === 3 ? 'Enviar e-mail' : 'Avançar'}
       aoEnviar={avancarOuEnviar}
-      aoVoltar={etapa > 1 ? () => setEtapa(etapa - 1) : undefined}
+      aoVoltar={etapa > 1 ? voltar : undefined}
       enviando={envio.isPending}
       avisoAoFecharEnviando={{
         titulo: 'Fechar durante o envio?',
@@ -161,7 +85,7 @@ export function EnviarRelatorioDialog({
           'O e-mail pode já estar a caminho do produtor. Se fechar, você não verá a confirmação nem poderá corrigir um erro.',
       }}
       desabilitado={desabilitado}
-      erro={envio.isError ? mensagemDeErroDoEnvio(envio.error) : null}
+      erro={erroDoEnvio}
       alterado={alterado}
       oQueSePerde="a mensagem"
       faltam={faltam}
@@ -202,25 +126,7 @@ export function EnviarRelatorioDialog({
             </div>
           )}
 
-          {semEmail && (
-            <div
-              role="alert"
-              className="bg-destructive-subtle text-destructive-strong border-destructive/20 text-corpo rounded-controle space-y-3 px-4 py-3 border"
-            >
-              <p className="flex items-start gap-2.5">
-                <TriangleAlert className="mt-1 size-4 shrink-0" aria-hidden />
-                <span>O produtor não tem e-mail cadastrado. Cadastre o e-mail na ficha dele para enviar.</span>
-              </p>
-              {produtorId !== undefined && (
-                <Link
-                  to={`/produtores/${produtorId}`}
-                  className={cn(buttonVariants({ variant: 'secondary', size: 'lg' }), 'w-full sm:w-auto')}
-                >
-                  Cadastrar o e-mail do produtor
-                </Link>
-              )}
-            </div>
-          )}
+          {semEmail && <AvisoSemEmailDoProdutor produtorId={produtorId} />}
 
           {rascunho.isError && !semEmail && (
             <EstadoErro
@@ -263,61 +169,14 @@ export function EnviarRelatorioDialog({
       )}
 
       {etapa === 2 && (
-        <FormSection
-          number={2}
-          title="Mensagem"
-          description="Escolha um modelo e ajuste o texto. A saudação e a sua assinatura entram sozinhas."
-        >
-          <div className="space-y-2">
-            <p id="envio-modelo-rotulo" className="text-corpo font-medium">
-              Modelo de mensagem
-            </p>
-            <div role="radiogroup" aria-labelledby="envio-modelo-rotulo" className="flex flex-wrap gap-2">
-              {MODELOS_DE_MENSAGEM.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={modelo === item.id}
-                  onClick={() => escolherModelo(item.id)}
-                  className={cn(
-                    'text-corpo rounded-controle min-h-11 border px-4 font-medium transition-colors',
-                    modelo === item.id
-                      ? 'border-primary bg-primary/10 text-foreground'
-                      : 'border-input bg-card text-muted-foreground hover:bg-muted',
-                  )}
-                >
-                  {item.rotulo}
-                </button>
-              ))}
-            </div>
-            <p className="text-meta text-muted-foreground">Trocar o modelo refaz o texto da mensagem.</p>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="envio-assunto">Assunto</Label>
-            <Input
-              id="envio-assunto"
-              value={assunto}
-              maxLength={LIMITE_ASSUNTO}
-              onChange={(e) => setAssunto(e.target.value)}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="envio-mensagem">Mensagem</Label>
-            <Textarea
-              id="envio-mensagem"
-              value={mensagem}
-              maxLength={LIMITE_MENSAGEM}
-              onChange={(e) => setMensagem(e.target.value)}
-              className="field-sizing-content max-h-80 min-h-40"
-            />
-            <p className="text-meta text-muted-foreground text-right tabular-nums">
-              {mensagem.length.toLocaleString('pt-BR')} de {LIMITE_MENSAGEM.toLocaleString('pt-BR')} caracteres
-            </p>
-          </div>
-        </FormSection>
+        <EtapaMensagem
+          modelo={modelo}
+          assunto={assunto}
+          mensagem={mensagem}
+          aoEscolherModelo={escolherModelo}
+          aoEditarAssunto={editarAssunto}
+          aoEditarMensagem={editarMensagem}
+        />
       )}
 
       {etapa === 3 && (

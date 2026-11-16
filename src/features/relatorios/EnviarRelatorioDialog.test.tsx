@@ -186,6 +186,26 @@ describe('EnviarRelatorioDialog', () => {
     expect(chaves[0]).toBe(chaves[1])
   })
 
+  it('editar o texto depois de um erro gera uma chave nova, para o texto corrigido não ser tratado como repetição', async () => {
+    vi.mocked(enviarEmailRelatorio).mockRejectedValueOnce(new ApiError('Erro', 500, {}))
+    const usuario = userEvent.setup()
+    abrir()
+    await usuario.click(await screen.findByRole('button', { name: 'Avançar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Avançar' }))
+    await usuario.click(await screen.findByRole('button', { name: 'Enviar e-mail' }))
+    await screen.findByRole('alert')
+    await usuario.click(screen.getByRole('button', { name: 'Voltar' }))
+    await usuario.type(screen.getByRole('textbox', { name: 'Mensagem' }), ' Corrigido.')
+    await usuario.click(screen.getByRole('button', { name: 'Avançar' }))
+    vi.mocked(enviarEmailRelatorio).mockResolvedValue({ recipientName: 'João', recipientEmail: 'j@f.com' })
+
+    await usuario.click(await screen.findByRole('button', { name: 'Enviar e-mail' }))
+
+    await waitFor(() => expect(enviarEmailRelatorio).toHaveBeenCalledTimes(2))
+    const chaves = vi.mocked(enviarEmailRelatorio).mock.calls.map((chamada) => chamada[2])
+    expect(chaves[0]).not.toBe(chaves[1])
+  })
+
   it('fechar durante o envio pergunta antes', async () => {
     vi.mocked(enviarEmailRelatorio).mockReturnValue(new Promise(() => {}))
     const usuario = userEvent.setup()
