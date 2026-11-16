@@ -16,6 +16,7 @@ import { BotaoDaSecao, Secao, type AcaoDaSecao } from '@/components/Secao'
 import { EstadoErro } from '@/components/EstadoErro'
 import { SeloOperacao } from '@/features/operacoes/SeloOperacao'
 import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'
+import { estaAtrasada } from '@/features/operacoes/situacao'
 import { OperacaoFormDialog } from '@/features/operacoes/OperacaoFormDialog'
 import { useSituacaoOperacao } from '@/features/operacoes/useSituacaoOperacao'
 
@@ -82,13 +83,16 @@ export function PainelOperacoes({ talhaoId, emAba = false }: PainelOperacoesProp
   const colunas = useMemo<ColumnDef<Operacao, unknown>[]>(
     () => [
       {
-        accessorKey: 'type',
+        id: 'type',
         header: 'Tipo',
+        // A busca enxerga o nome escrito ("Plantio"), não o código da API.
+        accessorFn: (op) => APARENCIA_OPERACAO[op.type].rotulo,
         cell: ({ row }) => <SeloOperacao tipo={row.original.type} />,
       },
       {
-        accessorKey: 'date',
+        id: 'date',
         header: 'Data',
+        accessorFn: (op) => `${formatarData(op.date)} ${op.hora}`,
         cell: ({ row }) => (
           <span className="tabular-nums">
             {formatarData(row.original.date)} às {row.original.hora}
@@ -109,6 +113,8 @@ export function PainelOperacoes({ talhaoId, emAba = false }: PainelOperacoesProp
         cell: ({ row }) =>
           row.original.status === 'COMPLETED' ? (
             <Badge variant="success">Finalizada</Badge>
+          ) : estaAtrasada(row.original) ? (
+            <Badge variant="destructive">Atrasada</Badge>
           ) : (
             <Badge variant="warning">Pendente</Badge>
           ),

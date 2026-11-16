@@ -1,6 +1,7 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ClipboardList, Search, SearchX } from 'lucide-react'
+import type { ColumnDef } from '@tanstack/react-table'
+import { Eye } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   excluirVisita,
@@ -11,18 +12,16 @@ import {
 import type { Visita } from '@/api/tipos'
 import { ApiError } from '@/api/client'
 import { useCrudDialogs } from '@/lib/useCrudDialogs'
+import { formatarData } from '@/lib/formatadores'
+import { TabelaDados } from '@/components/TabelaDados'
+import { AcoesLinha } from '@/components/AcoesLinha'
+import { Badge } from '@/components/ui/badge'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { Button } from '@/components/ui/button'
-import { Aviso } from '@/components/Aviso'
 import { EstadoErro } from '@/components/EstadoErro'
 import { BotaoDaSecao, Secao, type AcaoDaSecao } from '@/components/Secao'
-import { Input } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Timeline } from '@/components/ui/timeline'
-import { useMoldura } from '@/components/ui/moldura'
-import { cn } from '@/lib/utils'
 import { VisitaFormDialog } from './VisitaFormDialog'
-import { VisitaTimelineItem } from './VisitaTimelineItem'
+import { VisitaDetalheDialog } from './VisitaDetalheDialog'
 
 interface PainelVisitasProps {
   readonly talhaoId: number
@@ -38,7 +37,6 @@ export function PainelVisitas({
   aoIrParaSafras,
 }: PainelVisitasProps) {
   const queryClient = useQueryClient()
-  const moldura = useMoldura()
   const visitas = useQuery({
     queryKey: ['visitas', talhaoId],
     queryFn: () => listarVisitasDoTalhao(talhaoId),
@@ -49,8 +47,6 @@ export function PainelVisitas({
   })
   const cicloAtivoId = ciclos.data?.find((c) => c.status === 'ACTIVE')?.id ?? null
 
-  const [busca, setBusca] = useState('')
-
   const visitasDoTalhao = useMemo(
     () =>
       (visitas.data ?? [])
@@ -60,16 +56,6 @@ export function PainelVisitas({
         ),
     [visitas.data],
   )
-
-  const visitasFiltradas = useMemo(() => {
-    const termo = busca.trim().toLowerCase()
-    if (!termo) return visitasDoTalhao
-    return visitasDoTalhao.filter((v) =>
-      `${v.title} ${v.atividades} ${v.proximasEtapas} ${v.date}`
-        .toLowerCase()
-        .includes(termo),
-    )
-  }, [visitasDoTalhao, busca])
 
   const {
     formAberto,
@@ -84,6 +70,7 @@ export function PainelVisitas({
   const [excluindo, setExcluindo] = useState(false)
   const [erroExclusao, setErroExclusao] = useState<string | null>(null)
 
+  const [detalheAlvo, setDetalheAlvo] = useState<Visita | null>(null)
   const [finalizarAlvo, setFinalizarAlvo] = useState<Visita | null>(null)
   const [finalizando, setFinalizando] = useState(false)
   const [erroFinalizar, setErroFinalizar] = useState<string | null>(null)
@@ -126,60 +113,34 @@ export function PainelVisitas({
     }
   }
 
-  let listaOuEstado: ReactNode
-  if (visitas.isError) {
-    listaOuEstado = (
-      <EstadoErro
-        titulo="Não deu para carregar as visitas"
-        erro={visitas.error}
-        aoTentarDeNovo={() => void visitas.refetch()}
-      />
-    )
-  } else if (visitas.isPending) {
-    listaOuEstado = (
-      <div className="space-y-3">
-        <Skeleton className="h-16 w-full" />
-        <Skeleton className="h-16 w-full" />
-      </div>
-    )
-  } else if (busca && visitasFiltradas.length === 0) {
-    listaOuEstado = (
-      <Aviso
-        icone={SearchX}
-        titulo={`Nada encontrado para “${busca}”`}
-        texto="Busque pelo título, por uma atividade ou pela data."
-        acao={
-          <Button variant="secondary" onClick={() => setBusca('')}>
-            Limpar busca
-          </Button>
-        }
-      />
-    )
-  } else if (visitasFiltradas.length === 0) {
-    listaOuEstado = (
-      <Aviso
-        icone={ClipboardList}
-        titulo="Nenhuma visita registrada"
-        texto="Diagnóstico, fotos e recomendações de campo entram aqui."
-      />
-    )
-  } else {
-    listaOuEstado = (
-      <div className={cn(moldura, moldura && 'p-5')}>
-        <Timeline>
-          {visitasFiltradas.map((v) => (
-            <VisitaTimelineItem
-              key={v.id}
-              visita={v}
-              aoAbrir={() => abrirEditar(v)}
-              aoFinalizar={() => setFinalizarAlvo(v)}
-              aoExcluir={() => abrirExclusao(v)}
-            />
-          ))}
-        </Timeline>
-      </div>
-    )
-  }
+  const colunas = useMemo<ColumnDef<Visita, unknown>[]>(
+    () => [
+      { accessorKey: 'title', header: 'Visita' },
+      {
+        id: 'data',
+        header: 'Data',
+        // A busca enxerga o que a pessoa lê (17/08/2026), não o ISO.
+        accessorFn: (v) => `${formatarData(v.date)} ${v.horaInicio}`,
+        cell: ({ row }) => (
+          <span className="tabular-nums">
+            {formatarData(row.original.date)} às {row.original.horaInicio}
+          </span>
+        ),
+      },
+      {
+        id: 'situacao',
+        header: 'Status',
+        accessorFn: (v) => (v.status === 'FINALIZED' ? 'Finalizada' : 'Em andamento'),
+        cell: ({ row }) =>
+          row.original.status === 'FINALIZED' ? (
+            <Badge variant="success">Finalizada</Badge>
+          ) : (
+            <Badge variant="warning">Em andamento</Badge>
+          ),
+      },
+    ],
+    [],
+  )
 
   const semCiclo = !cicloAtivoId && !ciclos.isPending
 
@@ -189,7 +150,9 @@ export function PainelVisitas({
     desabilitada: !cicloAtivoId,
     principal: emAba,
   }
-  const comBusca = visitasDoTalhao.length > 0
+  const comVisitas = visitasDoTalhao.length > 0
+  const nomeDaSafra = (visita: Visita | null) =>
+    ciclos.data?.find((c) => c.id === visita?.cycleId)?.name
 
   // Na aba, o botão vai para a linha da busca: uma faixa de controles só.
   return (
@@ -197,46 +160,79 @@ export function PainelVisitas({
       titulo="Visitas técnicas"
       tituloOculto={emAba}
       contagem={visitas.isPending ? undefined : visitasDoTalhao.length}
-      acao={emAba && comBusca ? undefined : registrar}
+      acao={emAba ? undefined : registrar}
     >
-      {semCiclo && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <p className="text-corpo text-muted-foreground">
+      {semCiclo && comVisitas && (
+        <div className="bg-muted rounded-controle flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+          <p className="text-corpo min-w-0 flex-1">
             Inicie a safra do talhão antes de registrar uma visita.
           </p>
           {aoIrParaSafras && (
-            <Button variant="secondary" size="sm" onClick={aoIrParaSafras}>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="max-lg:h-11"
+              onClick={aoIrParaSafras}
+            >
               Ir para Safras
             </Button>
           )}
         </div>
       )}
 
-      {comBusca && (
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative w-full sm:max-w-sm">
-            <Search
-              className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-              aria-hidden
+      {visitas.isError ? (
+        <EstadoErro
+          titulo="Não deu para carregar as visitas"
+          erro={visitas.error}
+          aoTentarDeNovo={() => void visitas.refetch()}
+        />
+      ) : (
+        <TabelaDados
+          dados={visitasDoTalhao}
+          colunas={colunas}
+          carregando={visitas.isPending}
+          placeholderBusca="Buscar por título ou data"
+          ferramentas={emAba && <BotaoDaSecao acao={registrar} />}
+          aoClicarLinha={setDetalheAlvo}
+          acoes={(v) => (
+            <AcoesLinha
+              descricao={`visita ${v.title}`}
+              acoesExtras={[
+                { rotulo: 'Abrir', icone: Eye, aoSelecionar: () => setDetalheAlvo(v) },
+                ...(v.status === 'OPEN'
+                  ? [{ rotulo: 'Finalizar', aoSelecionar: () => setFinalizarAlvo(v) }]
+                  : []),
+              ]}
+              aoExcluir={v.status === 'OPEN' ? () => abrirExclusao(v) : undefined}
             />
-            <Input
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              type="search"
-              placeholder="Buscar por título, atividade ou data"
-              className="text-corpo rounded-controle pl-10"
-              aria-label="Buscar visitas"
-            />
-          </div>
-          {emAba && (
-            <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-              <BotaoDaSecao acao={registrar} />
-            </div>
           )}
-        </div>
+          vazio={{
+            titulo: 'Nenhuma visita registrada',
+            descricao: semCiclo
+              ? 'Inicie a safra do talhão antes de registrar uma visita.'
+              : 'Diagnóstico, fotos e recomendações de campo entram aqui.',
+            acao: semCiclo && aoIrParaSafras && (
+              <Button variant="secondary" onClick={aoIrParaSafras}>
+                Ir para Safras
+              </Button>
+            ),
+          }}
+        />
       )}
 
-      {listaOuEstado}
+      <VisitaDetalheDialog
+        visita={detalheAlvo}
+        nomeDaSafra={nomeDaSafra(detalheAlvo)}
+        aoFechar={() => setDetalheAlvo(null)}
+        aoEditar={(v) => {
+          setDetalheAlvo(null)
+          abrirEditar(v)
+        }}
+        aoFinalizar={(v) => {
+          setDetalheAlvo(null)
+          setFinalizarAlvo(v)
+        }}
+      />
 
       <VisitaFormDialog
         aberto={formAberto}

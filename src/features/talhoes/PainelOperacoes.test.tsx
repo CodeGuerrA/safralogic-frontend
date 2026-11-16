@@ -84,7 +84,8 @@ describe('PainelOperacoes', () => {
 
     expect(await screen.findByText('Pulverização')).toBeInTheDocument()
     expect(screen.getByText('Colheita')).toBeInTheDocument()
-    expect(screen.getByText('Pendente')).toBeInTheDocument()
+    // Pendente com data passada aparece como atrasada, não como "a fazer".
+    expect(screen.getByText('Atrasada')).toBeInTheDocument()
     expect(screen.getByText('Finalizada')).toBeInTheDocument()
   })
 
@@ -105,8 +106,7 @@ describe('PainelOperacoes', () => {
     renderComProviders(<PainelOperacoes talhaoId={100} />)
 
     const linha = (await screen.findByText('Pulverização')).closest('tr')!
-    await usuario.click(within(linha).getByRole('button', { name: /Ações de/ }))
-    await usuario.click(await screen.findByRole('menuitem', { name: 'Finalizar' }))
+    await usuario.click(within(linha).getByRole('button', { name: /^Finalizar:/ }))
 
     const dialog = screen.getByRole('alertdialog')
     await usuario.click(within(dialog).getByRole('button', { name: 'Finalizar' }))
@@ -121,13 +121,11 @@ describe('PainelOperacoes', () => {
 
   it('operação já finalizada não tem opção de finalizar de novo', async () => {
     mockApi()
-    const usuario = userEvent.setup()
     renderComProviders(<PainelOperacoes talhaoId={100} />)
 
     const linha = (await screen.findByText('Colheita')).closest('tr')!
-    await usuario.click(within(linha).getByRole('button', { name: /Ações de/ }))
 
-    expect(screen.queryByRole('menuitem', { name: 'Finalizar' })).not.toBeInTheDocument()
+    expect(within(linha).queryByRole('button', { name: /^Finalizar:/ })).not.toBeInTheDocument()
   })
 
   it('operação finalizada é só leitura: sem Editar, com Reabrir que chama o /reopen', async () => {
@@ -136,9 +134,8 @@ describe('PainelOperacoes', () => {
     renderComProviders(<PainelOperacoes talhaoId={100} />)
 
     const linha = (await screen.findByText('Colheita')).closest('tr')!
-    await usuario.click(within(linha).getByRole('button', { name: /Ações de/ }))
-    expect(screen.queryByRole('menuitem', { name: /Editar/ })).not.toBeInTheDocument()
-    await usuario.click(await screen.findByRole('menuitem', { name: 'Reabrir operação' }))
+    expect(within(linha).queryByRole('button', { name: /^Editar/ })).not.toBeInTheDocument()
+    await usuario.click(within(linha).getByRole('button', { name: /^Reabrir operação:/ }))
 
     const dialog = screen.getByRole('alertdialog')
     await usuario.click(within(dialog).getByRole('button', { name: 'Reabrir' }))
@@ -157,8 +154,7 @@ describe('PainelOperacoes', () => {
     renderComProviders(<PainelOperacoes talhaoId={100} />)
 
     const linha = (await screen.findByText('Pulverização')).closest('tr')!
-    await usuario.click(within(linha).getByRole('button', { name: /Ações de/ }))
-    await usuario.click(await screen.findByRole('menuitem', { name: 'Excluir' }))
+    await usuario.click(within(linha).getByRole('button', { name: /^Excluir/ }))
 
     const dialog = screen.getByRole('alertdialog')
     await usuario.click(within(dialog).getByRole('button', { name: 'Excluir' }))

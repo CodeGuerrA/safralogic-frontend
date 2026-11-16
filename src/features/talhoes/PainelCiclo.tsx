@@ -1,15 +1,16 @@
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarCheck, CalendarPlus, Sprout } from 'lucide-react'
 import { toast } from 'sonner'
 import { listarCiclosDoTalhao, iniciarCiclo, encerrarCiclo } from '@/api/recursos'
 import { ApiError } from '@/api/client'
 import { formatarData } from '@/lib/formatadores'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Secao } from '@/components/Secao'
-import { cn } from '@/lib/utils'
-import { useMoldura } from '@/components/ui/moldura'
+import type { ColumnDef } from '@tanstack/react-table'
+import type { Ciclo } from '@/api/tipos'
+import { TabelaDados } from '@/components/TabelaDados'
+import { BotaoDaSecao, Secao, type AcaoDaSecao } from '@/components/Secao'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EstadoErro } from '@/components/EstadoErro'
 
@@ -35,7 +36,6 @@ export function PainelCiclo({
   aoDefinirCultura,
 }: PainelCicloProps) {
   const queryClient = useQueryClient()
-  const moldura = useMoldura()
   const ciclos = useQuery({
     queryKey: ['ciclos', talhaoId],
     queryFn: () => listarCiclosDoTalhao(talhaoId),
@@ -88,87 +88,105 @@ export function PainelCiclo({
     }
   }
 
-  let conteudo: ReactNode
-  if (ciclos.isError) {
-    conteudo = (
-      <EstadoErro
-        titulo="Não deu para carregar as safras"
-        erro={ciclos.error}
-        aoTentarDeNovo={() => void ciclos.refetch()}
-      />
-    )
-  } else if (ciclos.isPending) {
-    conteudo = <Skeleton className="rounded-cartao h-20 w-full" />
-  } else if (!cicloAtivo && historico.length === 0) {
-    conteudo = (
-      <div
-        className={cn(
-          moldura,
-          'flex flex-wrap items-center justify-between gap-3 px-4 py-3',
-        )}
-      >
-        <p className="text-corpo text-muted-foreground">
-          {culturaAtual
-            ? 'Nenhuma safra ainda. Inicie a safra atual para registrar visitas.'
-            : 'Defina a cultura do talhão antes de iniciar a safra.'}
-        </p>
-        {!culturaAtual && aoDefinirCultura && (
-          <Button variant="secondary" onClick={aoDefinirCultura}>
-            Definir cultura
-          </Button>
-        )}
-      </div>
-    )
-  } else {
-    conteudo = (
-      <ul className={cn(moldura, 'divide-border divide-y')}>
-        {[...(cicloAtivo ? [cicloAtivo] : []), ...historico].map((c) => {
-          const ativo = c.status === 'ACTIVE'
-          return (
-            <li key={c.id} className="flex items-center gap-3 px-4 py-3">
-              <Sprout
-                className={cn(
-                  'size-5 shrink-0',
-                  ativo ? 'text-primary' : 'text-muted-foreground',
-                )}
-                aria-hidden
-              />
-              <span className="min-w-0 flex-1">
-                <span className="text-corpo block font-medium">{c.name}</span>
-                <span className="text-meta text-muted-foreground block tabular-nums">
-                  {ativo
-                    ? `Desde ${formatarData(c.startDate)}, em andamento`
-                    : `${formatarData(c.startDate)} a ${formatarData(c.endDate)}`}
-                </span>
-              </span>
-            </li>
-          )
-        })}
-      </ul>
-    )
-  }
+  const colunas = useMemo<ColumnDef<Ciclo, unknown>[]>(
+    () => [
+      {
+        accessorKey: 'name',
+        header: 'Safra',
+        cell: ({ row }) => (
+          <span className="inline-flex min-w-0 items-center gap-2 font-medium">
+            <Sprout
+              className={
+                row.original.status === 'ACTIVE'
+                  ? 'text-primary size-5 shrink-0'
+                  : 'text-muted-foreground size-5 shrink-0'
+              }
+              aria-hidden
+            />
+            <span className="truncate">{row.original.name}</span>
+          </span>
+        ),
+      },
+      {
+        id: 'inicio',
+        header: 'Início',
+        accessorFn: (c) => formatarData(c.startDate),
+        cell: ({ row }) => (
+          <span className="tabular-nums">{formatarData(row.original.startDate)}</span>
+        ),
+      },
+      {
+        id: 'fim',
+        header: 'Fim',
+        accessorFn: (c) => (c.status === 'ACTIVE' ? '' : formatarData(c.endDate)),
+        meta: { celular: 'oculta' },
+        cell: ({ row }) =>
+          row.original.status === 'ACTIVE' ? (
+            <span className="text-muted-foreground">Em andamento</span>
+          ) : (
+            <span className="tabular-nums">{formatarData(row.original.endDate)}</span>
+          ),
+      },
+      {
+        id: 'situacao',
+        header: 'Status',
+        accessorFn: (c) => (c.status === 'ACTIVE' ? 'Em andamento' : 'Encerrada'),
+        cell: ({ row }) =>
+          row.original.status === 'ACTIVE' ? (
+            <Badge variant="success">Em andamento</Badge>
+          ) : (
+            <Badge variant="neutro">Encerrada</Badge>
+          ),
+      },
+    ],
+    [],
+  )
 
-  return (
-    <Secao
-      titulo="Safras"
-      tituloOculto={emAba}
-      acao={
-        cicloAtivo
-          ? {
-              rotulo: 'Encerrar safra',
-              icone: CalendarCheck,
-              aoClicar: () => setEncerrarAberto(true),
-            }
-          : {
-              rotulo: 'Iniciar safra',
-              icone: CalendarPlus,
-              aoClicar: () => setIniciarAberto(true),
-              desabilitada: !culturaAtual,
-              principal: emAba,
-            }
+  const acao: AcaoDaSecao = cicloAtivo
+    ? {
+        rotulo: 'Encerrar safra',
+        icone: CalendarCheck,
+        aoClicar: () => setEncerrarAberto(true),
       }
-    >
-      {conteudo}
+    : {
+        rotulo: 'Iniciar safra',
+        icone: CalendarPlus,
+        aoClicar: () => setIniciarAberto(true),
+        desabilitada: !culturaAtual,
+        principal: emAba,
+      }
+  const todas = [...(cicloAtivo ? [cicloAtivo] : []), ...historico]
+
+  // Na aba, o botão vai para a linha da busca: uma faixa de controles só.
+  return (
+    <Secao titulo="Safras" tituloOculto={emAba} acao={emAba ? undefined : acao}>
+      {ciclos.isError ? (
+        <EstadoErro
+          titulo="Não deu para carregar as safras"
+          erro={ciclos.error}
+          aoTentarDeNovo={() => void ciclos.refetch()}
+        />
+      ) : (
+        <TabelaDados
+          dados={todas}
+          colunas={colunas}
+          carregando={ciclos.isPending}
+          placeholderBusca="Buscar pelo nome da safra"
+          ferramentas={emAba && <BotaoDaSecao acao={acao} />}
+          vazio={{
+            titulo: 'Nenhuma safra registrada',
+            descricao: culturaAtual
+              ? 'Inicie a safra atual para registrar visitas.'
+              : 'Defina a cultura do talhão antes de iniciar a safra.',
+            acao:
+              !culturaAtual && aoDefinirCultura ? (
+                <Button variant="secondary" onClick={aoDefinirCultura}>
+                  Definir cultura
+                </Button>
+              ) : undefined,
+          }}
+        />
+      )}
 
       <ConfirmacaoExclusao
         aberto={iniciarAberto}

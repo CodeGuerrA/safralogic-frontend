@@ -133,3 +133,33 @@ describe('ModalPadrao (UI-03)', () => {
     expect(screen.getAllByRole('button', { name: 'Fechar' })).toHaveLength(2)
   })
 })
+
+function AbreSemTrigger() {
+  const [aberto, setAberto] = useState(false)
+  return (
+    <>
+      <button type="button" onClick={() => setAberto(true)}>
+        Abrir: visita
+      </button>
+      <ModalPadrao aberto={aberto} aoMudarAberto={setAberto} titulo="Visita">
+        <p>Conteúdo</p>
+      </ModalPadrao>
+    </>
+  )
+}
+
+describe('ModalPadrao: foco ao fechar', () => {
+  it('aberta pelo estado (sem Dialog.Trigger), devolve o foco a quem abriu', async () => {
+    const usuario = userEvent.setup()
+    render(<AbreSemTrigger />)
+    const abrir = screen.getByRole('button', { name: 'Abrir: visita' })
+
+    abrir.focus()
+    await usuario.keyboard('{Enter}')
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+
+    await usuario.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(abrir).toHaveFocus()
+  })
+})
