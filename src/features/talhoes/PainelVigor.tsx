@@ -1,9 +1,16 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CloudOff, MapPin, MapPinned, Satellite, Pencil } from 'lucide-react'
 import { toast } from 'sonner'
-import { buscarVigorDoTalhao } from '@/api/recursos'
-import type { Ciclo, Fazenda, ImagemVigor, PeriodoVigor, SerieVigor, Talhao } from '@/api/tipos'
+import type {
+  AreaLidaVigor,
+  Ciclo,
+  Fazenda,
+  ImagemVigor,
+  PeriodoVigor,
+  SerieVigor,
+  Talhao,
+} from '@/api/tipos'
 import { Aviso } from '@/components/Aviso'
 import { Dado } from '@/components/ResumoDaFicha'
 import { EstadoErro } from '@/components/EstadoErro'
@@ -11,10 +18,14 @@ import { Secao } from '@/components/Secao'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatarData, plural } from '@/lib/formatadores'
+import { chavesDoVigor, vigorDoTalhaoOptions } from './data/vigor'
 import { PontoDoTalhaoDialog } from './PontoDoTalhaoDialog'
 import { periodoDaSafra } from './safras'
 import { GraficoVigor } from './vigor/GraficoVigor'
 import { frase, imagensSemNuvem, umaPorData, type IndiceVigor } from './vigor/resumoDoVigor'
+
+/* Leaflet só desce quando há quadrado para mostrar. */
+const AreaLidaNoMapa = lazy(() => import('./vigor/AreaLidaNoMapa'))
 
 const TITULO = 'Vigor da lavoura (NDVI)'
 /** Depois de tantas respostas parciais o servidor desistiu de completar: para de perguntar. */
@@ -40,7 +51,7 @@ interface PainelVigorProps {
 }
 
 /**
- * Vigor da lavoura (NDVI e EVI) lido do satélite no ponto do talhão, da safra atual contra a
+ * Vigor da lavoura (NDVI e EVI) lido do satélite num quadrado em volta do ponto do talhão, da safra atual contra a
  * anterior. O gráfico responde a uma pergunta ("a lavoura caiu?"), dita na frase em cima.
  * Sem ponto do talhão nem pergunta ao servidor: pede para marcar no mapa.
  */
@@ -58,12 +69,10 @@ export function PainelVigor({
 
   const queryClient = useQueryClient()
   const periodo = safra ? periodoDaSafra(safra) : undefined
-  const chaveDoVigor = ['vigor', talhao.id, periodo?.from ?? null, periodo?.to ?? null]
+  const chaveDoVigor = chavesDoVigor.serie(talhao.id, periodo)
   const vigorDaSafra = useQuery({
-    queryKey: chaveDoVigor,
-    queryFn: () => buscarVigorDoTalhao(talhao.id, periodo),
+    ...vigorDoTalhaoOptions(talhao.id, periodo),
     enabled: temPonto,
-    staleTime: 5 * 60_000,
     // Servidor devolve a série aos poucos na primeira vez (as imagens vão para o cache).
     refetchInterval: (consulta) =>
       consulta.state.data?.current?.partial &&
@@ -76,10 +85,8 @@ export function PainelVigor({
   // pedido, compararia com o mesmo intervalo do ano passado, que não é a safra).
   const periodoAnterior = safra && safraAnterior ? periodoDaSafra(safraAnterior) : undefined
   const vigorAnterior = useQuery({
-    queryKey: ['vigor', talhao.id, periodoAnterior?.from ?? null, periodoAnterior?.to ?? null],
-    queryFn: () => buscarVigorDoTalhao(talhao.id, periodoAnterior),
+    ...vigorDoTalhaoOptions(talhao.id, periodoAnterior),
     enabled: temPonto && !!periodoAnterior,
-    staleTime: 5 * 60_000,
   })
 
   const vigor = useMemo(() => {
@@ -227,6 +234,8 @@ export function PainelVigor({
         atual={atual}
         anterior={anterior}
         fonte={vigor.data.source}
+        area={vigor.data.readingArea}
+        ponto={{ latitude: talhao.latitude ?? 0, longitude: talhao.longitude ?? 0 }}
         indice={indice}
         aoMudarIndice={setIndice}
         desistiu={desistiu}
@@ -240,7 +249,11 @@ export function PainelVigor({
 
   return (
     <>
-      <Secao titulo={TITULO} tituloOculto acao={vigor.isPending || vigor.data?.availability === 'DISABLED' ? undefined : editarPonto}>
+      <Secao
+        titulo={TITULO}
+        tituloOculto
+        acao={vigor.isPending || vigor.data?.availability === 'DISABLED' ? undefined : editarPonto}
+      >
         {corpo}
       </Secao>
       {dialogo}
@@ -252,6 +265,9 @@ interface ConteudoProps {
   readonly atual: PeriodoVigor
   readonly anterior: PeriodoVigor | null
   readonly fonte: { name: string; resolutionMeters: number }
+  /** O quadrado lido; nulo só se o servidor não mandou (resposta antiga). */
+  readonly area: AreaLidaVigor | null
+  readonly ponto: { latitude: number; longitude: number }
   readonly indice: IndiceVigor
   readonly aoMudarIndice: (indice: IndiceVigor) => void
   readonly desistiu: boolean
@@ -262,6 +278,8 @@ function ConteudoDoVigor({
   atual,
   anterior,
   fonte,
+  area,
+  ponto,
   indice,
   aoMudarIndice,
   desistiu,
@@ -271,6 +289,8 @@ function ConteudoDoVigor({
   const claras = imagensSemNuvem(atual)
   const ultimaClara = claras[claras.length - 1]
   const nome = indice.toUpperCase()
+  // Derivado do dado em cache, sem estado: os pixels da imagem mais recente que entrou na leitura.
+  const pixels = (ultimaClara ?? atual.observations[atual.observations.length - 1])?.pixels
 
   const resumo =
     `${titulo}. ${comparacao ? `${comparacao}. ` : ''}` +
@@ -299,7 +319,13 @@ function ConteudoDoVigor({
         ))}
       </div>
 
-      <GraficoVigor atual={atual} anterior={anterior} indice={indice} titulo={titulo} resumo={resumo} />
+      <GraficoVigor
+        atual={atual}
+        anterior={anterior}
+        indice={indice}
+        titulo={titulo}
+        resumo={resumo}
+      />
 
       <ul className="text-meta text-muted-foreground flex flex-wrap gap-x-5 gap-y-1">
         <li className="flex items-center gap-2">
@@ -328,11 +354,43 @@ function ConteudoDoVigor({
         )}
         <li className="flex items-center gap-2">
           <svg width="10" height="10" aria-hidden>
-            <circle cx="5" cy="5" r="4" fill="var(--card)" stroke="var(--foreground)" strokeWidth="1.5" />
+            <circle
+              cx="5"
+              cy="5"
+              r="4"
+              fill="var(--card)"
+              stroke="var(--foreground)"
+              strokeWidth="1.5"
+            />
           </svg>
           Com nuvem ou sombra, fora da leitura
         </li>
       </ul>
+
+      {area && (
+        <div className="space-y-1">
+          <div
+            className="border-border rounded-controle h-52 w-full overflow-hidden border sm:h-72"
+            role="group"
+            aria-label={`Mapa do quadrado de ${Math.round(area.sideMeters)} m que o satélite leu em volta do ponto do talhão.`}
+          >
+            <Suspense fallback={<Skeleton className="h-full w-full" />}>
+              <AreaLidaNoMapa area={area} latitude={ponto.latitude} longitude={ponto.longitude} />
+            </Suspense>
+          </div>
+          <p className="text-meta text-muted-foreground">
+            Mapa:{' '}
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noreferrer"
+              className="text-primary inline-flex items-center underline max-lg:min-h-11"
+            >
+              © OpenStreetMap
+            </a>
+          </p>
+        </div>
+      )}
 
       {atual.partial && !desistiu && (
         <p role="status" className="text-meta text-muted-foreground">
@@ -343,21 +401,25 @@ function ConteudoDoVigor({
       {atual.partial && desistiu && (
         <p role="status" className="text-meta text-muted-foreground">
           Algumas imagens não puderam ser lidas.{' '}
-          <button type="button" className="text-primary max-lg:min-h-11 underline" onClick={aoTentarDeNovo}>
+          <button
+            type="button"
+            className="text-primary underline max-lg:min-h-11"
+            onClick={aoTentarDeNovo}
+          >
             Tentar de novo
           </button>
         </p>
       )}
 
       <dl className="divide-border divide-y">
-        <Dado rotulo="Fonte">
-          {fonte.name}, pixel de {fonte.resolutionMeters} m no ponto do talhão
-        </Dado>
+        <Dado rotulo="Fonte">{descricaoDaFonte(fonte, area, pixels)}</Dado>
         <Dado rotulo="Imagens">
           {atual.observations.length} no período, {claras.length} sem nuvem
         </Dado>
         <Dado rotulo="Última sem nuvem">
-          {ultimaClara ? `${formatarData(ultimaClara.date)}, ${nome} ${decimal(ultimaClara[indice])}` : '—'}
+          {ultimaClara
+            ? `${formatarData(ultimaClara.date)}, ${nome} ${decimal(ultimaClara[indice])}`
+            : '—'}
         </Dado>
       </dl>
 
@@ -374,6 +436,19 @@ function ConteudoDoVigor({
       </details>
     </div>
   )
+}
+
+/** "Sentinel-2 L2A, média de 25 pixels de 10 m num quadrado de 50 m em volta do ponto". */
+function descricaoDaFonte(
+  fonte: { name: string; resolutionMeters: number },
+  area: AreaLidaVigor | null,
+  pixels: number | undefined,
+) {
+  if (!area) return `${fonte.name}, pixels de ${fonte.resolutionMeters} m`
+  const media = pixels
+    ? `média de ${pixels} ${plural(pixels, 'pixel', 'pixels')} de ${fonte.resolutionMeters} m`
+    : `pixels de ${fonte.resolutionMeters} m`
+  return `${fonte.name}, ${media} num quadrado de ${Math.round(area.sideMeters)} m em volta do ponto`
 }
 
 function TabelaDoVigor({
@@ -393,11 +468,24 @@ function TabelaDoVigor({
         <caption className="sr-only">Valores de NDVI e EVI de cada imagem de satélite</caption>
         <thead>
           <tr className="text-meta text-muted-foreground text-left">
-            <th scope="col" className="py-2 pr-3 font-medium">Período</th>
-            <th scope="col" className="py-2 pr-3 font-medium">Data</th>
-            <th scope="col" className="py-2 pr-3 font-medium">NDVI</th>
-            <th scope="col" className="py-2 pr-3 font-medium">EVI</th>
-            <th scope="col" className="py-2 font-medium">Situação</th>
+            <th scope="col" className="py-2 pr-3 font-medium">
+              Período
+            </th>
+            <th scope="col" className="py-2 pr-3 font-medium">
+              Data
+            </th>
+            <th scope="col" className="py-2 pr-3 font-medium">
+              NDVI
+            </th>
+            <th scope="col" className="py-2 pr-3 font-medium">
+              EVI
+            </th>
+            <th scope="col" className="py-2 pr-3 font-medium">
+              Pixels
+            </th>
+            <th scope="col" className="py-2 font-medium">
+              Situação
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -408,6 +496,7 @@ function TabelaDoVigor({
                 <td className="py-1.5 pr-3">{formatarData(o.date)}</td>
                 <td className="py-1.5 pr-3">{decimal(o.ndvi)}</td>
                 <td className="py-1.5 pr-3">{decimal(o.evi)}</td>
+                <td className="py-1.5 pr-3">{o.pixels}</td>
                 <td className="py-1.5">{SITUACAO[o.quality]}</td>
               </tr>
             )),

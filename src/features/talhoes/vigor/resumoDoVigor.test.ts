@@ -3,7 +3,7 @@ import type { ImagemVigor, PeriodoVigor } from '@/api/tipos'
 import { diasDesdeOInicio, frase, imagensSemNuvem } from './resumoDoVigor'
 
 function img(date: string, ndvi: number, quality: ImagemVigor['quality'] = 'CLEAR'): ImagemVigor {
-  return { date, ndvi, evi: ndvi - 0.05, quality }
+  return { date, ndvi, evi: ndvi - 0.05, quality, pixels: 25 }
 }
 
 function periodo(inicio: string, observations: ImagemVigor[]): PeriodoVigor {

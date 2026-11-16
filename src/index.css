@@ -830,3 +830,9 @@
     background-color: transparent;
   }
 }
+
+/* Quadrado lido pelo satélite no painel de vigor: o Leaflet não resolve var() no atributo do SVG. */
+.vigor-quadrado {
+  stroke: var(--primary);
+  fill: var(--primary);
+}

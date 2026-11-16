@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '@/api/client'
 import { atualizarLocalizacaoTalhao } from '@/api/recursos'
 import type { Talhao } from '@/api/tipos'
+import { chavesDoVigor } from './data/vigor'
 
 /**
  * Estado e envio do ponto do talhão. Mesmo desenho de useLocalizacaoForm (a fonte do
@@ -44,7 +45,7 @@ export function usePontoDoTalhaoForm(
       const resultado = await atualizarLocalizacaoTalhao(talhao.id, { latitude, longitude })
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['talhoes'] }),
-        queryClient.invalidateQueries({ queryKey: ['vigor', talhao.id] }),
+        queryClient.invalidateQueries({ queryKey: chavesDoVigor.doTalhao(talhao.id) }),
       ])
       aoSucesso(resultado)
     } catch (error) {
