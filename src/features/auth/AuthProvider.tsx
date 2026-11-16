@@ -69,9 +69,10 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
     }
     // Renovar falhou: o servidor encerrou a sessão (como na troca de e-mail confirmada)
     clearTokens()
+    esquecerDadosDaSessao()
     setUser(null)
     navigate('/login', { replace: true, state: { expirada: true } })
-  }, [navigate])
+  }, [navigate, esquecerDadosDaSessao])
 
   const value = useMemo(
     () => ({ user, isAuthenticated: user !== null, signIn, signOut, refreshUser }),
