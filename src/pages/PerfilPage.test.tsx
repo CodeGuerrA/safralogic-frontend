@@ -10,7 +10,12 @@ vi.mock('sonner', async () => {
   return { ...real, toast: { ...real.toast, success: toastSucesso } }
 })
 
-const PENDENTE = { pendingEmail: 'nova@fazenda.com.br', expiresAt: '2099-01-01T00:00:00Z' }
+const PENDENTE = {
+  pendingEmail: 'nova@fazenda.com.br',
+  expiresAt: '2099-01-01T00:00:00Z',
+  newAddressConfirmed: false,
+  currentAddressConfirmed: false,
+}
 
 /** Responde por rota: o GET da troca pendente e o que mais o teste precisar. */
 function mockRotas(respostas: Record<string, () => Response>) {
@@ -91,7 +96,7 @@ describe('PerfilPage', () => {
 
     await userEvent.type(within(dialogo).getByLabelText('Novo e-mail'), 'nova@fazenda.com.br')
     await userEvent.click(
-      within(dialogo).getByRole('button', { name: 'Enviar link de confirmação' }),
+      within(dialogo).getByRole('button', { name: 'Enviar links de confirmação' }),
     )
 
     expect(await within(dialogo).findByText('Digite a sua senha atual.')).toBeInTheDocument()
@@ -108,12 +113,12 @@ describe('PerfilPage', () => {
     await userEvent.type(within(dialogo).getByLabelText('Novo e-mail'), 'nova@fazenda.com.br')
     await userEvent.type(within(dialogo).getByLabelText('Senha atual'), 'Atual@123')
     await userEvent.click(
-      within(dialogo).getByRole('button', { name: 'Enviar link de confirmação' }),
+      within(dialogo).getByRole('button', { name: 'Enviar links de confirmação' }),
     )
 
     const aviso = await within(dialogo).findByRole('status')
-    expect(aviso).toHaveTextContent('Enviamos um link para nova@fazenda.com.br.')
-    expect(aviso).toHaveTextContent('O e-mail só muda depois que você confirmar.')
+    expect(aviso).toHaveTextContent('Enviamos um link para nova@fazenda.com.br')
+    expect(aviso).toHaveTextContent('O e-mail só muda depois que os dois confirmarem.')
 
     const envio = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!
     expect(JSON.parse(String(envio[1]?.body))).toEqual({
@@ -124,7 +129,7 @@ describe('PerfilPage', () => {
     // O e-mail da conta continua o antigo; o novo aparece como pendente
     await userEvent.click(within(dialogo).getAllByRole('button', { name: 'Fechar' })[0]!)
     expect(screen.getByText('ana@fazenda.com.br')).toBeInTheDocument()
-    expect(await screen.findByText(/nova@fazenda.com.br, aguardando a confirmação/)).toBeInTheDocument()
+    expect(await screen.findByText('nova@fazenda.com.br')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Cancelar troca' })).toBeInTheDocument()
   })
 
@@ -142,7 +147,7 @@ describe('PerfilPage', () => {
     await userEvent.type(within(dialogo).getByLabelText('Novo e-mail'), 'nova@fazenda.com.br')
     await userEvent.type(within(dialogo).getByLabelText('Senha atual'), 'errada')
     await userEvent.click(
-      within(dialogo).getByRole('button', { name: 'Enviar link de confirmação' }),
+      within(dialogo).getByRole('button', { name: 'Enviar links de confirmação' }),
     )
 
     expect(
@@ -166,7 +171,7 @@ describe('PerfilPage', () => {
     await userEvent.type(within(dialogo).getByLabelText('Novo e-mail'), 'outra@fazenda.com')
     await userEvent.type(within(dialogo).getByLabelText('Senha atual'), 'Atual@123')
     await userEvent.click(
-      within(dialogo).getByRole('button', { name: 'Enviar link de confirmação' }),
+      within(dialogo).getByRole('button', { name: 'Enviar links de confirmação' }),
     )
 
     expect(await within(dialogo).findByText('Este e-mail já está em uso')).toBeInTheDocument()
@@ -181,7 +186,7 @@ describe('PerfilPage', () => {
     })
     renderComProviders(<PerfilPage />)
 
-    expect(await screen.findByText(/nova@fazenda.com.br, aguardando a confirmação/)).toBeInTheDocument()
+    expect(await screen.findByText('nova@fazenda.com.br')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Cancelar troca' }))
 
     await waitFor(() =>
@@ -190,7 +195,19 @@ describe('PerfilPage', () => {
       ).toBe(true),
     )
     await waitFor(() => expect(toastSucesso).toHaveBeenCalledWith('Troca de e-mail cancelada'))
-    expect(screen.queryByText(/aguardando a confirmação/)).not.toBeInTheDocument()
+    expect(screen.queryByText('nova@fazenda.com.br')).not.toBeInTheDocument()
+  })
+
+  it('mostra o estado de cada endereço: o que já confirmou e o que falta', async () => {
+    const troca = { ...PENDENTE, currentAddressConfirmed: true }
+    mockRotas({ 'GET /api/v1/users/u-1/email-change': () => Response.json(troca) })
+    renderComProviders(<PerfilPage />)
+
+    const novo = (await screen.findByText('E-mail novo')).closest('div')!
+    const atual = screen.getByText('E-mail atual').closest('div')!
+    expect(novo).toHaveTextContent('Falta confirmar no link enviado')
+    expect(atual).toHaveTextContent('Confirmado')
+    expect(atual).not.toHaveTextContent('Falta confirmar')
   })
 
   it('pedido que some sem ser cancelado aqui renova a sessão (o e-mail foi trocado)', async () => {
@@ -203,7 +220,7 @@ describe('PerfilPage', () => {
     })
     sessionStorage.setItem('safraLogic_refresh_token', 'refresh-antigo')
     renderComProviders(<PerfilPage />)
-    expect(await screen.findByText(/aguardando a confirmação/)).toBeInTheDocument()
+    expect(await screen.findByText('nova@fazenda.com.br')).toBeInTheDocument()
 
     // Voltar para a aba faz a página olhar o servidor de novo
     pendente = false
