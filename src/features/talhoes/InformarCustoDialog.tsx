@@ -13,7 +13,7 @@ import {
   useCustoDaOperacao,
   useOperacoesSemCusto,
 } from './data/custoPendente'
-import { LinhaDeCustoPendente } from './LinhaDeCustoPendente'
+import { LinhaDeCustoPendente, idDoCampoDeCusto } from './LinhaDeCustoPendente'
 
 interface InformarCustoDialogProps {
   readonly aberto: boolean
@@ -21,6 +21,8 @@ interface InformarCustoDialogProps {
   readonly safra: Ciclo
 }
 
+/** O botão que fica quando a lista esvazia: recebe o foco da última linha salva. */
+const ID_DO_VOLTAR = 'custo-voltar'
 const MENSAGEM_SAFRA_ENCERRADA =
   'Safra encerrada: o custo não muda depois do encerramento.'
 /** Tempo da saída da linha salva; com menos movimento ela só some aos poucos, sem deslocar. */
@@ -103,7 +105,7 @@ export function InformarCustoDialog({
     const vizinha = itens[posicao + 1] ?? itens[posicao - 1]
     const leitura = lerCusto(campos[operacao.id] ?? '')
     if (leitura.tipo !== 'valor') {
-      focarDepois(`custo-operacao-${operacao.id}`)
+      focarDepois(idDoCampoDeCusto(operacao.id))
       setErros((atuais) => ({
         ...atuais,
         [operacao.id]:
@@ -123,7 +125,7 @@ export function InformarCustoDialog({
       await esperar(SAIDA_MS)
       await custo.recalcular()
       toast.success('Custo salvo')
-      focarDepois(vizinha ? `custo-operacao-${vizinha.id}` : 'custo-voltar')
+      focarDepois(vizinha ? idDoCampoDeCusto(vizinha.id) : ID_DO_VOLTAR)
     } catch (error) {
       const falha = lerFalhaDoCusto(error)
       if (falha.tipo === 'safra-encerrada') setEncerrada(true)
@@ -180,7 +182,7 @@ export function InformarCustoDialog({
             Todas as operações têm custo.
           </p>
           <Button
-            id="custo-voltar"
+            id={ID_DO_VOLTAR}
             variant="secondary"
             onClick={() => aoMudarAberto(false)}
           >

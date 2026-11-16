@@ -19,6 +19,9 @@ interface LinhaDeCustoPendenteProps {
   readonly aoSalvar: () => void
 }
 
+/** O id do campo da linha: o diálogo usa o mesmo para devolver o foco depois de salvar. */
+export const idDoCampoDeCusto = (operacaoId: number) => `custo-operacao-${operacaoId}`
+
 /** Uma operação sem custo: quem é, o campo em reais, o erro da linha e o seu Salvar. */
 export function LinhaDeCustoPendente({
   operacao: o,
@@ -32,7 +35,7 @@ export function LinhaDeCustoPendente({
   aoSalvar,
 }: LinhaDeCustoPendenteProps) {
   const tipo = APARENCIA_OPERACAO[o.type]
-  const id = `custo-operacao-${o.id}`
+  const id = idDoCampoDeCusto(o.id)
   const tituloId = `titulo-${id}`
   return (
     <li
