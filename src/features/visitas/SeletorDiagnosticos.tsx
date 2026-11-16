@@ -111,7 +111,7 @@ export function SeletorDiagnosticos({
             }}
             onFocus={() => termo && setAberto(true)}
             placeholder="Buscar praga, doença ou deficiência..."
-            className="bg-card placeholder:text-muted-foreground border-input focus-visible:border-primary focus-visible:ring-primary/20 h-11 w-full rounded-lg border px-3 text-sm transition-colors focus-visible:ring-4 focus-visible:outline-none"
+            className="bg-card placeholder:text-muted-foreground border-input focus-visible:border-primary h-11 w-full rounded-lg border px-3 text-sm transition-colors"
             autoComplete="off" // design-ok: busca com lista própria (combobox); a do navegador cobriria a lista
           />
 

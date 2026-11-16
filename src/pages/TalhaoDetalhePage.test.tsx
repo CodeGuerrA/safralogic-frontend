@@ -72,12 +72,14 @@ describe('TalhaoDetalhePage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Talhão 12' })).toBeInTheDocument()
     const resumo = screen.getByRole('region', { name: 'Resumo do talhão' })
-    expect(resumo).toHaveTextContent('Área148,5ha')
+    expect(resumo).toHaveTextContent('Área148,5 ha')
     expect(within(resumo).getByText('Latossolo')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Fazenda Boa Vista' })).toHaveAttribute(
-      'href',
-      '/fazendas/10',
-    )
+    expect(within(resumo).getByText('Em dia')).toBeInTheDocument()
+    expect(
+      screen
+        .getAllByRole('link', { name: 'Fazenda Boa Vista' })
+        .map((a) => a.getAttribute('href')),
+    ).toEqual(['/fazendas/10', '/fazendas/10'])
   })
 
   it('abre na aba de operações; a aba vem do endereço e muda pelo clique', async () => {
@@ -118,8 +120,9 @@ describe('TalhaoDetalhePage', () => {
     renderComId('100')
 
     await screen.findByRole('heading', { name: 'Talhão 12' })
-    await userEvent.click(screen.getByRole('button', { name: 'Mais ações de Talhão 12' }))
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Excluir talhão' }))
+    // Ação escrita e visível, sem menu: o clique abre direto a confirmação.
+    expect(screen.queryByRole('button', { name: /Mais ações/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir talhão' }))
 
     const dialog = screen.getByRole('alertdialog')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Excluir' }))
@@ -131,6 +134,54 @@ describe('TalhaoDetalhePage', () => {
           String(url).includes('/fields/100') && chamadaInit?.method === 'DELETE',
       ),
     ).toBe(true)
+  })
+
+  it('com safra em andamento, Excluir fica desabilitado e o motivo aparece escrito', async () => {
+    mockApi([{ id: 7, fieldId: 100, status: 'ACTIVE', crop: 'Soja' }])
+    renderComId('100')
+
+    await screen.findByRole('heading', { name: 'Talhão 12' })
+    expect(await screen.findByText('Encerre a safra para excluir')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Excluir talhão' })).toBeDisabled()
+  })
+
+  it('sem safra em andamento, Excluir segue habilitado e sem motivo', async () => {
+    mockApi([{ id: 7, fieldId: 100, status: 'COMPLETED', crop: 'Soja' }])
+    renderComId('100')
+
+    await screen.findByRole('heading', { name: 'Talhão 12' })
+    await screen.findByText('Safras')
+    expect(screen.getByRole('button', { name: 'Excluir talhão' })).toBeEnabled()
+    expect(screen.queryByText('Encerre a safra para excluir')).not.toBeInTheDocument()
+  })
+
+  it('mostra na janela a mensagem do servidor quando a exclusão é recusada (409)', async () => {
+    mockApi()
+    const base = vi.mocked(globalThis.fetch).getMockImplementation()!
+    vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
+      if (init?.method === 'DELETE') {
+        return new Response(
+          JSON.stringify({
+            status: 409,
+            error: 'Conflict',
+            messages: ['Encerre a safra antes de excluir o talhão'],
+          }),
+          { status: 409, headers: { 'Content-Type': 'application/json' } },
+        )
+      }
+      return base(input, init)
+    })
+    renderComId('100')
+
+    await screen.findByRole('heading', { name: 'Talhão 12' })
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir talhão' }))
+    const dialog = screen.getByRole('alertdialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Excluir' }))
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Encerre a safra antes de excluir o talhão',
+    )
+    expect(navegarMock).not.toHaveBeenCalled()
   })
 
   it('mostra erro com ação de recarregar quando a API falha', async () => {

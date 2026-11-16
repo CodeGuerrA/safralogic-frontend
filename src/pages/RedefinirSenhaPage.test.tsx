@@ -45,8 +45,14 @@ describe('RedefinirSenhaPage', () => {
     await user.type(screen.getByLabelText('Confirmar nova senha'), 'diferente')
     await user.click(screen.getByRole('button', { name: 'Redefinir senha' }))
 
-    expect(await screen.findByText('Digite os 6 números do código que chegou no seu e-mail.')).toBeInTheDocument()
-    expect(screen.getByText('As duas senhas novas estão diferentes. Digite igual nos dois campos.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Digite os 6 números do código que chegou no seu e-mail.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'As duas senhas novas estão diferentes. Digite igual nos dois campos.',
+      ),
+    ).toBeInTheDocument()
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
@@ -79,7 +85,9 @@ describe('RedefinirSenhaPage', () => {
     await preencherFormulario(user)
     await user.click(screen.getByRole('button', { name: 'Redefinir senha' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Código inválido ou expirado.')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Código inválido ou expirado.',
+    )
   })
 
   it('redireciona para o login depois do sucesso', async () => {

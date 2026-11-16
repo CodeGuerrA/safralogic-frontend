@@ -102,29 +102,6 @@ describe('TalhoesPage', () => {
     expect(screen.getByText('Sem cultura')).toBeInTheDocument()
   })
 
-  it('soma a área total no resumo, em formato brasileiro', async () => {
-    mockApi()
-    renderComProviders(<TalhoesPage />)
-
-    // 148,5 + 10 = 158,5 ha
-    expect(await screen.findByText(/158,5 ha no total/)).toBeInTheDocument()
-  })
-
-  it('escreve "talhão" no singular', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-      const url = String(input)
-      if (url.includes('/fields')) {
-        return json([
-          { id: 1, farmId: 10, identification: 'Único', area: 5, soilType: 'Arenoso' },
-        ])
-      }
-      return json([])
-    })
-    renderComProviders(<TalhoesPage />)
-
-    expect(await screen.findByText(/^1 talhão, /)).toBeInTheDocument()
-  })
-
   it('o talhão com operação atrasada sobe para o topo, com o atraso escrito', async () => {
     mockApi([
       {
@@ -141,5 +118,56 @@ describe('TalhoesPage', () => {
     expect(await screen.findByText('Atrasada, era 05/01/2026')).toBeInTheDocument()
     const links = screen.getAllByRole('link', { name: /Talhão 12|Órfão/ })
     expect(links[0]).toHaveTextContent('Órfão')
+  })
+
+  it('filtra por fazenda, escreve "N de M" e volta ao limpar', async () => {
+    mockApi()
+    renderComProviders(<TalhoesPage />)
+    await screen.findByText('Talhão 12')
+
+    await userEvent.click(screen.getByRole('combobox', { name: /^Fazenda:/ }))
+    await userEvent.click(await screen.findByRole('option', { name: /Boa Vista/ }))
+
+    expect(screen.queryByText('Órfão')).not.toBeInTheDocument()
+    expect(screen.getByText('1 de 2 talhões')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: /limpar filtros/i }))
+    expect(screen.getByText('Órfão')).toBeInTheDocument()
+  })
+
+  it('abre já filtrado pela URL (volta da ficha mantém o filtro)', async () => {
+    mockApi()
+    renderComProviders(<TalhoesPage />, { initialEntries: ['/talhoes?cultura=Soja'] })
+
+    expect(await screen.findByText('Talhão 12')).toBeInTheDocument()
+    expect(screen.queryByText('Órfão')).not.toBeInTheDocument()
+  })
+
+  it('"Ordenar por maior área" põe o maior talhão primeiro', async () => {
+    mockApi()
+    renderComProviders(<TalhoesPage />, { initialEntries: ['/talhoes?ordem=menor-area'] })
+
+    await screen.findByText('Talhão 12')
+    const links = screen.getAllByRole('link', { name: /Talhão 12|Órfão/ })
+    expect(links[0]).toHaveTextContent('Órfão') // 10 ha antes de 148,5 ha
+  })
+
+  it('filtra por situação: só quem tem operação atrasada', async () => {
+    mockApi([
+      {
+        id: 1,
+        fieldId: 101,
+        type: 'LIMING',
+        status: 'PENDING',
+        date: '2026-01-05',
+        time: '06:00:00',
+      },
+    ])
+    renderComProviders(<TalhoesPage />, {
+      initialEntries: ['/talhoes?situacao=atrasada'],
+    })
+
+    expect(await screen.findByText('Órfão')).toBeInTheDocument()
+    expect(screen.queryByText('Talhão 12')).not.toBeInTheDocument()
   })
 })

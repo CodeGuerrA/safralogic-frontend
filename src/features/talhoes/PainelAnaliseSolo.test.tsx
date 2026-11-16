@@ -86,8 +86,7 @@ describe('PainelAnaliseSolo', () => {
     renderComProviders(<PainelAnaliseSolo talhaoId={100} />)
 
     const linha = (await screen.findByText('laudo-2026-08.pdf')).closest('tr')!
-    await usuario.click(within(linha).getByRole('button', { name: /Ações de/ }))
-    await usuario.click(await screen.findByRole('menuitem', { name: 'Excluir' }))
+    await usuario.click(within(linha).getByRole('button', { name: /^Excluir/ }))
 
     const dialog = screen.getByRole('alertdialog')
     await usuario.click(within(dialog).getByRole('button', { name: 'Excluir' }))
@@ -103,12 +102,12 @@ describe('PainelAnaliseSolo', () => {
 
   it('não mostra "Editar" — a análise de solo não tem edição', async () => {
     mockApi()
-    const usuario = userEvent.setup()
     renderComProviders(<PainelAnaliseSolo talhaoId={100} />)
 
     const linha = (await screen.findByText('laudo-2026-08.pdf')).closest('tr')!
-    await usuario.click(within(linha).getByRole('button', { name: /Ações de/ }))
 
-    expect(screen.queryByRole('menuitem', { name: 'Editar' })).not.toBeInTheDocument()
+    // As ações ficam à vista, sem menu: Editar simplesmente não existe.
+    expect(within(linha).getByRole('button', { name: /^Excluir/ })).toBeInTheDocument()
+    expect(within(linha).queryByRole('button', { name: /^Editar/ })).not.toBeInTheDocument()
   })
 })

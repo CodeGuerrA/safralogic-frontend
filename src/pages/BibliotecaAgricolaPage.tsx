@@ -14,7 +14,6 @@ import { Superficie } from '@/components/ui/superficie'
 import { BotaoDaSecao } from '@/components/Secao'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { ItemBibliotecaFormDialog } from '@/features/biblioteca/ItemBibliotecaFormDialog'
-import { contagemDaLista } from '@/lib/formatadores'
 import { CabecalhoPagina } from '@/components/CabecalhoPagina'
 
 export function BibliotecaAgricolaPage() {
@@ -85,19 +84,9 @@ export function BibliotecaAgricolaPage() {
     )
   }
 
-  const total = itens.data?.length
-
   return (
     <div className="w-full max-w-7xl space-y-6">
-      <CabecalhoPagina
-        titulo="Biblioteca agrícola"
-        descricao={contagemDaLista(
-          total,
-          'item no catálogo',
-          'itens no catálogo',
-          'Nenhum item cadastrado ainda',
-        )}
-      />
+      <CabecalhoPagina titulo="Biblioteca agrícola" />
 
       {/* A lista numa superfície: busca e o único botão verde na mesma linha. */}
       <Superficie className="p-4 sm:p-6">

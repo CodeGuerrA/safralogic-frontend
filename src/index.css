@@ -437,6 +437,39 @@
     animation: gaveta-sai 180ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
   }
 
+  /* Painel ancorado do grupo da linha da safra: abre com um fade curto. */
+  @keyframes painel-grupo-entra {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  .painel-grupo {
+    animation: painel-grupo-entra 160ms ease-out;
+  }
+
+  /* Gaveta de baixo (celular): sobe da borda inferior, mesma curva da lateral. */
+  @keyframes gaveta-baixo-entra {
+    from {
+      transform: translateY(100%);
+    }
+  }
+
+  @keyframes gaveta-baixo-sai {
+    to {
+      transform: translateY(100%);
+    }
+  }
+
+  .conteudo-gaveta-baixo[data-state='open'] {
+    animation: gaveta-baixo-entra 200ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .conteudo-gaveta-baixo[data-state='closed'] {
+    animation: gaveta-baixo-sai 150ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  }
+
   /*
    * Janela do Assistente: sobe do canto onde fica presa (embaixo, à direita), em vez
    * de surgir do nada. Entra com a curva da gaveta; sai mais rápido, porque fechar é

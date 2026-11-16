@@ -16,7 +16,7 @@ export const SheetTitle = Primitiva.Title
 export const SheetDescription = Primitiva.Description
 
 interface SheetContentProps extends ComponentProps<typeof Primitiva.Content> {
-  readonly lado?: 'esquerda' | 'direita'
+  readonly lado?: 'esquerda' | 'direita' | 'baixo'
 }
 
 export function SheetContent({
@@ -33,10 +33,12 @@ export function SheetContent({
           { '--gaveta-origem': lado === 'esquerda' ? '-100%' : '100%' } as CSSProperties
         }
         className={cn(
-          'conteudo-gaveta bg-card text-foreground fixed inset-y-0 z-50 flex w-[min(20rem,85vw)] flex-col shadow-xl outline-none', // design-ok: a gaveta só recebe foco programático; o Radix leva o foco ao primeiro item
-          lado === 'esquerda'
-            ? 'border-border left-0 border-r'
-            : 'border-border right-0 border-l',
+          'bg-card text-foreground fixed z-50 flex flex-col shadow-xl outline-none', // design-ok: a gaveta só recebe foco programático; o Radix leva o foco ao primeiro item
+          lado === 'baixo'
+            ? 'conteudo-gaveta-baixo border-border inset-x-0 bottom-0 max-h-[80dvh] rounded-t-cartao border-t'
+            : 'conteudo-gaveta inset-y-0 w-[min(20rem,85vw)]',
+          lado === 'esquerda' && 'border-border left-0 border-r',
+          lado === 'direita' && 'border-border right-0 border-l',
           className,
         )}
         {...props}
@@ -44,7 +46,7 @@ export function SheetContent({
         {children}
         <Primitiva.Close
           aria-label="Fechar"
-          className="absolute top-3 right-3 grid size-11 place-items-center rounded-full opacity-80 transition hover:bg-black/10 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-current focus-visible:outline-none"
+          className="absolute top-3 right-3 grid size-11 place-items-center rounded-full opacity-80 transition hover:bg-black/10 hover:opacity-100"
         >
           <X className="size-5" aria-hidden />
         </Primitiva.Close>

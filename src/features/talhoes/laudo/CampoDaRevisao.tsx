@@ -74,7 +74,7 @@ export function CampoDaRevisao({
               onChange={(e) =>
                 aoMudar({ ...rascunho, unidade: e.target.value as UnidadeDoLaudo })
               }
-              className="border-input bg-card focus-visible:border-primary focus-visible:ring-primary/20 h-11 shrink-0 rounded-lg border px-2 text-sm transition-colors focus-visible:ring-4 focus-visible:outline-none"
+              className="border-input bg-card focus-visible:border-primary h-11 shrink-0 rounded-lg border px-2 text-sm transition-colors"
             >
               {descricao.unidades.map((unidade) => (
                 <option key={unidade} value={unidade}>
@@ -114,7 +114,7 @@ export function CampoDaRevisao({
                 onClick={() =>
                   aoMudar({ texto: paraTexto(lido.valor), unidade: lido.unidade })
                 }
-                className="text-primary hover:text-primary-hover focus-visible:ring-primary/30 inline-flex items-center gap-1 rounded font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                className="text-primary hover:text-primary-hover inline-flex items-center gap-1 rounded font-medium underline-offset-4 hover:underline"
               >
                 <RotateCcw className="size-3" aria-hidden />
                 Voltar ao lido

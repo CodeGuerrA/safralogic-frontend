@@ -285,7 +285,7 @@ export function RevisarLaudoPage() {
                 id="linha-do-laudo"
                 value={String(lista.indexOf(camada))}
                 onChange={(e) => setCamadaAtiva(Number(e.target.value))}
-                className="border-input bg-card focus-visible:border-primary focus-visible:ring-primary/20 h-11 w-full rounded-lg border px-3 text-sm transition-colors focus-visible:ring-4 focus-visible:outline-none"
+                className="border-input bg-card focus-visible:border-primary h-11 w-full rounded-lg border px-3 text-sm transition-colors"
               >
                 {lista.map((c, indice) => (
                   <option key={c.id} value={String(indice)}>
@@ -312,7 +312,7 @@ export function RevisarLaudoPage() {
                     aria-pressed={ativa}
                     onClick={() => setCamadaAtiva(indice)}
                     className={cn(
-                      'focus-visible:ring-primary/30 inline-flex h-10 items-center gap-2 rounded-botao max-lg:h-11 border px-4 text-sm font-medium transition-colors focus-visible:ring-4 focus-visible:outline-none',
+                      ' inline-flex h-10 items-center gap-2 rounded-botao max-lg:h-11 border px-4 text-sm font-medium transition-colors',
                       ativa
                         ? 'border-primary bg-primary-subtle text-foreground'
                         : 'border-border bg-card text-muted-foreground hover:text-foreground',

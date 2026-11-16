@@ -88,14 +88,14 @@ describe('ProdutoresPage', () => {
     expect(navegarMock).toHaveBeenCalledWith('/produtores/1')
   })
 
-  it('a página tem o título, a contagem e o nome do produtor é um link para a ficha', async () => {
+  it('a página tem o título e o nome do produtor é um link para a ficha', async () => {
     mockApi()
     renderComProviders(<ProdutoresPage />)
 
     expect(
       screen.getByRole('heading', { level: 1, name: 'Produtores' }),
     ).toBeInTheDocument()
-    expect(await screen.findByText('1 produtor cadastrado')).toBeInTheDocument()
+    expect(await screen.findByText('João Batista Moreira')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /João Batista Moreira/ })).toHaveAttribute(
       'href',
       '/produtores/1',
@@ -132,5 +132,18 @@ describe('ProdutoresPage', () => {
     expect(avisoMock).toHaveBeenCalledWith('Produtor salvo', {
       description: 'Maria Nova',
     })
+  })
+
+  it('filtra os produtores sem fazenda', async () => {
+    mockApi()
+    renderComProviders(<ProdutoresPage />, {
+      initialEntries: ['/produtores?fazendas=com'],
+    })
+
+    expect(
+      await screen.findByText(/Nada encontrado|Nenhum resultado/),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('João Batista Moreira')).not.toBeInTheDocument()
+    expect(screen.getByText(/Filtros ativos: Fazendas: Com fazendas/)).toBeInTheDocument()
   })
 })

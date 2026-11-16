@@ -100,32 +100,79 @@ describe('PainelVisitas', () => {
     ).toBeInTheDocument()
   })
 
-  it('lista visitas: aberta com menu de ações, finalizada com badge e diagnóstico', async () => {
+  it('lista visitas em colunas: aberta com ações à vista, finalizada só com Abrir', async () => {
     mockApi()
     renderComProviders(<PainelVisitas talhaoId={100} />)
 
     expect(await screen.findByText('Visita de rotina')).toBeInTheDocument()
     expect(screen.getByText('Monitoramento de pragas')).toBeInTheDocument()
     expect(screen.getByText('Finalizada')).toBeInTheDocument()
-    expect(screen.getByText(/Lagarta-do-cartucho — Moderado/)).toBeInTheDocument()
+    expect(screen.getByText('Em andamento')).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Ações de visita Visita de rotina' }),
+      screen.getByRole('button', { name: 'Finalizar: visita Visita de rotina' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Excluir visita Visita de rotina' }),
+    ).toBeInTheDocument()
+    // Finalizada não se finaliza nem se exclui por aqui.
+    expect(
+      screen.queryByRole('button', { name: 'Finalizar: visita Monitoramento de pragas' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Abrir: visita Monitoramento de pragas' }),
     ).toBeInTheDocument()
   })
 
-  it('abrir visita finalizada mostra formulário somente leitura', async () => {
+  it('a busca acha pela data como a pessoa lê', async () => {
+    mockApi()
+    const usuario = userEvent.setup()
+    renderComProviders(<PainelVisitas talhaoId={100} />)
+
+    await screen.findByText('Visita de rotina')
+    await usuario.type(screen.getByRole('searchbox'), '17/08/2026')
+
+    expect(screen.getByText('Visita de rotina')).toBeInTheDocument()
+    await usuario.clear(screen.getByRole('searchbox'))
+    await usuario.type(screen.getByRole('searchbox'), 'Finalizada')
+    expect(screen.queryByText('Visita de rotina')).not.toBeInTheDocument()
+    expect(screen.getByText('Monitoramento de pragas')).toBeInTheDocument()
+  })
+
+  it('clicar na visita finalizada abre a leitura em partes, sem ações de edição', async () => {
     mockApi()
     renderComProviders(<PainelVisitas talhaoId={100} />)
 
     await userEvent.click(await screen.findByText('Monitoramento de pragas'))
 
-    const dialog = screen.getByRole('dialog')
-    expect(within(dialog).getByText('Visita finalizada — somente leitura.')).toBeInTheDocument()
-    expect(within(dialog).getByLabelText('Título')).toBeDisabled()
-    expect(within(dialog).queryByRole('button', { name: 'Salvar visita' })).not.toBeInTheDocument()
+    const dialog = await screen.findByRole('dialog', { name: 'Monitoramento de pragas' })
+    for (const parte of ['A visita', 'O que foi visto', 'O que foi feito', 'Recomendações']) {
+      expect(within(dialog).getByRole('heading', { name: parte })).toBeInTheDocument()
+    }
+    expect(within(dialog).getByText('Finalizada')).toBeInTheDocument()
+    expect(within(dialog).getByText('08:40')).toBeInTheDocument()
+    // Um dado por linha, com nome: o item diagnosticado é o rótulo e a severidade, o valor.
+    expect(within(dialog).getByText('Lagarta-do-cartucho')).toBeInTheDocument()
+    expect(within(dialog).getByText('Moderado')).toBeInTheDocument()
+    // Esperado numa visita encerrada e vazio: diz que não foi registrado, não some.
+    expect(within(dialog).getAllByText('Não registrado').length).toBeGreaterThan(0)
+    expect(within(dialog).queryByRole('button', { name: /Editar visita|Finalizar visita/ })).not.toBeInTheDocument()
+    // O X do canto e o "Fechar" do rodapé.
+    expect(within(dialog).getAllByRole('button', { name: 'Fechar' })).toHaveLength(2)
   })
 
-  it('a visita abre pelo teclado: o título é um botão', async () => {
+  it('Esc fecha a janela da visita', async () => {
+    mockApi()
+    const usuario = userEvent.setup()
+    renderComProviders(<PainelVisitas talhaoId={100} />)
+
+    await usuario.click(await screen.findByText('Monitoramento de pragas'))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    await usuario.keyboard('{Escape}')
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('a visita abre pelo teclado: o título é um botão; em andamento oferece Editar e Finalizar', async () => {
     mockApi()
     const usuario = userEvent.setup()
     renderComProviders(<PainelVisitas talhaoId={100} />)
@@ -134,7 +181,21 @@ describe('PainelVisitas', () => {
     titulo.focus()
     await usuario.keyboard('{Enter}')
 
-    expect(screen.getByRole('dialog', { name: 'Editar visita' })).toBeInTheDocument()
+    const dialog = await screen.findByRole('dialog', { name: 'Visita de rotina' })
+    expect(within(dialog).getByText('Inspeção geral.')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Finalizar visita' })).toBeInTheDocument()
+
+    await usuario.click(within(dialog).getByRole('button', { name: 'Editar visita' }))
+    expect(await screen.findByRole('dialog', { name: 'Editar visita' })).toBeInTheDocument()
+  })
+
+  it('sem safra e sem visita, o vazio leva para a aba Safras', async () => {
+    mockApi({ ciclos: [], visitas: [] })
+    const irParaSafras = vi.fn()
+    renderComProviders(<PainelVisitas talhaoId={100} aoIrParaSafras={irParaSafras} />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ir para Safras' }))
+    expect(irParaSafras).toHaveBeenCalled()
   })
 
   it('cria visita com diagnóstico selecionado', async () => {
@@ -208,9 +269,8 @@ describe('PainelVisitas', () => {
     renderComProviders(<PainelVisitas talhaoId={100} />)
 
     await usuario.click(
-      await screen.findByRole('button', { name: 'Ações de visita Visita de rotina' }),
+      await screen.findByRole('button', { name: 'Finalizar: visita Visita de rotina' }),
     )
-    await usuario.click(screen.getByText('Finalizar'))
     const dialog = screen.getByRole('alertdialog')
     await usuario.click(within(dialog).getByRole('button', { name: 'Finalizar' }))
 
@@ -229,9 +289,8 @@ describe('PainelVisitas', () => {
     renderComProviders(<PainelVisitas talhaoId={100} />)
 
     await usuario.click(
-      await screen.findByRole('button', { name: 'Ações de visita Visita de rotina' }),
+      await screen.findByRole('button', { name: 'Excluir visita Visita de rotina' }),
     )
-    await usuario.click(screen.getByText('Excluir'))
     const dialog = screen.getByRole('alertdialog')
     await usuario.click(within(dialog).getByRole('button', { name: 'Excluir' }))
 

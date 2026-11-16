@@ -46,7 +46,9 @@ describe('RecuperarSenhaPage', () => {
       String(url).endsWith('/auth/forgot-password'),
     )
     expect(chamada).toBeDefined()
-    expect(JSON.parse(String(chamada?.[1]?.body))).toEqual({ email: 'agronomo@fazenda.com' })
+    expect(JSON.parse(String(chamada?.[1]?.body))).toEqual({
+      email: 'agronomo@fazenda.com',
+    })
   })
 
   it('404 mostra "e-mail não cadastrado"', async () => {
@@ -57,6 +59,8 @@ describe('RecuperarSenhaPage', () => {
     await user.type(screen.getByLabelText('E-mail'), 'inexistente@fazenda.com')
     await user.click(screen.getByRole('button', { name: 'Enviar código' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não há conta com esse e-mail. Confira se digitou o mesmo do cadastro.')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não há conta com esse e-mail. Confira se digitou o mesmo do cadastro.',
+    )
   })
 })

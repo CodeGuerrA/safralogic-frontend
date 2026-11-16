@@ -38,7 +38,7 @@ export function SelectTrigger({
     <Primitiva.Trigger
       className={cn(
         'border-input bg-card flex h-11 items-center justify-between gap-2 rounded-lg border px-3 text-sm transition-colors',
-        'focus-visible:border-primary focus-visible:ring-primary/20 focus-visible:ring-4 focus-visible:outline-none',
+        'focus-visible:border-primary',
         'disabled:cursor-not-allowed disabled:opacity-60 [&>span]:truncate',
         className,
       )}

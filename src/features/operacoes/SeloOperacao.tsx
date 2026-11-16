@@ -3,9 +3,10 @@ import { cn } from '@/lib/utils'
 import { APARENCIA_OPERACAO } from './aparencia'
 
 /**
- * Tipo da operação como o guia de identidade pede: ponto na cor da categoria e
- * texto escuro, com o ícone como segunda pista (cor nunca sozinha). Texto branco
- * sobre a cor da categoria reprovava no AA (3,2:1 na colheita).
+ * Tipo da operação: ícone da categoria e o nome escrito (cor nunca sozinha). A bolinha
+ * colorida antes do ícone saiu (Carlos, 16/11/2026): era um ponto sem significado ao
+ * lado de um ícone que já diz o tipo. A cor da categoria continua no calendário e na
+ * linha da safra.
  */
 export function SeloOperacao({
   tipo,
@@ -14,11 +15,10 @@ export function SeloOperacao({
   readonly tipo: TipoOperacao
   readonly className?: string
 }) {
-  const { rotulo, classeFundo, icone: Icone } = APARENCIA_OPERACAO[tipo]
+  const { rotulo, icone: Icone } = APARENCIA_OPERACAO[tipo]
   return (
     <span className={cn('inline-flex items-center gap-2 font-medium', className)}>
-      <span className={cn('size-2.5 shrink-0 rounded-full', classeFundo)} aria-hidden />
-      <Icone className="text-muted-foreground size-4 shrink-0" aria-hidden />
+      <Icone className="text-muted-foreground size-5 shrink-0" aria-hidden />
       {rotulo}
     </span>
   )

@@ -1,5 +1,5 @@
-import { useState, type MouseEvent, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useMemo, useState, type MouseEvent, type ReactNode } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   flexRender,
   getCoreRowModel,
@@ -11,7 +11,7 @@ import {
   type RowData,
   type SortingState,
 } from '@tanstack/react-table'
-import { ArrowDown, ArrowUp, ChevronsUpDown, Inbox, Search, SearchX } from 'lucide-react'
+import { Inbox, Search, SearchX } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -19,6 +19,14 @@ import { useMoldura } from '@/components/ui/moldura'
 import { cn } from '@/lib/utils'
 import { Aviso } from '@/components/Aviso'
 import { Paginacao } from '@/components/Paginacao'
+import { BarraDeFiltros } from '@/components/BarraDeFiltros'
+import { plural } from '@/lib/formatadores'
+import {
+  aplicarFiltros,
+  valoresValidos,
+  type FiltroDaLista,
+  type OrdenacaoDaLista,
+} from '@/components/filtrosDaLista'
 
 declare module '@tanstack/react-table' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -29,13 +37,12 @@ declare module '@tanstack/react-table' {
      * computador, como o e-mail ao lado do telefone).
      */
     celular?: 'oculta'
+    /**
+     * "xl" mostra a coluna só a partir de 1280 px (e nunca no celular): dado que se deduz de
+     * outra coluna, como o produtor ao lado da fazenda, sai antes de a tabela rolar para o lado.
+     */
+    aPartirDe?: 'xl'
   }
-}
-
-function IconeOrdenacao({ direcao }: { readonly direcao: false | 'asc' | 'desc' }) {
-  if (direcao === 'asc') return <ArrowUp className="size-3.5" aria-hidden />
-  if (direcao === 'desc') return <ArrowDown className="size-3.5" aria-hidden />
-  return <ChevronsUpDown className="size-3.5 opacity-40" aria-hidden />
 }
 
 interface TabelaDadosProps<T> {
@@ -57,6 +64,16 @@ interface TabelaDadosProps<T> {
   readonly recuoCelular?: boolean
   /** Botões na linha da busca, à direita (a ação da aba, quando a tabela ocupa a aba sozinha). */
   readonly ferramentas?: ReactNode
+  /**
+   * Um seletor por campo ("Fazenda: Boa Vista"), na caixa da lista. Com `filtros` ou
+   * `ordenacoes`, busca, filtros e ordem vão para a URL (?q=&fazenda=&ordem=) e a
+   * pessoa os encontra ao voltar da ficha. A lista deve ser memorizada (useMemo).
+   */
+  readonly filtros?: readonly FiltroDaLista<T>[]
+  /** Opções do "Ordenar por"; a primeira é a ordem que a tela já entrega. */
+  readonly ordenacoes?: readonly OrdenacaoDaLista[]
+  /** O que a lista conta, para escrever "3 de 12 talhões". */
+  readonly substantivo?: { readonly singular: string; readonly plural: string }
 }
 
 /*
@@ -65,8 +82,11 @@ interface TabelaDadosProps<T> {
  * ARIA ficam explícitos porque trocar o display de <tr>/<td> faz alguns navegadores
  * esquecerem que aquilo é tabela.
  */
+// Sem recuo próprio: dentro da Superficie a caixa já recua, o bloco começa na borda da
+// busca e o primeiro e o último encostam no recuo da caixa (16 px dos dois lados do filete).
+// Fora dela (moldura própria), a linha ganha max-md:px-4 onde é usada.
 const LINHA_CELULAR =
-  'max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:gap-y-0.5 max-md:px-4 max-md:py-3'
+  'max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:gap-y-0.5 max-md:py-3'
 
 const LINHAS_ESQUELETO = [
   'esqueleto-1',
@@ -82,7 +102,7 @@ function cliqueEmControle(evento: MouseEvent) {
 }
 
 /**
- * Tabela de dados reusável: busca global, ordenação por coluna e paginação.
+ * Tabela de dados reusável: busca, filtros e ordem (opcionais) e paginação. O cabeçalho é só texto: a ordem se escolhe no "Ordenar por".
  *
  * Base adaptada do catálogo 21st.dev ("Table with Filters", TanStack Table) para
  * os tokens deste projeto. Serve Produtores, Fazendas, Talhões, Biblioteca e
@@ -104,18 +124,62 @@ export function TabelaDados<T>({
   acoes,
   recuoCelular = false,
   ferramentas,
+  filtros,
+  ordenacoes,
+  substantivo,
 }: TabelaDadosProps<T>) {
   const navigate = useNavigate()
   const moldura = useMoldura()
-  const [busca, setBusca] = useState('')
-  const [ordenacao, setOrdenacao] = useState<SortingState>([])
+  const [params, setParams] = useSearchParams()
+  const [buscaLocal, setBuscaLocal] = useState('')
+  // Só as listas com filtro ou ordem guardam o estado na URL; as abas das fichas não mexem nela.
+  const comUrl = filtros !== undefined || ordenacoes !== undefined
+  const busca = comUrl ? (params.get('q') ?? '') : buscaLocal
+
+  function gravarNaUrl(mudancas: Record<string, string>) {
+    setParams(
+      (anterior) => {
+        const proximo = new URLSearchParams(anterior)
+        for (const [chave, valor] of Object.entries(mudancas)) {
+          if (valor) proximo.set(chave, valor)
+          else proximo.delete(chave)
+        }
+        return proximo
+      },
+      { replace: true },
+    )
+  }
+  const setBusca = comUrl ? (valor: string) => gravarNaUrl({ q: valor }) : setBuscaLocal
+
+  const listaDeFiltros = useMemo(() => filtros ?? [], [filtros])
+  const valores = useMemo(
+    () => valoresValidos(listaDeFiltros, (id) => params.get(id)),
+    [listaDeFiltros, params],
+  )
+  const dadosFiltrados = useMemo(
+    () =>
+      dados === undefined ? undefined : aplicarFiltros(dados, listaDeFiltros, valores),
+    [dados, listaDeFiltros, valores],
+  )
+  const ordemAtual =
+    ordenacoes?.find((o) => o.valor === params.get('ordem'))?.valor ??
+    ordenacoes?.[0]?.valor ??
+    ''
+  const ordenacaoAtiva = ordenacoes?.find((o) => o.valor === ordemAtual)
+  const ordenacao = useMemo<SortingState>(
+    () =>
+      ordenacaoAtiva?.coluna
+        ? [{ id: ordenacaoAtiva.coluna, desc: ordenacaoAtiva.decrescente ?? false }]
+        : [],
+    [ordenacaoAtiva],
+  )
+  const filtrosAtivos = listaDeFiltros.filter((f) => valores[f.id])
 
   const tabela = useReactTable({
-    data: dados ?? [],
+    data: dadosFiltrados ?? [],
     columns: colunas,
     state: { globalFilter: busca, sorting: ordenacao },
     onGlobalFilterChange: setBusca,
-    onSortingChange: setOrdenacao,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel(),
@@ -127,6 +191,20 @@ export function TabelaDados<T>({
   const semRegistroNenhum = !carregando && (dados?.length ?? 0) === 0
   const buscaSemResultado = !carregando && !semRegistroNenhum && linhas.length === 0
   const totalFiltrado = tabela.getFilteredRowModel().rows.length
+  const totalDaLista = dados?.length ?? 0
+  const temAlgoAtivo = busca !== '' || filtrosAtivos.length > 0
+  const resultado =
+    comUrl && temAlgoAtivo
+      ? `${totalFiltrado} de ${totalDaLista}${
+          substantivo
+            ? ` ${plural(totalDaLista, substantivo.singular, substantivo.plural)}`
+            : ''
+        }`
+      : null
+
+  function limparFiltros() {
+    gravarNaUrl({ q: '', ...Object.fromEntries(listaDeFiltros.map((f) => [f.id, ''])) })
+  }
   const escolherLinha = hrefLinha ? (item: T) => navigate(hrefLinha(item)) : aoClicarLinha
 
   // Estado vazio de verdade: nunca houve registro.
@@ -150,7 +228,7 @@ export function TabelaDados<T>({
 
   function conteudoPrincipal(item: T, conteudo: ReactNode) {
     const classe =
-      'focus-visible:ring-ring rounded-controle -mx-1 block max-w-full min-w-0 px-1 text-left focus-visible:ring-2 focus-visible:outline-none max-lg:min-h-11 max-lg:content-center'
+      'focus-visible:-outline-offset-2 rounded-controle -mx-1 block max-w-full min-w-0 px-1 text-left max-lg:min-h-11 max-lg:content-center'
     if (hrefLinha) {
       return (
         <Link to={hrefLinha(item)} className={classe} data-principal>
@@ -175,50 +253,96 @@ export function TabelaDados<T>({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative w-full sm:max-w-sm">
-          <Search
-            className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2"
-            aria-hidden
-          />
-          <Input
-            type="search"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            placeholder={placeholderBusca}
-            className="text-corpo rounded-controle pl-10"
-            aria-label={placeholderBusca}
-          />
+      {/* Com filtros: linha da busca, linha dos filtros e um filete antes da tabela (12 px entre as linhas, 16 px em volta do filete). */}
+      <div className={comUrl ? 'border-border space-y-3 border-b pb-4' : 'space-y-4'}>
+        <div className={cn('flex flex-wrap items-center', comUrl ? 'gap-2' : 'gap-3')}>
+          <div className={cn('relative w-full', comUrl ? 'sm:max-w-88' : 'sm:max-w-sm')}>
+            <Search
+              className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2"
+              aria-hidden
+            />
+            <Input
+              type="search"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              placeholder={placeholderBusca}
+              className={cn(
+                'text-corpo rounded-controle pl-10',
+                comUrl && 'h-10 max-lg:h-11',
+              )}
+              aria-label={placeholderBusca}
+            />
+          </div>
+
+          {/* Retorno imediato do filtro: sem isto o usuário digita e não sabe se pegou algo. */}
+          {!comUrl && busca && (
+            <output className="text-meta text-muted-foreground">
+              {totalFiltrado} de {dados?.length ?? 0}
+            </output>
+          )}
+
+          {ferramentas && (
+            <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+              {ferramentas}
+            </div>
+          )}
         </div>
 
-        {/* Retorno imediato do filtro: sem isto o usuário digita e não sabe se pegou algo. */}
-        {busca && (
-          <output className="text-meta text-muted-foreground">
-            {totalFiltrado} de {dados?.length ?? 0}
-          </output>
-        )}
-
-        {ferramentas && (
-          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-            {ferramentas}
-          </div>
+        {comUrl && !semRegistroNenhum && (
+          <BarraDeFiltros
+            dados={dados ?? []}
+            filtros={listaDeFiltros}
+            valores={valores}
+            aoMudarFiltro={(id, valor) => gravarNaUrl({ [id]: valor })}
+            ordenacoes={ordenacoes ?? []}
+            ordemAtual={ordemAtual}
+            aoMudarOrdem={(valor) =>
+              gravarNaUrl({ ordem: valor === ordenacoes?.[0]?.valor ? '' : valor })
+            }
+            aoLimpar={limparFiltros}
+            temAlgoAtivo={temAlgoAtivo}
+            resultado={resultado}
+            totalResultados={totalFiltrado}
+          />
         )}
       </div>
 
       {buscaSemResultado ? (
         <Aviso
           icone={SearchX}
-          titulo={`Nada encontrado para “${busca}”`}
-          texto="Confira a grafia ou busque por outra parte do nome."
+          titulo={
+            busca
+              ? `Nada encontrado para “${busca}”`
+              : 'Nenhum resultado com estes filtros'
+          }
+          texto={
+            filtrosAtivos.length > 0
+              ? `Filtros ativos: ${filtrosAtivos
+                  .map(
+                    (f) =>
+                      `${f.rotulo}: ${f.opcoes.find((o) => o.valor === valores[f.id])?.rotulo ?? ''}`,
+                  )
+                  .join(', ')}.`
+              : 'Confira a grafia ou busque por outra parte do nome.'
+          }
           acao={
-            <Button variant="secondary" onClick={() => setBusca('')}>
-              Limpar busca
+            <Button
+              variant="secondary"
+              onClick={filtrosAtivos.length > 0 ? limparFiltros : () => setBusca('')}
+            >
+              {filtrosAtivos.length > 0 ? 'Limpar filtros' : 'Limpar busca'}
             </Button>
           }
         />
       ) : (
-        <div className={cn(moldura, 'overflow-hidden')}>
-          <div className="relative w-full md:overflow-x-auto">
+        <div className={cn(moldura, 'overflow-hidden', !moldura && 'md:-mr-3')}>
+          {/* O último botão da linha (fantasma) passa 12 px da borda para o texto dele ficar
+              alinhado com a borda do conteúdo. Esses 12 px moram no recuo da caixa: a moldura
+              avança sobre ele (md:-mr-3) e a rolagem o devolve como recuo (md:pr-3), então a
+              tabela não rola para o lado e o fundo do botão no hover não é cortado. */}
+          <div
+            className={cn('relative w-full md:overflow-x-auto', !moldura && 'md:pr-3')}
+          >
             {/* Abaixo de 1024 px o uso é por toque: link e botão das células (e-mail, ações)
                 ganham 44 px de altura. A coluna principal tem a própria regra. */}
             <table
@@ -229,39 +353,27 @@ export function TabelaDados<T>({
                 {tabela.getHeaderGroups().map((grupo) => (
                   <tr role="row" key={grupo.id} className="border-border border-b">
                     {grupo.headers.map((header) => {
-                      const ordenavel = header.column.getCanSort()
-                      let conteudo: ReactNode = null
-                      if (!header.isPlaceholder) {
-                        const rotulo = flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )
-                        conteudo = ordenavel ? (
-                          <button
-                            type="button"
-                            onClick={header.column.getToggleSortingHandler()}
-                            className="hover:text-foreground flex items-center gap-1.5 transition-colors max-lg:min-h-11"
-                            aria-label={`Ordenar por ${String(header.column.columnDef.header)}`}
-                          >
-                            {rotulo}
-                            <IconeOrdenacao direcao={header.column.getIsSorted()} />
-                          </button>
-                        ) : (
-                          rotulo
-                        )
-                      }
+                      const conteudo: ReactNode = header.isPlaceholder
+                        ? null
+                        : flexRender(header.column.columnDef.header, header.getContext())
                       return (
                         <th
                           role="columnheader"
                           key={header.id}
-                          className="text-meta text-muted-foreground h-11 px-4 text-left align-middle font-medium"
+                          className={cn(
+                            'text-meta text-muted-foreground h-11 px-4 text-left align-middle font-medium',
+                            // O texto da 1ª coluna fica no mesmo x da busca, em toda tabela.
+                            header.index === 0 && 'pl-0',
+                            header.column.columnDef.meta?.aPartirDe === 'xl' &&
+                              'max-xl:hidden',
+                          )}
                         >
                           {conteudo}
                         </th>
                       )
                     })}
                     {acoes && (
-                      <th role="columnheader" className="w-14">
+                      <th role="columnheader" className="w-px">
                         <span className="sr-only">Ações</span>
                       </th>
                     )}
@@ -272,7 +384,14 @@ export function TabelaDados<T>({
               <tbody role="rowgroup" className="divide-border divide-y max-md:block">
                 {carregando &&
                   LINHAS_ESQUELETO.map((chave) => (
-                    <tr role="row" key={chave} className={LINHA_CELULAR}>
+                    <tr
+                      role="row"
+                      key={chave}
+                      className={cn(
+                        LINHA_CELULAR,
+                        moldura ? 'max-md:px-4' : 'max-md:first:pt-0 max-md:last:pb-0',
+                      )}
+                    >
                       {tabela.getVisibleLeafColumns().map((coluna) => (
                         <td
                           role="cell"
@@ -289,9 +408,6 @@ export function TabelaDados<T>({
                 {!carregando &&
                   linhas.map((linha) => {
                     const celulas = linha.getVisibleCells()
-                    const visiveisNoCelular = celulas.filter(
-                      (c) => c.column.columnDef.meta?.celular !== 'oculta',
-                    ).length
                     return (
                       <tr
                         role="row"
@@ -307,6 +423,7 @@ export function TabelaDados<T>({
                           'hover:bg-muted/50 transition-colors',
                           escolherLinha && 'cursor-pointer',
                           LINHA_CELULAR,
+                          moldura ? 'max-md:px-4' : 'max-md:first:pt-0 max-md:last:pb-0',
                         )}
                       >
                         {celulas.map((celula, i) => {
@@ -320,12 +437,15 @@ export function TabelaDados<T>({
                               key={celula.id}
                               className={cn(
                                 'px-4 py-3 align-middle max-md:col-start-1 max-md:min-w-0 max-md:p-0',
+                                i === 0 && 'md:pl-0',
                                 i === 0
                                   ? 'max-md:font-medium'
                                   : 'max-md:text-meta max-md:text-muted-foreground',
                                 i > 0 && recuoCelular && 'max-md:pl-13',
                                 celula.column.columnDef.meta?.celular === 'oculta' &&
                                   'max-md:hidden',
+                                celula.column.columnDef.meta?.aPartirDe === 'xl' &&
+                                  'max-xl:hidden',
                               )}
                             >
                               {i === 0
@@ -337,8 +457,7 @@ export function TabelaDados<T>({
                         {acoes && (
                           <td
                             role="cell"
-                            className="w-14 px-2 text-right max-md:col-start-2 max-md:row-start-1 max-md:self-center max-md:p-0"
-                            style={{ gridRowEnd: `span ${visiveisNoCelular}` }}
+                            className="px-2 text-right whitespace-nowrap max-md:col-span-full max-md:p-0 max-md:text-left max-md:whitespace-normal md:w-px md:pr-0"
                           >
                             {acoes(linha.original)}
                           </td>

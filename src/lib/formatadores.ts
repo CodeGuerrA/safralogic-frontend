@@ -10,21 +10,6 @@ export function plural(quantidade: number, singular: string, plural: string): st
   return quantidade === 1 ? singular : plural
 }
 
-/**
- * Linha de apoio do cabeçalho de uma lista: "12 fazendas cadastradas", ou o texto
- * de vazio. `undefined` é a lista ainda carregando.
- */
-export function contagemDaLista(
-  total: number | undefined,
-  umItem: string,
-  variosItens: string,
-  vazio: string,
-): string {
-  if (total === undefined) return 'Carregando...'
-  if (total === 0) return vazio
-  return `${total} ${plural(total, umItem, variosItens)}`
-}
-
 /** CPF (11 dígitos) ou CNPJ (14). Devolve o original se não for nenhum dos dois. */
 export function formatarDocumento(doc: string | null | undefined): string {
   if (!doc) return TRACO

@@ -99,7 +99,7 @@ export function CampoMensagem() {
           rows={1}
           disabled={enviando || anexo !== null}
           aria-label="Mensagem para o assistente"
-          className="bg-card placeholder:text-muted-foreground border-input focus-visible:border-primary focus-visible:ring-primary/20 max-h-32 min-h-10 flex-1 resize-none rounded-lg border px-3 py-2 text-sm transition-colors focus-visible:ring-4 focus-visible:outline-none disabled:opacity-60"
+          className="bg-card placeholder:text-muted-foreground border-input focus-visible:border-primary max-h-32 min-h-10 flex-1 resize-none rounded-lg border px-3 py-2 text-sm transition-colors disabled:opacity-60"
         />
         {enviando ? (
           <Button type="button" size="icon" variant="secondary" onClick={cancelar} aria-label="Parar">

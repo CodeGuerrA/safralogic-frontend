@@ -20,7 +20,7 @@ import {
   type Produtor,
   type Relatorio,
 } from '@/api/tipos'
-import { contagemDaLista, formatarDataHora } from '@/lib/formatadores'
+import { formatarDataHora } from '@/lib/formatadores'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Superficie } from '@/components/ui/superficie'
@@ -32,7 +32,10 @@ import { PreviewPdfDialog } from '@/features/talhoes/PreviewPdfDialog'
 import { salvarBlobComoArquivo } from '@/lib/arquivo'
 import { CabecalhoPagina } from '@/components/CabecalhoPagina'
 import { Badge } from '@/components/ui/badge'
-import { mensagemDeErroDoPedido, pedidoRepetido } from '@/features/relatorios/pedidoDeRelatorio'
+import {
+  mensagemDeErroDoPedido,
+  pedidoRepetido,
+} from '@/features/relatorios/pedidoDeRelatorio'
 import { useAvisoDeConclusao } from '@/features/relatorios/useAvisoDeConclusao'
 
 /** Enquanto houver relatório em geração, a lista se atualiza nesse ritmo; parada quando não há. */
@@ -183,19 +186,9 @@ export function RelatoriosPage() {
     )
   }
 
-  const total = relatorios.data?.length
-
   return (
     <div className="w-full max-w-7xl space-y-6">
-      <CabecalhoPagina
-        titulo="Documentação e relatórios"
-        descricao={contagemDaLista(
-          total,
-          'relatório gerado',
-          'relatórios gerados',
-          'Nenhum relatório gerado ainda',
-        )}
-      />
+      <CabecalhoPagina titulo="Documentação e relatórios" />
 
       {/* A lista numa superfície: busca e o único botão verde na mesma linha. */}
       <Superficie className="p-4 sm:p-6">
@@ -216,7 +209,9 @@ export function RelatoriosPage() {
           }
           placeholderBusca="Buscar por relatório, talhão ou safra"
           // Só o pronto tem PDF para abrir; em geração ou com falha, o clique não leva a lugar nenhum.
-          aoClicarLinha={(relatorio) => relatorio.status === 'READY' && setPreviewAlvo(relatorio)}
+          aoClicarLinha={(relatorio) =>
+            relatorio.status === 'READY' && setPreviewAlvo(relatorio)
+          }
           acoes={(relatorio) => {
             const extras = acoesDoRelatorio(relatorio, {
               ver: () => setPreviewAlvo(relatorio),
@@ -286,13 +281,21 @@ function acoesDoRelatorio(
   if (relatorio.status === 'READY') {
     return [
       { rotulo: 'Ver PDF', icone: Eye, aoSelecionar: aoFazer.ver },
-      { rotulo: 'Baixar PDF', icone: Download, aoSelecionar: () => void baixarEDisparar(relatorio) },
+      {
+        rotulo: 'Baixar PDF',
+        icone: Download,
+        aoSelecionar: () => void baixarEDisparar(relatorio),
+      },
       { rotulo: 'Enviar ao produtor', icone: Send, aoSelecionar: aoFazer.enviar },
     ]
   }
-  const motivo = relatorio.failureCode ? MOTIVO_FALHA_RELATORIO[relatorio.failureCode] : undefined
+  const motivo = relatorio.failureCode
+    ? MOTIVO_FALHA_RELATORIO[relatorio.failureCode]
+    : undefined
   if (relatorio.status === 'FAILED' && motivo?.repetir) {
-    return [{ rotulo: 'Pedir de novo', icone: RotateCcw, aoSelecionar: aoFazer.pedirDeNovo }]
+    return [
+      { rotulo: 'Pedir de novo', icone: RotateCcw, aoSelecionar: aoFazer.pedirDeNovo },
+    ]
   }
   return []
 }
@@ -325,6 +328,8 @@ async function baixarEDisparar(relatorio: Relatorio) {
   try {
     salvarBlobComoArquivo(await baixarPdfRelatorio(relatorio.id), relatorio.fileName)
   } catch (error) {
-    toast.error(error instanceof ApiError ? error.message : 'Não foi possível baixar o PDF.')
+    toast.error(
+      error instanceof ApiError ? error.message : 'Não foi possível baixar o PDF.',
+    )
   }
 }

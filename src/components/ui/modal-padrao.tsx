@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type SubmitEvent } from 'react'
+import { useRef, useState, type ReactNode, type SubmitEvent } from 'react'
 import * as Dialogo from '@radix-ui/react-dialog'
 import * as Alerta from '@radix-ui/react-alert-dialog'
 import { TriangleAlert, X } from 'lucide-react'
@@ -38,6 +38,11 @@ interface ModalPadraoProps {
   readonly faltam?: number
   /** Completa "Faltam 2 itens para …": "salvar o produtor". */
   readonly paraQue?: string
+  /**
+   * Modal de leitura com ações próprias (sem formulário): vão à direita do rodapé, ao lado
+   * de "Fechar". A ação principal é uma só, a última.
+   */
+  readonly rodape?: ReactNode
   readonly children: ReactNode
 }
 
@@ -124,9 +129,17 @@ export function ModalPadrao({
   resumo,
   faltam,
   paraQue,
+  rodape,
   children,
 }: ModalPadraoProps) {
   const [confirmando, setConfirmando] = useState(false)
+  /*
+   * A janela é aberta pelo estado, sem Dialog.Trigger. Sem trigger, o Radix chama
+   * preventDefault no fechamento e foca um triggerRef vazio: o foco caía no body e quem
+   * usa teclado perdia o lugar na lista. Guardamos quem tinha o foco ao abrir e
+   * devolvemos a ele ao fechar (WCAG 2.4.3; nota frontend-accessibility, item 5).
+   */
+  const voltarFocoPara = useRef<HTMLElement | null>(null)
 
   function pedirFechamento(abrir: boolean) {
     if (abrir) return aoMudarAberto(true)
@@ -143,7 +156,7 @@ export function ModalPadrao({
     <>
       <Dialogo.Root open={aberto} onOpenChange={pedirFechamento}>
         <Dialogo.Portal>
-          <Dialogo.Overlay className="overlay-modal fixed inset-0 z-50 bg-veu-modal" />
+          <Dialogo.Overlay className="overlay-modal bg-veu-modal fixed inset-0 z-50" />
           <Dialogo.Content
             className={cn(
               'conteudo-modal-padrao bg-card text-foreground sm:rounded-modal sm:border-border fixed inset-0 z-50 flex flex-col outline-none sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[calc(100dvh-4rem)] sm:w-full sm:-translate-x-1/2 sm:-translate-y-1/2 sm:border sm:shadow-xl', // design-ok: o contêiner do diálogo só recebe foco programático; o Radix leva o foco ao primeiro campo
@@ -151,6 +164,20 @@ export function ModalPadrao({
             )}
             // Sem descrição, o Radix avisa no console: aria-describedby vazio é o pedido dele.
             {...(descricao ? {} : { 'aria-describedby': undefined })}
+            onOpenAutoFocus={() => {
+              // Aqui o foco ainda está em quem abriu (o FocusScope só move depois).
+              const ativo = document.activeElement
+              voltarFocoPara.current =
+                ativo instanceof HTMLElement && ativo !== document.body ? ativo : null
+            }}
+            onCloseAutoFocus={(evento) => {
+              const alvo = voltarFocoPara.current
+              voltarFocoPara.current = null
+              if (alvo?.isConnected) {
+                evento.preventDefault()
+                alvo.focus()
+              }
+            }}
           >
             <div className="border-border flex items-start gap-3 border-b px-5 py-4">
               <div className="min-w-0 flex-1 space-y-1">
@@ -165,7 +192,7 @@ export function ModalPadrao({
               </div>
               <Dialogo.Close
                 aria-label="Fechar"
-                className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring -mt-1 -mr-2 grid size-11 shrink-0 place-items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                className="text-muted-foreground hover:bg-muted hover:text-foreground -mt-1 -mr-2 grid size-11 shrink-0 place-items-center rounded-full transition-colors"
               >
                 <X className="size-5" aria-hidden />
               </Dialogo.Close>
@@ -203,6 +230,11 @@ export function ModalPadrao({
                 >
                   {rotuloPrincipal ? 'Cancelar' : 'Fechar'}
                 </Button>
+                {!rotuloPrincipal && rodape && (
+                  <div className="flex flex-col-reverse gap-2 sm:ml-auto sm:flex-row sm:items-center">
+                    {rodape}
+                  </div>
+                )}
                 {rotuloPrincipal && (
                   <div className="flex flex-col gap-2 sm:ml-auto sm:flex-row sm:items-center sm:gap-4">
                     {faltam !== undefined && paraQue && (
@@ -210,7 +242,9 @@ export function ModalPadrao({
                         aria-live="polite"
                         className={cn(
                           'text-meta',
-                          faltam === 0 ? 'text-success-strong font-medium' : 'text-muted-foreground',
+                          faltam === 0
+                            ? 'text-success-strong font-medium'
+                            : 'text-muted-foreground',
                         )}
                       >
                         {textoDoRodape(faltam, paraQue)}
@@ -235,7 +269,7 @@ export function ModalPadrao({
 
       <Alerta.Root open={confirmando} onOpenChange={setConfirmando}>
         <Alerta.Portal>
-          <Alerta.Overlay className="overlay-modal fixed inset-0 z-50 bg-veu-modal" />
+          <Alerta.Overlay className="overlay-modal bg-veu-modal fixed inset-0 z-50" />
           <Alerta.Content className="conteudo-modal bg-card text-foreground border-border rounded-modal fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 border p-5 shadow-xl">
             <Alerta.Title className="text-destaque font-semibold">
               Descartar {oQueSePerde}?

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQueries, useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, CalendarPlus, TriangleAlert } from 'lucide-react'
+import { CalendarPlus, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   excluirOperacao,
@@ -12,6 +12,7 @@ import {
   reagendarOperacao,
 } from '@/api/recursos'
 import { ApiError } from '@/api/client'
+import { remarcarComAviso } from '@/features/operacoes/avisoRemarcacao'
 import { paraPayloadReagendamento } from '@/features/operacoes/reagendamento'
 import type { Operacao, Talhao } from '@/api/tipos'
 import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'
@@ -23,14 +24,13 @@ import { AgendaOperacoes } from '@/features/operacoes/AgendaOperacoes'
 import { useCelular } from '@/lib/useCelular'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { EstadoErro } from '@/components/EstadoErro'
-import { Aviso } from '@/components/Aviso'
 import { Secao } from '@/components/Secao'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Superficie } from '@/components/ui/superficie'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { CabecalhoPagina } from '@/components/CabecalhoPagina'
-import { dataPorExtenso, diasEntre, hojeIso } from '@/lib/datas'
+import { diasEntre, hojeIso } from '@/lib/datas'
 import { plural } from '@/lib/formatadores'
 import { cn } from '@/lib/utils'
 
@@ -151,8 +151,21 @@ export function DashboardPage() {
   async function remarcarOperacao(operacaoId: number, quando: Date) {
     setErroRemarcacao(null)
     try {
-      await reagendarOperacao(operacaoId, paraPayloadReagendamento(quando))
-      await queryClient.invalidateQueries({ queryKey: ['operacoes'] })
+      const operacao = operacoes.data?.find((o) => o.id === operacaoId)
+      const novo = paraPayloadReagendamento(quando)
+      const atualizar = () => queryClient.invalidateQueries({ queryKey: ['operacoes'] })
+      if (operacao) {
+        await remarcarComAviso({
+          operacao,
+          talhao: talhaoPorId.get(operacao.fieldId),
+          novo,
+          reagendar: reagendarOperacao,
+          atualizar,
+        })
+      } else {
+        await reagendarOperacao(operacaoId, novo)
+        await atualizar()
+      }
     } catch (error) {
       setErroRemarcacao(
         error instanceof ApiError
@@ -237,20 +250,9 @@ export function DashboardPage() {
     )
   }
 
-  const nenhumaOperacao = !carregando && (operacoes.data ?? []).length === 0
-
   return (
     <div className="w-full max-w-7xl space-y-6">
-      <CabecalhoPagina
-        titulo="Agendamento"
-        descricao={dataPorExtenso(hoje)}
-        acao={
-          <Button size="lg" onClick={() => setDataNovaOperacao(hoje)}>
-            <CalendarPlus aria-hidden />
-            Agendar operação
-          </Button>
-        }
-      />
+      <CabecalhoPagina titulo="Agendamento" />
 
       <section
         aria-label="Resumo da agenda"
@@ -299,27 +301,35 @@ export function DashboardPage() {
 
       {carregando && <Skeleton className="rounded-cartao h-64 w-full" />}
 
-      {nenhumaOperacao && (
-        <Aviso
-          icone={CalendarDays}
-          titulo="Nenhuma operação agendada"
-          texto="Plantio, pulverização, adubação, calagem e colheita entram na agenda com dia e hora."
-          acao={
-            <Button variant="secondary" onClick={() => setDataNovaOperacao(hoje)}>
-              Agendar a primeira operação
-            </Button>
-          }
-        />
-      )}
-
-      {/* Agenda e mês como abas de uma superfície: a troca de visão fica num lugar só. */}
-      {!carregando && !nenhumaOperacao && (
+      {/*
+        Agenda e mês como abas de uma superfície: a troca de visão fica num lugar só.
+        Sem nenhuma operação o calendário continua na tela, vazio (pedido do Carlos,
+        16/11/2026): é nele que se clica no dia para agendar.
+      */}
+      {!carregando && (
         <Tabs asChild value={verMes ? 'mes' : 'agenda'} onValueChange={trocarVisao}>
           <Superficie>
-            <TabsList aria-label="Visão do agendamento">
-              <TabsTrigger value="agenda">Agenda</TabsTrigger>
-              <TabsTrigger value="mes">Mês</TabsTrigger>
-            </TabsList>
+            {/*
+              A ação mora na faixa das abas, dentro da caixa: botão solto no fundo do
+              sistema é antipadrão (Carlos, 16/11/2026). Fica fora do tablist para o
+              leitor de tela não a contar como aba.
+            */}
+            <div className="bg-muted/60 border-border flex items-center gap-2 border-b pr-4 sm:pr-6">
+              <TabsList
+                aria-label="Visão do agendamento"
+                className="min-w-0 flex-1 border-b-0 bg-transparent"
+              >
+                <TabsTrigger value="agenda">Agenda</TabsTrigger>
+                <TabsTrigger value="mes">Mês</TabsTrigger>
+              </TabsList>
+              <Button
+                className="shrink-0 max-lg:h-11"
+                onClick={() => setDataNovaOperacao(hoje)}
+              >
+                <CalendarPlus aria-hidden />
+                Agendar operação
+              </Button>
+            </div>
 
             <TabsContent value="agenda">
               <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">

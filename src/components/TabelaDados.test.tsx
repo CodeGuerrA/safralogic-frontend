@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render as renderBase, screen, within } from '@testing-library/react'
 import type { ReactElement } from 'react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import userEvent from '@testing-library/user-event'
 import type { ColumnDef } from '@tanstack/react-table'
 import { TabelaDados } from './TabelaDados'
@@ -40,14 +40,11 @@ describe('TabelaDados', () => {
     expect(screen.getByText('Santa Clara')).toBeInTheDocument()
   })
 
-  it('ordena ao clicar no cabeçalho', async () => {
-    const user = userEvent.setup()
+  it('o cabeçalho é só texto: não há botão de ordenar por clique', () => {
     render(<TabelaDados dados={dados} colunas={colunas} />)
 
-    await user.click(screen.getByRole('button', { name: /ordenar por nome/i }))
-
-    const linhas = screen.getAllByRole('row').slice(1) // pula o cabeçalho
-    expect(within(linhas[0]!).getByText('Alvorada')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Nome' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /ordenar/i })).not.toBeInTheDocument()
   })
 
   it('separa "nunca teve registro" de "busca não achou"', async () => {
@@ -172,5 +169,142 @@ describe('TabelaDados', () => {
     await user.click(screen.getByText('120'))
 
     expect(screen.getByText('ficha aberta')).toBeInTheDocument()
+  })
+
+  describe('filtros e ordem', () => {
+    interface Item {
+      id: number
+      nome: string
+      fazenda: string
+      area: number
+    }
+    const itens: Item[] = [
+      { id: 1, nome: 'Talhão A', fazenda: 'Boa Vista', area: 50 },
+      { id: 2, nome: 'Talhão B', fazenda: 'Santa Clara', area: 300 },
+      { id: 3, nome: 'Talhão C', fazenda: 'Boa Vista', area: 120 },
+    ]
+    const colunasItem: ColumnDef<Item, unknown>[] = [
+      { accessorKey: 'nome', header: 'Nome' },
+      { accessorKey: 'area', header: 'Área' },
+    ]
+    const filtros = [
+      {
+        id: 'fazenda',
+        rotulo: 'Fazenda',
+        todas: 'Todas as fazendas',
+        opcoes: [
+          { valor: 'Boa Vista', rotulo: 'Boa Vista' },
+          { valor: 'Santa Clara', rotulo: 'Santa Clara' },
+        ],
+        valorDe: (i: Item) => i.fazenda,
+      },
+    ]
+    const ordenacoes = [
+      { valor: 'padrao', rotulo: 'Ordem da lista' },
+      { valor: 'area-desc', rotulo: 'Maior área', coluna: 'area', decrescente: true },
+    ]
+    const substantivo = { singular: 'talhão', plural: 'talhões' }
+
+    function Tela() {
+      const local = useLocation()
+      return (
+        <>
+          <TabelaDados
+            dados={itens}
+            colunas={colunasItem}
+            filtros={filtros}
+            ordenacoes={ordenacoes}
+            substantivo={substantivo}
+          />
+          <p data-testid="url">{local.search}</p>
+        </>
+      )
+    }
+
+    function abrir(url = '/') {
+      return renderBase(
+        <MemoryRouter initialEntries={[url]}>
+          <Tela />
+        </MemoryRouter>,
+      )
+    }
+
+    function nomesNaTela() {
+      return screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((l) => within(l).getAllByRole('cell')[0]!.textContent)
+    }
+
+    // A barra tem um seletor por campo; o do celular só aparece dentro da gaveta fechada.
+    async function escolher(
+      user: ReturnType<typeof userEvent.setup>,
+      seletor: RegExp,
+      opcao: RegExp,
+    ) {
+      await user.click(screen.getByRole('combobox', { name: seletor }))
+      await user.click(await screen.findByRole('option', { name: opcao }))
+    }
+
+    it('filtrar por fazenda reduz a lista, escreve "N de M" e limpar volta tudo', async () => {
+      const user = userEvent.setup()
+      abrir()
+
+      await escolher(user, /^Fazenda:/, /Santa Clara/)
+
+      expect(nomesNaTela()).toEqual(['Talhão B'])
+      expect(screen.getByText('1 de 3 talhões')).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: /limpar filtros/i }))
+
+      expect(nomesNaTela()).toHaveLength(3)
+      expect(screen.queryByText(/ de 3 talhões/)).not.toBeInTheDocument()
+    })
+
+    it('ordenar por maior área muda a ordem', async () => {
+      const user = userEvent.setup()
+      abrir()
+      expect(nomesNaTela()).toEqual(['Talhão A', 'Talhão B', 'Talhão C'])
+
+      await escolher(user, /Ordenar por/, /Maior área/)
+
+      expect(nomesNaTela()).toEqual(['Talhão B', 'Talhão C', 'Talhão A'])
+    })
+
+    it('o filtro vai para a URL e volta dela', async () => {
+      const user = userEvent.setup()
+      const { unmount } = abrir()
+      await escolher(user, /^Fazenda:/, /Boa Vista/)
+      expect(screen.getByTestId('url')).toHaveTextContent('fazenda=Boa+Vista')
+      unmount()
+
+      abrir('/?fazenda=Boa+Vista&ordem=area-desc')
+
+      expect(nomesNaTela()).toEqual(['Talhão C', 'Talhão A'])
+      expect(screen.getByRole('combobox', { name: /^Fazenda:/ })).toHaveTextContent(
+        'Boa Vista',
+      )
+    })
+
+    it('ignora valor de filtro que não existe na URL', () => {
+      abrir('/?fazenda=Inexistente')
+
+      expect(nomesNaTela()).toHaveLength(3)
+    })
+
+    it('sem resultado, diz quais filtros estão ativos e oferece limpar', async () => {
+      const user = userEvent.setup()
+      abrir('/?fazenda=Santa+Clara')
+      await user.type(screen.getByRole('searchbox'), 'zzz')
+
+      expect(screen.getByText('Nada encontrado para “zzz”')).toBeInTheDocument()
+      expect(
+        screen.getByText('Filtros ativos: Fazenda: Santa Clara.'),
+      ).toBeInTheDocument()
+
+      await user.click(screen.getAllByRole('button', { name: /limpar filtros/i })[0]!)
+
+      expect(nomesNaTela()).toHaveLength(3)
+    })
   })
 })

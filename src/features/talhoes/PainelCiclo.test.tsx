@@ -56,7 +56,7 @@ describe('PainelCiclo', () => {
     renderComProviders(<PainelCiclo talhaoId={100} culturaAtual="Soja" />)
 
     expect(await screen.findByText('Safra Soja 2025/26')).toBeInTheDocument()
-    expect(screen.getByText('Desde 01/10/2025, em andamento')).toBeInTheDocument()
+    expect(screen.getByText('01/10/2025')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Encerrar safra' })).toBeInTheDocument()
   })
 
@@ -78,7 +78,9 @@ describe('PainelCiclo', () => {
     renderComProviders(<PainelCiclo talhaoId={100} culturaAtual="Soja" />)
 
     expect(await screen.findByText('Safra Milho 2024/25')).toBeInTheDocument()
-    expect(screen.getByText('01/10/2024 a 15/03/2025')).toBeInTheDocument()
+    expect(screen.getByText('01/10/2024')).toBeInTheDocument()
+    expect(screen.getByText('15/03/2025')).toBeInTheDocument()
+    expect(screen.getByText('Encerrada')).toBeInTheDocument()
   })
 
   it('iniciar ciclo confirma e dispara POST', async () => {
