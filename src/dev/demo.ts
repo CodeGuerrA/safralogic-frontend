@@ -1480,6 +1480,124 @@ interface RiscoClimaticoItem {
   message: string
 }
 
+/*
+ * Alertas do modo demo: um de cada tipo, um já lido e um resolvido (só no histórico). O estado é em
+ * memória; ler e "marcar todos" mexem nele, como o servidor faria.
+ */
+const alertas = [
+  {
+    id: 1,
+    type: 'OVERDUE_OPERATION',
+    severity: 'HIGH',
+    message:
+      'A operação de pulverização no talhão Talhão 12 estava marcada para a semana passada e ainda não foi finalizada (9 dias de atraso).',
+    farmId: 10,
+    farmName: 'Fazenda Boa Vista',
+    fieldId: 100,
+    fieldName: 'Talhão 12',
+    operationId: 901,
+    referenceDate: dataRelativa(-9),
+    readAt: null as string | null,
+    resolvedAt: null as string | null,
+    createdAt: dataHoraRelativa(-0.2),
+  },
+  {
+    id: 2,
+    type: 'WEATHER_RISK',
+    severity: 'MEDIUM',
+    message:
+      'Plantio em breve no talhão Talhão 12: Chuva forte de 12,0 mm. Solo pode estar encharcado.',
+    farmId: 10,
+    farmName: 'Fazenda Boa Vista',
+    fieldId: 100,
+    fieldName: 'Talhão 12',
+    operationId: 902,
+    referenceDate: dataRelativa(2),
+    readAt: null as string | null,
+    resolvedAt: null as string | null,
+    createdAt: dataHoraRelativa(-0.3),
+  },
+  {
+    id: 3,
+    type: 'SOIL_REPORT_EXPIRED',
+    severity: 'MEDIUM',
+    message:
+      'O laudo de solo mais recente do talhão Talhão 12 é de 10/03/2024, com mais de 24 meses. Programe uma nova coleta.',
+    farmId: 10,
+    farmName: 'Fazenda Boa Vista',
+    fieldId: 100,
+    fieldName: 'Talhão 12',
+    operationId: null,
+    referenceDate: '2024-03-10',
+    readAt: dataHoraRelativa(-1) as string | null,
+    resolvedAt: null as string | null,
+    createdAt: dataHoraRelativa(-2),
+  },
+  {
+    id: 4,
+    type: 'OVERDUE_OPERATION',
+    severity: 'MEDIUM',
+    message:
+      'A operação de adubação no talhão Talhão 12 estava marcada para 02/11 e ainda não foi finalizada (3 dias de atraso).',
+    farmId: 10,
+    farmName: 'Fazenda Boa Vista',
+    fieldId: 100,
+    fieldName: 'Talhão 12',
+    operationId: 903,
+    referenceDate: dataRelativa(-14),
+    readAt: dataHoraRelativa(-12) as string | null,
+    resolvedAt: dataHoraRelativa(-11) as string | null,
+    createdAt: dataHoraRelativa(-13),
+  },
+]
+
+function alertaParaApi(a: (typeof alertas)[number]) {
+  const { readAt, resolvedAt, ...resto } = a
+  return { ...resto, read: readAt !== null, resolved: resolvedAt !== null, readAt, resolvedAt }
+}
+
+function tratarAlertas({ url, metodo }: ContextoRequisicao): Response | undefined {
+  const caminho = new URL(url, 'http://demo').pathname
+  if (!caminho.endsWith('/alerts') && !caminho.includes('/alerts/')) return undefined
+
+  if (caminho.endsWith('/alerts/unread-count')) {
+    return resposta({ count: alertas.filter((a) => !a.readAt && !a.resolvedAt).length })
+  }
+  if (caminho.endsWith('/alerts/read-all') && metodo === 'PUT') {
+    const agora = new Date().toISOString()
+    const naoLidos = alertas.filter((a) => !a.readAt)
+    for (const a of naoLidos) a.readAt = agora
+    return resposta({ updated: naoLidos.length })
+  }
+  const idLido = /\/alerts\/(\d+)\/read$/.exec(caminho)?.[1]
+  if (idLido && metodo === 'PUT') {
+    const alerta = alertas.find((a) => a.id === Number(idLido))
+    if (!alerta) return resposta({ message: 'Alerta não encontrado' }, 404)
+    alerta.readAt ??= new Date().toISOString()
+    return resposta(alertaParaApi(alerta))
+  }
+  if (metodo === 'GET') {
+    const parametros = new URL(url, 'http://demo').searchParams
+    const comResolvidos = parametros.get('includeResolved') === 'true'
+    const pagina = Number(parametros.get('page') ?? 0)
+    const tamanho = Number(parametros.get('size') ?? 20)
+    const visiveis = alertas
+      .filter((a) => comResolvidos || !a.resolvedAt)
+      .sort((a, b) => Number(!!a.readAt) - Number(!!b.readAt) || b.createdAt.localeCompare(a.createdAt))
+    const fatia = visiveis.slice(pagina * tamanho, (pagina + 1) * tamanho)
+    return resposta({
+      content: fatia.map(alertaParaApi),
+      page: {
+        size: tamanho,
+        number: pagina,
+        totalElements: visiveis.length,
+        totalPages: Math.ceil(visiveis.length / tamanho),
+      },
+    })
+  }
+  return undefined
+}
+
 const RISCOS_POR_TIPO: Record<string, RiscoClimaticoItem[]> = {
   SPRAYING: [
     { level: 'HIGH', message: 'Vento acima de 10 km/h prejudica a deriva da pulverização.' },
@@ -1637,6 +1755,7 @@ const HANDLERS: HandlerRecurso[] = [
   tratarRelatorios,
   tratarPrevisaoDaFazenda,
   tratarClima,
+  tratarAlertas,
   tratarAssistente,
 ]
 
