@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { CheckCircle2, CircleDashed, FileText, TriangleAlert } from 'lucide-react'
+import { FileText } from 'lucide-react'
 import {
   analiseSoloOptions,
   baixarPdfAnaliseSolo,
@@ -17,12 +17,9 @@ import {
 import { talhoesOptions } from '@/features/talhoes/data/lista'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Button } from '@/components/ui/button'
-import { buttonVariants } from '@/components/ui/button-variants'
 import { Card } from '@/components/ui/card'
-import { Empty, EmptyContent, EmptyDescription, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatarDataHora } from '@/lib/formatadores'
-import { cn } from '@/lib/utils'
 import { PreviewPdfDialog } from '@/features/talhoes/PreviewPdfDialog'
 import { VisorPdf } from '@/features/talhoes/VisorPdf'
 import {
@@ -31,44 +28,21 @@ import {
 } from '@/features/talhoes/calculadora/PaginaDoTalhao'
 import {
   ehLaudoDeVariasAmostras,
-  rotuloDoSeletor,
-  rotuloLinha,
   origemDaLinha,
   tituloDaLinha,
 } from '@/features/talhoes/laudo/leituraDoLaudo'
+import { AvisoDoLaudo } from '@/features/talhoes/laudo/AvisoDoLaudo'
+import { SeletorDeCamadas } from '@/features/talhoes/laudo/SeletorDeCamadas'
 import { LigacaoDaAmostra } from '@/features/talhoes/laudo/LigacaoDaAmostra'
-import {
-  camposDaCamada,
-  mudou,
-  rascunhoInicial,
-  situacaoDaCamada,
-  type Rascunhos,
-} from '@/features/talhoes/laudo/revisao'
+import type { Rascunhos } from '@/features/talhoes/laudo/revisao'
 import { RevisaoDaCamada } from '@/features/talhoes/laudo/RevisaoDaCamada'
 import { useTalhaoComFazenda } from '@/features/talhoes/useTalhaoComFazenda'
-
-const SITUACAO = {
-  atencao: { rotulo: 'Atenção', icone: TriangleAlert, classe: 'text-warning-strong' },
-  confere: { rotulo: 'Confere', icone: CheckCircle2, classe: 'text-success-strong' },
-  'sem-conferencia': {
-    rotulo: 'Sem conferência',
-    icone: CircleDashed,
-    classe: 'text-muted-foreground',
-  },
-} as const
 
 function estadoDaLeitura(analise: AnaliseSolo): string {
   if (analise.reviewedAt) {
     return `Revisado em ${formatarDataHora(analise.reviewedAt)}.`
   }
   return 'Lido pela IA e ainda não revisado.'
-}
-
-function temAlteracao(camada: CamadaAnalise, rascunhos: Rascunhos | undefined): boolean {
-  if (!rascunhos) return false
-  return camposDaCamada(camada).some((campo) =>
-    mudou(campo, rascunhos[campo.campo] ?? rascunhoInicial(campo)),
-  )
 }
 
 /**
@@ -204,19 +178,11 @@ export function RevisarLaudoPage() {
     return (
       <div className="space-y-6">
         {cabecalho}
-        <Empty className="min-h-[40vh]">
-          <EmptyContent>
-            <EmptyTitle className="mt-0 text-lg">
-              Laudo não encontrado neste talhão
-            </EmptyTitle>
-            <EmptyDescription>
-              Ele pode ter sido excluído ou o link está incorreto.
-            </EmptyDescription>
-            <Link to={doTalhao} className={cn(buttonVariants(), 'mt-5')}>
-              Voltar ao talhão
-            </Link>
-          </EmptyContent>
-        </Empty>
+        <AvisoDoLaudo
+          titulo="Laudo não encontrado neste talhão"
+          descricao="Ele pode ter sido excluído ou o link está incorreto."
+          voltarPara={doTalhao}
+        />
       </div>
     )
   }
@@ -226,23 +192,17 @@ export function RevisarLaudoPage() {
     return (
       <div className="space-y-6">
         {cabecalho}
-        <Empty className="min-h-[40vh]">
-          <EmptyContent>
-            <EmptyTitle className="mt-0 text-lg">
-              {lendo
-                ? 'A IA ainda está lendo este laudo'
-                : 'Não há teores lidos para revisar'}
-            </EmptyTitle>
-            <EmptyDescription>
-              {lendo
-                ? 'A leitura leva alguns instantes. Volte daqui a pouco para conferir.'
-                : 'A leitura automática não conseguiu extrair os teores deste PDF. Você ainda pode digitá-los na calculadora.'}
-            </EmptyDescription>
-            <Link to={doTalhao} className={cn(buttonVariants(), 'mt-5')}>
-              Voltar ao talhão
-            </Link>
-          </EmptyContent>
-        </Empty>
+        <AvisoDoLaudo
+          titulo={
+            lendo ? 'A IA ainda está lendo este laudo' : 'Não há teores lidos para revisar'
+          }
+          descricao={
+            lendo
+              ? 'A leitura leva alguns instantes. Volte daqui a pouco para conferir.'
+              : 'A leitura automática não conseguiu extrair os teores deste PDF. Você ainda pode digitá-los na calculadora.'
+          }
+          voltarPara={doTalhao}
+        />
       </div>
     )
   }
@@ -263,67 +223,12 @@ export function RevisarLaudoPage() {
             laudo.
           </p>
 
-          {lista.length > 1 && (
-            // No celular, cinco botões empilhados tomariam a tela: vira um seletor.
-            <div className="space-y-1.5 sm:hidden">
-              <label htmlFor="linha-do-laudo" className="text-sm font-medium">
-                {rotuloDoSeletor(lista)}
-              </label>
-              <select
-                id="linha-do-laudo"
-                value={String(lista.indexOf(camada))}
-                onChange={(e) => setCamadaAtiva(Number(e.target.value))}
-                className="border-input bg-card focus-visible:border-primary h-11 w-full rounded-lg border px-3 text-sm transition-colors"
-              >
-                {lista.map((c, indice) => (
-                  <option key={c.id} value={String(indice)}>
-                    {rotuloLinha(c)}: {SITUACAO[situacaoDaCamada(c)].rotulo.toLowerCase()}
-                    {temAlteracao(c, rascunhos[c.id]) ? ' (não salva)' : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {lista.length > 1 && (
-            <fieldset className="m-0 hidden min-w-0 flex-wrap gap-2 border-0 p-0 sm:flex">
-              <legend className="sr-only">Camadas do laudo</legend>
-              {lista.map((c, indice) => {
-                const situacao = SITUACAO[situacaoDaCamada(c)]
-                const Icone = situacao.icone
-                const ativa = c.id === camada.id
-                const pendente = temAlteracao(c, rascunhos[c.id])
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    aria-pressed={ativa}
-                    onClick={() => setCamadaAtiva(indice)}
-                    className={cn(
-                      ' inline-flex h-10 items-center gap-2 rounded-botao max-lg:h-11 border px-4 text-sm font-medium transition-colors',
-                      ativa
-                        ? 'border-primary bg-primary-subtle text-foreground'
-                        : 'border-border bg-card text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    <span className="tabular-nums">{rotuloLinha(c)}</span>
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1 text-xs',
-                        situacao.classe,
-                      )}
-                    >
-                      <Icone className="size-3.5" aria-hidden />
-                      {situacao.rotulo}
-                    </span>
-                    {pendente && (
-                      <span className="text-primary text-xs">(não salva)</span>
-                    )}
-                  </button>
-                )
-              })}
-            </fieldset>
-          )}
+          <SeletorDeCamadas
+            lista={lista}
+            camada={camada}
+            rascunhos={rascunhos}
+            aoEscolher={setCamadaAtiva}
+          />
 
           <Card>
             <div className="mb-4">
