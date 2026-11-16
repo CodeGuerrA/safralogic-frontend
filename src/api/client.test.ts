@@ -52,6 +52,16 @@ describe('client', () => {
     expect(headers.Authorization).toBeUndefined()
   })
 
+  it('manda os cabeçalhos extras do post, como o Idempotency-Key', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse({ ok: true }))
+
+    await api.post('/reports/1/email', {}, { 'Idempotency-Key': 'chave-12345678' })
+
+    const headers = fetchSpy.mock.calls[0]?.[1]?.headers as Record<string, string>
+    expect(headers['Idempotency-Key']).toBe('chave-12345678')
+    expect(headers['Content-Type']).toBe('application/json')
+  })
+
   it('usa messages[] do AdvancedErrorResponse na mensagem de erro', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       jsonResponse({ status: 400, messages: ['Área é obrigatória.'] }, 400),

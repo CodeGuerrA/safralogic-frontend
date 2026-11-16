@@ -7,6 +7,15 @@ export function mensagemDeErroDoEnvio(error: unknown): string {
   if (codigo === 'PRODUCER_EMAIL_MISSING') {
     return 'O produtor não tem e-mail cadastrado. Cadastre o e-mail na ficha dele e envie de novo.'
   }
+  if (codigo === 'REPORT_EMAIL_RATE_LIMIT') {
+    return 'Você atingiu o limite de envios por e-mail (5 por minuto e 50 por dia). Espere um pouco e envie de novo.'
+  }
+  if (codigo === 'REPORT_EMAIL_IN_PROGRESS') {
+    return 'Este envio já está sendo feito. Espere a confirmação antes de tentar de novo.'
+  }
+  if (codigo === 'REPORT_EMAIL_ATTACHMENT_TOO_LARGE') {
+    return 'O PDF é grande demais para ir por e-mail (o limite é 15 MB). Baixe o relatório e envie por outro meio.'
+  }
   if (error.status === 429) {
     return 'Muitos envios em pouco tempo. Espere um minuto e envie de novo.'
   }

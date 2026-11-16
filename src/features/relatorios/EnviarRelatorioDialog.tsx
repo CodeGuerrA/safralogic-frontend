@@ -19,6 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { formatarDataHora } from '@/lib/formatadores'
 import { cn } from '@/lib/utils'
+import { novaChaveDeEnvio } from './chaveDeEnvio'
 import { IndicadorDeEtapas } from './IndicadorDeEtapas'
 import { faltaEmailDoProdutor, mensagemDeErroDoEnvio } from './mensagemDeErroDoEnvio'
 import {
@@ -69,6 +70,8 @@ export function EnviarRelatorioDialog({
   const [modelo, setModelo] = useState<IdModelo>('visita')
   const [assunto, setAssunto] = useState('')
   const [mensagem, setMensagem] = useState('')
+  // Uma chave por abertura: toda tentativa deste envio a reusa, e o servidor não manda o e-mail duas vezes.
+  const [chaveDoEnvio, setChaveDoEnvio] = useState(novaChaveDeEnvio)
 
   /*
    * Começa do zero a cada abertura, durante a renderização e não num efeito: é o padrão do React para
@@ -80,6 +83,7 @@ export function EnviarRelatorioDialog({
     if (aberto && relatorio) {
       const inicial = modeloPadrao(relatorio.type)
       setEtapa(1)
+      setChaveDoEnvio(novaChaveDeEnvio())
       setModelo(inicial)
       setAssunto(assuntoInicial(relatorio.type, nomeTalhao))
       setMensagem(textoDoModelo(inicial, nomeTalhao))
@@ -105,7 +109,7 @@ export function EnviarRelatorioDialog({
   })
 
   const envio = useMutation({
-    mutationFn: () => enviarEmailRelatorio(idRelatorio!, corpo),
+    mutationFn: () => enviarEmailRelatorio(idRelatorio!, corpo, chaveDoEnvio),
     onSuccess: (enviado) => {
       toast.success(`E-mail enviado para ${enviado.recipientName}`, {
         description: enviado.recipientEmail,
@@ -151,6 +155,11 @@ export function EnviarRelatorioDialog({
       aoEnviar={avancarOuEnviar}
       aoVoltar={etapa > 1 ? () => setEtapa(etapa - 1) : undefined}
       enviando={envio.isPending}
+      avisoAoFecharEnviando={{
+        titulo: 'Fechar durante o envio?',
+        texto:
+          'O e-mail pode já estar a caminho do produtor. Se fechar, você não verá a confirmação nem poderá corrigir um erro.',
+      }}
       desabilitado={desabilitado}
       erro={envio.isError ? mensagemDeErroDoEnvio(envio.error) : null}
       alterado={alterado}
@@ -165,7 +174,7 @@ export function EnviarRelatorioDialog({
             valor: dados ? `${dados.recipientName}, ${dados.recipientEmail}` : undefined,
             vazio: 'Buscando o produtor',
           },
-          { rotulo: 'Relatório', valor: `${tipo}, ${nomeTalhao}`, vazio: '' },
+          { rotulo: 'Relatório', valor: nomeTalhao ? `${tipo}, ${nomeTalhao}` : tipo, vazio: '' },
           {
             rotulo: 'Anexo',
             valor: dados
@@ -196,7 +205,7 @@ export function EnviarRelatorioDialog({
           {semEmail && (
             <div
               role="alert"
-              className="bg-destructive-subtle text-destructive-strong ring-destructive/20 text-corpo rounded-controle space-y-3 px-4 py-3 ring-1"
+              className="bg-destructive-subtle text-destructive-strong border-destructive/20 text-corpo rounded-controle space-y-3 px-4 py-3 border"
             >
               <p className="flex items-start gap-2.5">
                 <TriangleAlert className="mt-1 size-4 shrink-0" aria-hidden />
@@ -227,7 +236,7 @@ export function EnviarRelatorioDialog({
                 <h4 className="text-corpo font-semibold">O relatório</h4>
                 <dl className="space-y-2">
                   <Linha rotulo="Tipo">{tipo}</Linha>
-                  <Linha rotulo="Talhão">{dados.fieldName}</Linha>
+                  {dados.fieldName && <Linha rotulo="Talhão">{dados.fieldName}</Linha>}
                   <Linha rotulo="Fazenda">{dados.farmName}</Linha>
                   <Linha rotulo="Data">{formatarDataHora(relatorio.createdAt)}</Linha>
                   <Linha rotulo="Anexo">
