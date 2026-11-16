@@ -1,6 +1,16 @@
-import { CircleCheck, CircleCheckBig, Clock, LandPlot, Pencil, RotateCcw, Trash2, User, Warehouse } from 'lucide-react'
+import {
+  CircleCheck,
+  CircleCheckBig,
+  Clock,
+  LandPlot,
+  Pencil,
+  RotateCcw,
+  Trash2,
+  User,
+  Warehouse,
+} from 'lucide-react'
 import type { Fazenda, Operacao, Produtor, Talhao } from '@/api/tipos'
-import { formatarArea } from '@/lib/formatadores'
+import { formatarArea, formatarMoeda } from '@/lib/formatadores'
 import { APARENCIA_OPERACAO } from './aparencia'
 import {
   Dialog,
@@ -118,6 +128,10 @@ export function DetalheOperacaoDialog({
     { rotulo: 'Área', valor: operacao.area ? formatarArea(operacao.area) : '' },
     { rotulo: 'Equipamento', valor: operacao.equipamento ?? '' },
     { rotulo: 'Operador', valor: operacao.operador ?? '' },
+    {
+      rotulo: 'Custo',
+      valor: operacao.custo == null ? '' : formatarMoeda(operacao.custo),
+    },
   ].filter((linha) => linha.valor !== '')
 
   return (
@@ -159,7 +173,11 @@ export function DetalheOperacaoDialog({
             <ItemContexto icone={User} rotulo="Produtor" valor={produtor?.name ?? '—'} />
           )}
           {(!somenteLeitura || fazenda) && (
-            <ItemContexto icone={Warehouse} rotulo="Fazenda" valor={fazenda?.name ?? '—'} />
+            <ItemContexto
+              icone={Warehouse}
+              rotulo="Fazenda"
+              valor={fazenda?.name ?? '—'}
+            />
           )}
           {(!somenteLeitura || talhao) && (
             <ItemContexto icone={LandPlot} rotulo="Talhão" valor={talhao?.name ?? '—'} />
@@ -174,7 +192,10 @@ export function DetalheOperacaoDialog({
         {extras.length > 0 && (
           <dl className="border-border mt-5 grid grid-cols-1 gap-x-6 gap-y-2.5 border-t pt-4 sm:grid-cols-2">
             {extras.map((linha) => (
-              <div key={linha.rotulo} className="flex items-baseline justify-between gap-3">
+              <div
+                key={linha.rotulo}
+                className="flex items-baseline justify-between gap-3"
+              >
                 <dt className="text-muted-foreground text-xs">{linha.rotulo}</dt>
                 <dd className="truncate text-sm font-medium">{linha.valor}</dd>
               </div>
@@ -199,7 +220,12 @@ export function DetalheOperacaoDialog({
             diferente e um clique errado aqui apaga registro de campo.
           */}
           {!somenteLeitura && aoExcluir && (
-            <Button variant="destructive" size="sm" onClick={aoExcluir} className="sm:mr-auto">
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={aoExcluir}
+              className="sm:mr-auto"
+            >
               <Trash2 aria-hidden />
               Excluir
             </Button>

@@ -21,9 +21,7 @@ describe('FinalizarOperacaoDialog em etapas', () => {
     const usuario = abrir()
 
     expect(screen.getByRole('region', { name: 'Relato' })).toBeInTheDocument()
-    expect(
-      screen.getByText('Falta 1 item para finalizar.'),
-    ).toBeInTheDocument()
+    expect(screen.getByText('Falta 1 item para finalizar.')).toBeInTheDocument()
 
     await usuario.type(
       screen.getByLabelText('O que foi feito'),
@@ -44,5 +42,57 @@ describe('FinalizarOperacaoDialog em etapas', () => {
     )
 
     expect(within(resumo).getByText('Aplicado em toda a área')).toBeInTheDocument()
+  })
+
+  it('manda o custo digitado junto com o relato', async () => {
+    const aoConfirmar = vi.fn()
+    render(
+      <FinalizarOperacaoDialog
+        rotuloOperacao="Pulverização"
+        enviando={false}
+        erro={null}
+        aoConfirmar={aoConfirmar}
+        aoFechar={vi.fn()}
+      />,
+    )
+    const usuario = userEvent.setup()
+    await usuario.type(screen.getByLabelText('O que foi feito'), 'Aplicado')
+    await usuario.type(screen.getByLabelText('Custo da operação (R$)'), '1.234,50')
+    await usuario.click(screen.getByRole('button', { name: 'Finalizar operação' }))
+    expect(aoConfirmar).toHaveBeenCalledWith('Aplicado', { cost: 1234.5 })
+  })
+
+  it('sem custo digitado em operação sem custo, não manda o campo', async () => {
+    const aoConfirmar = vi.fn()
+    render(
+      <FinalizarOperacaoDialog
+        rotuloOperacao="Pulverização"
+        enviando={false}
+        erro={null}
+        aoConfirmar={aoConfirmar}
+        aoFechar={vi.fn()}
+      />,
+    )
+    const usuario = userEvent.setup()
+    await usuario.type(screen.getByLabelText('O que foi feito'), 'Aplicado')
+    await usuario.click(screen.getByRole('button', { name: 'Finalizar operação' }))
+    expect(aoConfirmar).toHaveBeenCalledWith('Aplicado', {})
+  })
+
+  it('custo inválido trava a finalização e diz o motivo', async () => {
+    render(
+      <FinalizarOperacaoDialog
+        rotuloOperacao="Pulverização"
+        enviando={false}
+        erro={null}
+        aoConfirmar={vi.fn()}
+        aoFechar={vi.fn()}
+      />,
+    )
+    const usuario = userEvent.setup()
+    await usuario.type(screen.getByLabelText('O que foi feito'), 'Aplicado')
+    await usuario.type(screen.getByLabelText('Custo da operação (R$)'), '-3')
+    expect(screen.getByRole('alert')).toHaveTextContent('igual ou maior que zero')
+    expect(screen.getByRole('button', { name: 'Finalizar operação' })).toBeDisabled()
   })
 })

@@ -140,6 +140,69 @@ describe('OperacaoFormDialog', () => {
     expect(corpo.dosage).toBe('2 L/ha')
   })
 
+  it('o custo digitado vai no PUT, aparece no resumo, e quem não mexe nele não manda o campo', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (url) =>
+        String(url).endsWith('/inputs') ? json([]) : json(operacaoExistente),
+      )
+    const usuario = userEvent.setup()
+    renderComProviders(
+      <OperacaoFormDialog
+        aberto
+        aoMudarAberto={() => {}}
+        operacao={operacaoExistente}
+        fieldId={100}
+        cicloAtivoId={900}
+        aoSalvar={vi.fn()}
+      />,
+    )
+    const corpoDoPut = () => {
+      const chamada = fetchMock.mock.calls.find(([url]) =>
+        String(url).endsWith('/operations/500'),
+      )
+      return chamada ? JSON.parse(String(chamada[1]?.body)) : undefined
+    }
+
+    const resumo = screen.getByRole('complementary', { name: 'Resumo da operação' })
+    expect(resumo).toHaveTextContent('Sem custo informado')
+    await usuario.type(screen.getByLabelText('Custo da operação (R$)'), '1.234,50')
+    expect(resumo).toHaveTextContent('R$ 1.234,50')
+    await usuario.click(screen.getByRole('button', { name: 'Salvar operação' }))
+
+    await waitFor(() => expect(corpoDoPut()).toBeDefined())
+    expect(corpoDoPut().cost).toBe(1234.5)
+  })
+
+  it('sem mexer no custo, o PUT não leva o campo (o servidor mantém o que tem)', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (url) =>
+        String(url).endsWith('/inputs') ? json([]) : json(operacaoExistente),
+      )
+    const usuario = userEvent.setup()
+    renderComProviders(
+      <OperacaoFormDialog
+        aberto
+        aoMudarAberto={() => {}}
+        operacao={operacaoExistente}
+        fieldId={100}
+        cicloAtivoId={900}
+        aoSalvar={vi.fn()}
+      />,
+    )
+    await usuario.click(screen.getByRole('button', { name: 'Salvar operação' }))
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(([url]) => String(url).endsWith('/operations/500')),
+      ).toBe(true),
+    )
+    const chamada = fetchMock.mock.calls.find(([url]) =>
+      String(url).endsWith('/operations/500'),
+    )!
+    expect('cost' in JSON.parse(String(chamada[1]?.body))).toBe(false)
+  })
+
   it('recusa área zero ou negativa', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({}))
     const usuario = userEvent.setup()

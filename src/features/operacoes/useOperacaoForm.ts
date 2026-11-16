@@ -8,6 +8,7 @@ import { ApiError } from '@/api/client'
 import { criarOperacao, atualizarOperacao } from '@/api/recursos'
 import type { Operacao, TipoOperacao } from '@/api/tipos'
 import { TIPOS_OPERACAO } from './aparencia'
+import { custoParaEnviar, lerCusto, textoDoCusto } from './custo'
 import { invalidarOperacoes } from './invalidarOperacoes'
 
 const schema = z.object({
@@ -25,6 +26,14 @@ const schema = z.object({
   estimatedYield: z.string().trim(),
   grainMoisture: z.string().trim(),
   destination: z.string().trim(),
+  cost: z
+    .string()
+    .trim()
+    .superRefine((texto, ctx) => {
+      const leitura = lerCusto(texto)
+      if (leitura.tipo === 'erro')
+        ctx.addIssue({ code: 'custom', message: leitura.mensagem })
+    }),
 })
 
 type FormData = z.infer<typeof schema>
@@ -72,6 +81,7 @@ export function useOperacaoForm(
     estimatedYield: operacao?.estimativaProdutividade?.toString() ?? '',
     grainMoisture: operacao?.umidadeGraos?.toString() ?? '',
     destination: operacao?.destino ?? '',
+    cost: textoDoCusto(operacao?.custo),
   }
 
   const form = useForm<FormData>({
@@ -107,6 +117,7 @@ export function useOperacaoForm(
       estimatedYield: numeroOuIndefinido(valores.estimatedYield),
       grainMoisture: numeroOuIndefinido(valores.grainMoisture),
       destination: valores.destination || undefined,
+      ...custoParaEnviar(lerCusto(valores.cost), operacao?.custo),
     }
 
     try {
@@ -118,7 +129,9 @@ export function useOperacaoForm(
       } catch (error) {
         toast.error('A operação foi salva, mas os insumos não', {
           description:
-            (error instanceof ApiError ? error.message : 'Não foi possível salvar os insumos.') +
+            (error instanceof ApiError
+              ? error.message
+              : 'Não foi possível salvar os insumos.') +
             ' Abra a operação para tentar de novo.',
         })
       }

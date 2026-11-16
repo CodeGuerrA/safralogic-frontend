@@ -1,12 +1,19 @@
 import { useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { finalizarOperacao, listarInsumosDaOperacao, reabrirOperacao } from '@/api/recursos'
+import {
+  atualizarOperacao,
+  finalizarOperacao,
+  listarInsumosDaOperacao,
+  reabrirOperacao,
+  type OperacaoPayload,
+} from '@/api/recursos'
 import type { Operacao } from '@/api/tipos'
 import { ApiError } from '@/api/client'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { FinalizarOperacaoDialog } from './FinalizarOperacaoDialog'
 import { APARENCIA_OPERACAO } from './aparencia'
+import { payloadDaOperacao } from './custo'
 import { invalidarOperacoes } from './invalidarOperacoes'
 
 export type MudancaDeSituacao = 'finalizar' | 'reabrir'
@@ -65,12 +72,18 @@ export function useSituacaoOperacao() {
     setAlvo({ operacao, acao })
   }
 
-  async function confirmar(completionNotes = '') {
+  async function confirmar(
+    completionNotes = '',
+    custo: Pick<OperacaoPayload, 'cost'> = {},
+  ) {
     if (!alvo) return
     const textos = TEXTOS[alvo.acao]
     setProcessando(true)
     setErro(null)
     try {
+      // O servidor não edita operação finalizada: o custo vai antes, no mesmo passo da finalização.
+      if (alvo.acao === 'finalizar' && 'cost' in custo)
+        await atualizarOperacao(alvo.operacao.id, payloadDaOperacao(alvo.operacao, custo))
       await textos.executar(alvo.operacao.id, completionNotes)
       await invalidarOperacoes(queryClient)
       // Finalizar baixa o estoque e reabrir devolve: saldo, extrato e lista mudam juntos.
@@ -109,6 +122,7 @@ export function useSituacaoOperacao() {
       key={alvo.operacao.id}
       rotuloOperacao={APARENCIA_OPERACAO[alvo.operacao.type].rotulo}
       relatoInicial={alvo.operacao.completionNotes}
+      custoInicial={alvo.operacao.custo}
       insumos={insumos.data}
       enviando={processando}
       erro={erro}

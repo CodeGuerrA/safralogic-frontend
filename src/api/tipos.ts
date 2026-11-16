@@ -122,6 +122,11 @@ export interface Operacao {
   destino: string | null
   /** O que foi feito, escrito ao finalizar; fica depois de reabrir. Nulo se nunca finalizada. */
   completionNotes: string | null
+  /**
+   * Custo informado à mão (serviço, combustível, mão de obra, máquina), em R$. Nulo = não
+   * informado. Não inclui os insumos do estoque: esses o servidor soma sozinho ao finalizar.
+   */
+  custo?: number | null
 }
 
 /** Estado da leitura automática do laudo pelo backend. */
@@ -168,7 +173,8 @@ export type CampoRevisavel =
   | 'PHOSPHORUS'
 
 /** Extrator do P ou do K como o laudo diz (NutrientExtractor): OTHER é dito e fora da lista. */
-export type ExtratorDoLaudo = 'RESIN' | 'MEHLICH_1' | 'MEHLICH_3' | 'BRAY_1' | 'OTHER' | 'UNKNOWN'
+export type ExtratorDoLaudo =
+  'RESIN' | 'MEHLICH_1' | 'MEHLICH_3' | 'BRAY_1' | 'OTHER' | 'UNKNOWN'
 
 /** Unidade da MO como impressa (OrganicMatterUnit no backend). */
 export type UnidadeMateriaOrganica = 'G_DM3' | 'PERCENT' | 'G_KG' | 'DAG_KG'
@@ -206,10 +212,7 @@ export interface ValorForaDaFaixa {
 }
 
 export type IndiceConferido =
-  | 'SUM_OF_BASES'
-  | 'TOTAL_CEC'
-  | 'BASE_SATURATION'
-  | 'ALUMINUM_SATURATION'
+  'SUM_OF_BASES' | 'TOTAL_CEC' | 'BASE_SATURATION' | 'ALUMINUM_SATURATION'
 
 /**
  * Conferência de um índice impresso no laudo contra o recalculado dos teores
@@ -426,10 +429,7 @@ export interface EnvioEmailRelatorio {
 
 export type SituacaoRelatorio = 'GENERATING' | 'READY' | 'FAILED'
 export type MotivoFalhaRelatorio =
-  | 'GENERATION_ERROR'
-  | 'STORAGE_UNAVAILABLE'
-  | 'SYSTEM_BUSY'
-  | 'INTERRUPTED'
+  'GENERATION_ERROR' | 'STORAGE_UNAVAILABLE' | 'SYSTEM_BUSY' | 'INTERRUPTED'
 
 export const ROTULO_SITUACAO_RELATORIO: Record<SituacaoRelatorio, string> = {
   GENERATING: 'Gerando',
@@ -441,9 +441,15 @@ export const ROTULO_SITUACAO_RELATORIO: Record<SituacaoRelatorio, string> = {
  * O texto de cada motivo (ReportFailureCode do backend). Só GENERATION_ERROR não se resolve pedindo
  * de novo: os mesmos dados montariam o mesmo PDF quebrado.
  */
-export const MOTIVO_FALHA_RELATORIO: Record<MotivoFalhaRelatorio, { texto: string; repetir: boolean }> = {
+export const MOTIVO_FALHA_RELATORIO: Record<
+  MotivoFalhaRelatorio,
+  { texto: string; repetir: boolean }
+> = {
   GENERATION_ERROR: { texto: 'Os dados do talhão não formaram o PDF.', repetir: false },
-  STORAGE_UNAVAILABLE: { texto: 'O arquivo não foi guardado. Peça de novo.', repetir: true },
+  STORAGE_UNAVAILABLE: {
+    texto: 'O arquivo não foi guardado. Peça de novo.',
+    repetir: true,
+  },
   SYSTEM_BUSY: { texto: 'O sistema estava ocupado. Peça de novo.', repetir: true },
   INTERRUPTED: { texto: 'O servidor reiniciou no meio. Peça de novo.', repetir: true },
 }
@@ -497,7 +503,10 @@ export type MetodoAgronomico =
   | 'GYPSUM_BOLETIM_100'
 
 /** Os dois manuais de gesso: a CT 32 (Cerrado) e o Boletim 100 (SP). */
-export type MetodoGesso = Extract<MetodoAgronomico, 'GYPSUM_CLAY_CONTENT' | 'GYPSUM_BOLETIM_100'>
+export type MetodoGesso = Extract<
+  MetodoAgronomico,
+  'GYPSUM_CLAY_CONTENT' | 'GYPSUM_BOLETIM_100'
+>
 
 export const ROTULO_METODO: Record<MetodoAgronomico, string> = {
   SOIL_FERTILITY_INDICES: 'Índices do solo',
@@ -857,7 +866,8 @@ export interface DiagnosticoLaudo {
 
 /** Classe de um atributo da camada pelo manual da região (INT-01). */
 export interface ClasseDoAtributo {
-  attribute: 'CALCIUM' | 'MAGNESIUM' | 'POTASSIUM' | 'BASE_SATURATION' | 'ALUMINUM_SATURATION'
+  attribute:
+    'CALCIUM' | 'MAGNESIUM' | 'POTASSIUM' | 'BASE_SATURATION' | 'ALUMINUM_SATURATION'
   /** Nome do atributo para a tela, com a sigla: "Potássio (K)". */
   label: string
   status: 'AVAILABLE' | 'NOT_AVAILABLE'
@@ -988,7 +998,8 @@ export interface FaixaPlausivel {
 // ── Vigor da lavoura (NDVI) ────────────────────────────────────────────────
 
 /** Situação da resposta; qualquer coisa diferente de AVAILABLE nunca quer dizer "lavoura saudável". */
-export type DisponibilidadeVigor = 'AVAILABLE' | 'DISABLED' | 'NO_LOCATION' | 'UNAVAILABLE'
+export type DisponibilidadeVigor =
+  'AVAILABLE' | 'DISABLED' | 'NO_LOCATION' | 'UNAVAILABLE'
 
 /** CLOUDY: nuvem ou sombra no pixel; UNRELIABLE: dado duvidoso. Só CLEAR entra na leitura. */
 export type QualidadeImagem = 'CLEAR' | 'CLOUDY' | 'UNRELIABLE'
@@ -1064,7 +1075,8 @@ export const ROTULO_UNIDADE: Record<UnidadeInsumo, string> = {
   UNIT: 'unidade',
 }
 
-export type GrupoInsumo = 'SEED' | 'FERTILIZER' | 'SOIL_CORRECTIVE' | 'PESTICIDE' | 'OTHER'
+export type GrupoInsumo =
+  'SEED' | 'FERTILIZER' | 'SOIL_CORRECTIVE' | 'PESTICIDE' | 'OTHER'
 
 export const ROTULO_GRUPO: Record<GrupoInsumo, string> = {
   SEED: 'Sementes',
