@@ -13,7 +13,6 @@ import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EstadoErro } from '@/components/EstadoErro'
-import { AcoesLinha } from '@/components/AcoesLinha'
 import { ColheitaFormDialog } from './ColheitaFormDialog'
 import { ResultadoDaSafra } from './ResultadoDaSafra'
 import { ComparativoDeSafras } from './ComparativoDeSafras'
@@ -117,7 +116,7 @@ export function PainelCiclo({
         accessorKey: 'name',
         header: 'Safra',
         cell: ({ row }) => (
-          <span className="inline-flex min-w-0 items-center gap-2 font-medium">
+          <span className="inline-flex max-w-full min-w-0 items-center gap-2 font-medium">
             <Sprout
               className={
                 row.original.status === 'ACTIVE'
@@ -128,7 +127,9 @@ export function PainelCiclo({
             />
             <span className="truncate">{row.original.name}</span>
             {row.original.id === safraSelecionada?.id && (
-              <Badge variant="neutro">Em exibição</Badge>
+              <Badge variant="neutro" className="bg-card">
+                Em exibição
+              </Badge>
             )}
           </span>
         ),
@@ -148,7 +149,7 @@ export function PainelCiclo({
         meta: { celular: 'oculta' },
         cell: ({ row }) =>
           row.original.status === 'ACTIVE' ? (
-            <span className="text-muted-foreground">Em andamento</span>
+            <span className="text-muted-foreground">Sem data de fim</span>
           ) : (
             <span className="tabular-nums">{formatarData(row.original.endDate)}</span>
           ),
@@ -201,20 +202,7 @@ export function PainelCiclo({
           carregando={ciclos.isPending}
           placeholderBusca="Buscar pelo nome da safra"
           ferramentas={emAba && acaoVisivel && <BotaoDaSecao acao={acaoVisivel} />}
-          acoes={(c) => (
-            <AcoesLinha
-              descricao={c.name}
-              acaoExtra={
-                c.status === 'ACTIVE'
-                  ? {
-                      rotulo:
-                        c.harvestedBags == null ? 'Lançar colheita' : 'Corrigir colheita',
-                      aoSelecionar: () => abrirColheita(c),
-                    }
-                  : undefined
-              }
-            />
-          )}
+          linhaAtual={(c) => c.id === safraSelecionada?.id}
           vazio={{
             titulo: 'Nenhuma safra registrada',
             descricao: culturaAtual
@@ -231,7 +219,7 @@ export function PainelCiclo({
       )}
 
       {safraSelecionada && !ciclos.isError && (
-        <div className="border-border space-y-8 border-t pt-6">
+        <div className="border-border -mx-3 space-y-8 border-t px-3 pt-6">
           <ResultadoDaSafra
             safra={safraSelecionada}
             somenteLeitura={safraSelecionada.status !== 'ACTIVE'}
