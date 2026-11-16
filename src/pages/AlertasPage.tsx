@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { BellOff, CheckCheck } from 'lucide-react'
-import { TAMANHO_PAGINA_ALERTAS } from '@/api/recursos'
-import type { Alerta } from '@/api/tipos'
+import { TAMANHO_PAGINA_ALERTAS, type Alerta } from '@/features/alertas/data/alertas'
 import { Aviso } from '@/components/Aviso'
 import { CabecalhoPagina } from '@/components/CabecalhoPagina'
 import { EstadoErro } from '@/components/EstadoErro'
