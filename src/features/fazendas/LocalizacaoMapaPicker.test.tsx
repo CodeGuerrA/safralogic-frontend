@@ -84,4 +84,20 @@ describe('LocalizacaoMapaPicker', () => {
 
     expect(aoMudarCoordenada).toHaveBeenCalledWith(-13.452134, -56.089201)
   })
+
+  it('não pede a posição do aparelho quando usarPosicaoDoAparelho é falso', () => {
+    const getCurrentPosition = vi.fn()
+    vi.stubGlobal('navigator', { geolocation: { getCurrentPosition } })
+    render(
+      <LocalizacaoMapaPicker
+        latitude={null}
+        longitude={null}
+        estadoUf="MT"
+        usarPosicaoDoAparelho={false}
+        aoMudarCoordenada={vi.fn()}
+      />,
+    )
+    expect(getCurrentPosition).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
 })

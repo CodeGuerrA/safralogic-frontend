@@ -18,6 +18,11 @@ interface LocalizacaoMapaPickerProps {
    * mapa não pede a posição do aparelho: quem marca o talhão do escritório não está nele.
    */
   readonly centroInicial?: readonly [number, number]
+  /**
+   * Se, sem coordenada, o mapa pode pedir a posição do aparelho. Padrão: sim (cadastro da fazenda).
+   * Ao marcar o talhão é falso: quem marca do escritório não está nele, e o pino viria no lugar errado.
+   */
+  readonly usarPosicaoDoAparelho?: boolean
   /** Texto para o leitor de tela; o padrão fala da fazenda. */
   readonly rotuloAcessivel?: string
 }
@@ -84,6 +89,7 @@ export function LocalizacaoMapaPicker({
   estadoUf,
   aoMudarCoordenada,
   centroInicial,
+  usarPosicaoDoAparelho = true,
   rotuloAcessivel = 'Mapa para marcar a localização da fazenda. Arraste o pino ou clique no mapa para posicioná-lo.',
 }: LocalizacaoMapaPickerProps) {
   const resolvido = resolverCentroInicial(latitude, longitude, estadoUf)
@@ -95,7 +101,8 @@ export function LocalizacaoMapaPicker({
   const tentouGeolocalizacao = useRef(false)
 
   useEffect(() => {
-    if (temLocalizacao || tentouGeolocalizacao.current || !navigator.geolocation) return
+    if (!usarPosicaoDoAparelho || temLocalizacao || tentouGeolocalizacao.current || !navigator.geolocation)
+      return
     tentouGeolocalizacao.current = true
 
     navigator.geolocation.getCurrentPosition(
@@ -122,6 +129,12 @@ export function LocalizacaoMapaPicker({
       aria-label={rotuloAcessivel}
     >
       <MapContainer center={centro} zoom={zoom} className="h-full w-full">
+        {/*
+          Camada: OpenStreetMap (decisão de 16/11/2026). O satélite do Esri World Imagery não entra:
+          não achei texto da Esri que permita o uso anônimo (sem chave) por app de terceiros; as
+          fontes (community.esri.com, leaflet-providers issue 204) dizem que exige conta ArcGIS ou
+          chave, e conta/chave só o Carlos cria. Se criar, a troca é só a URL e a atribuição.
+        */}
         <TileLayer
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'

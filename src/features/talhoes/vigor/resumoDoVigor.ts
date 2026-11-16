@@ -10,6 +10,20 @@ const LIMITE_ESTAVEL = 0.05
 const numero = (valor: number) =>
   valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
+/**
+ * Uma observação por data, preferindo a sem nuvem: duas passagens no mesmo dia (cenas vizinhas)
+ * desenhariam dois pontos na mesma coluna e contariam a mesma data duas vezes.
+ */
+export function umaPorData(periodo: PeriodoVigor): PeriodoVigor {
+  const porData = new Map<string, ImagemVigor>()
+  for (const o of periodo.observations) {
+    const existente = porData.get(o.date)
+    if (!existente || (existente.quality !== 'CLEAR' && o.quality === 'CLEAR')) porData.set(o.date, o)
+  }
+  const observations = [...porData.values()].sort((a, b) => a.date.localeCompare(b.date))
+  return { ...periodo, observations }
+}
+
 /** Só a imagem sem nuvem mede a lavoura; a com nuvem mede a nuvem. */
 export function imagensSemNuvem(periodo: PeriodoVigor): ImagemVigor[] {
   return periodo.observations.filter((o) => o.quality === 'CLEAR')
@@ -83,7 +97,7 @@ function comparar(
 
   const valorAnterior = maisPerto.o[indice]
   const valorAtual = ultima[indice]
-  const base = `Na safra anterior, nesta mesma época, estava em ${numero(valorAnterior)}`
+  const base = `No período anterior, nesta mesma época, estava em ${numero(valorAnterior)}`
   if (valorAnterior === 0) return base
   const diferenca = Math.round(((valorAtual - valorAnterior) / valorAnterior) * 100)
   if (diferenca === 0) return `${base} (igual)`

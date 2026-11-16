@@ -13,6 +13,7 @@ function periodo(inicio: string, observations: ImagemVigor[]): PeriodoVigor {
     end: '2026-12-31',
     partial: false,
     scenesTotal: observations.length,
+    scenesFailed: 0,
     scenesRead: observations.length,
     observations,
   }
@@ -64,7 +65,7 @@ describe('resumoDoVigor', () => {
     const anterior = periodo('2025-10-05', [img('2025-11-02', 0.6), img('2025-11-15', 0.9)])
     // Última imagem clara da atual: dia 41. Na anterior, a mais próxima (dia 41 = 15/11): 0,90 .
     expect(frase(atual, anterior, 'ndvi').comparacao).toBe(
-      'Na safra anterior, nesta mesma época, estava em 0,90 (11% abaixo)',
+      'No período anterior, nesta mesma época, estava em 0,90 (11% abaixo)',
     )
   })
 

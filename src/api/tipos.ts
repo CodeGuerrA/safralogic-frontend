@@ -1008,6 +1008,8 @@ export interface PeriodoVigor {
   partial: boolean
   scenesTotal: number
   scenesRead: number
+  /** Imagens que o provedor recusou ou não entregou; perguntar de novo na hora não melhora. */
+  scenesFailed: number
   observations: ImagemVigor[]
 }
 

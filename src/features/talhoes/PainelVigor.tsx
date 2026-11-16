@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CloudOff, MapPin, MapPinned, Satellite, Pencil } from 'lucide-react'
 import { toast } from 'sonner'
 import { buscarVigorDoTalhao } from '@/api/recursos'
@@ -13,7 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { formatarData, plural } from '@/lib/formatadores'
 import { PontoDoTalhaoDialog } from './PontoDoTalhaoDialog'
 import { GraficoVigor } from './vigor/GraficoVigor'
-import { frase, imagensSemNuvem, type IndiceVigor } from './vigor/resumoDoVigor'
+import { frase, imagensSemNuvem, umaPorData, type IndiceVigor } from './vigor/resumoDoVigor'
 
 const TITULO = 'Vigor da lavoura (NDVI)'
 /** Depois de tantas respostas parciais o servidor desistiu de completar: para de perguntar. */
@@ -43,7 +43,10 @@ export function PainelVigor({ talhao, fazenda }: PainelVigorProps) {
   const [indice, setIndice] = useState<IndiceVigor>('ndvi')
   const [pontoAberto, setPontoAberto] = useState(false)
   const temPonto = talhao.latitude != null && talhao.longitude != null
+  // Perguntas feitas desde a última vez que o contador zerou (novo ponto ou "Tentar de novo").
+  const [baseDeConsultas, setBaseDeConsultas] = useState(0)
 
+  const queryClient = useQueryClient()
   const vigor = useQuery({
     queryKey: ['vigor', talhao.id],
     queryFn: () => buscarVigorDoTalhao(talhao.id),
@@ -52,10 +55,25 @@ export function PainelVigor({ talhao, fazenda }: PainelVigorProps) {
     // Servidor devolve a série aos poucos na primeira vez (as imagens vão para o cache).
     refetchInterval: (consulta) =>
       consulta.state.data?.current?.partial &&
-      consulta.state.dataUpdateCount < MAXIMO_DE_NOVAS_CONSULTAS
+      consulta.state.dataUpdateCount - baseDeConsultas < MAXIMO_DE_NOVAS_CONSULTAS
         ? INTERVALO_DE_NOVA_CONSULTA_MS
         : false,
   })
+
+  const consultasFeitas = () => queryClient.getQueryState(['vigor', talhao.id])?.dataUpdateCount ?? 0
+
+  // Ponto novo: o servidor lê tudo de novo, e a contagem recomeça.
+  useEffect(() => {
+    setBaseDeConsultas(consultasFeitas())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [talhao.latitude, talhao.longitude])
+
+  const desistiu =
+    vigor.data?.current?.partial === true &&
+    consultasFeitas() - baseDeConsultas >= MAXIMO_DE_NOVAS_CONSULTAS
+
+  const atual = vigor.data?.current ? umaPorData(vigor.data.current) : null
+  const anterior = vigor.data?.previous ? umaPorData(vigor.data.previous) : null
 
   const dialogo = (
     <PontoDoTalhaoDialog
@@ -77,8 +95,9 @@ export function PainelVigor({ talhao, fazenda }: PainelVigorProps) {
   if (!temPonto || vigor.data?.availability === 'NO_LOCATION') {
     return (
       <>
-        <Secao titulo={TITULO}>
+        <Secao titulo={TITULO} tituloOculto>
           <Aviso
+            nivelDoTitulo="h3"
             icone={MapPinned}
             titulo="Marque o ponto do talhão no mapa"
             texto="O vigor da lavoura vem do satélite e é lido no ponto que você marcar. Escolha um ponto dentro do talhão."
@@ -115,12 +134,13 @@ export function PainelVigor({ talhao, fazenda }: PainelVigorProps) {
   } else if (vigor.data.availability === 'DISABLED') {
     corpo = (
       <Aviso
+        nivelDoTitulo="h3"
         icone={Satellite}
         titulo="O vigor da lavoura está desligado"
         texto="Esta função foi desligada neste ambiente. Peça ao administrador do sistema para ligá-la."
       />
     )
-  } else if (vigor.data.availability === 'UNAVAILABLE' || !vigor.data.current) {
+  } else if (vigor.data.availability === 'UNAVAILABLE' || !atual) {
     corpo = (
       <EstadoErro
         titulo="O satélite não respondeu agora"
@@ -128,29 +148,63 @@ export function PainelVigor({ talhao, fazenda }: PainelVigorProps) {
         aoTentarDeNovo={() => void vigor.refetch()}
       />
     )
-  } else if (vigor.data.current.observations.length === 0) {
+  } else if (atual.partial && atual.observations.length === 0) {
+    // Ainda lendo as primeiras imagens: nunca mostrar "sem imagem" antes da hora.
+    corpo = desistiu ? (
+      <Aviso
+        nivelDoTitulo="h3"
+        icone={CloudOff}
+        titulo="Algumas imagens não puderam ser lidas"
+        texto="O satélite não entregou as imagens deste período. Tente de novo em alguns minutos."
+        acao={
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setBaseDeConsultas(consultasFeitas())
+              void vigor.refetch()
+            }}
+          >
+            Tentar de novo
+          </Button>
+        }
+      />
+    ) : (
+      <div role="status" aria-busy="true" className="space-y-3">
+        <p className="text-corpo text-muted-foreground">
+          Lendo as imagens do satélite: {atual.scenesRead} de {atual.scenesTotal}.
+        </p>
+        <Skeleton className="rounded-controle h-64 w-full" />
+      </div>
+    )
+  } else if (atual.observations.length === 0) {
     corpo = (
       <Aviso
+        nivelDoTitulo="h3"
         icone={CloudOff}
         titulo="Nenhuma imagem de satélite neste período"
-        texto={`Não há imagens do satélite sobre o ponto do talhão entre ${formatarData(vigor.data.current.start)} e ${formatarData(vigor.data.current.end)}.`}
+        texto={`Não há imagens do satélite sobre o ponto do talhão entre ${formatarData(atual.start)} e ${formatarData(atual.end)}.`}
       />
     )
   } else {
     corpo = (
       <ConteudoDoVigor
-        atual={vigor.data.current}
-        anterior={vigor.data.previous}
+        atual={atual}
+        anterior={anterior}
         fonte={vigor.data.source}
         indice={indice}
         aoMudarIndice={setIndice}
+        desistiu={desistiu}
+        aoTentarDeNovo={() => {
+          setBaseDeConsultas(consultasFeitas())
+          void vigor.refetch()
+        }}
       />
     )
   }
 
   return (
     <>
-      <Secao titulo={TITULO} acao={vigor.data?.availability === 'AVAILABLE' ? editarPonto : undefined}>
+      <Secao titulo={TITULO} tituloOculto acao={vigor.isPending || vigor.data?.availability === 'DISABLED' ? undefined : editarPonto}>
         {corpo}
       </Secao>
       {dialogo}
@@ -164,9 +218,19 @@ interface ConteudoProps {
   readonly fonte: { name: string; resolutionMeters: number }
   readonly indice: IndiceVigor
   readonly aoMudarIndice: (indice: IndiceVigor) => void
+  readonly desistiu: boolean
+  readonly aoTentarDeNovo: () => void
 }
 
-function ConteudoDoVigor({ atual, anterior, fonte, indice, aoMudarIndice }: ConteudoProps) {
+function ConteudoDoVigor({
+  atual,
+  anterior,
+  fonte,
+  indice,
+  aoMudarIndice,
+  desistiu,
+  aoTentarDeNovo,
+}: ConteudoProps) {
   const { titulo, comparacao } = frase(atual, anterior, indice)
   const claras = imagensSemNuvem(atual)
   const ultimaClara = claras[claras.length - 1]
@@ -207,7 +271,7 @@ function ConteudoDoVigor({ atual, anterior, fonte, indice, aoMudarIndice }: Cont
             <line x1="0" x2="28" y1="5" y2="5" stroke="var(--primary)" strokeWidth="2.5" />
             <circle cx="14" cy="5" r="4" fill="var(--primary)" />
           </svg>
-          Safra atual, {atual.label}
+          Atual, {atual.label}
         </li>
         {anterior && (
           <li className="flex items-center gap-2">
@@ -223,7 +287,7 @@ function ConteudoDoVigor({ atual, anterior, fonte, indice, aoMudarIndice }: Cont
               />
               <path d="M14 1.5 L17.5 5 L14 8.5 L10.5 5 Z" fill="var(--muted-foreground)" />
             </svg>
-            Safra anterior, {anterior.label}
+            Anterior, {anterior.label}
           </li>
         )}
         <li className="flex items-center gap-2">
@@ -234,10 +298,18 @@ function ConteudoDoVigor({ atual, anterior, fonte, indice, aoMudarIndice }: Cont
         </li>
       </ul>
 
-      {atual.partial && (
+      {atual.partial && !desistiu && (
         <p role="status" className="text-meta text-muted-foreground">
           Lendo as imagens do satélite: {atual.scenesRead} de {atual.scenesTotal}. O gráfico
           completa sozinho.
+        </p>
+      )}
+      {atual.partial && desistiu && (
+        <p role="status" className="text-meta text-muted-foreground">
+          Algumas imagens não puderam ser lidas.{' '}
+          <button type="button" className="text-primary max-lg:min-h-11 underline" onClick={aoTentarDeNovo}>
+            Tentar de novo
+          </button>
         </p>
       )}
 
@@ -276,8 +348,8 @@ function TabelaDoVigor({
   readonly anterior: PeriodoVigor | null
 }) {
   const grupos = [
-    { periodo: atual, rotulo: 'Safra atual' },
-    ...(anterior ? [{ periodo: anterior, rotulo: 'Safra anterior' }] : []),
+    { periodo: atual, rotulo: 'Atual' },
+    ...(anterior ? [{ periodo: anterior, rotulo: 'Anterior' }] : []),
   ]
   return (
     <div className="max-h-80 overflow-auto px-3 pb-3">
@@ -285,7 +357,7 @@ function TabelaDoVigor({
         <caption className="sr-only">Valores de NDVI e EVI de cada imagem de satélite</caption>
         <thead>
           <tr className="text-meta text-muted-foreground text-left">
-            <th scope="col" className="py-2 pr-3 font-medium">Safra</th>
+            <th scope="col" className="py-2 pr-3 font-medium">Período</th>
             <th scope="col" className="py-2 pr-3 font-medium">Data</th>
             <th scope="col" className="py-2 pr-3 font-medium">NDVI</th>
             <th scope="col" className="py-2 pr-3 font-medium">EVI</th>
