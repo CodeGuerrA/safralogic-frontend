@@ -1,17 +1,18 @@
 import { useMemo, useState } from 'react'
-import { useQueries, useQueryClient } from '@tanstack/react-query'
+import { useQueries } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { toast } from 'sonner'
+import { ApiError } from '@/data/erro-da-api'
+import { fazendasOptions } from '@/features/fazendas/data/consultas'
+import { operacoesOptions, type Operacao } from '@/features/operacoes/data/consultas'
+import { produtoresOptions } from '@/features/produtores/data/consultas'
 import {
-  listarFazendas,
-  listarProdutores,
-  listarTalhoes,
-  listarOperacoes,
-  excluirTalhao,
-  restaurarTalhao,
-} from '@/api/recursos'
-import type { Operacao, Talhao } from '@/api/tipos'
-import { ApiError } from '@/api/client'
+  talhoesOptions,
+  useAtualizarTalhoes,
+  useExcluirTalhao,
+  useRestaurarTalhao,
+  type Talhao,
+} from '@/features/talhoes/data/lista'
 import { formatarArea } from '@/lib/formatadores'
 import { useCrudDialogs } from '@/lib/useCrudDialogs'
 import {
@@ -49,14 +50,16 @@ interface TalhaoNaTela extends Talhao {
 }
 
 export function TalhoesPage() {
-  const queryClient = useQueryClient()
+  const excluir = useExcluirTalhao()
+  const restaurar = useRestaurarTalhao()
+  const atualizarTalhoes = useAtualizarTalhoes()
 
   const [talhoes, fazendas, produtores, operacoes] = useQueries({
     queries: [
-      { queryKey: ['talhoes'], queryFn: listarTalhoes },
-      { queryKey: ['fazendas'], queryFn: listarFazendas },
-      { queryKey: ['produtores'], queryFn: listarProdutores },
-      { queryKey: ['operacoes'], queryFn: listarOperacoes },
+      talhoesOptions(),
+      fazendasOptions(),
+      produtoresOptions(),
+      operacoesOptions(),
     ],
   })
 
@@ -81,15 +84,14 @@ export function TalhoesPage() {
     setExcluindo(true)
     setErroExclusao(null)
     try {
-      await excluirTalhao(itemExclusao.id)
-      await queryClient.invalidateQueries({ queryKey: ['talhoes'] })
+      await excluir.mutateAsync(itemExclusao.id)
       aoMudarExclusaoAberta(false)
       const { id, name } = itemExclusao
       avisarExclusaoComDesfazer({
         titulo: 'Talhão excluído',
         descricao: name,
-        restaurar: () => restaurarTalhao(id),
-        aoRestaurar: () => queryClient.invalidateQueries({ queryKey: ['talhoes'] }),
+        restaurar: () => restaurar.mutateAsync(id),
+        aoRestaurar: atualizarTalhoes,
         tituloRestaurado: 'Talhão restaurado',
         descricaoRestaurado: DESCRICAO_TALHAO_RESTAURADO,
       })
