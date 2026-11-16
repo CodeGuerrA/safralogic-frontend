@@ -42,6 +42,9 @@ export default function AreaLidaNoMapa({ area, latitude, longitude }: AreaLidaNo
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         maxZoom={19}
+        // O app manda no-referrer (index.html) e o OpenStreetMap bloqueia (403) tile sem Referer. Só a origem,
+        // nunca o caminho: a URL da ficha leva o id do talhão.
+        referrerPolicy="origin"
       />
       <Rectangle
         bounds={limites}

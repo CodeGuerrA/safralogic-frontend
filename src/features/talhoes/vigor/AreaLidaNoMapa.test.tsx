@@ -10,8 +10,8 @@ vi.mock('react-leaflet', () => ({
       {children}
     </div>
   ),
-  TileLayer: ({ attribution }: { attribution: string }) => (
-    <div data-testid="tiles" data-attribution={attribution} />
+  TileLayer: ({ attribution, referrerPolicy }: { attribution: string; referrerPolicy: string }) => (
+    <div data-testid="tiles" data-attribution={attribution} data-referrer={referrerPolicy} />
   ),
   Rectangle: ({ bounds }: { bounds: unknown }) => (
     <div data-testid="quadrado" data-bounds={JSON.stringify(bounds)} />
@@ -38,23 +38,25 @@ describe('AreaLidaNoMapa', () => {
   it('o retângulo ocupa exatamente os limites da API, sem recalcular', () => {
     render(<AreaLidaNoMapa area={AREA} latitude={-13.45} longitude={-56.08} />)
 
-    expect(JSON.parse(screen.getByTestId('quadrado').dataset.bounds ?? '')).toEqual(
-      LIMITES,
-    )
+    expect(JSON.parse(screen.getByTestId('quadrado').dataset.bounds ?? '')).toEqual(LIMITES)
     expect(JSON.parse(screen.getByTestId('mapa').dataset.bounds ?? '')).toEqual(LIMITES)
   })
 
   it('o marcador fica no ponto do talhão', () => {
     render(<AreaLidaNoMapa area={AREA} latitude={-13.45} longitude={-56.08} />)
 
-    expect(JSON.parse(screen.getByTestId('ponto').dataset.position ?? '')).toEqual([
-      -13.45, -56.08,
-    ])
+    expect(JSON.parse(screen.getByTestId('ponto').dataset.position ?? '')).toEqual([-13.45, -56.08])
   })
 
   it('mantém a atribuição do OpenStreetMap, exigida pela licença', () => {
     render(<AreaLidaNoMapa area={AREA} latitude={-13.45} longitude={-56.08} />)
 
     expect(screen.getByTestId('tiles').dataset.attribution).toContain('OpenStreetMap')
+  })
+
+  it('pede os tiles com a origem como Referer, porque o app manda no-referrer e o OpenStreetMap bloqueia sem ele', () => {
+    render(<AreaLidaNoMapa area={AREA} latitude={-13.45} longitude={-56.08} />)
+
+    expect(screen.getByTestId('tiles').dataset.referrer).toBe('origin')
   })
 })
