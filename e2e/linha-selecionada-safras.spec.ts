@@ -63,7 +63,8 @@ test.describe('safras: linha em exibição e ação de colheita', () => {
     page,
   }) => {
     await simularTalhao(page, [
-      safra(3, 'Safra Soja 2026/27', 'ACTIVE', { harvestedBags: 9000 }),
+      // Sacas e preço lançados: sem pendência de colheita, a ação que sobra é a correção.
+      safra(3, 'Safra Soja 2026/27', 'ACTIVE', { harvestedBags: 9000, salePricePerBag: 120 }),
       safra(2, 'Safra Milho 2025/26', 'COMPLETED'),
     ])
     await abrir(page, '/talhoes/100?aba=safras')
