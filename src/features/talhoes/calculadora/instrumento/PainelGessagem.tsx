@@ -61,7 +61,7 @@ export function PainelGessagem(props: PropsPainel) {
           {MANUAIS.map((manual) => (
             <label
               key={manual.id}
-              className="border-border bg-card has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-primary/30 flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-2.5 transition-[border-color,background-color] duration-150 has-focus-visible:ring-4"
+              className="border-border bg-card has-checked:border-primary has-checked:bg-primary/5 flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-2.5 transition-[border-color,background-color] duration-150"
             >
               <input
                 type="radio"
@@ -69,7 +69,7 @@ export function PainelGessagem(props: PropsPainel) {
                 value={manual.id}
                 checked={entradas.gypsumMethod === manual.id}
                 onChange={() => alterar({ gypsumMethod: manual.id })}
-                className="accent-primary focus-visible:ring-ring mt-1 size-4 shrink-0 cursor-pointer focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                className="accent-primary mt-1 size-4 shrink-0 cursor-pointer"
               />
               <span className="space-y-0.5">
                 <span className="text-foreground block text-sm font-semibold">

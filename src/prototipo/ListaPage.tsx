@@ -194,7 +194,7 @@ export function ListaPage({
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
               placeholder="Buscar por nome, CPF ou CNPJ"
-              className="text-corpo border-input bg-card rounded-controle focus-visible:ring-ring h-11 w-full border pr-3 pl-10 focus-visible:ring-2 focus-visible:outline-none"
+              className="text-corpo border-input bg-card rounded-controle h-11 w-full border pr-3 pl-10"
             />
           </label>
 
@@ -229,7 +229,7 @@ export function ListaPage({
                   >
                     <a
                       href="#ficha"
-                      className="focus-visible:ring-ring rounded-controle flex min-w-0 items-center gap-3 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                      className="rounded-controle flex min-w-0 items-center gap-3"
                     >
                       <span
                         className="bg-muted text-meta grid size-10 shrink-0 place-items-center rounded-full font-semibold"

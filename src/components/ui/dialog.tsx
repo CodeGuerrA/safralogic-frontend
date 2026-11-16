@@ -29,7 +29,7 @@ export function DialogContent({
         {children}
         <Primitiva.Close
           aria-label="Fechar"
-          className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring absolute top-4 right-4 grid size-8 place-items-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:outline-none"
+          className="text-muted-foreground hover:bg-muted hover:text-foreground absolute top-4 right-4 grid size-8 place-items-center rounded-lg transition-colors"
         >
           <X className="size-4" aria-hidden />
         </Primitiva.Close>

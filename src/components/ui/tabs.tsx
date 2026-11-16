@@ -50,7 +50,7 @@ export function TabsTrigger({
   return (
     <Primitiva.Trigger
       className={cn(
-        'text-corpo text-muted-foreground hover:text-foreground focus-visible:ring-ring data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:border-primary -mb-px flex min-h-12 shrink-0 cursor-pointer items-center gap-2 border-b-2 border-transparent px-3 font-medium whitespace-nowrap transition-colors duration-150 select-none focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset sm:px-4',
+        'text-corpo text-muted-foreground hover:text-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:border-primary -mb-px flex min-h-12 shrink-0 cursor-pointer items-center gap-2 border-b-2 border-transparent px-3 font-medium whitespace-nowrap transition-colors duration-150 select-none focus-visible:-outline-offset-2 sm:px-4',
         className,
       )}
       {...props}
@@ -66,7 +66,7 @@ export function TabsContent({
   return (
     <Primitiva.Content
       className={cn(
-        'focus-visible:ring-ring p-4 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset sm:p-6',
+        'p-4 focus-visible:-outline-offset-2 sm:p-6',
         className,
       )}
       {...props}

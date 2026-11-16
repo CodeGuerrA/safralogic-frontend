@@ -361,7 +361,7 @@ export function IdentidadePage() {
               <input
                 defaultValue="85"
                 inputMode="decimal"
-                className="text-corpo border-input bg-card rounded-controle focus-visible:ring-ring h-11 w-full border px-3 tabular-nums focus-visible:ring-2 focus-visible:outline-none"
+                className="text-corpo border-input bg-card rounded-controle h-11 w-full border px-3 tabular-nums"
               />
               <span className="text-legenda text-muted-foreground block">
                 Informado na embalagem do calcário.

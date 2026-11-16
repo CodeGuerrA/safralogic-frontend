@@ -9,11 +9,10 @@ export function Textarea({ className, invalid, ...props }: TextareaProps) {
       aria-invalid={invalid || undefined}
       className={cn(
         'bg-card placeholder:text-muted-foreground min-h-24 w-full rounded-lg border px-3 py-2 text-sm transition-colors',
-        'focus-visible:ring-4 focus-visible:outline-none',
         'disabled:cursor-not-allowed disabled:opacity-60',
         invalid
-          ? 'border-destructive focus-visible:ring-destructive/20'
-          : 'border-input focus-visible:border-primary focus-visible:ring-primary/20',
+          ? 'border-destructive'
+          : 'border-input focus-visible:border-primary',
         className,
       )}
       {...props}

@@ -24,7 +24,7 @@ export const ROTULO_UNIDADE_CATION: Record<UnidadeCation, string> = {
 }
 
 export const CLASSE_SELECT =
-  'border-input bg-card focus-visible:border-primary focus-visible:ring-primary/20 h-11 w-full cursor-pointer rounded-lg border px-3 text-base transition-colors focus-visible:ring-4 focus-visible:outline-none sm:text-sm'
+  'border-input bg-card focus-visible:border-primary h-11 w-full cursor-pointer rounded-lg border px-3 text-base transition-colors sm:text-sm'
 
 /** Grupo de campos do painel: título como legenda, régua fina entre grupos. */
 export const CLASSE_GRUPO =

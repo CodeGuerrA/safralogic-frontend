@@ -67,7 +67,7 @@ function Campo({
         aria-invalid={!!erro}
         aria-describedby={descricao || undefined}
         className={cn(
-          'text-corpo bg-card rounded-controle focus-visible:ring-ring h-12 w-full border px-3 focus-visible:ring-2 focus-visible:outline-none',
+          'text-corpo bg-card rounded-controle h-12 w-full border px-3',
           erro ? 'border-destructive border-2' : 'border-input',
         )}
         {...registro}
