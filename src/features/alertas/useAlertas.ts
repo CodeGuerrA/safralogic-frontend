@@ -1,5 +1,10 @@
 import { useEffect } from 'react'
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
   contarAlertasNaoLidos,
@@ -40,7 +45,11 @@ export function haAlertaNaoLido(contagem: number | undefined, itens: readonly Al
   return (contagem ?? 0) > 0 || itens.some((a) => !a.read && !a.resolved)
 }
 
-export function useListaDeAlertas(pagina: number, incluirResolvidos: boolean, ativo = true) {
+export function useListaDeAlertas(
+  pagina: number,
+  incluirResolvidos: boolean,
+  ativo = true,
+) {
   const queryClient = useQueryClient()
   const consulta = useQuery({
     queryKey: [...CHAVE_ALERTAS, 'lista', pagina, incluirResolvidos],
@@ -67,7 +76,9 @@ export function useMarcarAlertaComoLido() {
     mutationFn: marcarAlertaComoLido,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: CHAVE_ALERTAS }),
     onError: () =>
-      toast.error('Não foi possível marcar como lido', { description: 'Tente de novo em instantes.' }),
+      toast.error('Não foi possível marcar como lido', {
+        description: 'Tente de novo em instantes.',
+      }),
   })
 }
 
@@ -75,8 +86,22 @@ export function useMarcarTodosComoLidos() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: marcarTodosAlertasComoLidos,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: CHAVE_ALERTAS }),
+    onSuccess: () => {
+      // Resposta na hora (Doherty): a contagem zera e as linhas perdem o destaque antes de a lista
+      // voltar do servidor; a consulta que vem em seguida confirma ou corrige.
+      queryClient.setQueryData(CHAVE_CONTAGEM, 0)
+      queryClient.setQueriesData<{ itens?: Alerta[] }>(
+        { queryKey: [...CHAVE_ALERTAS, 'lista'] },
+        (lista) =>
+          lista?.itens
+            ? { ...lista, itens: lista.itens.map((a) => ({ ...a, read: true })) }
+            : lista,
+      )
+      return queryClient.invalidateQueries({ queryKey: CHAVE_ALERTAS })
+    },
     onError: () =>
-      toast.error('Não foi possível marcar todos como lidos', { description: 'Tente de novo em instantes.' }),
+      toast.error('Não foi possível marcar todos como lidos', {
+        description: 'Tente de novo em instantes.',
+      }),
   })
 }

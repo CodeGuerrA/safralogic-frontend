@@ -1,15 +1,17 @@
+import { useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { BellOff, CheckCheck } from 'lucide-react'
+import { BellOff, Check, CheckCheck, ChevronRight } from 'lucide-react'
 import { TAMANHO_PAGINA_ALERTAS } from '@/api/recursos'
 import type { Alerta } from '@/api/tipos'
 import { Aviso } from '@/components/Aviso'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Button } from '@/components/ui/button'
-import { buttonVariants } from '@/components/ui/button-variants'
 import { DentroDaSuperficie } from '@/components/ui/moldura'
 import { SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
+import { GrupoDeAlertas } from './GrupoDeAlertas'
 import { ItemAlerta } from './ItemAlerta'
+import { agruparAlertas } from './tipoDeAlerta'
 import {
   haAlertaNaoLido,
   useContagemDeAlertas,
@@ -39,49 +41,102 @@ export function PainelAlertas({ aoFechar }: PainelAlertasProps) {
     aoFechar()
   }
 
+  const statusRef = useRef<HTMLParagraphElement>(null)
+
+  /** O botão some quando tudo está lido; o foco vai ao aviso, para o teclado não cair no corpo da página. */
+  function marcarTodosComoLidos() {
+    marcarTodos.mutate(undefined, { onSuccess: () => statusRef.current?.focus() })
+  }
+
+  const marcados = marcarTodos.data?.updated ?? 0
+  const naoLidos = Math.max(
+    contagem.data ?? 0,
+    itens.filter((a) => !a.read && !a.resolved).length,
+  )
+
   return (
     <>
-      <div className="border-border border-b px-4 pt-4 pr-16 pb-3 sm:px-6 sm:pr-16">
+      <div className="px-4 pt-4 pr-16 pb-3 sm:px-6 sm:pr-16">
         <SheetTitle className="text-destaque font-semibold">Alertas</SheetTitle>
         <SheetDescription className="sr-only">
           Avisos sobre operações atrasadas, risco climático e laudos de solo vencidos
         </SheetDescription>
-        <Button
-          variant="secondary"
-          className="mt-3"
-          disabled={!haNaoLido || marcarTodos.isPending}
-          onClick={() => marcarTodos.mutate()}
-        >
-          <CheckCheck aria-hidden />
-          Marcar todos como lidos
-        </Button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <DentroDaSuperficie.Provider value={true}>
-          <ConteudoDoPainel
-            carregando={lista.isPending}
-            erro={lista.isError ? lista.error : null}
-            itens={itens}
-            aoTentarDeNovo={() => void lista.refetch()}
-            aoAbrir={abrir}
-            aoMarcarLido={(alerta) => marcarLido.mutate(alerta.id)}
-          />
-        </DentroDaSuperficie.Provider>
-      </div>
-
-      <div className="border-border border-t px-4 py-3 sm:px-6">
-        {total > TAMANHO_PAGINA_ALERTAS && (
-          <p className="text-meta text-muted-foreground mb-2">
-            Mostrando {itens.length} de {total} alertas abertos
+      <div className="border-border bg-card rounded-cartao mx-4 mb-4 flex min-h-0 flex-col overflow-hidden border sm:mx-6 sm:mb-6">
+        {/* 45 px = botão de 44 px + filete: a faixa tem a mesma altura com e sem o botão */}
+        <div className="border-border flex min-h-[45px] items-center justify-between gap-x-3 border-b pr-2 pl-4 sm:pl-6">
+          <p
+            ref={statusRef}
+            role="status"
+            tabIndex={-1}
+            className="text-meta text-muted-foreground min-w-0 focus-visible:[outline-offset:var(--ring-inset)]"
+          >
+            {naoLidos === 0 && marcados > 0 ? (
+              <span className="text-foreground inline-flex items-center gap-1.5 font-medium">
+                <Check aria-hidden className="text-success-strong size-4 shrink-0" />
+                {textoDosMarcados(marcados)}
+              </span>
+            ) : (
+              textoDosNaoLidos(naoLidos)
+            )}
           </p>
-        )}
-        <Link to="/alertas" onClick={aoFechar} className={buttonVariants({ variant: 'secondary' })}>
-          Ver todos os alertas
-        </Link>
+          {haNaoLido && (
+            <Button
+              variant="ghost"
+              disabled={marcarTodos.isPending}
+              onClick={marcarTodosComoLidos}
+            >
+              <CheckCheck aria-hidden />
+              Marcar todos como lidos
+            </Button>
+          )}
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <DentroDaSuperficie.Provider value={true}>
+            <ConteudoDoPainel
+              carregando={lista.isPending}
+              erro={lista.isError ? lista.error : null}
+              itens={itens}
+              aoTentarDeNovo={() => void lista.refetch()}
+              aoAbrir={abrir}
+              aoMarcarLido={(alerta) => marcarLido.mutate(alerta.id)}
+            />
+          </DentroDaSuperficie.Provider>
+        </div>
+
+        <div className="border-border border-t">
+          {total > TAMANHO_PAGINA_ALERTAS && (
+            <p className="text-meta text-muted-foreground px-4 pt-3 sm:px-6">
+              Mostrando {itens.length} de {total} alertas abertos
+            </p>
+          )}
+          <Link
+            to="/alertas"
+            onClick={aoFechar}
+            className="text-corpo hover:bg-muted/60 flex min-h-11 items-center justify-between gap-3 px-4 py-2 font-medium transition-colors duration-150 focus-visible:[outline-offset:var(--ring-inset)] motion-reduce:transition-none sm:px-6"
+          >
+            Ver todos os alertas
+            <ChevronRight aria-hidden className="text-muted-foreground size-4" />
+          </Link>
+        </div>
       </div>
     </>
   )
+}
+
+/** "8 alertas marcados como lidos": a confirmação de "Marcar todos", em palavras, até chegar alerta novo. */
+function textoDosMarcados(quantidade: number): string {
+  return quantidade === 1
+    ? '1 alerta marcado como lido'
+    : `${quantidade} alertas marcados como lidos`
+}
+
+/** "2 não lidos" / "Tudo lido": o estado em palavras, no alto da caixa. */
+function textoDosNaoLidos(quantidade: number): string {
+  if (quantidade === 0) return 'Tudo lido'
+  return quantidade === 1 ? '1 não lido' : `${quantidade} não lidos`
 }
 
 interface ConteudoDoPainelProps {
@@ -103,15 +158,21 @@ function ConteudoDoPainel({
 }: ConteudoDoPainelProps) {
   if (carregando) {
     return (
-      <div role="status" aria-label="Carregando alertas" className="space-y-4 p-4 sm:p-6">
-        <Skeleton className="h-20 w-full" />
-        <Skeleton className="h-20 w-full" />
-        <Skeleton className="h-20 w-full" />
+      <div role="status" aria-label="Carregando alertas" className="space-y-3 p-4 sm:p-6">
+        <Skeleton className="h-12 w-full" />
+        <Skeleton className="h-12 w-full" />
+        <Skeleton className="h-12 w-full" />
       </div>
     )
   }
   if (erro) {
-    return <EstadoErro titulo="Não foi possível carregar os alertas" erro={erro} aoTentarDeNovo={aoTentarDeNovo} />
+    return (
+      <EstadoErro
+        titulo="Não foi possível carregar os alertas"
+        erro={erro}
+        aoTentarDeNovo={aoTentarDeNovo}
+      />
+    )
   }
   if (itens.length === 0) {
     return (
@@ -124,9 +185,24 @@ function ConteudoDoPainel({
   }
   return (
     <ul className="divide-border divide-y">
-      {itens.map((alerta) => (
-        <ItemAlerta key={alerta.id} alerta={alerta} aoAbrir={aoAbrir} aoMarcarLido={aoMarcarLido} />
-      ))}
+      {agruparAlertas(itens).map((entrada) =>
+        entrada.tipo === 'grupo' ? (
+          <GrupoDeAlertas
+            key={`grupo-${entrada.tipoAlerta}`}
+            tipo={entrada.tipoAlerta}
+            alertas={entrada.alertas}
+            aoAbrir={aoAbrir}
+            aoMarcarLido={aoMarcarLido}
+          />
+        ) : (
+          <ItemAlerta
+            key={entrada.alerta.id}
+            alerta={entrada.alerta}
+            aoAbrir={aoAbrir}
+            aoMarcarLido={aoMarcarLido}
+          />
+        ),
+      )}
     </ul>
   )
 }
