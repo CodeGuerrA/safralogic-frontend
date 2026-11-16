@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { login as apiLogin, logout as apiLogout } from '@/api/auth'
+import { login as apiLogin, logout as apiLogout, renovarSessao } from '@/api/auth'
 import { setSessionExpiredHandler } from '@/api/client'
-import { getUserInfo, type UserInfo } from '@/api/tokens'
+import { clearTokens, getUserInfo, type UserInfo } from '@/api/tokens'
 import { AuthContext } from './auth-context'
 
 export function AuthProvider({ children }: { readonly children: ReactNode }) {
@@ -33,9 +33,20 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
     navigate('/login', { replace: true })
   }, [navigate])
 
+  const refreshUser = useCallback(async () => {
+    if (await renovarSessao()) {
+      setUser(getUserInfo())
+      return
+    }
+    // Renovar falhou: o servidor encerrou a sessão (como na troca de e-mail confirmada)
+    clearTokens()
+    setUser(null)
+    navigate('/login', { replace: true, state: { expirada: true } })
+  }, [navigate])
+
   const value = useMemo(
-    () => ({ user, isAuthenticated: user !== null, signIn, signOut }),
-    [user, signIn, signOut],
+    () => ({ user, isAuthenticated: user !== null, signIn, signOut, refreshUser }),
+    [user, signIn, signOut, refreshUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

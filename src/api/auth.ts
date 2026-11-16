@@ -35,6 +35,24 @@ export async function logout() {
   clearTokens()
 }
 
+/**
+ * Renova o token de acesso agora. Depois de a troca de e-mail ser confirmada o servidor encerra as
+ * sessões: aí a renovação falha (devolve false) e quem chamou leva a pessoa ao login; se der certo,
+ * o token novo já traz o e-mail atual.
+ */
+export async function renovarSessao(): Promise<boolean> {
+  const refreshToken = getRefreshToken()
+  if (!refreshToken) return false
+  try {
+    const dados = await api.post<LoginResponse>('/auth/refresh-token', { refreshToken })
+    if (!dados?.accessToken) return false
+    setTokens(dados.accessToken, dados.refreshToken)
+    return true
+  } catch {
+    return false
+  }
+}
+
 export function forgotPassword(email: string) {
   return api.post('/auth/forgot-password', { email })
 }
