@@ -4,6 +4,12 @@ import userEvent from '@testing-library/user-event'
 import { renderComProviders } from '@/test/render'
 import { PainelOperacoes } from './PainelOperacoes'
 
+const toastSucesso = vi.hoisted(() => vi.fn())
+vi.mock('sonner', async () => {
+  const real = await vi.importActual<typeof import('sonner')>('sonner')
+  return { ...real, toast: { ...real.toast, success: toastSucesso } }
+})
+
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -16,6 +22,16 @@ function mockApi() {
     const url = String(input)
     if (url.includes('/operations') && init?.method === 'DELETE') {
       return new Response(null, { status: 204 })
+    }
+    if (url.endsWith('/restore') && init?.method === 'POST') {
+      return json({
+        id: 500,
+        fieldId: 100,
+        type: 'SPRAYING',
+        status: 'PENDING',
+        date: '2026-08-20',
+        time: '06:00:00',
+      })
     }
     if (url.includes('/reopen')) {
       return json({
@@ -76,6 +92,7 @@ function mockApi() {
 describe('PainelOperacoes', () => {
   afterEach(() => {
     vi.restoreAllMocks()
+    toastSucesso.mockClear()
   })
 
   it('lista só as operações deste talhão, não as de outro', async () => {
@@ -163,6 +180,33 @@ describe('PainelOperacoes', () => {
       const chamada = fetchMock.mock.calls.find(
         ([url, init]) =>
           String(url).endsWith('/operations/500') && init?.method === 'DELETE',
+      )
+      expect(chamada).toBeDefined()
+    })
+  })
+
+  it('depois de excluir, o aviso traz "Desfazer", que chama restore', async () => {
+    const fetchMock = mockApi()
+    const usuario = userEvent.setup()
+    renderComProviders(<PainelOperacoes talhaoId={100} />)
+
+    const linha = (await screen.findByText('Pulverização')).closest('tr')!
+    await usuario.click(within(linha).getByRole('button', { name: /^Excluir/ }))
+    await usuario.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Excluir' }),
+    )
+
+    await waitFor(() => expect(toastSucesso).toHaveBeenCalled())
+    const [titulo, opcoes] = toastSucesso.mock.calls[0]!
+    expect(titulo).toBe('Operação excluída')
+    expect(opcoes.action.label).toBe('Desfazer')
+    expect(opcoes.duration).toBe(8000)
+
+    opcoes.action.onClick()
+    await waitFor(() => {
+      const chamada = fetchMock.mock.calls.find(
+        ([url, init]) =>
+          String(url).endsWith('/operations/500/restore') && init?.method === 'POST',
       )
       expect(chamada).toBeDefined()
     })

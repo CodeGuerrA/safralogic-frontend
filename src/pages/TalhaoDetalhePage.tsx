@@ -6,6 +6,7 @@ import {
   listarFazendas,
   listarTalhoes,
   excluirTalhao,
+  restaurarTalhao,
   listarOperacoes,
   listarVisitasDoTalhao,
   listarAnalisesSolo,
@@ -13,6 +14,10 @@ import {
 } from '@/api/recursos'
 import { ApiError } from '@/api/client'
 import { toast } from 'sonner'
+import {
+  avisarExclusaoComDesfazer,
+  DESCRICAO_TALHAO_RESTAURADO,
+} from '@/lib/desfazerExclusao'
 import { EstadoErro } from '@/components/EstadoErro'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { Button } from '@/components/ui/button'
@@ -117,7 +122,15 @@ export function TalhaoDetalhePage() {
     try {
       await excluirTalhao(talhao.id)
       await queryClient.invalidateQueries({ queryKey: ['talhoes'] })
-      toast.success('Talhão excluído', { description: talhao.name })
+      const { id, name } = talhao
+      avisarExclusaoComDesfazer({
+        titulo: 'Talhão excluído',
+        descricao: name,
+        restaurar: () => restaurarTalhao(id),
+        aoRestaurar: () => queryClient.invalidateQueries({ queryKey: ['talhoes'] }),
+        tituloRestaurado: 'Talhão restaurado',
+        descricaoRestaurado: DESCRICAO_TALHAO_RESTAURADO,
+      })
       navigate(talhao.farmId ? `/fazendas/${talhao.farmId}` : '/talhoes')
     } catch (error) {
       setErroExclusao(
