@@ -89,7 +89,7 @@ function operacoes(qtd: number) {
     time: '08:00:00',
     area: 120.5,
     productDescription:
-      i === 0 ? 'Fungicida sistêmico de amplo espectro Premium' : undefined,
+      i === 0 ? `Fungicida sistêmico ${'AmploEspectro'.repeat(9)}` : undefined, // pior caso: 130 caracteres, quase sem espaço
   }))
 }
 
