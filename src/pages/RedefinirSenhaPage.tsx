@@ -5,8 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { campoConfirmacaoSenha, campoEmail, SENHAS_DIFERENTES, senhasConferem } from '@/lib/validacoes'
 import { CheckCircle2, TriangleAlert } from 'lucide-react'
-import { resetPassword } from '@/api/auth'
-import { ApiError } from '@/api/client'
+import { ApiError, useRedefinirSenha } from '@/features/auth/data/senha'
 import { PaginaPublica } from '@/components/layout/PaginaPublica'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -32,6 +31,7 @@ interface LocationState {
 
 export function RedefinirSenhaPage() {
   const navigate = useNavigate()
+  const redefinir = useRedefinirSenha()
   const location = useLocation()
   const state = location.state as LocationState | null
 
@@ -56,7 +56,11 @@ export function RedefinirSenhaPage() {
   const onSubmit = handleSubmit(async (dados) => {
     setErroApi(null)
     try {
-      await resetPassword(dados.email, dados.code, dados.newPassword)
+      await redefinir.mutateAsync({
+        email: dados.email,
+        code: dados.code,
+        newPassword: dados.newPassword,
+      })
       setConcluido(true)
     } catch (error) {
       setErroApi(
