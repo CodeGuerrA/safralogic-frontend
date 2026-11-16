@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'
 import { formatarData } from '@/lib/formatadores'
+import { idDoCampoDeCusto } from './idDoCampoDeCusto'
 
 interface LinhaDeCustoPendenteProps {
   readonly operacao: Operacao
@@ -18,9 +19,6 @@ interface LinhaDeCustoPendenteProps {
   readonly aoSair: () => void
   readonly aoSalvar: () => void
 }
-
-/** O id do campo da linha: o diálogo usa o mesmo para devolver o foco depois de salvar. */
-export const idDoCampoDeCusto = (operacaoId: number) => `custo-operacao-${operacaoId}`
 
 /** Uma operação sem custo: quem é, o campo em reais, o erro da linha e o seu Salvar. */
 export function LinhaDeCustoPendente({

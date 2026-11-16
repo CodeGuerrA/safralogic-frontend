@@ -13,7 +13,8 @@ import {
   useCustoDaOperacao,
   useOperacoesSemCusto,
 } from './data/custoPendente'
-import { LinhaDeCustoPendente, idDoCampoDeCusto } from './LinhaDeCustoPendente'
+import { idDoCampoDeCusto } from './idDoCampoDeCusto'
+import { LinhaDeCustoPendente } from './LinhaDeCustoPendente'
 
 interface InformarCustoDialogProps {
   readonly aberto: boolean
