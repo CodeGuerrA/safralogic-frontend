@@ -53,7 +53,7 @@ export function AcoesLinha({
           size="sm"
           onClick={so(aoSelecionar)}
           aria-label={`${rotulo}: ${descricao}`}
-          className="max-lg:h-11 max-md:first:-ml-3 md:last:-mr-3"
+          className="max-lg:h-11 max-md:first:-ml-3 max-md:first:focus-visible:outline-offset-(--ring-inset) md:last:-mr-3"
         >
           <Icone aria-hidden />
           {rotulo}
@@ -65,7 +65,7 @@ export function AcoesLinha({
           size="sm"
           onClick={so(aoEditar)}
           aria-label={`Editar ${descricao}`}
-          className="max-lg:h-11 max-md:first:-ml-3 md:last:-mr-3"
+          className="max-lg:h-11 max-md:first:-ml-3 max-md:first:focus-visible:outline-offset-(--ring-inset) md:last:-mr-3"
         >
           <Pencil aria-hidden />
           Editar
@@ -77,7 +77,7 @@ export function AcoesLinha({
           size="sm"
           onClick={so(aoExcluir)}
           aria-label={`Excluir ${descricao}`}
-          className="text-destructive-strong hover:bg-destructive-subtle hover:text-destructive-strong ml-1 max-lg:h-11 max-md:first:-ml-3 md:last:-mr-3"
+          className="text-destructive-strong hover:bg-destructive-subtle hover:text-destructive-strong ml-1 max-lg:h-11 max-md:first:-ml-3 max-md:first:focus-visible:outline-offset-(--ring-inset) md:last:-mr-3"
         >
           <Trash2 aria-hidden />
           Excluir

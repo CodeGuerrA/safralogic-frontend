@@ -46,6 +46,9 @@ describe('anel de foco', () => {
 
   it('o token --ring existe e a regra global usa outline', () => {
     expect(indexCss).toMatch(/--ring:\s*#[0-9a-fA-F]{6}/)
+    // Carlos, 16/11/2026: anel de 3 px.
+    expect(indexCss).toMatch(/--ring-width:\s*3px/)
+    expect(indexCss).toMatch(/:focus-visible\s*\{[^}]*outline-width:\s*var\(--ring-width\)[^}]*\}/)
     expect(indexCss).toMatch(/:focus-visible\s*\{[^}]*outline-ring[^}]*\}/)
     expect(indexCss).toMatch(/\.moldura :focus-visible\s*\{[^}]*outline-white[^}]*\}/)
   })

@@ -153,7 +153,8 @@ export function FazendasPage() {
       {
         accessorKey: 'fieldCount',
         header: 'Talhões',
-        meta: { celular: 'oculta' },
+        // Talhões e área saem abaixo de 1280 px (estão na ficha): a 1024 a tabela rolava de lado.
+        meta: { celular: 'oculta', aPartirDe: 'xl' },
         cell: ({ row }) =>
           row.original.fieldCount === 0 ? (
             <span className="text-muted-foreground">Nenhum</span>
@@ -164,7 +165,7 @@ export function FazendasPage() {
       {
         accessorKey: 'areaTotal',
         header: 'Área total',
-        meta: { celular: 'oculta' },
+        meta: { celular: 'oculta', aPartirDe: 'xl' },
         cell: ({ row }) =>
           row.original.areaTotal > 0 ? (
             <span className="tabular-nums">{formatarArea(row.original.areaTotal)}</span>
