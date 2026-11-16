@@ -1,12 +1,5 @@
 import { useState } from 'react'
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { ApiError } from '@/api/client'
-import {
-  TAMANHO_DA_PAGINA_DE_CUSTO,
-  informarCustoDaOperacao,
-  listarOperacoesSemCusto,
-} from '@/api/recursos'
 import type { Ciclo, Operacao } from '@/api/tipos'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Paginacao } from '@/components/Paginacao'
@@ -14,7 +7,12 @@ import { Button } from '@/components/ui/button'
 import { ModalPadrao } from '@/components/ui/modal-padrao'
 import { Skeleton } from '@/components/ui/skeleton'
 import { lerCusto } from '@/features/operacoes/custo'
-import { invalidarOperacoes } from '@/features/operacoes/invalidarOperacoes'
+import {
+  TAMANHO_DA_PAGINA_DE_CUSTO,
+  lerFalhaDoCusto,
+  useCustoDaOperacao,
+  useOperacoesSemCusto,
+} from './data/custoPendente'
 import { LinhaDeCustoPendente } from './LinhaDeCustoPendente'
 
 interface InformarCustoDialogProps {
@@ -23,17 +21,10 @@ interface InformarCustoDialogProps {
   readonly safra: Ciclo
 }
 
-/** Código que o servidor manda quando a safra já foi encerrada. */
-const SAFRA_ENCERRADA = 'OPERATION_COST_CYCLE_COMPLETED'
 const MENSAGEM_SAFRA_ENCERRADA =
   'Safra encerrada: o custo não muda depois do encerramento.'
 /** Tempo da saída da linha salva; sem movimento para quem pede menos movimento. */
 const SAIDA_MS = 150
-
-const codigoDoErro = (erro: unknown): string | undefined =>
-  erro instanceof ApiError && typeof erro.details === 'object' && erro.details !== null
-    ? (erro.details as { code?: string }).code
-    : undefined
 
 const pedeMenosMovimento = () =>
   typeof window.matchMedia === 'function' &&
@@ -66,7 +57,7 @@ export function InformarCustoDialog({
   aoMudarAberto,
   safra,
 }: InformarCustoDialogProps) {
-  const queryClient = useQueryClient()
+  const custo = useCustoDaOperacao()
   const [pagina, setPagina] = useState(0)
   const [campos, setCampos] = useState<Record<number, string>>({})
   const [erros, setErros] = useState<Record<number, string>>({})
@@ -74,12 +65,7 @@ export function InformarCustoDialog({
   const [saindo, setSaindo] = useState<ReadonlySet<number>>(new Set())
   const [encerrada, setEncerrada] = useState(false)
 
-  const lista = useQuery({
-    queryKey: ['operacoes-da-safra', safra.id, 'sem-custo', pagina],
-    queryFn: () => listarOperacoesSemCusto(safra.id, pagina),
-    enabled: aberto,
-    placeholderData: keepPreviousData,
-  })
+  const lista = useOperacoesSemCusto(safra.id, pagina, aberto)
   const itens = lista.data?.itens ?? []
   const total = lista.data?.totalItens ?? 0
   const totalPaginas = lista.data?.totalPaginas ?? 0
@@ -131,7 +117,7 @@ export function InformarCustoDialog({
     }
     setSalvando((atuais) => comMarca(atuais, operacao.id, true))
     try {
-      await informarCustoDaOperacao(operacao.id, leitura.valor)
+      await custo.gravar(operacao.id, leitura.valor)
       setSaindo((atuais) => comMarca(atuais, operacao.id, true))
       setCampos((atuais) => {
         const resto = { ...atuais }
@@ -139,19 +125,13 @@ export function InformarCustoDialog({
         return resto
       })
       if (!pedeMenosMovimento()) await esperar(SAIDA_MS)
-      await invalidarOperacoes(queryClient)
+      await custo.recalcular()
       toast.success('Custo salvo')
       focarDepois(vizinha ? `custo-operacao-${vizinha.id}` : 'custo-voltar')
     } catch (error) {
-      if (codigoDoErro(error) === SAFRA_ENCERRADA) setEncerrada(true)
-      else
-        setErros((atuais) => ({
-          ...atuais,
-          [operacao.id]:
-            error instanceof ApiError
-              ? error.message
-              : 'Não foi possível salvar o custo. Tente de novo.',
-        }))
+      const falha = lerFalhaDoCusto(error)
+      if (falha.tipo === 'safra-encerrada') setEncerrada(true)
+      else setErros((atuais) => ({ ...atuais, [operacao.id]: falha.texto }))
     } finally {
       setSalvando((atuais) => comMarca(atuais, operacao.id, false))
     }
