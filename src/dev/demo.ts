@@ -1113,7 +1113,7 @@ function tratarLaudosDoTalhao({ url, metodo, formData }: ContextoRequisicao): Re
     return resposta(analisesSolo.filter((a) => a.fieldId === fieldId))
   }
   const arquivo = formData.get('file')
-  if (!(arquivo instanceof File)) {
+  if (arquivo === null || typeof arquivo === 'string') {
     return resposta({ messages: ['Arquivo ausente.'] }, 400)
   }
   const objectKey = `demo/${fieldId}/${proximoId(analisesSolo)}-${arquivo.name}`
@@ -1207,7 +1207,7 @@ function tratarUploadFotoVisita({ url, metodo, formData }: ContextoRequisicao): 
   const id = Number(idVisitaFoto)
   const alvo = visitas.find((v) => v.id === id)
   const arquivo = formData.get('file')
-  if (!alvo || !(arquivo instanceof File)) {
+  if (!alvo || arquivo === null || typeof arquivo === 'string') {
     return resposta({ messages: ['Visita ou arquivo ausente.'] }, 400)
   }
   const objectKey = `demo/visits/${id}/${proximoId(analisesSolo) + Date.now()}-${arquivo.name}`
@@ -1983,16 +1983,15 @@ function instalarInterceptador() {
   const original = globalThis.fetch.bind(globalThis)
 
   const responder = async (entrada: RequestInfo | URL, init?: RequestInit) => {
-    const url = String(entrada instanceof Request ? entrada.url : entrada)
+    const url = urlDaEntrada(entrada)
     const metodo = (init?.method ?? 'GET').toUpperCase()
 
     // Latência de mentira: sem ela o esqueleto de carregamento nunca aparece,
     // e é justamente uma das coisas que vale revisar.
     await new Promise((r) => setTimeout(r, 400))
 
-    // Upload de análise de solo/foto manda FormData, não JSON — só faz parse
-    // quando o corpo é mesmo uma string serializada.
-    const formData = init?.body instanceof FormData ? init.body : null
+    // JSON só quando o corpo é mesmo uma string serializada.
+    const formData = await formDataDoCorpo(url, init)
     const corpo =
       typeof init?.body === 'string'
         ? (JSON.parse(init.body) as Record<string, unknown>)
@@ -2016,7 +2015,7 @@ function instalarInterceptador() {
   const estado = globalThis as typeof globalThis & { __demoPendentes?: number }
   estado.__demoPendentes = 0
   globalThis.fetch = async (entrada: RequestInfo | URL, init?: RequestInit) => {
-    const url = String(entrada instanceof Request ? entrada.url : entrada)
+    const url = urlDaEntrada(entrada)
     if (!url.includes('/api/v1/')) return original(entrada, init)
     estado.__demoPendentes = (estado.__demoPendentes ?? 0) + 1
     try {
@@ -2126,3 +2125,20 @@ export function ativarDemoSePedido() {
     'background:#047857;color:white;padding:2px 6px',
   )
 }
+/** O endereço pedido, venha como texto, `URL` (`href`) ou `Request` (`url`). */
+function urlDaEntrada(entrada: RequestInfo | URL): string {
+  if (typeof entrada === 'string') return entrada
+  return 'url' in entrada ? entrada.url : entrada.href
+}
+
+/**
+ * Upload (análise de solo, foto da visita) manda FormData. O demo lê o corpo como o servidor lê:
+ * pelo `content-type` multipart que o navegador põe no pedido. Só roda no navegador (main.tsx e e2e).
+ */
+async function formDataDoCorpo(url: string, init?: RequestInit): Promise<FormData | null> {
+  if (init?.body == null || typeof init.body === 'string') return null
+  const pedido = new Request(url, init)
+  const tipo = pedido.headers.get('content-type') ?? ''
+  return tipo.startsWith('multipart/form-data') ? pedido.formData() : null
+}
+
