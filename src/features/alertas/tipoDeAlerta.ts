@@ -17,7 +17,7 @@ interface ConfigDoTipo {
 }
 
 /** Texto e ícone por tipo: o tipo é sempre dito em palavras, a cor e o ícone só ajudam. */
-export const CONFIG_DO_TIPO: Record<TipoAlerta, ConfigDoTipo> = {
+const CONFIG_DO_TIPO: Record<TipoAlerta, ConfigDoTipo> = {
   OVERDUE_OPERATION: {
     rotulo: 'Operação atrasada',
     icone: CalendarClock,
@@ -99,7 +99,7 @@ export function detalheDoAlerta(alerta: Alerta): string {
 }
 
 /** Plural de cada tipo, para a linha do grupo: "3 operações atrasadas". */
-export const PLURAL_DO_TIPO: Record<TipoAlerta, string> = {
+const PLURAL_DO_TIPO: Record<TipoAlerta, string> = {
   OVERDUE_OPERATION: 'operações atrasadas',
   WEATHER_RISK: 'riscos climáticos',
   SOIL_REPORT_EXPIRED: 'laudos de solo vencidos',
