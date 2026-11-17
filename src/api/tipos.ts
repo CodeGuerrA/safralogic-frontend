@@ -1190,7 +1190,11 @@ export interface SerieVigor {
 
 // ── Alertas e lembretes ────────────────────────────────────────────────────
 
-export type TipoAlerta = 'OVERDUE_OPERATION' | 'WEATHER_RISK' | 'SOIL_REPORT_EXPIRED'
+export type TipoAlerta =
+  | 'OVERDUE_OPERATION'
+  | 'WEATHER_RISK'
+  | 'SOIL_REPORT_EXPIRED'
+  | 'ZARC_PLANTING_OUT_OF_WINDOW'
 
 export type GravidadeAlerta = 'HIGH' | 'MEDIUM'
 
