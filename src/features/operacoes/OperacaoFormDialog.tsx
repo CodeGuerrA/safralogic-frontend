@@ -5,6 +5,7 @@ import {
   custoPrevistoDaLinha,
   useInsumosDaOperacao,
 } from '@/features/estoque/useInsumosDaOperacao'
+import { AvisoJanelaPlantio } from '@/features/zarc/AvisoJanelaPlantio'
 import { ModalPadrao } from '@/components/ui/modal-padrao'
 import { FormSection } from '@/components/ui/form-section'
 import { Input } from '@/components/ui/input'
@@ -235,6 +236,11 @@ export function OperacaoFormDialog({
             -- a análise climática não acontecia, e nada na tela denunciava isso.
           */}
         <PainelRiscoClimatico
+          fieldId={talhaoEfetivo ?? 0}
+          type={tipoSelecionado}
+          date={dataSelecionada}
+        />
+        <AvisoJanelaPlantio
           fieldId={talhaoEfetivo ?? 0}
           type={tipoSelecionado}
           date={dataSelecionada}
