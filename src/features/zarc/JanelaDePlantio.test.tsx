@@ -219,6 +219,33 @@ describe('JanelaDePlantio', () => {
     await waitFor(() => expect(toastSucesso).toHaveBeenCalledWith('Grupo de solo salvo no talhão'))
   })
 
+  it('cada grupo de solo mostra o que quer dizer, lido junto da opção', async () => {
+    simular(
+      janela({
+        soilSource: null,
+        soilOptions: [
+          { code: 11, label: 'AD1' },
+          { code: 13, label: 'AD3' },
+        ],
+      }),
+    )
+    renderizar()
+    const usuario = userEvent.setup()
+
+    await usuario.click(await screen.findByRole('combobox', { name: 'Grupo de solo' }))
+
+    const opcao = await screen.findByRole('option', { name: 'AD1' })
+    expect(
+      within(opcao).getByText('Guarda menos água: de 0,34 a 0,46 mm por cm de solo'),
+    ).toBeInTheDocument()
+    expect(opcao).toHaveAccessibleDescription(
+      'Guarda menos água: de 0,34 a 0,46 mm por cm de solo',
+    )
+    expect(screen.getByRole('option', { name: 'AD3' })).toHaveAccessibleDescription(
+      'De 0,61 a 0,80 mm de água por cm de solo',
+    )
+  })
+
   it('com o solo vindo do laudo, escolher outro grupo só consulta e não grava', async () => {
     const urls = simular(janela())
     const gravacoes = capturarGravacoes()

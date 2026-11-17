@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { descricaoDoSolo } from './descricaoDoSolo'
 import { mensagemDoErroZarc } from './data/mensagemDoErro'
 import { useSalvarPerfilZarc } from './data/perfilZarc'
 
@@ -92,13 +93,19 @@ export function SeletorDeSolo({
         </SelectTrigger>
         <SelectContent>
           {janela.soilSource === 'LAB_REPORT' && usado && (
-            <SelectItem value={SOLO_DO_LAUDO}>Do laudo: {usado.label}</SelectItem>
+            <SelectItem value={SOLO_DO_LAUDO} descricao={descricaoDoSolo(usado.code)}>
+              Do laudo: {usado.label}
+            </SelectItem>
           )}
           {soloEscolhido !== undefined && janela.soilSource === 'INFORMED' && (
             <SelectItem value={SOLO_DO_LAUDO}>Voltar ao do laudo</SelectItem>
           )}
           {janela.soilOptions.map((grupo) => (
-            <SelectItem key={grupo.code} value={String(grupo.code)}>
+            <SelectItem
+              key={grupo.code}
+              value={String(grupo.code)}
+              descricao={descricaoDoSolo(grupo.code)}
+            >
               {salvaNoTalhao && grupo.code === soloSalvo
                 ? `${grupo.label}, salvo no talhão`
                 : grupo.label}
