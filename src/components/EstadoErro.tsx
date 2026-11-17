@@ -1,5 +1,5 @@
 import { RotateCw, WifiOff } from 'lucide-react'
-import { ApiError } from '@/api/client'
+import { ApiError } from '@/data/erro-da-api'
 import { Button } from '@/components/ui/button'
 import { Aviso } from './Aviso'
 
@@ -31,7 +31,7 @@ export function EstadoErro({ titulo, erro, aoTentarDeNovo }: EstadoErroProps) {
       titulo={titulo}
       texto={textoDoErro(erro)}
       acao={
-        <Button variant="secondary" onClick={aoTentarDeNovo}>
+        <Button type="button" variant="secondary" onClick={aoTentarDeNovo}>
           <RotateCw aria-hidden />
           Tentar de novo
         </Button>
