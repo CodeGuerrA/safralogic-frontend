@@ -14,6 +14,22 @@ function json(body: unknown, status = 200) {
   })
 }
 
+/** Página do Spring (formato novo, totais dentro de `page`) que o servidor devolve em /reports/paged. */
+function pagina(
+  content: unknown[],
+  extras: { numero?: number; total?: number; totalPaginas?: number } = {},
+) {
+  return json({
+    content,
+    page: {
+      size: 20,
+      number: extras.numero ?? 0,
+      totalElements: extras.total ?? content.length,
+      totalPages: extras.totalPaginas ?? 1,
+    },
+  })
+}
+
 const relatorioExistente = {
   id: 1,
   farmId: 10,
@@ -46,7 +62,7 @@ const TALHOES = [
 function mockLista(lista: unknown[]) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url = String(input)
-    if (url.includes('/reports')) return json(lista)
+    if (url.includes('/reports')) return pagina(lista)
     if (url.includes('/farms')) return json(FAZENDAS)
     if (url.includes('/fields')) return json(TALHOES)
     return json([])
@@ -56,7 +72,7 @@ function mockLista(lista: unknown[]) {
 function mockApi() {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url = String(input)
-    if (url.includes('/reports')) return json([relatorioExistente])
+    if (url.includes('/reports')) return pagina([relatorioExistente])
     if (url.includes('/farms'))
       return json([
         {
@@ -109,7 +125,7 @@ function mockApiComGeracao() {
       relatorios.push(novo)
       return json(novo, 202)
     }
-    if (url.includes('/reports')) return json(relatorios)
+    if (url.includes('/reports')) return pagina(relatorios)
     if (url.includes('/farms'))
       return json([
         {
@@ -171,7 +187,8 @@ describe('RelatoriosPage', () => {
         await new Promise((resolve) => setTimeout(resolve, 300))
         return json([{ id: 900, name: 'Safra Soja 2025/26', status: 'ACTIVE' }])
       }
-      if (url.includes('/reports')) return json([{ ...relatorioExistente, cycleId: 900 }])
+      if (url.includes('/reports'))
+        return pagina([{ ...relatorioExistente, cycleId: 900 }])
       if (url.includes('/fields'))
         return json([
           {
@@ -190,32 +207,151 @@ describe('RelatoriosPage', () => {
     expect(await screen.findByText('Safra Soja 2025/26')).toBeInTheDocument()
   })
 
-  it('a busca acha pelo nome da safra', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+  it('pede ao servidor a primeira página, 20 por vez, e escreve o total', async () => {
+    const lista = Array.from({ length: 20 }, (_, i) => ({
+      ...relatorioExistente,
+      id: 100 - i,
+      fileName: `relatorio-${100 - i}.pdf`,
+    }))
+    const espiao = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input)
-      if (url.includes('/cycles'))
-        return json([{ id: 900, name: 'Safra Soja 2025/26', status: 'ACTIVE' }])
-      if (url.includes('/reports')) return json([{ ...relatorioExistente, cycleId: 900 }])
-      if (url.includes('/fields'))
-        return json([
-          {
-            id: 100,
-            farmId: 10,
-            name: 'Talhão 12',
-            area: 148.5,
-            crop: 'Soja',
-            soilType: 'Argiloso',
-          },
-        ])
+      if (url.includes('/reports/paged'))
+        return pagina(lista, { total: 43, totalPaginas: 3 })
+      if (url.includes('/fields')) return json(TALHOES)
+      return json([])
+    })
+    renderComProviders(<RelatoriosPage />)
+
+    expect(await screen.findByText('Mostrando 1–20 de 43')).toBeInTheDocument()
+    const pedido = espiao.mock.calls
+      .map(([url]) => String(url))
+      .find((url) => url.includes('/reports/paged'))!
+    expect(pedido).toContain('page=0')
+    expect(pedido).toContain('size=20')
+    // Sem texto na busca, o servidor não recebe q.
+    expect(pedido).not.toContain('q=')
+  })
+
+  it('"Próxima" pede a página seguinte ao servidor', async () => {
+    const espiao = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input)
+      if (url.includes('/reports/paged')) {
+        const numero = Number(new URL(url, 'http://x').searchParams.get('page'))
+        return pagina([{ ...relatorioExistente, id: 50 + numero }], {
+          numero,
+          total: 43,
+          totalPaginas: 3,
+        })
+      }
+      if (url.includes('/fields')) return json(TALHOES)
       return json([])
     })
     const usuario = userEvent.setup()
     renderComProviders(<RelatoriosPage />)
 
-    await screen.findByText('Safra Soja 2025/26')
-    await usuario.type(screen.getByRole('searchbox'), '2025/26')
+    await screen.findByText('Mostrando 1–1 de 43')
+    await usuario.click(screen.getByRole('button', { name: 'Próxima' }))
 
-    expect(screen.getByText('Safra Soja 2025/26')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(
+        espiao.mock.calls.some(([url]) => String(url).includes('/reports/paged?page=1')),
+      ).toBe(true),
+    )
+    expect(await screen.findByText('Mostrando 21–21 de 43')).toBeInTheDocument()
+  })
+
+  describe('busca no servidor', () => {
+    function mockBusca(vazioComTexto = false) {
+      return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+        const url = String(input)
+        if (url.includes('/reports/paged')) {
+          const parametros = new URL(url, 'http://x').searchParams
+          const numero = Number(parametros.get('page'))
+          if (vazioComTexto && parametros.get('q'))
+            return pagina([], { total: 0, totalPaginas: 0 })
+          return pagina([{ ...relatorioExistente, id: 50 + numero }], {
+            numero,
+            total: 43,
+            totalPaginas: 3,
+          })
+        }
+        if (url.includes('/fields')) return json(TALHOES)
+        return json([])
+      })
+    }
+    const pedidos = (espiao: ReturnType<typeof mockBusca>) =>
+      espiao.mock.calls
+        .map(([url]) => String(url))
+        .filter((url) => url.includes('/reports/paged'))
+
+    it('digitar pede q ao servidor, pela primeira página, depois da pausa', async () => {
+      const espiao = mockBusca()
+      const usuario = userEvent.setup()
+      renderComProviders(<RelatoriosPage />)
+      await screen.findByText('Mostrando 1–1 de 43')
+
+      await usuario.type(
+        screen.getByRole('searchbox', { name: 'Buscar por relatório, talhão ou safra' }),
+        'soja',
+      )
+
+      await waitFor(() =>
+        expect(pedidos(espiao).some((u) => u.includes('q=soja&page=0'))).toBe(true),
+      )
+      // Uma pergunta só para o texto inteiro, não uma por letra.
+      expect(pedidos(espiao).filter((u) => u.includes('q='))).toHaveLength(1)
+    })
+
+    it('mudar o texto volta para a primeira página', async () => {
+      const espiao = mockBusca()
+      const usuario = userEvent.setup()
+      renderComProviders(<RelatoriosPage />)
+      await screen.findByText('Mostrando 1–1 de 43')
+      await usuario.click(screen.getByRole('button', { name: 'Próxima' }))
+      await screen.findByText('Mostrando 21–21 de 43')
+
+      await usuario.type(screen.getByRole('searchbox'), 'milho')
+
+      await waitFor(() => expect(pedidos(espiao).at(-1)).toContain('q=milho&page=0'))
+    })
+
+    it('?q= com mais de 100 letras é cortado em 100 e não trava a página', async () => {
+      const espiao = mockBusca()
+      renderComProviders(<RelatoriosPage />, {
+        initialEntries: [`/?q=${'a'.repeat(101)}`],
+      })
+
+      expect(await screen.findByText('Mostrando 1–1 de 43')).toBeInTheDocument()
+      expect(screen.getByRole('searchbox')).toHaveValue('a'.repeat(100))
+      expect(pedidos(espiao).at(-1)).toContain(`q=${'a'.repeat(100)}&`)
+    })
+
+    it('o campo de busca tem rótulo e não deixa digitar mais de 100 letras', () => {
+      mockBusca()
+      renderComProviders(<RelatoriosPage />)
+
+      expect(
+        screen.getByLabelText('Buscar por relatório, talhão ou safra'),
+      ).toHaveAttribute('maxlength', '100')
+    })
+
+    it('sem resultado diz o que foi buscado e limpar volta à lista inteira', async () => {
+      const espiao = mockBusca(true)
+      const usuario = userEvent.setup()
+      renderComProviders(<RelatoriosPage />)
+      await screen.findByText('Mostrando 1–1 de 43')
+
+      await usuario.type(screen.getByRole('searchbox'), 'xyz')
+      expect(
+        await screen.findByText('Nenhum relatório encontrado para “xyz”.'),
+      ).toBeInTheDocument()
+
+      await usuario.click(screen.getByRole('button', { name: 'Limpar busca' }))
+
+      expect(await screen.findByText('Mostrando 1–1 de 43')).toBeInTheDocument()
+      expect(screen.getByRole('searchbox')).toHaveValue('')
+      expect(pedidos(espiao).at(-1)).not.toContain('q=')
+    })
   })
 
   it('talhão começa desabilitado até escolher a fazenda', async () => {
@@ -382,7 +518,7 @@ describe('RelatoriosPage', () => {
       const url = String(input)
       if (url.includes('/reports')) {
         chamadas += 1
-        return json([
+        return pagina([
           { ...relatorioExistente, status: chamadas === 1 ? 'GENERATING' : 'READY' },
         ])
       }
@@ -411,7 +547,7 @@ describe('RelatoriosPage', () => {
           429,
         )
       }
-      if (url.includes('/reports')) return json([relatorioExistente])
+      if (url.includes('/reports')) return pagina([relatorioExistente])
       if (url.includes('/farms')) return json(FAZENDAS)
       if (url.includes('/fields')) return json(TALHOES)
       return json([])
@@ -452,7 +588,7 @@ describe('RelatoriosPage', () => {
           409,
         )
       }
-      if (url.includes('/reports')) return json([relatorioExistente])
+      if (url.includes('/reports')) return pagina([relatorioExistente])
       if (url.includes('/farms')) return json(FAZENDAS)
       if (url.includes('/fields')) return json(TALHOES)
       return json([])

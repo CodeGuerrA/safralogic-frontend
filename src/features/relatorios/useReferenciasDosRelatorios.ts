@@ -63,20 +63,18 @@ export function useReferenciasDosRelatorios(relatorios: Relatorio[] | undefined)
   }, [talhoes.data, fazendas.data, produtores.data])
 
   /*
-   * Nomes cruzados nos dados, como em fazendas e talhões: a busca da tabela compara o
-   * valor de cada coluna, então "Safra Soja" e o nome do talhão também são buscáveis.
+   * Nomes cruzados nos dados, como em fazendas e talhões, só dos relatórios da página.
    */
   const linhas = useMemo<RelatorioNaTela[] | undefined>(
     () =>
       relatorios
+        // A ordem (do mais recente ao mais antigo) já vem do servidor, página a página.
         ?.map((r) => ({
           ...r,
           rotulo: ROTULO_TIPO_RELATORIO[r.type],
           talhao: nomeTalhao.get(r.fieldId) ?? 'Talhão removido',
           safra: (r.cycleId ? nomeCiclo.get(r.cycleId) : undefined) ?? '',
-        }))
-        // Do mais recente ao mais antigo, como todo histórico do portal.
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+        })),
     [relatorios, nomeTalhao, nomeCiclo],
   )
 

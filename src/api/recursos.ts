@@ -811,13 +811,19 @@ export async function buscarFotoVisita(objectKey: string): Promise<string> {
 }
 
 // ── Relatórios ───────────────────────────────────────────────────────────
-// Sem paginação/filtro no backend — GET /reports devolve tudo, mesma
-// disciplina de filtro client-side de Fazendas/Talhões. /generate devolve só
-// metadado (nunca os bytes do PDF); o PDF em si é sempre GET /reports/{id}/pdf.
+// O histórico vem paginado do servidor (GET /reports/paged, 20 por página, do mais recente ao mais
+// antigo). `q` busca por nome do relatório, talhão e safra, sem diferenciar maiúsculas nem acentos;
+// vazio traz tudo. /generate devolve só metadado (nunca os bytes do PDF); o PDF em si é sempre
+// GET /reports/{id}/pdf.
 
-export async function listarRelatorios(): Promise<Relatorio[]> {
-  const dados = await api.get<Relatorio[]>('/reports')
-  return dados ?? []
+export const RELATORIOS_POR_PAGINA = 20
+
+export async function listarRelatorios(pagina = 0, q = ''): Promise<Pagina<Relatorio>> {
+  const params = new URLSearchParams()
+  if (q) params.set('q', q)
+  params.set('page', String(pagina))
+  params.set('size', String(RELATORIOS_POR_PAGINA))
+  return getPagina<Relatorio>(`/reports/paged?${params.toString()}`)
 }
 
 // ── E-mail do relatório ao produtor ──────────────────────────────────────
