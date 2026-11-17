@@ -555,6 +555,17 @@ export interface JanelaPlantio {
    * laudo traz a argila sem o silte e a areia (MISSING_FRACTIONS). Nulo nos demais casos, ausente em servidor antigo.
    */
   soilDataGap?: 'NO_LAB_TEXTURE' | 'MISSING_FRACTIONS' | null
+  /** De qual laudo veio a classe AD (granulometria); nulo quando o grupo não veio de laudo, ausente em servidor antigo. */
+  availableWaterSource?: FonteDoSolo | null
+  /** De qual laudo veio a argila; nulo quando o grupo não veio de laudo, ausente em servidor antigo. */
+  claySource?: FonteDoSolo | null
+}
+
+/** O laudo de solo de onde saiu um dado do grupo de solo. `reportDate` é 'yyyy-MM-dd'. */
+export interface FonteDoSolo {
+  soilAnalysisId: number
+  fileName: string | null
+  reportDate: string | null
 }
 
 export type ManejoZarc = 'SEQUEIRO' | 'IRRIGADO'

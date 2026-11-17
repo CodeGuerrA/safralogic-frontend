@@ -1,9 +1,11 @@
 import type {
   CicloDaJanela,
   CulturaDaJanela,
+  FonteDoSolo,
   JanelaPlantio,
   RiscoZarc,
 } from '@/api/tipos'
+import { formatarData } from '@/lib/formatadores'
 import { MESES, TOTAL_DE_DECENDIOS, decendioDaData, mesDoDecendio } from './decendios'
 
 /** Itens da legenda, na ordem do menor para o maior risco. */
@@ -30,6 +32,49 @@ export function municipioEscrito(janela: JanelaPlantio): string {
 export function origemDoSolo(janela: JanelaPlantio): string {
   if (janela.soilSource === 'LAB_REPORT') return 'Calculado do laudo de solo, camada de 0 a 40 cm.'
   return janela.soilSource === 'SAVED' ? 'Escolhido por você e salvo no talhão.' : 'Escolhido por você.'
+}
+
+/** Uma linha da fonte do solo: o dado, o laudo escrito e, se houver, o nome do arquivo. */
+export interface FonteEscrita {
+  readonly rotulo: string
+  readonly texto: string
+  readonly arquivo: string | null
+}
+
+function laudoEscrito(tipo: string, fonte: FonteDoSolo): string {
+  return fonte.reportDate
+    ? `${tipo} de ${formatarData(fonte.reportDate)}`
+    : `${tipo} sem data no laudo`
+}
+
+/**
+ * De qual laudo veio cada dado do grupo de solo, uma linha por dado. Se a classe AD e a argila vêm do mesmo
+ * laudo, uma linha só. Sem fonte (solo informado ou salvo, ou servidor antigo), nenhuma linha.
+ */
+export function fontesDoSolo(janela: JanelaPlantio): FonteEscrita[] {
+  const classe = janela.availableWaterSource
+  const argila = janela.claySource
+  if (classe && argila && classe.soilAnalysisId === argila.soilAnalysisId) {
+    return [
+      { rotulo: 'Laudo', texto: laudoEscrito('Análise', argila), arquivo: argila.fileName },
+    ]
+  }
+  const linhas: FonteEscrita[] = []
+  if (classe) {
+    linhas.push({
+      rotulo: 'Classe AD',
+      texto: laudoEscrito('Granulometria', classe),
+      arquivo: classe.fileName,
+    })
+  }
+  if (argila) {
+    linhas.push({
+      rotulo: 'Argila',
+      texto: laudoEscrito('Análise', argila),
+      arquivo: argila.fileName,
+    })
+  }
+  return linhas
 }
 
 /**

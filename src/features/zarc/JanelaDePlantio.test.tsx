@@ -86,6 +86,65 @@ describe('JanelaDePlantio', () => {
     vi.restoreAllMocks()
   })
 
+  describe('fonte do grupo de solo', () => {
+    it('mostra a classe AD e a argila em linhas próprias quando vêm de laudos diferentes', async () => {
+      simular(
+        janela({
+          availableWaterSource: {
+            soilAnalysisId: 1,
+            fileName: 'granulometria-2023.pdf',
+            reportDate: '2023-03-12',
+          },
+          claySource: { soilAnalysisId: 2, fileName: null, reportDate: '2026-08-30' },
+        }),
+      )
+      renderizar()
+
+      expect(await screen.findByText('Classe AD')).toBeInTheDocument()
+      const classe = screen.getByText('Granulometria de 12/03/2023')
+      expect(classe).toHaveAttribute('title', 'granulometria-2023.pdf')
+      expect(screen.getByText('Argila')).toBeInTheDocument()
+      expect(screen.getByText('Análise de 30/08/2026')).toBeInTheDocument()
+      expect(screen.queryByText('Laudo')).not.toBeInTheDocument()
+    })
+
+    it('junta numa linha só quando as duas fontes são o mesmo laudo', async () => {
+      const fonte = { soilAnalysisId: 5, fileName: null, reportDate: '2026-08-30' }
+      simular(janela({ availableWaterSource: fonte, claySource: fonte }))
+      renderizar()
+
+      expect(await screen.findByText('Laudo')).toBeInTheDocument()
+      expect(screen.getByText('Análise de 30/08/2026')).toBeInTheDocument()
+      expect(screen.queryByText('Classe AD')).not.toBeInTheDocument()
+      expect(screen.queryByText('Argila')).not.toBeInTheDocument()
+    })
+
+    it('escreve que a granulometria não tem data quando o laudo não traz', async () => {
+      simular(
+        janela({
+          availableWaterSource: { soilAnalysisId: 1, fileName: null, reportDate: null },
+          claySource: null,
+        }),
+      )
+      renderizar()
+
+      expect(
+        await screen.findByText('Granulometria sem data no laudo'),
+      ).toBeInTheDocument()
+      expect(screen.queryByText('Argila')).not.toBeInTheDocument()
+    })
+
+    it('não mostra nada novo sem fontes', async () => {
+      simular(janela({ availableWaterSource: null, claySource: null }))
+      renderizar()
+
+      expect(await screen.findByText('Uberlândia (MG)')).toBeInTheDocument()
+      expect(screen.queryByText('Classe AD')).not.toBeInTheDocument()
+      expect(screen.queryByText('Laudo')).not.toBeInTheDocument()
+      expect(screen.queryByText('Argila')).not.toBeInTheDocument()
+    })
+  })
+
   it('mostra cultura, município, solo, ciclo e a fonte com o nome da portaria', async () => {
     simular(janela())
     renderizar()

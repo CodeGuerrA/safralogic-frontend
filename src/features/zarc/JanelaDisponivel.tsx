@@ -12,6 +12,7 @@ import { ReguaDeDecendios } from './ReguaDeDecendios'
 import { SeletorDeSolo } from './SeletorDeSolo'
 import { SituacaoDoRisco } from './SituacaoDoRisco'
 import {
+  fontesDoSolo,
   municipioEscrito,
   origemDoSolo,
   portariaEscrita,
@@ -61,6 +62,11 @@ export function JanelaDisponivel(props: ContextoDaJanela) {
             {origemDoSolo(janela)}
           </span>
         </Dado>
+        {fontesDoSolo(janela).map((fonte) => (
+          <Dado key={fonte.rotulo} rotulo={fonte.rotulo}>
+            <span title={fonte.arquivo ?? undefined}>{fonte.texto}</span>
+          </Dado>
+        ))}
         <Dado rotulo="Grupo da cultivar">
           {cultura.cycles.length > 1 ? (
             <EscolhaDeOpcao
