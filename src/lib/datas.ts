@@ -1,12 +1,5 @@
-/**
- * Data local em ISO (AAAA-MM-DD). `toISOString()` usa UTC: no Brasil, depois das 21h
- * ela já devolve o dia seguinte, e a operação de hoje aparecia como de amanhã.
- */
-export function hojeIso(agora = new Date()): string {
-  const mes = String(agora.getMonth() + 1).padStart(2, '0')
-  const dia = String(agora.getDate()).padStart(2, '0')
-  return `${agora.getFullYear()}-${mes}-${dia}`
-}
+// `hojeIso` mora em `@/relogio` (o relógio e o fuso do negócio); reexportada para quem já importa daqui.
+export { hojeIso } from '@/relogio'
 
 /** Dias de `de` até `ate` (datas ISO), sem fuso no meio. Negativo se `ate` vem antes. */
 export function diasEntre(de: string, ate: string): number {

@@ -1,16 +1,19 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { FilePlus } from 'lucide-react'
+import { FilePlus, Search } from 'lucide-react'
 import {
+  RELATORIOS_POR_PAGINA,
+  TAMANHO_MAXIMO_DA_BUSCA,
   baixarPdfRelatorio,
-  relatoriosOptions,
   type Relatorio,
 } from '@/features/relatorios/data/relatorios'
 import { COLUNAS_DOS_RELATORIOS } from '@/features/relatorios/colunasDosRelatorios'
 import { avisarPedido, useAcoesDoRelatorio } from '@/features/relatorios/acoesDoRelatorio'
 import { useAvisoDeConclusao } from '@/features/relatorios/useAvisoDeConclusao'
-import { useReferenciasDosRelatorios } from '@/features/relatorios/useReferenciasDosRelatorios'
+import { useHistoricoDosRelatorios } from '@/features/relatorios/useHistoricoDosRelatorios'
+import { Paginacao } from '@/components/Paginacao'
 import { TabelaDados } from '@/components/TabelaDados'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Superficie } from '@/components/ui/superficie'
 import { BotaoDaSecao } from '@/components/Secao'
@@ -19,29 +22,46 @@ import { GerarRelatorioDialog } from '@/features/relatorios/GerarRelatorioDialog
 import { PreviewPdfDialog } from '@/features/talhoes/PreviewPdfDialog'
 import { CabecalhoPagina } from '@/components/CabecalhoPagina'
 
-/** Enquanto houver relatório em geração, a lista se atualiza nesse ritmo; parada quando não há. */
-const INTERVALO_ACOMPANHAMENTO_MS = 2000
-
-function temRelatorioEmGeracao(relatorios: Relatorio[] | undefined) {
-  return relatorios?.some((r) => r.status === 'GENERATING') ?? false
-}
+const ID_DA_BUSCA = 'busca-dos-relatorios'
 
 export function RelatoriosPage() {
-  const relatorios = useQuery({
-    ...relatoriosOptions(),
-    // O PDF é montado no servidor depois do 202: a lista acompanha até não sobrar nenhum em geração.
-    refetchInterval: (query) =>
-      temRelatorioEmGeracao(query.state.data) ? INTERVALO_ACOMPANHAMENTO_MS : false,
-  })
+  const {
+    texto,
+    setTexto,
+    q,
+    limpar,
+    pagina,
+    irParaPagina,
+    relatorios,
+    linhas,
+    nomeTalhao,
+    produtorDoTalhao,
+  } = useHistoricoDosRelatorios()
   const [previewAlvo, setPreviewAlvo] = useState<Relatorio | null>(null)
   const [envioAlvo, setEnvioAlvo] = useState<Relatorio | null>(null)
   const [gerarAberto, setGerarAberto] = useState(false)
 
-  useAvisoDeConclusao(relatorios.data, setPreviewAlvo)
-  const { linhas, nomeTalhao, produtorDoTalhao } = useReferenciasDosRelatorios(
-    relatorios.data,
-  )
+  useAvisoDeConclusao(relatorios.data?.itens, setPreviewAlvo)
   const acoesDaLinha = useAcoesDoRelatorio({ ver: setPreviewAlvo, enviar: setEnvioAlvo })
+
+  const total = relatorios.data?.totalItens ?? 0
+  // Pela página que veio na resposta: com `keepPreviousData` a tabela ainda mostra a anterior.
+  const inicio = (relatorios.data?.pagina ?? pagina) * RELATORIOS_POR_PAGINA + 1
+  const quantidade = linhas?.length ?? 0
+  const rodape =
+    quantidade > 0 ? (
+      <div className="space-y-3">
+        <p className="text-meta text-muted-foreground tabular-nums">
+          Mostrando {inicio}–{inicio + quantidade - 1} de {total}
+        </p>
+        <Paginacao
+          pagina={pagina}
+          totalPaginas={relatorios.data?.totalPaginas ?? 0}
+          aoAnterior={() => irParaPagina(Math.max(pagina - 1, 0))}
+          aoProxima={() => irParaPagina(pagina + 1)}
+        />
+      </div>
+    ) : null
 
   if (relatorios.error) {
     return (
@@ -57,14 +77,28 @@ export function RelatoriosPage() {
     <div className="w-full max-w-7xl space-y-6">
       <CabecalhoPagina titulo="Documentação e relatórios" />
 
-      {/* A lista numa superfície: busca e o único botão verde na mesma linha. */}
-      <Superficie className="p-4 sm:p-6">
-        <TabelaDados
-          dados={linhas}
-          colunas={COLUNAS_DOS_RELATORIOS}
-          carregando={relatorios.isPending}
-          porPagina={20}
-          ferramentas={
+      {/* A lista numa superfície: busca e o único botão verde na mesma linha, fora da tabela para o campo não perder o foco quando a lista esvazia. */}
+      <Superficie className="space-y-4 p-4 sm:p-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-full sm:max-w-88">
+            <Search
+              className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2"
+              aria-hidden
+            />
+            <label htmlFor={ID_DA_BUSCA} className="sr-only">
+              Buscar por relatório, talhão ou safra
+            </label>
+            <Input
+              id={ID_DA_BUSCA}
+              type="search"
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+              placeholder="Buscar por relatório, talhão ou safra"
+              maxLength={TAMANHO_MAXIMO_DA_BUSCA}
+              className="text-corpo rounded-controle h-10 pl-10 max-lg:h-11"
+            />
+          </div>
+          <div className="sm:ml-auto">
             <BotaoDaSecao
               acao={{
                 rotulo: 'Gerar relatório',
@@ -73,18 +107,36 @@ export function RelatoriosPage() {
                 principal: true,
               }}
             />
-          }
-          placeholderBusca="Buscar por relatório, talhão ou safra"
+          </div>
+        </div>
+        <TabelaDados
+          dados={linhas}
+          colunas={COLUNAS_DOS_RELATORIOS}
+          carregando={relatorios.isPending}
+          porPagina={RELATORIOS_POR_PAGINA}
+          rodape={rodape}
           // Só o pronto tem PDF para abrir; em geração ou com falha, o clique não leva a lugar nenhum.
           aoClicarLinha={(relatorio) =>
             relatorio.status === 'READY' && setPreviewAlvo(relatorio)
           }
           acoes={acoesDaLinha}
-          vazio={{
-            titulo: 'Nenhum relatório gerado ainda',
-            descricao:
-              'O relatório junta as visitas, as operações e as análises de um talhão num PDF para o produtor.',
-          }}
+          vazio={
+            q
+              ? {
+                  titulo: `Nenhum relatório encontrado para “${q}”.`,
+                  descricao: 'Confira a grafia ou busque por outra parte do nome.',
+                  acao: (
+                    <Button variant="secondary" onClick={limpar}>
+                      Limpar busca
+                    </Button>
+                  ),
+                }
+              : {
+                  titulo: 'Nenhum relatório gerado ainda',
+                  descricao:
+                    'O relatório junta as visitas, as operações e as análises de um talhão num PDF para o produtor.',
+                }
+          }
         />
       </Superficie>
 
