@@ -23,7 +23,8 @@ function decendios(trechos: readonly [number, number, RiscoZarc][]): RiscoZarc[]
 }
 
 const PORTARIA_DA_SOJA = 'Port.398_de_11-11-2026_retificada_pela_Port.412_de_20-11-2026'
-const PORTARIA_DO_MILHO = 'Port.SEPOL_DEAGRO_MAPA_n_401_de_03-12-2026_Zoneamento_Milho_Segunda_Safra'
+const PORTARIA_DO_MILHO =
+  'Port.SEPOL_DEAGRO_MAPA_n_401_de_03-12-2026_Zoneamento_Milho_Segunda_Safra'
 
 const GRUPO_LONGO = 'Grupo III, ciclo tardio de mais de 130 dias até a colheita'
 
@@ -254,7 +255,9 @@ export function medirTrecho(page: Page, seletor: string): Promise<Medida> {
     const reticencias: string[] = []
     if (!raiz) {
       return {
-        achados: [{ tipo: 'cortado', detalhe: `trecho ${seletorDaRaiz} não está na tela` }],
+        achados: [
+          { tipo: 'cortado', detalhe: `trecho ${seletorDaRaiz} não está na tela` },
+        ],
         reticencias,
       }
     }
@@ -316,7 +319,12 @@ export function medirTrecho(page: Page, seletor: string): Promise<Medida> {
     // O diálogo inteiro cabe na tela, nas duas direções.
     if (raiz.getAttribute('role') === 'dialog') {
       const r = raiz.getBoundingClientRect()
-      if (r.left < -1 || r.right > larguraTela + 1 || r.top < -1 || r.bottom > alturaTela + 1) {
+      if (
+        r.left < -1 ||
+        r.right > larguraTela + 1 ||
+        r.top < -1 ||
+        r.bottom > alturaTela + 1
+      ) {
         achados.push({
           tipo: 'janela-maior-que-a-tela',
           detalhe: `diálogo de ${Math.round(r.left)} a ${Math.round(r.right)} por ${Math.round(r.top)} a ${Math.round(r.bottom)} numa tela de ${larguraTela}×${alturaTela}px`,
@@ -337,7 +345,10 @@ export function medirTrecho(page: Page, seletor: string): Promise<Medida> {
           detalhe: `${descrever(el)} vai de ${Math.round(r.left)} a ${Math.round(r.right)}px (tela: ${larguraTela}px)`,
         })
       } else if (ancestralQueCorta(el, r)) {
-        achados.push({ tipo: 'cortado', detalhe: `${descrever(el)} cortado pelo contêiner` })
+        achados.push({
+          tipo: 'cortado',
+          detalhe: `${descrever(el)} cortado pelo contêiner`,
+        })
       }
     }
 
@@ -444,4 +455,103 @@ export function medirTrecho(page: Page, seletor: string): Promise<Medida> {
       reticencias: string[]
     }
   }, seletor)
+}
+
+const ARQUIVO_LONGO =
+  'LAUDO_ANALISE_DE_SOLO_FAZENDA_SANTA_CLARA_DO_OESTE_TALHAO_NORTE_CAMADA_0_20_E_20_40_VERSAO_FINAL_2026.pdf'
+
+/**
+ * A janela do pior caso com o laudo de onde saiu cada dado do solo: a classe AD vem de um laudo com
+ * nome de arquivo longo sem espaço, a argila de outro sem data. Com `mesmoLaudo`, os dois vêm do mesmo.
+ */
+export function janelaComFontesDiferentes({ mesmoLaudo = false } = {}): JanelaPlantio {
+  return {
+    ...janelaDoPiorCaso(),
+    availableWaterSource: {
+      soilAnalysisId: 5,
+      fileName: ARQUIVO_LONGO,
+      reportDate: '2026-03-12',
+    },
+    claySource: mesmoLaudo
+      ? { soilAnalysisId: 5, fileName: ARQUIVO_LONGO, reportDate: '2026-03-12' }
+      : {
+          soilAnalysisId: 6,
+          fileName: ARQUIVO_LONGO.replace('NORTE', 'SUL'),
+          reportDate: null,
+        },
+  }
+}
+
+const TALHAO_MUITO_LONGO =
+  'Talhão Sul, encosta da serra, junto à nascente do Ribeirão das Pedras Grandes e Matas Ciliares'
+
+/** Laudo do Sul: cinco amostras sem profundidade, com número de amostra longo, para um laudo de nome longo. */
+export function laudoDeCincoAmostras({ arquivoLongo = false } = {}) {
+  const analise = {
+    id: 1,
+    fieldId: 100,
+    fileName: arquivoLongo ? ARQUIVO_LONGO : 'Laudo_Gleba_Sul_2026.pdf',
+    objectKey: 'laudos/1.pdf',
+    extractionStatus: 'EXTRACTED',
+    labName: 'Laboratório de Análises Agronômicas do Vale do Rio Grande do Sul Ltda',
+    createdAt: '2026-11-10T14:30:00',
+    samplesNeedLink: true,
+  }
+  const camadas = [1, 2, 3, 4, 5].map((n) => ({
+    id: 10 + n,
+    rowIndex: n - 1,
+    sampleLabel: `12291${n}/26 - Gleba ${n} do Córrego Fundo`,
+    calcium: 4.2 + n / 10,
+    magnesium: 1.8,
+    potassium: 0.31,
+    aluminum: 0.1,
+    potentialAcidity: 4.5,
+    clayPercent: 32,
+    phWater: 5.6,
+    pageNumber: 1,
+    sourceRowLabel: `122913/${n}`,
+    consistencyStatus: 'CONSISTENT',
+    outOfRangeValues: [],
+    editedFields: [],
+    readings: [],
+  }))
+  const talhoes = [
+    { id: 100, name: TALHAO_LONGO },
+    { id: 101, name: TALHAO_MUITO_LONGO },
+    { id: 102, name: 'Talhão 13' },
+  ].map((t) => ({
+    id: t.id,
+    farmId: 10,
+    identification: t.name,
+    area: 120,
+    currentCrop: 'Soja',
+    soilType: 'Latossolo',
+  }))
+  return { analise, camadas, talhoes }
+}
+
+/** As rotas da revisão do laudo e os talhões da fazenda de nome longo, por cima da API simulada. */
+export async function simularLaudo(
+  page: Page,
+  laudo: ReturnType<typeof laudoDeCincoAmostras>,
+) {
+  const json = (corpo: unknown) => ({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify(corpo),
+  })
+  await page.route('**/api/v1/**', async (rota) => {
+    const caminho = new URL(rota.request().url()).pathname.replace('/api/v1', '')
+    if (rota.request().method() !== 'GET') return rota.fallback()
+    if (caminho === '/soil-analyses/1') return rota.fulfill(json(laudo.analise))
+    if (caminho === '/soil-analyses/1/layers') return rota.fulfill(json(laudo.camadas))
+    if (caminho === '/fields') return rota.fulfill(json(laudo.talhoes))
+    if (/^\/soil-analyses\/1\/layers\/\d+\/interpretation$/.test(caminho)) {
+      return rota.fulfill(json({ region: 'MG', manual: null, attributes: [] }))
+    }
+    if (caminho.startsWith('/soil-analyses/pdf/')) {
+      return rota.fulfill({ status: 404, contentType: 'application/json', body: '{}' })
+    }
+    return rota.fallback()
+  })
 }
