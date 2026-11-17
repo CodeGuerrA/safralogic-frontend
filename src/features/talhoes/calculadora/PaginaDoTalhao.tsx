@@ -4,7 +4,6 @@ import { ArrowLeft, SearchX } from 'lucide-react'
 import type { Fazenda, Talhao } from '@/api/tipos'
 import { Breadcrumb, type ItemBreadcrumb } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Aviso } from '@/components/Aviso'
 
 interface CabecalhoDoTalhaoProps {
@@ -14,7 +13,6 @@ interface CabecalhoDoTalhaoProps {
   /** Itens da trilha depois do talhão ("Calculadora", "Histórico"). */
   readonly trilha: readonly ItemBreadcrumb[]
   readonly titulo: string
-  readonly descricao: ReactNode
   readonly acao?: ReactNode
 }
 
@@ -28,7 +26,6 @@ export function CabecalhoDoTalhao({
   fazenda,
   trilha,
   titulo,
-  descricao,
   acao,
 }: CabecalhoDoTalhaoProps) {
   return (
@@ -46,11 +43,6 @@ export function CabecalhoDoTalhao({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-titulo font-semibold text-balance">{titulo}</h1>
-          {talhao ? (
-            <p className="text-corpo text-muted-foreground mt-1">{descricao}</p>
-          ) : (
-            <Skeleton className="mt-2 h-4 w-72" />
-          )}
         </div>
         {acao && <div className="shrink-0 *:w-full sm:*:w-auto">{acao}</div>}
       </div>

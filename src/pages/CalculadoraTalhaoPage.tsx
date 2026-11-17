@@ -5,7 +5,6 @@ import {
   padroesDaCulturaOptions,
   regiaoManualOptions,
 } from '@/features/talhoes/data/calculadora-do-talhao'
-import { formatarArea } from '@/lib/formatadores'
 import { EstadoErro } from '@/components/EstadoErro'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -63,14 +62,6 @@ export function CalculadoraTalhaoPage() {
         fazenda={fazenda}
         trilha={[{ rotulo: 'Calculadora' }]}
         titulo="Calculadora agronômica"
-        descricao={
-          talhao && (
-            <>
-              {talhao.name}, {formatarArea(talhao.area)}
-              {uf ? `, fazenda em ${uf}` : ''}
-            </>
-          )
-        }
         acao={
           <Link
             to={`/talhoes/${talhaoId}/calculadora/historico`}
