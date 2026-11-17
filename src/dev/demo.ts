@@ -1896,6 +1896,206 @@ function tratarVigor({ url }: ContextoRequisicao): Response | undefined {
   })
 }
 
+/** Risco por decêndio no demo: `de` a `ate` (1 a 36) com o risco dado, o resto 0. */
+function decendiosDemo(trechos: readonly [number, number, number][]): number[] {
+  const riscos = new Array<number>(36).fill(0)
+  for (const [de, ate, risco] of trechos) {
+    for (let d = de; d <= ate; d++) riscos[d - 1] = risco
+  }
+  return riscos
+}
+
+/** Manejo do ZARC no demo: começa sem nível salvo; o PUT do perfil troca o valor (vale até recarregar). */
+let perfilZarcDemo = { management: 'SEQUEIRO', managementLevel: null as number | null, saved: false }
+
+/** Soja, Grupo I (código 20): o mesmo risco da janela demo, para a avaliação concordar com a régua. */
+const RISCO_SOJA_GRUPO_I = decendiosDemo([
+  [27, 29, 30],
+  [30, 33, 20],
+  [34, 35, 30],
+])
+
+function avaliacaoDemo(data: string, codigo: number | null) {
+  const [, mes, dia] = data.split('-').map(Number)
+  const decendio = (mes! - 1) * 3 + (dia! <= 10 ? 0 : dia! <= 20 ? 1 : 2) + 1
+  const base = {
+    ordinance: 'Port.398_de_11-11-2026',
+    safra: '2026/2027',
+    cultivarCycleCode: codigo,
+    management: perfilZarcDemo.management,
+    managementLevel: perfilZarcDemo.managementLevel ?? 1,
+    managementLevelAssumed: perfilZarcDemo.managementLevel === null,
+    reason: null,
+  }
+  if (codigo === null) {
+    return { ...base, status: 'PLAN_MISSING', decendio: null, riskPercent: null }
+  }
+  const risco = codigo === 20 ? (RISCO_SOJA_GRUPO_I[decendio - 1] ?? 0) : 0
+  return { ...base, status: risco > 0 ? 'IN_WINDOW' : 'OUT_OF_WINDOW', decendio, riskPercent: risco }
+}
+
+/** Rotas novas do ZARC: perfil de manejo, avaliação de uma data e plano de plantio da safra. */
+function tratarPlanoDePlantio({ url, metodo, corpo }: ContextoRequisicao): Response | undefined {
+  if (metodo === 'PUT' && /\/fields\/\d+\/zarc-profile$/.test(url)) {
+    perfilZarcDemo = {
+      management: String(corpo.management ?? 'SEQUEIRO'),
+      managementLevel: (corpo.managementLevel as number | null | undefined) ?? null,
+      saved: true,
+    }
+    return resposta(perfilZarcDemo)
+  }
+  if (metodo === 'GET' && /\/fields\/\d+\/planting-window\/evaluation/.test(url)) {
+    const consulta = new URL(url, 'http://demo').searchParams
+    const codigo = consulta.get('cultivarCycleCode')
+    return resposta(avaliacaoDemo(consulta.get('date') ?? '', codigo ? Number(codigo) : null))
+  }
+  const idCiclo = /\/cycles\/(\d+)\/planting-plan$/.exec(url)?.[1]
+  if (metodo === 'PUT' && idCiclo) {
+    const codigo = Number(corpo.cultivarCycleCode)
+    const data = String(corpo.plannedPlantingDate)
+    return resposta({
+      cycleId: Number(idCiclo),
+      cultivarCycleCode: codigo,
+      plannedPlantingDate: data,
+      evaluation: avaliacaoDemo(data, codigo),
+    })
+  }
+  return undefined
+}
+
+function tratarJanelaPlantio({ url }: ContextoRequisicao): Response | undefined {
+  const achado = /\/fields\/(\d+)\/planting-window/.exec(url)
+  if (!achado) return undefined
+
+  const talhao = talhoes.find((t) => t.id === Number(achado[1]))
+  const municipio = { ibgeCode: 3170206, name: 'Uberlândia', uf: 'MG' }
+  const opcoesAd = [11, 12, 13, 14, 15, 16].map((n) => ({
+    code: n,
+    label: `AD${n - 10}`,
+  }))
+  const base = {
+    cropText: talhao?.currentCrop ?? null,
+    municipality: municipio,
+    profile: perfilZarcDemo,
+  }
+
+  if (!talhao?.currentCrop) {
+    return resposta({
+      ...base,
+      status: 'CROP_NOT_SET',
+      municipality: null,
+      soilSource: null,
+      crops: [],
+      soilOptions: [],
+    })
+  }
+  const soilCode = new URL(url, 'http://demo').searchParams.get('soilCode')
+  if (talhao.currentCrop === 'Soja') {
+    const grupo = opcoesAd[Number(soilCode ?? 15) - 11] ?? opcoesAd[4]!
+    return resposta({
+      ...base,
+      status: 'AVAILABLE',
+      soilSource: soilCode ? 'INFORMED' : 'LAB_REPORT',
+      soilOptions: opcoesAd,
+      crops: [
+        {
+          crop: 'Soja',
+          safra: '2026/2027',
+          ordinance: 'Port.398_de_11-11-2026',
+          soilGroup: grupo,
+          cycles: [
+            {
+              cycleCode: 20,
+              cycleLabel: 'Grupo I',
+              decendios: decendiosDemo([
+                [27, 29, 30],
+                [30, 33, 20],
+                [34, 35, 30],
+              ]),
+            },
+            {
+              cycleCode: 21,
+              cycleLabel: 'Grupo II',
+              decendios: decendiosDemo([
+                [26, 28, 40],
+                [29, 33, 30],
+                [34, 36, 40],
+              ]),
+            },
+            {
+              cycleCode: 22,
+              cycleLabel: 'Grupo III',
+              decendios: decendiosDemo([
+                [25, 27, 30],
+                [28, 32, 20],
+                [33, 34, 30],
+              ]),
+            },
+          ],
+        },
+      ],
+    })
+  }
+  if (talhao.currentCrop === 'Milho') {
+    const grupo = opcoesAd[2]!
+    return resposta({
+      ...base,
+      status: 'SOIL_DATA_MISSING',
+      soilSource: null,
+      crops: [],
+      soilOptions: soilCode ? opcoesAd : opcoesAd.slice(1, 5),
+      ...(soilCode
+        ? {
+            status: 'AVAILABLE',
+            soilSource: 'INFORMED',
+            crops: [
+              {
+                crop: 'Milho 1ª Safra',
+                safra: '2026/2027',
+                ordinance: 'Port.401_de_11-11-2026',
+                soilGroup: grupo,
+                cycles: [
+                  {
+                    cycleCode: 20,
+                    cycleLabel: 'Grupo I',
+                    decendios: decendiosDemo([
+                      [25, 33, 20],
+                      [34, 36, 30],
+                    ]),
+                  },
+                ],
+              },
+              {
+                crop: 'Milho 2ª Safra',
+                safra: '2026/2027',
+                ordinance: 'Port.401_de_11-11-2026',
+                soilGroup: grupo,
+                cycles: [
+                  {
+                    cycleCode: 20,
+                    cycleLabel: 'Grupo I',
+                    decendios: decendiosDemo([
+                      [6, 9, 30],
+                      [10, 12, 20],
+                    ]),
+                  },
+                ],
+              },
+            ],
+          }
+        : {}),
+    })
+  }
+  return resposta({
+    ...base,
+    status: 'CROP_NOT_ZONED',
+    municipality: null,
+    soilSource: null,
+    crops: [],
+    soilOptions: [],
+  })
+}
+
 function tratarClima({ url }: ContextoRequisicao): Response | undefined {
   if (!url.includes('/weather/operation-risk')) return undefined
 
@@ -1955,6 +2155,10 @@ function tratarAssistente({ url, metodo, corpo, signal }: ContextoRequisicao): R
  */
 const HANDLERS: HandlerRecurso[] = [
   tratarAuth,
+  // Antes de tratarTalhoes: /fields/{id}/planting-window cairia lá. O plano antes da janela:
+  // a avaliação fica sob o mesmo prefixo.
+  tratarPlanoDePlantio,
+  tratarJanelaPlantio,
   tratarProdutores,
   tratarFazendas,
   tratarVigor,
@@ -1979,6 +2183,23 @@ const HANDLERS: HandlerRecurso[] = [
  * formulário de verdade (não só leitura), o modo demo precisa refletir isso
  * para continuar servindo pra revisar tela por tela sem o Spring de pé.
  */
+/** O endereço pedido, venha como texto, `URL` (`href`) ou `Request` (`url`). */
+function urlDaEntrada(entrada: RequestInfo | URL): string {
+  if (typeof entrada === 'string') return entrada
+  return 'url' in entrada ? entrada.url : entrada.href
+}
+
+/**
+ * Upload (análise de solo, foto da visita) manda FormData. O demo lê o corpo como o servidor lê:
+ * pelo `content-type` multipart que o navegador põe no pedido. Só roda no navegador (main.tsx e e2e).
+ */
+async function formDataDoCorpo(url: string, init?: RequestInit): Promise<FormData | null> {
+  if (init?.body == null || typeof init.body === 'string') return null
+  const pedido = new Request(url, init)
+  const tipo = pedido.headers.get('content-type') ?? ''
+  return tipo.startsWith('multipart/form-data') ? pedido.formData() : null
+}
+
 function instalarInterceptador() {
   const original = globalThis.fetch.bind(globalThis)
 
@@ -2125,20 +2346,3 @@ export function ativarDemoSePedido() {
     'background:#047857;color:white;padding:2px 6px',
   )
 }
-/** O endereço pedido, venha como texto, `URL` (`href`) ou `Request` (`url`). */
-function urlDaEntrada(entrada: RequestInfo | URL): string {
-  if (typeof entrada === 'string') return entrada
-  return 'url' in entrada ? entrada.url : entrada.href
-}
-
-/**
- * Upload (análise de solo, foto da visita) manda FormData. O demo lê o corpo como o servidor lê:
- * pelo `content-type` multipart que o navegador põe no pedido. Só roda no navegador (main.tsx e e2e).
- */
-async function formDataDoCorpo(url: string, init?: RequestInit): Promise<FormData | null> {
-  if (init?.body == null || typeof init.body === 'string') return null
-  const pedido = new Request(url, init)
-  const tipo = pedido.headers.get('content-type') ?? ''
-  return tipo.startsWith('multipart/form-data') ? pedido.formData() : null
-}
-

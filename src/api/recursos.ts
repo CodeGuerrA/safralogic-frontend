@@ -17,6 +17,12 @@ import type {
   IndicesFertilidade,
   Fazenda,
   ItemBiblioteca,
+  AvaliacaoZarc,
+  JanelaPlantio,
+  ManejoZarc,
+  NivelManejoZarc,
+  PerfilZarc,
+  PlanoDePlantio,
   Operacao,
   PrevisaoFazenda,
   Produtor,
@@ -365,6 +371,7 @@ interface OperacaoApi {
   destination?: string | null
   completionNotes?: string | null
   cost?: number | null
+  zarc?: Operacao['zarc']
 }
 
 const paraOperacao = (o: OperacaoApi): Operacao => ({
@@ -386,6 +393,7 @@ const paraOperacao = (o: OperacaoApi): Operacao => ({
   destino: o.destination ?? null,
   completionNotes: o.completionNotes ?? null,
   custo: o.cost ?? null,
+  zarc: o.zarc ?? null,
 })
 
 export async function listarOperacoes(): Promise<Operacao[]> {
@@ -891,6 +899,52 @@ export async function avaliarRiscoClimatico(
   return api.get<RiscoClimatico>(
     `/weather/operation-risk?fieldId=${fieldId}&type=${type}&date=${date}`,
   )
+}
+
+/**
+ * Janela de plantio do ZARC do talhão. `soilCode` escolhe o grupo de solo no lugar do
+ * calculado do laudo. Faltou dado, o servidor responde 200 com o motivo em `status`.
+ */
+export async function obterJanelaPlantio(
+  fieldId: number,
+  soilCode?: number,
+  perfil?: Pick<PerfilZarc, 'management' | 'managementLevel'>,
+): Promise<JanelaPlantio> {
+  const parametros = new URLSearchParams()
+  if (soilCode !== undefined) parametros.set('soilCode', String(soilCode))
+  if (perfil) {
+    parametros.set('management', perfil.management)
+    if (perfil.managementLevel !== null) parametros.set('managementLevel', String(perfil.managementLevel))
+  }
+  const consulta = parametros.size > 0 ? `?${parametros}` : ''
+  return api.get<JanelaPlantio>(`/fields/${fieldId}/planting-window${consulta}`)
+}
+
+/** Grava o manejo e o nível de manejo do talhão no ZARC. */
+export async function salvarPerfilZarc(
+  fieldId: number,
+  dados: { management: ManejoZarc; managementLevel: NivelManejoZarc | null },
+): Promise<PerfilZarc> {
+  return api.put<PerfilZarc>(`/fields/${fieldId}/zarc-profile`, dados)
+}
+
+/** O veredito do ZARC para a data e o grupo de cultivar, sem gravar nada. */
+export async function avaliarPlantio(
+  fieldId: number,
+  date: string,
+  cultivarCycleCode: number,
+): Promise<AvaliacaoZarc> {
+  return api.get<AvaliacaoZarc>(
+    `/fields/${fieldId}/planting-window/evaluation?date=${date}&cultivarCycleCode=${cultivarCycleCode}`,
+  )
+}
+
+/** Grava o plano de plantio da safra: o grupo da cultivar e a data prevista. */
+export async function salvarPlanoDePlantio(
+  cycleId: number,
+  dados: { cultivarCycleCode: number; plannedPlantingDate: string },
+): Promise<PlanoDePlantio> {
+  return api.put<PlanoDePlantio>(`/cycles/${cycleId}/planting-plan`, dados)
 }
 
 // ── Calculadora agronômica ────────────────────────────────────────────────

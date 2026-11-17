@@ -132,6 +132,8 @@ export interface Operacao {
    * informado. Não inclui os insumos do estoque: esses o servidor soma sozinho ao finalizar.
    */
   custo?: number | null
+  /** Avaliação do ZARC na gravação do plantio; ausente nas outras operações. */
+  zarc?: ZarcDaOperacao | null
 }
 
 /** Estado da leitura automática do laudo pelo backend. */
@@ -486,6 +488,118 @@ export interface RiscoClimatico {
   reason: string | null
   risks: RiscoClimaticoItem[]
   forecast: PrevisaoResumo | null
+}
+
+// ── Janela de plantio (ZARC) ──────────────────────────────────────────────
+// Zoneamento Agrícola de Risco Climático: o risco de perda do plantio em cada um
+// dos 36 decêndios do ano. 0 é "sem indicação de plantio"; 20, 30 e 40 são o
+// risco, em %. Fonte: Tábua de Risco do MAPA (dados abertos).
+
+export type EstadoJanelaPlantio =
+  | 'AVAILABLE'
+  | 'SOURCE_NOT_LOADED'
+  | 'CROP_NOT_SET'
+  | 'CROP_NOT_ZONED'
+  | 'MUNICIPALITY_NOT_FOUND'
+  | 'SOIL_DATA_MISSING'
+  /** Arenoso demais (argila abaixo de 10% ou AD abaixo de 0,34): sem tipo nem classe no ZARC. */
+  | 'SOIL_NOT_ZONABLE'
+  | 'NO_WINDOW'
+  /** Só na avaliação de uma data: a janela existe, mas não tem o grupo de cultivar pedido. */
+  | 'CYCLE_NOT_IN_WINDOW'
+
+export type RiscoZarc = 0 | 20 | 30 | 40
+
+export interface GrupoSoloZarc {
+  code: number
+  label: string
+}
+
+export interface CicloDaJanela {
+  cycleCode: number
+  /** "Grupo I", "Perene": o ciclo da cultivar no ZARC. */
+  cycleLabel: string
+  /** 36 posições. Convenção do sistema: dec1 é de 1 a 10 de janeiro (o dicionário do MAPA não diz as datas). */
+  decendios: RiscoZarc[]
+}
+
+export interface CulturaDaJanela {
+  /** Nome da cultura na tábua do ZARC ("Milho 2ª Safra"). */
+  crop: string
+  /** "2026/2027", ou "PERENE". */
+  safra: string
+  /** "Port.398_de_11-11-2026". */
+  ordinance: string
+  soilGroup: GrupoSoloZarc
+  cycles: CicloDaJanela[]
+}
+
+export interface JanelaPlantio {
+  status: EstadoJanelaPlantio
+  cropText: string | null
+  municipality: { ibgeCode: number; name: string; uf: string } | null
+  /** LAB_REPORT: calculado do laudo do talhão; INFORMED: escolhido na tela. */
+  soilSource: 'LAB_REPORT' | 'INFORMED' | null
+  crops: CulturaDaJanela[]
+  soilOptions: GrupoSoloZarc[]
+  /** Manejo e nível usados na consulta; ausente em servidor antigo. */
+  profile?: PerfilZarc
+  /** Manejos que a tábua tem para a cultura e o município; ausente em servidor antigo (sem escolha na tela). */
+  managementOptions?: ManejoZarc[]
+  /** Níveis de manejo que a tábua tem; ausente em servidor antigo. */
+  managementLevels?: NivelManejoZarc[]
+  /** Plano de plantio da safra ativa; ausente quando ela não tem plano. */
+  plan?: PlanoDePlantio
+}
+
+export type ManejoZarc = 'SEQUEIRO' | 'IRRIGADO'
+export type NivelManejoZarc = 1 | 2 | 3 | 4
+
+/** Manejo do talhão no ZARC. `saved` false: ainda não escolhido, o servidor assume o padrão. */
+export interface PerfilZarc {
+  management: ManejoZarc
+  managementLevel: NivelManejoZarc | null
+  saved: boolean
+}
+
+export type SituacaoAvaliacaoZarc = 'IN_WINDOW' | 'OUT_OF_WINDOW' | 'UNAVAILABLE' | 'PLAN_MISSING'
+
+/** O veredito do ZARC para uma data de plantio e um grupo de cultivar. Quem decide é o servidor. */
+export interface AvaliacaoZarc {
+  status: SituacaoAvaliacaoZarc
+  decendio: number | null
+  /** 0 = fora da janela. */
+  riskPercent: number | null
+  ordinance: string | null
+  safra: string | null
+  cultivarCycleCode: number | null
+  management: ManejoZarc
+  managementLevel: number | null
+  /** O talhão não tem nível informado e o servidor usou o NM1. */
+  managementLevelAssumed: boolean
+  /** Só em UNAVAILABLE: o motivo, no vocabulário da janela. */
+  reason: EstadoJanelaPlantio | null
+}
+
+export interface PlanoDePlantio {
+  cycleId: number
+  cultivarCycleCode: number
+  /** ISO date. */
+  plannedPlantingDate: string
+  evaluation: AvaliacaoZarc
+}
+
+/** O que o ZARC disse na hora de lançar o plantio; só em operação de plantio. */
+export interface ZarcDaOperacao {
+  status: SituacaoAvaliacaoZarc
+  decendio: number | null
+  riskPercent: number | null
+  ordinance: string | null
+  safra: string | null
+  cultivarCycleCode: number | null
+  managementLevel: number | null
+  /** ISO datetime. */
+  evaluatedAt: string
 }
 
 // ── Calculadora agronômica ────────────────────────────────────────────────
