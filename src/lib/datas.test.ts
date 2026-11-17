@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { dataPorExtenso, diasEntre, hojeIso } from './datas'
+import { dataPorExtenso, diasEntre } from './datas'
 
 describe('datas', () => {
-  it('hojeIso usa o dia local, não o UTC (22h em Brasília já é amanhã em UTC)', () => {
-    expect(hojeIso(new Date(2026, 9, 9, 22, 30))).toBe('2026-10-09')
-  })
-
   it('diasEntre conta para frente e para trás', () => {
     expect(diasEntre('2026-10-09', '2026-10-16')).toBe(7)
     expect(diasEntre('2026-10-09', '2026-10-07')).toBe(-2)

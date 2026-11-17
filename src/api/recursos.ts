@@ -294,9 +294,15 @@ export async function listarCiclosDoTalhao(fieldId: number): Promise<Ciclo[]> {
   return dados ?? []
 }
 
-/** Nome gerado pelo backend a partir da cultura e da data — sem corpo na requisição. */
-export async function iniciarCiclo(fieldId: number): Promise<Ciclo> {
-  return api.post<Ciclo>(`/fields/${fieldId}/cycles`)
+/**
+ * Nome gerado pelo backend a partir da cultura e da data. `startedOn` (AAAA-MM-DD) é o dia em que a safra
+ * começou no campo; sem ele, o servidor usa hoje. 422 com mais de 24 h no futuro.
+ */
+export async function iniciarCiclo(fieldId: number, startedOn?: string): Promise<Ciclo> {
+  return api.post<Ciclo>(
+    `/fields/${fieldId}/cycles`,
+    startedOn ? { startedOn } : undefined,
+  )
 }
 
 /** Data de encerramento vira "hoje" automaticamente no backend. */

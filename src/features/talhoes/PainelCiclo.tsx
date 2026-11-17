@@ -1,9 +1,6 @@
 import { useMemo, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarCheck, CalendarPlus, Sprout } from 'lucide-react'
 import { toast } from 'sonner'
-import { listarCiclosDoTalhao, iniciarCiclo, encerrarCiclo } from '@/api/recursos'
-import { ApiError } from '@/api/client'
 import { formatarData } from '@/lib/formatadores'
 import type { ColumnDef } from '@tanstack/react-table'
 import type { Ciclo } from '@/api/tipos'
@@ -14,10 +11,12 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EstadoErro } from '@/components/EstadoErro'
 import { ColheitaFormDialog } from './ColheitaFormDialog'
+import { IniciarSafraDialog } from './IniciarSafraDialog'
 import { ResultadoDaSafra } from './ResultadoDaSafra'
 import { ComparativoDeSafras } from './ComparativoDeSafras'
 import { safraEncerrada } from './safras'
-import { invalidarResultadosDaSafra } from '@/features/operacoes/invalidarOperacoes'
+import { mensagemDoErro } from '@/data/erro-da-api'
+import { useEncerrarSafra, useSafrasDoTalhao } from './data/safras'
 
 interface PainelCicloProps {
   readonly talhaoId: number
@@ -33,8 +32,8 @@ interface PainelCicloProps {
 
 /**
  * Ciclo de safra do talhão: iniciar/encerrar + histórico. Sem CRUD de
- * formulário — o backend não expõe edição de ciclo, só criar (nome e data
- * gerados automaticamente a partir da cultura) e finalizar (data de hoje).
+ * formulário — o backend não expõe edição de ciclo, só criar (nome gerado a partir
+ * da cultura; o dia de início se escolhe, de hoje para trás) e finalizar (data de hoje).
  */
 export function PainelCiclo({
   talhaoId,
@@ -43,15 +42,11 @@ export function PainelCiclo({
   aoDefinirCultura,
   safraSelecionada = null,
 }: PainelCicloProps) {
-  const queryClient = useQueryClient()
-  const ciclos = useQuery({
-    queryKey: ['ciclos', talhaoId],
-    queryFn: () => listarCiclosDoTalhao(talhaoId),
-  })
+  const ciclos = useSafrasDoTalhao(talhaoId)
+  const encerrar = useEncerrarSafra(talhaoId)
 
   const [iniciarAberto, setIniciarAberto] = useState(false)
   const [encerrarAberto, setEncerrarAberto] = useState(false)
-  const [processando, setProcessando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   // O alvo fica guardado pelo id, e a janela aberta à parte: ao fechar, o conteúdo não some durante a saída.
   const [colheitaId, setColheitaId] = useState<number | null>(null)
@@ -67,46 +62,15 @@ export function PainelCiclo({
   const cicloAtivo = ciclos.data?.find((c) => c.status === 'ACTIVE') ?? null
   const historico = (ciclos.data ?? []).filter((c) => c.status !== 'ACTIVE')
 
-  async function invalidarCiclos() {
-    // Encerrar muda o estado da safra e o que o resultado e o comparativo mostram.
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['ciclos', talhaoId] }),
-      invalidarResultadosDaSafra(queryClient),
-    ])
-  }
-
-  async function confirmarIniciar() {
-    setProcessando(true)
-    setErro(null)
-    try {
-      const ciclo = await iniciarCiclo(talhaoId)
-      await invalidarCiclos()
-      setIniciarAberto(false)
-      toast.success('Safra iniciada', { description: ciclo?.name })
-    } catch (error) {
-      setErro(
-        error instanceof ApiError ? error.message : 'Não foi possível iniciar a safra.',
-      )
-    } finally {
-      setProcessando(false)
-    }
-  }
-
   async function confirmarEncerrar() {
     if (!cicloAtivo) return
-    setProcessando(true)
     setErro(null)
     try {
-      await encerrarCiclo(cicloAtivo.id)
-      await invalidarCiclos()
+      await encerrar.mutateAsync(cicloAtivo.id)
       setEncerrarAberto(false)
       toast.success('Safra encerrada', { description: cicloAtivo.name })
     } catch (error) {
-      setErro(
-        error instanceof ApiError ? error.message : 'Não foi possível encerrar a safra.',
-      )
-    } finally {
-      setProcessando(false)
+      setErro(mensagemDoErro(error, 'Não foi possível encerrar a safra.'))
     }
   }
 
@@ -245,21 +209,14 @@ export function PainelCiclo({
         aoSalvar={(c) => toast.success('Colheita salva', { description: c.name })}
       />
 
-      <ConfirmacaoExclusao
+      <IniciarSafraDialog
         aberto={iniciarAberto}
         aoMudarAberto={setIniciarAberto}
-        titulo="Iniciar safra"
-        descricao={
-          <>
-            Iniciar uma nova safra de <strong>{culturaAtual}</strong> para este talhão? O
-            nome e a data de início são gerados automaticamente.
-          </>
+        talhaoId={talhaoId}
+        cultura={culturaAtual}
+        aoSalvar={(safra) =>
+          toast.success('Safra iniciada', { description: safra?.name })
         }
-        aoConfirmar={confirmarIniciar}
-        excluindo={processando}
-        erro={erro}
-        rotuloConfirmar="Iniciar safra"
-        varianteConfirmar="primary"
       />
 
       <ConfirmacaoExclusao
@@ -292,7 +249,7 @@ export function PainelCiclo({
           </>
         }
         aoConfirmar={confirmarEncerrar}
-        excluindo={processando}
+        excluindo={encerrar.isPending}
         erro={erro}
         rotuloConfirmar="Encerrar safra"
         varianteConfirmar="primary"
