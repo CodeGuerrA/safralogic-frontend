@@ -221,7 +221,7 @@ describe('revisão da leitura do laudo', () => {
       api.listarCamadasAnalise.mockResolvedValue(lista)
     }
 
-    function laudoCom(samplesNeedLink?: boolean) {
+    function laudo() {
       api.buscarAnaliseSolo.mockResolvedValue({
         id: 5,
         fieldId: 7,
@@ -230,28 +230,29 @@ describe('revisão da leitura do laudo', () => {
         extractionStatus: 'EXTRACTED',
         labName: 'Lab X',
         createdAt: '2026-09-28T10:00:00',
-        samplesNeedLink,
       })
     }
 
-    it('aparece uma vez quando o servidor diz que precisa de ligação', async () => {
+    it('aparece uma vez no laudo de várias amostras sem profundidade', async () => {
       cincoAmostras()
-      laudoCom(true)
+      laudo()
       abrir()
 
       expect(await screen.findAllByText(AVISO)).toHaveLength(1)
       expect(screen.getByRole('button', { name: 'Alterar' })).toBeInTheDocument()
     })
 
-    it.each([false, undefined])('não aparece com samplesNeedLink %s', async (valor) => {
-      cincoAmostras()
-      laudoCom(valor)
+    it('não aparece nas camadas de uma amostra só, com a profundidade impressa', async () => {
+      api.listarCamadasAnalise.mockResolvedValue([
+        { ...CAMADA, id: 50, rowIndex: 0, depthFromCm: 0, depthToCm: 20 },
+        { ...CAMADA, id: 51, rowIndex: 1, depthFromCm: 20, depthToCm: 40 },
+      ])
+      laudo()
       abrir()
 
-      expect(await screen.findByRole('button', { name: 'Alterar' })).toBeInTheDocument()
-      expect(
-        screen.queryByText(/Confira se cada uma é deste talhão/),
-      ).not.toBeInTheDocument()
+      expect(await screen.findByText(/Confira cada teor com o PDF/)).toBeInTheDocument()
+      expect(screen.queryByText(/Confira se cada uma é deste talhão/)).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Alterar' })).not.toBeInTheDocument()
     })
   })
 

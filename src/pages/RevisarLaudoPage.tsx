@@ -33,6 +33,7 @@ import {
 } from '@/features/talhoes/laudo/leituraDoLaudo'
 import { AvisoDoLaudo } from '@/features/talhoes/laudo/AvisoDoLaudo'
 import { SeletorDeCamadas } from '@/features/talhoes/laudo/SeletorDeCamadas'
+import { Dado } from '@/components/ResumoDaFicha'
 import { LigacaoDaAmostra } from '@/features/talhoes/laudo/LigacaoDaAmostra'
 import {
   ligacaoAGravar,
@@ -148,17 +149,6 @@ export function RevisarLaudoPage() {
       fazenda={pagina.fazenda}
       trilha={[{ rotulo: 'Revisar leitura do laudo' }]}
       titulo="Revisar leitura do laudo"
-      descricao={
-        laudo ? (
-          <>
-            {laudo.fileName}
-            {laudo.labName ? `, do laboratório ${laudo.labName}` : ''}.{' '}
-            {estadoDaLeitura(laudo)}
-          </>
-        ) : (
-          'Carregando o laudo...'
-        )
-      }
       acao={
         laudo && (
           <Button
@@ -232,22 +222,27 @@ export function RevisarLaudoPage() {
           <VisorPdf titulo={laudo.fileName} aoBuscarBlob={buscarPdf} />
         </div>
 
-        <div className="min-w-0 space-y-4">
-          <p className="text-muted-foreground text-sm">
-            Confira cada teor com o PDF. Os números aparecem como o laudo imprime; ao
-            salvar, o sistema converte para cmolc/dm³ e confere de novo com os índices do
-            laudo.
-          </p>
-
-          <SeletorDeCamadas
-            lista={lista}
-            camada={camada}
-            rascunhos={rascunhos}
-            aoEscolher={setCamadaAtiva}
-          />
-
+        <div className="min-w-0">
           <Card>
-            {laudo.samplesNeedLink === true && (
+            <dl className="border-border mb-4 border-b pb-4">
+              <Dado rotulo="Arquivo">{laudo.fileName}</Dado>
+              {laudo.labName && <Dado rotulo="Laboratório">{laudo.labName}</Dado>}
+              <Dado rotulo="Leitura">{estadoDaLeitura(laudo)}</Dado>
+            </dl>
+            <p className="text-muted-foreground mb-4 text-sm">
+              Confira cada teor com o PDF. Os números aparecem como o laudo imprime; ao
+              salvar, o sistema converte para cmolc/dm³ e confere de novo com os índices do
+              laudo.
+            </p>
+            <div className="mb-4">
+              <SeletorDeCamadas
+                lista={lista}
+                camada={camada}
+                rascunhos={rascunhos}
+                aoEscolher={setCamadaAtiva}
+              />
+            </div>
+            {variasAmostras && (
               <div
                 role="status"
                 className="border-warning/40 bg-warning-subtle text-warning-strong mb-4 flex items-start gap-2 rounded-lg border px-3.5 py-3 text-sm"
