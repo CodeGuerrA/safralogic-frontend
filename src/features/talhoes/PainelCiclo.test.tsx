@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderComProviders } from '@/test/render'
 import { PainelCiclo } from './PainelCiclo'
@@ -105,7 +105,10 @@ describe('PainelCiclo', () => {
     renderComProviders(<PainelCiclo talhaoId={100} culturaAtual="Soja" />)
 
     await usuario.click(await screen.findByRole('button', { name: 'Iniciar safra' }))
-    const dialog = screen.getByRole('alertdialog')
+    const dialog = await screen.findByRole('dialog', { name: 'Iniciar safra' })
+    fireEvent.change(within(dialog).getByLabelText('Início da safra'), {
+      target: { value: '2026-08-10' },
+    })
     await usuario.click(within(dialog).getByRole('button', { name: 'Iniciar safra' }))
 
     await waitFor(() => {
@@ -114,6 +117,7 @@ describe('PainelCiclo', () => {
           String(url).endsWith('/fields/100/cycles') && init?.method === 'POST',
       )
       expect(chamada).toBeDefined()
+      expect(JSON.parse(String(chamada![1]!.body))).toEqual({ startedOn: '2026-08-10' })
     })
   })
 
@@ -209,7 +213,9 @@ describe('PainelCiclo', () => {
       harvestedBags: 9000,
     }
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (entrada) =>
-      String(entrada).endsWith('/result') ? json({ harvestedBags: 9000, salePricePerBag: 120 }) : json([ativa]),
+      String(entrada).endsWith('/result')
+        ? json({ harvestedBags: 9000, salePricePerBag: 120 })
+        : json([ativa]),
     )
 
     renderComProviders(
@@ -220,6 +226,8 @@ describe('PainelCiclo', () => {
     expect(
       screen.getAllByRole('button', { name: /^(Lançar|Corrigir) colheita$/ }),
     ).toHaveLength(1)
-    expect(screen.queryByRole('button', { name: 'Lançar colheita' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Lançar colheita' }),
+    ).not.toBeInTheDocument()
   })
 })

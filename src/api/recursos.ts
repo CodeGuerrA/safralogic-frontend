@@ -294,9 +294,15 @@ export async function listarCiclosDoTalhao(fieldId: number): Promise<Ciclo[]> {
   return dados ?? []
 }
 
-/** Nome gerado pelo backend a partir da cultura e da data — sem corpo na requisição. */
-export async function iniciarCiclo(fieldId: number): Promise<Ciclo> {
-  return api.post<Ciclo>(`/fields/${fieldId}/cycles`)
+/**
+ * Nome gerado pelo backend a partir da cultura e da data. `startedOn` (AAAA-MM-DD) é o dia em que a safra
+ * começou no campo; sem ele, o servidor usa hoje. 422 com mais de 24 h no futuro.
+ */
+export async function iniciarCiclo(fieldId: number, startedOn?: string): Promise<Ciclo> {
+  return api.post<Ciclo>(
+    `/fields/${fieldId}/cycles`,
+    startedOn ? { startedOn } : undefined,
+  )
 }
 
 /** Data de encerramento vira "hoje" automaticamente no backend. */
@@ -563,9 +569,15 @@ export async function revisarCamada(
   })
 }
 
-/** Reprocessa a leitura do laudo. Usado quando a extração automática falhou. */
-export async function reextrairAnaliseSolo(analiseId: number): Promise<void> {
-  await api.post(`/soil-analyses/${analiseId}/extract`, {})
+/**
+ * Reprocessa a leitura do laudo (202: a leitura roda no servidor, a resposta não espera). Laudo revisado
+ * só relê com `force`, e isso apaga as correções: 409 sem ele. 409 também se a leitura já está em andamento.
+ */
+export async function reextrairAnaliseSolo(
+  analiseId: number,
+  force = false,
+): Promise<void> {
+  await api.post(`/soil-analyses/${analiseId}/extract?force=${force}`, {})
 }
 
 export async function enviarAnaliseSolo(
@@ -799,13 +811,19 @@ export async function buscarFotoVisita(objectKey: string): Promise<string> {
 }
 
 // ── Relatórios ───────────────────────────────────────────────────────────
-// Sem paginação/filtro no backend — GET /reports devolve tudo, mesma
-// disciplina de filtro client-side de Fazendas/Talhões. /generate devolve só
-// metadado (nunca os bytes do PDF); o PDF em si é sempre GET /reports/{id}/pdf.
+// O histórico vem paginado do servidor (GET /reports/paged, 20 por página, do mais recente ao mais
+// antigo). `q` busca por nome do relatório, talhão e safra, sem diferenciar maiúsculas nem acentos;
+// vazio traz tudo. /generate devolve só metadado (nunca os bytes do PDF); o PDF em si é sempre
+// GET /reports/{id}/pdf.
 
-export async function listarRelatorios(): Promise<Relatorio[]> {
-  const dados = await api.get<Relatorio[]>('/reports')
-  return dados ?? []
+export const RELATORIOS_POR_PAGINA = 20
+
+export async function listarRelatorios(pagina = 0, q = ''): Promise<Pagina<Relatorio>> {
+  const params = new URLSearchParams()
+  if (q) params.set('q', q)
+  params.set('page', String(pagina))
+  params.set('size', String(RELATORIOS_POR_PAGINA))
+  return getPagina<Relatorio>(`/reports/paged?${params.toString()}`)
 }
 
 // ── E-mail do relatório ao produtor ──────────────────────────────────────
