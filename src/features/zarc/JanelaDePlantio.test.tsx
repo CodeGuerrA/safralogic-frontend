@@ -175,6 +175,24 @@ describe('JanelaDePlantio', () => {
     expect(definir).toHaveBeenCalled()
   })
 
+  it('laudo só com argila não pede outro laudo: diz que faltam o silte e a areia', async () => {
+    simular(
+      janela({
+        status: 'SOIL_DATA_MISSING',
+        soilSource: null,
+        crops: [],
+        soilDataGap: 'MISSING_FRACTIONS',
+      }),
+    )
+    renderizar()
+
+    expect(
+      await screen.findByText(/traz a argila, mas não o silte e a areia/),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/Envie o laudo/)).not.toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Grupo de solo' })).toBeInTheDocument()
+  })
+
   it('sem laudo que resolva, escolher o grupo salva no talhão com o manejo e o NM atuais', async () => {
     const urls = simular(
       janela({

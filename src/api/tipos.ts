@@ -550,6 +550,11 @@ export interface JanelaPlantio {
   managementLevels?: NivelManejoZarc[]
   /** Plano de plantio da safra ativa; ausente quando ela não tem plano. */
   plan?: PlanoDePlantio
+  /**
+   * Em SOIL_DATA_MISSING, o que falta do laudo: nenhum laudo do talhão traz a argila (NO_LAB_TEXTURE), ou o
+   * laudo traz a argila sem o silte e a areia (MISSING_FRACTIONS). Nulo nos demais casos, ausente em servidor antigo.
+   */
+  soilDataGap?: 'NO_LAB_TEXTURE' | 'MISSING_FRACTIONS' | null
 }
 
 export type ManejoZarc = 'SEQUEIRO' | 'IRRIGADO'

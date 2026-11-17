@@ -1,11 +1,26 @@
 import { Link } from 'react-router-dom'
 import { Mountain, SearchX, Sprout } from 'lucide-react'
+import type { JanelaPlantio } from '@/api/tipos'
 import { Aviso } from '@/components/Aviso'
 import { Button } from '@/components/ui/button'
 import { buttonVariants } from '@/components/ui/button-variants'
 import type { ContextoDaJanela } from './contextoDaJanela'
 import { JanelaDisponivel } from './JanelaDisponivel'
 import { SeletorDeSolo } from './SeletorDeSolo'
+
+/**
+ * Por que falta o grupo de solo, nas palavras de quem usa. Laudo que já tem a argila não pede outro laudo: pede o
+ * grupo, porque o silte e a areia que a classe AD usa não estão nele. Servidor antigo (sem o motivo) mantém a frase geral.
+ */
+function faltaDoSolo(motivo: JanelaPlantio['soilDataGap']): string {
+  if (motivo === 'MISSING_FRACTIONS') {
+    return 'O laudo de solo do talhão traz a argila, mas não o silte e a areia, que o ZARC usa para saber o grupo de solo desta cultura. Escolha o grupo abaixo.'
+  }
+  if (motivo === 'NO_LAB_TEXTURE') {
+    return 'Nenhum laudo deste talhão traz a argila, o silte e a areia que o ZARC usa para saber o grupo de solo (camada de 0 a 40 cm; para os tipos por argila, de 0 a 50 cm). Envie o laudo ou escolha o grupo abaixo.'
+  }
+  return 'Falta o grupo de solo do talhão. O ZARC calcula o grupo pela argila, o silte e a areia do laudo de solo (camada de 0 a 40 cm; para os tipos por argila, de 0 a 50 cm). Envie o laudo ou escolha o grupo abaixo.'
+}
 
 /** O que a janela mostra para cada situação do ZARC: o aviso do que falta, ou a régua quando há janela. */
 export function ConteudoDaJanela(props: ContextoDaJanela) {
@@ -75,11 +90,7 @@ export function ConteudoDaJanela(props: ContextoDaJanela) {
     case 'SOIL_DATA_MISSING':
       return (
         <div className="space-y-4">
-          <p className="text-corpo">
-            Falta o grupo de solo do talhão. O ZARC calcula o grupo pela argila, o silte e
-            a areia do laudo de solo (camada de 0 a 40 cm; para os tipos por argila, de 0
-            a 50 cm). Envie o laudo ou escolha o grupo abaixo.
-          </p>
+          <p className="text-corpo">{faltaDoSolo(janela.soilDataGap)}</p>
           <SeletorDeSolo {...props} />
         </div>
       )
