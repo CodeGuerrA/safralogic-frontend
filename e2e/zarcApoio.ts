@@ -495,7 +495,6 @@ export function laudoDeCincoAmostras({ arquivoLongo = false } = {}) {
     extractionStatus: 'EXTRACTED',
     labName: 'Laboratório de Análises Agronômicas do Vale do Rio Grande do Sul Ltda',
     createdAt: '2026-11-10T14:30:00',
-    samplesNeedLink: true,
   }
   const camadas = [1, 2, 3, 4, 5].map((n) => ({
     id: 10 + n,

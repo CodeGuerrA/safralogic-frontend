@@ -317,12 +317,6 @@ test.describe('janela de plantio: de qual laudo veio cada dado do solo', () => {
   test('seletor de solo aberto: cada opção com a sua descrição, sem estourar a tela', async ({
     page,
   }, info) => {
-    // Defeito real da tela, achado por este caso: a 320 px a lista aberta passa 5,4 px da borda direita
-    // (termina em 326,4 px), por causa da segunda linha de descrição (src/components/ui/select.tsx).
-    test.fixme(
-      larguraDe(info) <= 320,
-      'defeito real: a lista do seletor de solo passa da borda direita a 320 px',
-    )
     await simularTalhao(page, [SAFRA_ATIVA])
     await simularZarc(page, janelaComFontesDiferentes())
     const janela = await abrirFicha(page)
@@ -432,22 +426,36 @@ test.describe('revisão do laudo de cinco amostras sem profundidade', () => {
     )
   })
 
-  test('nome de arquivo longo sem espaço no cabeçalho não gera rolagem horizontal', async ({
+  test('nome de arquivo longo sem espaço na linha Arquivo não gera rolagem horizontal', async ({
     page,
   }, info) => {
-    // Defeito real da tela, achado por este caso: a descrição do cabeçalho (RevisarLaudoPage) não quebra o
-    // nome do arquivo, e a página passa a ter rolagem horizontal. Fica de fora até a tela ser corrigida.
-    test.fixme(
-      larguraDe(info) <= 1280,
-      'defeito real: o nome de arquivo longo estoura o cabeçalho',
-    )
     await abrirRevisao(page, { arquivoLongo: true })
+    const arquivo = page
+      .locator('dt', { hasText: /^Arquivo$/ })
+      .locator('xpath=following-sibling::dd[1]')
+    await expect(arquivo).toBeVisible()
+    await rolarAoTopo(page)
+    // O nome longo quebra dentro da linha: o dd não passa da caixa e a página não rola de lado.
+    const medida = await arquivo.evaluate((dd) => {
+      const r = dd.getBoundingClientRect()
+      return {
+        direita: Math.round(r.right),
+        largura: document.documentElement.clientWidth,
+        sobra: dd.scrollWidth - dd.clientWidth,
+      }
+    })
+    expect
+      .soft(medida.direita, 'dd Arquivo passa da borda da tela')
+      .toBeLessThanOrEqual(medida.largura)
+    expect
+      .soft(medida.sobra, 'dd Arquivo com texto maior que a caixa')
+      .toBeLessThanOrEqual(1)
     await conferir(
       page,
-      'header',
+      LIGACAO,
       'revisao-laudo-arquivo-longo',
       info,
-      undefined,
+      page.locator(CARTAO_DA_AMOSTRA),
       IGNORAR_NA_REVISAO,
     )
   })
