@@ -563,9 +563,15 @@ export async function revisarCamada(
   })
 }
 
-/** Reprocessa a leitura do laudo. Usado quando a extração automática falhou. */
-export async function reextrairAnaliseSolo(analiseId: number): Promise<void> {
-  await api.post(`/soil-analyses/${analiseId}/extract`, {})
+/**
+ * Reprocessa a leitura do laudo (202: a leitura roda no servidor, a resposta não espera). Laudo revisado
+ * só relê com `force`, e isso apaga as correções: 409 sem ele. 409 também se a leitura já está em andamento.
+ */
+export async function reextrairAnaliseSolo(
+  analiseId: number,
+  force = false,
+): Promise<void> {
+  await api.post(`/soil-analyses/${analiseId}/extract?force=${force}`, {})
 }
 
 export async function enviarAnaliseSolo(
