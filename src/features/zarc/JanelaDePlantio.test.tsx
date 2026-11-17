@@ -1,11 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import type { JanelaPlantio, Operacao } from '@/api/tipos'
 import { avaliacao, janela } from './fixtures'
 import { JanelaDePlantio } from './JanelaDePlantio'
+
+const toastSucesso = vi.hoisted(() => vi.fn())
+const toastErro = vi.hoisted(() => vi.fn())
+vi.mock('sonner', async () => {
+  const real = await vi.importActual<typeof import('sonner')>('sonner')
+  return { ...real, toast: { ...real.toast, success: toastSucesso, error: toastErro } }
+})
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -42,6 +49,25 @@ function simular(
   return urls
 }
 
+interface Gravacao {
+  readonly url: string
+  readonly corpo: unknown
+}
+
+/** Intercepta o PUT do perfil (por cima do `simular`) e guarda o que foi gravado. */
+function capturarGravacoes(resposta: () => Response = () => json({})): Gravacao[] {
+  const gravacoes: Gravacao[] = []
+  const leitura = vi.mocked(globalThis.fetch).getMockImplementation()!
+  vi.mocked(globalThis.fetch).mockImplementation((entrada, init) => {
+    if (init?.method === 'PUT') {
+      gravacoes.push({ url: String(entrada), corpo: JSON.parse(String(init.body)) })
+      return Promise.resolve(resposta())
+    }
+    return leitura(entrada, init)
+  })
+  return gravacoes
+}
+
 function renderizar(props: Partial<React.ComponentProps<typeof JanelaDePlantio>> = {}) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
@@ -55,6 +81,8 @@ function renderizar(props: Partial<React.ComponentProps<typeof JanelaDePlantio>>
 
 describe('JanelaDePlantio', () => {
   afterEach(() => {
+    toastSucesso.mockClear()
+    toastErro.mockClear()
     vi.restoreAllMocks()
   })
 
@@ -147,10 +175,16 @@ describe('JanelaDePlantio', () => {
     expect(definir).toHaveBeenCalled()
   })
 
-  it('sem laudo com granulometria pede o solo e deixa escolher o grupo', async () => {
+  it('sem laudo que resolva, escolher o grupo salva no talhão com o manejo e o NM atuais', async () => {
     const urls = simular(
-      janela({ status: 'SOIL_DATA_MISSING', soilSource: null, crops: [] }),
+      janela({
+        status: 'SOIL_DATA_MISSING',
+        soilSource: null,
+        crops: [],
+        profile: { management: 'IRRIGADO', managementLevel: 2, saved: true },
+      }),
     )
+    const gravacoes = capturarGravacoes()
     renderizar()
     const usuario = userEvent.setup()
 
@@ -158,8 +192,96 @@ describe('JanelaDePlantio', () => {
     await usuario.click(screen.getByRole('combobox', { name: 'Grupo de solo' }))
     await usuario.click(await screen.findByRole('option', { name: 'AD3' }))
 
-    expect(urls.some((u) => u.includes('/fields/7/planting-window?soilCode=13'))).toBe(
-      true,
+    await waitFor(() => expect(gravacoes).toHaveLength(1))
+    expect(gravacoes[0]).toEqual({
+      url: expect.stringContaining('/fields/7/zarc-profile'),
+      corpo: { management: 'IRRIGADO', managementLevel: 2, soilCode: 13 },
+    })
+    expect(urls.some((u) => u.includes('soilCode='))).toBe(false)
+    await waitFor(() => expect(toastSucesso).toHaveBeenCalledWith('Grupo de solo salvo no talhão'))
+  })
+
+  it('com o solo vindo do laudo, escolher outro grupo só consulta e não grava', async () => {
+    const urls = simular(janela())
+    const gravacoes = capturarGravacoes()
+    renderizar()
+    const usuario = userEvent.setup()
+
+    await usuario.click(await screen.findByRole('combobox', { name: 'Grupo de solo' }))
+    await usuario.click(await screen.findByRole('option', { name: 'AD3' }))
+
+    await waitFor(() =>
+      expect(urls.some((u) => u.includes('/fields/7/planting-window?soilCode=13'))).toBe(true),
+    )
+    expect(gravacoes).toHaveLength(0)
+  })
+
+  it('com o solo salvo, o seletor escreve o grupo e trocar salva de novo', async () => {
+    simular(
+      janela({
+        soilSource: 'SAVED',
+        profile: { management: 'SEQUEIRO', managementLevel: null, soilCode: 15, saved: true },
+      }),
+    )
+    const gravacoes = capturarGravacoes()
+    renderizar()
+    const usuario = userEvent.setup()
+
+    const seletor = await screen.findByRole('combobox', { name: 'Grupo de solo' })
+    expect(seletor).toHaveTextContent('AD5, salvo no talhão')
+    await usuario.click(seletor)
+    await usuario.click(await screen.findByRole('option', { name: 'AD3' }))
+
+    await waitFor(() => expect(gravacoes).toHaveLength(1))
+    expect(gravacoes[0]?.corpo).toEqual({
+      management: 'SEQUEIRO',
+      managementLevel: null,
+      soilCode: 13,
+    })
+  })
+
+  it('salvar o manejo manda o solo salvo junto, para o PUT não apagar o grupo', async () => {
+    simular(
+      janela({
+        soilSource: 'SAVED',
+        managementOptions: ['SEQUEIRO', 'IRRIGADO'],
+        profile: { management: 'SEQUEIRO', managementLevel: null, soilCode: 15, saved: true },
+      }),
+    )
+    const gravacoes = capturarGravacoes()
+    renderizar()
+    const usuario = userEvent.setup()
+
+    await usuario.click(await screen.findByRole('button', { name: 'Alterar' }))
+    await usuario.click(screen.getByRole('button', { name: 'Salvar manejo' }))
+
+    await waitFor(() => expect(gravacoes).toHaveLength(1))
+    expect(gravacoes[0]?.corpo).toMatchObject({ soilCode: 15 })
+  })
+
+  it('erro ao salvar o solo: o seletor volta ao valor anterior e o aviso oferece tentar de novo', async () => {
+    simular(
+      janela({
+        soilSource: 'SAVED',
+        profile: { management: 'SEQUEIRO', managementLevel: null, soilCode: 15, saved: true },
+      }),
+    )
+    capturarGravacoes(() => json({ message: 'Falha' }, 500))
+    renderizar()
+    const usuario = userEvent.setup()
+
+    const seletor = await screen.findByRole('combobox', { name: 'Grupo de solo' })
+    await usuario.click(seletor)
+    await usuario.click(await screen.findByRole('option', { name: 'AD3' }))
+
+    await waitFor(() => expect(toastErro).toHaveBeenCalled())
+    expect(toastErro.mock.calls[0]?.[1]).toMatchObject({
+      action: { label: 'Tentar de novo' },
+    })
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Grupo de solo' })).toHaveTextContent(
+        'AD5, salvo no talhão',
+      ),
     )
   })
 

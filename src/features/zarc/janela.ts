@@ -28,9 +28,8 @@ export function municipioEscrito(janela: JanelaPlantio): string {
 
 /** De onde veio o grupo de solo da janela, na mesma frase em todo lugar. */
 export function origemDoSolo(janela: JanelaPlantio): string {
-  return janela.soilSource === 'LAB_REPORT'
-    ? 'Calculado do laudo de solo, camada de 0 a 40 cm.'
-    : 'Escolhido por você.'
+  if (janela.soilSource === 'LAB_REPORT') return 'Calculado do laudo de solo, camada de 0 a 40 cm.'
+  return janela.soilSource === 'SAVED' ? 'Escolhido por você e salvo no talhão.' : 'Escolhido por você.'
 }
 
 /**

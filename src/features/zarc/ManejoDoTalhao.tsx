@@ -51,7 +51,7 @@ export function ManejoDoTalhao({ talhaoId, janela, nivelEscrito }: ManejoDoTalha
 
   function gravar() {
     salvar.mutate(
-      { management: manejo, managementLevel: nivel },
+      { management: manejo, managementLevel: nivel, soilCode: perfil?.soilCode ?? null },
       {
         onSuccess: () => {
           toast.success('Manejo salvo no talhão')

@@ -538,8 +538,8 @@ export interface JanelaPlantio {
   status: EstadoJanelaPlantio
   cropText: string | null
   municipality: { ibgeCode: number; name: string; uf: string } | null
-  /** LAB_REPORT: calculado do laudo do talhão; INFORMED: escolhido na tela. */
-  soilSource: 'LAB_REPORT' | 'INFORMED' | null
+  /** LAB_REPORT: calculado do laudo do talhão; INFORMED: escolhido na tela; SAVED: escolhido e salvo no talhão. */
+  soilSource: 'LAB_REPORT' | 'INFORMED' | 'SAVED' | null
   crops: CulturaDaJanela[]
   soilOptions: GrupoSoloZarc[]
   /** Manejo e nível usados na consulta; ausente em servidor antigo. */
@@ -559,6 +559,8 @@ export type NivelManejoZarc = 1 | 2 | 3 | 4
 export interface PerfilZarc {
   management: ManejoZarc
   managementLevel: NivelManejoZarc | null
+  /** Cod_Solo do grupo de solo salvo no talhão; nulo sem solo salvo, ausente em servidor antigo. */
+  soilCode?: number | null
   saved: boolean
 }
 

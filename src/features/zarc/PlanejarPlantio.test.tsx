@@ -237,7 +237,7 @@ describe('PlanejarPlantio', () => {
     await waitFor(() => expect(chamadas.gravacoes).toHaveLength(1))
     expect(chamadas.gravacoes[0]).toEqual({
       url: expect.stringContaining('/fields/7/zarc-profile'),
-      corpo: { management: 'IRRIGADO', managementLevel: 1 },
+      corpo: { management: 'IRRIGADO', managementLevel: 1, soilCode: null },
     })
   })
 })

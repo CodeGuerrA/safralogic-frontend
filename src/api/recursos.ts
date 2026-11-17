@@ -920,10 +920,17 @@ export async function obterJanelaPlantio(
   return api.get<JanelaPlantio>(`/fields/${fieldId}/planting-window${consulta}`)
 }
 
-/** Grava o manejo e o nível de manejo do talhão no ZARC. */
+/**
+ * Grava o perfil do talhão no ZARC: manejo, nível de manejo e grupo de solo. O servidor troca o
+ * perfil inteiro, então quem muda só o manejo manda o `soilCode` atual (nulo tira o solo salvo).
+ */
 export async function salvarPerfilZarc(
   fieldId: number,
-  dados: { management: ManejoZarc; managementLevel: NivelManejoZarc | null },
+  dados: {
+    management: ManejoZarc
+    managementLevel: NivelManejoZarc | null
+    soilCode: number | null
+  },
 ): Promise<PerfilZarc> {
   return api.put<PerfilZarc>(`/fields/${fieldId}/zarc-profile`, dados)
 }

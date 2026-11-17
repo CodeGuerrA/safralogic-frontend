@@ -15,6 +15,8 @@ export function usePerfilZarc(talhaoId: number | null | undefined) {
 export interface DadosDoPerfilZarc {
   management: ManejoZarc
   managementLevel: NivelManejoZarc | null
+  /** O solo salvo atual (ou o novo); nulo tira o solo salvo. */
+  soilCode: number | null
 }
 
 /** Grava o manejo e refaz a janela e as avaliações do talhão. */
