@@ -39,7 +39,41 @@ describe('LigacaoDaAmostra', () => {
     })
   })
 
-  it('diz para onde a amostra vai ao confirmar e avisa quem guarda o estado', async () => {
+  it('mostra o talhão e a camada em linhas, sem perguntar e sem campos abertos', () => {
+    renderComProviders(
+      <LigacaoDaAmostra
+        camada={AMOSTRA}
+        talhoes={TALHOES}
+        valor={{ talhao: '1', profundidade: '' }}
+        aoMudar={vi.fn()}
+      />,
+    )
+
+    expect(screen.queryByText('De qual talhão é esta amostra?')).not.toBeInTheDocument()
+    expect(screen.queryByRole('group')).not.toBeInTheDocument()
+    expect(screen.getByText('Talhão', { selector: 'dt' })).toBeInTheDocument()
+    expect(screen.getByText('Talhão 01', { selector: 'dd' })).toBeInTheDocument()
+    expect(screen.getByText('Camada', { selector: 'dt' })).toBeInTheDocument()
+    expect(screen.getByText('Não informada', { selector: 'dd' })).toBeInTheDocument()
+    const alterar = screen.getByRole('button', { name: 'Alterar' })
+    expect(alterar).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+  })
+
+  it('sem talhão, diz que a amostra fica fora dos cálculos', () => {
+    renderComProviders(
+      <LigacaoDaAmostra
+        camada={AMOSTRA}
+        talhoes={TALHOES}
+        valor={{ talhao: '', profundidade: '' }}
+        aoMudar={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText('Sem ligação, fora dos cálculos')).toBeInTheDocument()
+  })
+
+  it('Alterar abre os dois campos pelo teclado e Fechar recolhe', async () => {
     const usuario = userEvent.setup()
     const aoMudar = vi.fn()
     renderComProviders(
@@ -51,20 +85,64 @@ describe('LigacaoDaAmostra', () => {
       />,
     )
 
-    expect(screen.getByLabelText('Talhão')).toHaveValue('1')
-    expect(
-      screen.getByText('Vai para Talhão 01 ao confirmar a leitura.'),
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByRole('button', { name: 'Salvar ligação' }),
-    ).not.toBeInTheDocument()
+    const alterar = screen.getByRole('button', { name: 'Alterar' })
+    alterar.focus()
+    await usuario.keyboard('{Enter}')
+    expect(screen.getByRole('button', { name: 'Fechar' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(screen.getByRole('combobox', { name: 'Talhão' })).toHaveValue('1')
+    expect(screen.getByRole('combobox', { name: 'Camada amostrada' })).toBeEnabled()
 
-    await usuario.selectOptions(screen.getByLabelText('Talhão'), '2')
+    await usuario.selectOptions(screen.getByRole('combobox', { name: 'Talhão' }), '2')
     expect(aoMudar).toHaveBeenCalledWith({ talhao: '2', profundidade: '' })
+
+    screen.getByRole('button', { name: 'Fechar' }).focus()
+    await usuario.keyboard(' ')
+    expect(screen.getByRole('button', { name: 'Alterar' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
   })
 
-  /* A profundidade impressa pelo laboratório não se troca: o campo fica travado. */
-  it('camada do laudo trava a escolha de profundidade', () => {
+  it('diz para onde a amostra vai quando a escolha difere da gravada', () => {
+    renderComProviders(
+      <LigacaoDaAmostra
+        camada={AMOSTRA}
+        talhoes={TALHOES}
+        valor={{ talhao: '2', profundidade: '0-20' }}
+        aoMudar={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText('Talhão 02', { selector: 'dd' })).toBeInTheDocument()
+    expect(screen.getByText('0 a 20 cm', { selector: 'dd' })).toBeInTheDocument()
+    expect(
+      screen.getByText('Vai para Talhão 02 ao confirmar a leitura.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Alterar' })).toHaveAccessibleDescription(
+      'Vai para Talhão 02 ao confirmar a leitura.',
+    )
+  })
+
+  it('amostra ligada sem mudança não mostra situação', () => {
+    renderComProviders(
+      <LigacaoDaAmostra
+        camada={{ ...AMOSTRA, fieldId: 1 }}
+        talhoes={TALHOES}
+        valor={{ talhao: '1', profundidade: '' }}
+        aoMudar={vi.fn()}
+      />,
+    )
+
+    expect(screen.queryByText(/ao confirmar a leitura/)).not.toBeInTheDocument()
+  })
+
+  /* A profundidade impressa pelo laboratório não se troca: nem aparece a linha da camada. */
+  it('camada do laudo some a linha e o campo da camada', async () => {
+    const usuario = userEvent.setup()
     renderComProviders(
       <LigacaoDaAmostra
         camada={{ ...AMOSTRA, depthFromCm: 0, depthToCm: 20 }}
@@ -74,10 +152,12 @@ describe('LigacaoDaAmostra', () => {
       />,
     )
 
-    expect(screen.getByLabelText('Camada amostrada')).toBeDisabled()
+    expect(screen.queryByText('Camada', { selector: 'dt' })).not.toBeInTheDocument()
+    await usuario.click(screen.getByRole('button', { name: 'Alterar' }))
+    expect(screen.getByRole('combobox', { name: 'Talhão' })).toBeInTheDocument()
     expect(
-      screen.getByText('O laudo já informa a profundidade desta amostra.'),
-    ).toBeInTheDocument()
+      screen.queryByRole('combobox', { name: 'Camada amostrada' }),
+    ).not.toBeInTheDocument()
   })
 })
 

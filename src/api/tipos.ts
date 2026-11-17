@@ -246,6 +246,11 @@ export interface AnaliseSolo {
   createdAt: string
   /** ISO datetime; ausente enquanto ninguém revisou a leitura. */
   reviewedAt?: string
+  /**
+   * Laudo com mais de uma amostra e alguma sem profundidade: o técnico confere de qual talhão é
+   * cada uma. Ausente em servidor antigo; sem o campo, a tela não mostra o aviso.
+   */
+  samplesNeedLink?: boolean
 }
 
 /**

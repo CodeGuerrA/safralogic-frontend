@@ -193,7 +193,8 @@ describe('revisão da leitura do laudo', () => {
     api.revisarCamada.mockResolvedValue({ ...primeira, fieldId: 7 })
     abrir()
 
-    expect(await screen.findByLabelText('Talhão')).toHaveValue('7')
+    expect(await screen.findByRole('button', { name: 'Alterar' })).toBeInTheDocument()
+    expect(screen.getByText('Talhão Norte', { selector: 'dd' })).toBeInTheDocument()
     await usuario.click(screen.getByRole('button', { name: 'Confirmar leitura' }))
 
     expect(api.ligarAmostraAoTalhao).toHaveBeenCalledWith(5, 31, {
@@ -203,6 +204,55 @@ describe('revisão da leitura do laudo', () => {
     })
     expect(api.revisarCamada).toHaveBeenCalledWith(5, 31, {}, {})
     expect(await screen.findByText('Leitura confirmada como está.')).toBeInTheDocument()
+  })
+
+  describe('aviso de laudo com várias amostras', () => {
+    const AVISO = 'Este laudo tem 5 amostras. Confira se cada uma é deste talhão.'
+
+    function cincoAmostras() {
+      const lista: CamadaAnalise[] = Array.from({ length: 5 }, (_, i) => ({
+        ...CAMADA,
+        depthFromCm: undefined,
+        depthToCm: undefined,
+        id: 40 + i,
+        rowIndex: i,
+        sampleLabel: `Amostra ${i + 1}`,
+      }))
+      api.listarCamadasAnalise.mockResolvedValue(lista)
+    }
+
+    function laudoCom(samplesNeedLink?: boolean) {
+      api.buscarAnaliseSolo.mockResolvedValue({
+        id: 5,
+        fieldId: 7,
+        fileName: 'laudo-anda.pdf',
+        objectKey: 'k',
+        extractionStatus: 'EXTRACTED',
+        labName: 'Lab X',
+        createdAt: '2026-09-28T10:00:00',
+        samplesNeedLink,
+      })
+    }
+
+    it('aparece uma vez quando o servidor diz que precisa de ligação', async () => {
+      cincoAmostras()
+      laudoCom(true)
+      abrir()
+
+      expect(await screen.findAllByText(AVISO)).toHaveLength(1)
+      expect(screen.getByRole('button', { name: 'Alterar' })).toBeInTheDocument()
+    })
+
+    it.each([false, undefined])('não aparece com samplesNeedLink %s', async (valor) => {
+      cincoAmostras()
+      laudoCom(valor)
+      abrir()
+
+      expect(await screen.findByRole('button', { name: 'Alterar' })).toBeInTheDocument()
+      expect(
+        screen.queryByText(/Confira se cada uma é deste talhão/),
+      ).not.toBeInTheDocument()
+    })
   })
 
   it('texto que não é número não vai para o backend', async () => {

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { FileText } from 'lucide-react'
+import { FileText, TriangleAlert } from 'lucide-react'
 import {
   analiseSoloOptions,
   baixarPdfAnaliseSolo,
@@ -247,6 +247,18 @@ export function RevisarLaudoPage() {
           />
 
           <Card>
+            {laudo.samplesNeedLink === true && (
+              <div
+                role="status"
+                className="border-warning/40 bg-warning-subtle text-warning-strong mb-4 flex items-start gap-2 rounded-lg border px-3.5 py-3 text-sm"
+              >
+                <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                <p>
+                  Este laudo tem {lista.length} amostras. Confira se cada uma é deste
+                  talhão.
+                </p>
+              </div>
+            )}
             <div className="mb-4">
               <h2 className="text-base font-semibold">{tituloDaLinha(camada)}</h2>
               {origemDaLinha(camada) && (
