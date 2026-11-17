@@ -113,7 +113,7 @@ export function AvaliacaoDoPlantio({
             ref={caixaRef}
             id={caixaId}
             type="checkbox"
-            className="mt-0.5 size-5 shrink-0"
+            className="accent-primary mt-0.5 size-5 shrink-0 cursor-pointer"
             checked={confirmouForaDaJanela}
             onChange={(e) => aoConfirmar(e.target.checked)}
           />

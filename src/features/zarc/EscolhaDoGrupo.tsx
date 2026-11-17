@@ -52,7 +52,7 @@ export function EscolhaDoGrupo({
               value="depois"
               checked={depois}
               onChange={aoPlanejarDepois}
-              className="mt-0.5 size-5 shrink-0"
+              className="accent-primary mt-0.5 size-5 shrink-0 cursor-pointer"
             />
             <span className="min-w-0">
               <span className="text-corpo block font-medium">Planejar depois</span>
@@ -74,7 +74,7 @@ export function EscolhaDoGrupo({
               value={g.chave}
               checked={grupo?.chave === g.chave}
               onChange={() => aoEscolherGrupo(g.chave)}
-              className="mt-0.5 size-5 shrink-0"
+              className="accent-primary mt-0.5 size-5 shrink-0 cursor-pointer"
             />
             <span className="min-w-0">
               <span className="text-corpo block font-medium">{g.nome}</span>
