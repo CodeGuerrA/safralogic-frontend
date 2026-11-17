@@ -1213,7 +1213,8 @@ export interface Alerta {
   /** Dia da operação ou do laudo, ISO (AAAA-MM-DD). */
   referenceDate: string | null
   /** Dias de atraso contados hoje pelo servidor; só no alerta de operação atrasada. */
-  daysLate: number | null
+  /** Ausente quando nulo: o servidor omite campo nulo (spring.jackson.default-property-inclusion=non_null). */
+  daysLate?: number | null
   read: boolean
   resolved: boolean
   readAt: string | null

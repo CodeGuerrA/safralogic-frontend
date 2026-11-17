@@ -241,7 +241,8 @@ describe('BotaoAlertas', () => {
         alerta({
           type: 'ZARC_PLANTING_OUT_OF_WINDOW',
           severity: 'MEDIUM',
-          daysLate: null,
+          // Como o servidor manda: campo nulo some do JSON.
+          daysLate: undefined,
           referenceDate: '2026-09-25',
         }),
         // Tipo novo do servidor que o front ainda não conhece: a lista continua de pé.

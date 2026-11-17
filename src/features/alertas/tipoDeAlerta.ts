@@ -83,7 +83,7 @@ export function talhaoDoAlerta(alerta: Alerta): string {
  */
 export function detalheDoAlerta(alerta: Alerta): string {
   let detalhe: string | null = null
-  if (alerta.daysLate !== null) {
+  if (alerta.daysLate != null) {
     detalhe = `${alerta.daysLate} ${alerta.daysLate === 1 ? 'dia' : 'dias'} de atraso`
   } else if (alerta.type === 'SOIL_REPORT_EXPIRED' && alerta.referenceDate) {
     detalhe = `Laudo de ${formatarData(alerta.referenceDate)}`

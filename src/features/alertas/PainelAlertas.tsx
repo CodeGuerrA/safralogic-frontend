@@ -59,7 +59,7 @@ export function PainelAlertas({ aoFechar }: PainelAlertasProps) {
       <div className="px-4 pt-4 pr-16 pb-3 sm:px-6 sm:pr-16">
         <SheetTitle className="text-destaque font-semibold">Alertas</SheetTitle>
         <SheetDescription className="sr-only">
-          Avisos sobre operações atrasadas, risco climático e laudos de solo vencidos
+          Avisos sobre operações atrasadas, risco climático, laudos de solo vencidos e plantio fora da janela do ZARC
         </SheetDescription>
       </div>
 
