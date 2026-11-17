@@ -170,6 +170,41 @@ describe('revisão da leitura do laudo', () => {
     expect(await screen.findByText('Leitura confirmada como está.')).toBeInTheDocument()
   })
 
+  /* Laudo de várias amostras enviado do talhão 7: confirmar a leitura já liga a amostra a ele. */
+  it('confirmar a leitura liga a amostra ao talhão do envio no mesmo clique', async () => {
+    const usuario = userEvent.setup()
+    const semProfundidade = { depthFromCm: undefined, depthToCm: undefined }
+    const primeira: CamadaAnalise = {
+      ...CAMADA,
+      ...semProfundidade,
+      id: 31,
+      rowIndex: 0,
+      sampleLabel: '122913/19',
+    }
+    const segunda: CamadaAnalise = {
+      ...CAMADA,
+      ...semProfundidade,
+      id: 32,
+      rowIndex: 1,
+      sampleLabel: '122914/19',
+    }
+    api.listarCamadasAnalise.mockResolvedValue([primeira, segunda])
+    api.ligarAmostraAoTalhao.mockResolvedValue({ ...primeira, fieldId: 7 })
+    api.revisarCamada.mockResolvedValue({ ...primeira, fieldId: 7 })
+    abrir()
+
+    expect(await screen.findByLabelText('Talhão')).toHaveValue('7')
+    await usuario.click(screen.getByRole('button', { name: 'Confirmar leitura' }))
+
+    expect(api.ligarAmostraAoTalhao).toHaveBeenCalledWith(5, 31, {
+      fieldId: 7,
+      depthFromCm: null,
+      depthToCm: null,
+    })
+    expect(api.revisarCamada).toHaveBeenCalledWith(5, 31, {}, {})
+    expect(await screen.findByText('Leitura confirmada como está.')).toBeInTheDocument()
+  })
+
   it('texto que não é número não vai para o backend', async () => {
     const usuario = userEvent.setup()
     abrir()

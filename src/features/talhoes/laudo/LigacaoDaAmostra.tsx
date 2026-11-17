@@ -1,59 +1,45 @@
-import { useState } from 'react'
-import { Link2 } from 'lucide-react'
 import type { CamadaAnalise, Talhao } from '@/api/tipos'
-import { ApiError } from '@/api/client'
-import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { CLASSE_SELECT } from '@/features/talhoes/calculadora/instrumento/painel'
-
-/** As camadas de amostragem dos manuais; 0–20 cm é a da calagem. */
-const CAMADAS = [
-  { valor: '0-20', rotulo: '0 a 20 cm', de: 0, ate: 20 },
-  { valor: '0-10', rotulo: '0 a 10 cm (plantio direto)', de: 0, ate: 10 },
-  { valor: '20-40', rotulo: '20 a 40 cm', de: 20, ate: 40 },
-] as const
+import {
+  CAMADAS,
+  ligacaoAGravar,
+  profundidadeDoLaudo,
+  type LigacaoEscolhida,
+} from './ligacao'
 
 interface LigacaoDaAmostraProps {
   readonly camada: CamadaAnalise
   /** Os talhões da fazenda do laudo: a amostra só vai para um deles. */
   readonly talhoes: readonly Talhao[]
-  readonly aoLigar: (
-    fieldId: number | null,
-    camada: { de: number; ate: number } | null,
-  ) => Promise<void>
+  readonly valor: LigacaoEscolhida
+  readonly aoMudar: (valor: LigacaoEscolhida) => void
 }
 
 /**
  * De qual talhão é esta amostra (EXT-09). O laboratório entrega as amostras de vários
- * talhões no mesmo PDF; ligar leva a amostra para o talhão dela (lista, calculadora e
- * diagnóstico). Quando o laudo não imprime a profundidade, ela é informada aqui — a
- * impressa pelo laboratório não se troca.
+ * talhões no mesmo PDF; a ligação leva a amostra para o talhão dela (lista, calculadora,
+ * diagnóstico e ZARC). Ela é gravada junto com a confirmação da leitura, sem passo à parte.
+ * Quando o laudo não imprime a profundidade, ela é informada aqui — a impressa pelo
+ * laboratório não se troca.
  */
-export function LigacaoDaAmostra({ camada, talhoes, aoLigar }: LigacaoDaAmostraProps) {
-  const profundidadeDoLaudo = camada.depthFromCm != null && !camada.depthFromLink
-  const [talhao, setTalhao] = useState(camada.fieldId ? String(camada.fieldId) : '')
-  const [profundidade, setProfundidade] = useState(
-    camada.depthFromLink ? `${camada.depthFromCm}-${camada.depthToCm}` : '',
-  )
-  const [salvando, setSalvando] = useState(false)
-  const [erro, setErro] = useState<string | null>(null)
+export function LigacaoDaAmostra({
+  camada,
+  talhoes,
+  valor,
+  aoMudar,
+}: LigacaoDaAmostraProps) {
+  const doLaudo = profundidadeDoLaudo(camada)
+  const pendente = ligacaoAGravar(camada, valor) !== null
+  const nomeDoTalhao = talhoes.find((t) => String(t.id) === valor.talhao)?.name
 
-  async function salvar() {
-    setSalvando(true)
-    setErro(null)
-    const escolhida = CAMADAS.find((c) => c.valor === profundidade)
-    try {
-      await aoLigar(
-        talhao ? Number(talhao) : null,
-        !profundidadeDoLaudo && escolhida
-          ? { de: escolhida.de, ate: escolhida.ate }
-          : null,
-      )
-    } catch (e) {
-      setErro(e instanceof ApiError ? e.message : 'Não foi possível salvar a ligação.')
-    } finally {
-      setSalvando(false)
-    }
+  let situacao = 'Sem ligação, a amostra fica fora dos cálculos.'
+  if (pendente) {
+    situacao = nomeDoTalhao
+      ? `Vai para ${nomeDoTalhao} ao confirmar a leitura.`
+      : 'Fica sem ligação ao confirmar a leitura, fora dos cálculos.'
+  } else if (nomeDoTalhao) {
+    situacao = `Ligada a ${nomeDoTalhao}.`
   }
 
   return (
@@ -61,17 +47,14 @@ export function LigacaoDaAmostra({ camada, talhoes, aoLigar }: LigacaoDaAmostraP
       <legend className="text-foreground px-1 text-sm font-semibold">
         De qual talhão é esta amostra?
       </legend>
-      <p className="text-muted-foreground text-xs leading-relaxed">
-        O laudo traz várias amostras. Ligada ao talhão, a amostra aparece nele e entra no
-        diagnóstico dele; sem ligação, fica fora dos cálculos.
-      </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor={`amostra-talhao-${camada.id}`}>Talhão</Label>
           <select
             id={`amostra-talhao-${camada.id}`}
-            value={talhao}
-            onChange={(e) => setTalhao(e.target.value)}
+            value={valor.talhao}
+            onChange={(e) => aoMudar({ ...valor, talhao: e.target.value })}
+            aria-describedby={`amostra-situacao-${camada.id}`}
             className={CLASSE_SELECT}
           >
             <option value="">Sem ligação</option>
@@ -86,15 +69,13 @@ export function LigacaoDaAmostra({ camada, talhoes, aoLigar }: LigacaoDaAmostraP
           <Label htmlFor={`amostra-camada-${camada.id}`}>Camada amostrada</Label>
           <select
             id={`amostra-camada-${camada.id}`}
-            value={profundidadeDoLaudo ? '' : profundidade}
-            onChange={(e) => setProfundidade(e.target.value)}
-            disabled={profundidadeDoLaudo}
+            value={doLaudo ? '' : valor.profundidade}
+            onChange={(e) => aoMudar({ ...valor, profundidade: e.target.value })}
+            disabled={doLaudo}
             aria-describedby={`amostra-camada-ajuda-${camada.id}`}
             className={CLASSE_SELECT}
           >
-            <option value="">
-              {profundidadeDoLaudo ? 'A do laudo' : 'Não informada'}
-            </option>
+            <option value="">{doLaudo ? 'A do laudo' : 'Não informada'}</option>
             {CAMADAS.map((c) => (
               <option key={c.valor} value={c.valor}>
                 {c.rotulo}
@@ -105,26 +86,15 @@ export function LigacaoDaAmostra({ camada, talhoes, aoLigar }: LigacaoDaAmostraP
             id={`amostra-camada-ajuda-${camada.id}`}
             className="text-muted-foreground text-xs"
           >
-            {profundidadeDoLaudo
+            {doLaudo
               ? 'O laudo já informa a profundidade desta amostra.'
               : 'Com 0 a 20 cm, o diagnóstico também calcula a calagem.'}
           </p>
         </div>
       </div>
-      {erro && (
-        <p role="alert" className="text-destructive text-sm">
-          {erro}
-        </p>
-      )}
-      <Button
-        size="sm"
-        variant="secondary"
-        onClick={() => void salvar()}
-        disabled={salvando}
-      >
-        <Link2 aria-hidden />
-        {salvando ? 'Salvando...' : 'Salvar ligação'}
-      </Button>
+      <p id={`amostra-situacao-${camada.id}`} className="text-muted-foreground text-xs">
+        {situacao}
+      </p>
     </fieldset>
   )
 }

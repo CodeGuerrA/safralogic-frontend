@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderComProviders } from '@/test/render'
 import type { CamadaAnalise, Talhao } from '@/api/tipos'
 import { LigacaoDaAmostra } from './LigacaoDaAmostra'
+import { ligacaoAGravar, ligacaoInicial } from './ligacao'
 import { ehLaudoDeVariasAmostras, rotuloLinha } from './leituraDoLaudo'
 
 const TALHOES: Talhao[] = [
@@ -14,19 +15,52 @@ const TALHOES: Talhao[] = [
 const AMOSTRA: CamadaAnalise = { id: 31, rowIndex: 2, sampleLabel: '122915/19' }
 
 describe('LigacaoDaAmostra', () => {
-  /* EXT-09: a amostra vai para o talhão escolhido, com a camada que o laudo não trazia. */
-  it('liga ao talhão com a camada informada', async () => {
+  /* Laudo enviado do talhão 1: a amostra sem ligação já vem com ele, sem passo a mais. */
+  it('amostra sem talhão vem com o talhão do envio; a já ligada mantém a ligação', () => {
+    expect(ligacaoInicial(AMOSTRA, 1)).toEqual({ talhao: '1', profundidade: '' })
+    expect(
+      ligacaoInicial(
+        { ...AMOSTRA, fieldId: 2, depthFromCm: 0, depthToCm: 20, depthFromLink: true },
+        1,
+      ),
+    ).toEqual({ talhao: '2', profundidade: '0-20' })
+  })
+
+  it('grava só o que mudou do que está no servidor', () => {
+    expect(ligacaoAGravar(AMOSTRA, { talhao: '1', profundidade: '0-20' })).toEqual({
+      fieldId: 1,
+      camada: { de: 0, ate: 20 },
+    })
+    const ligada: CamadaAnalise = { ...AMOSTRA, fieldId: 1 }
+    expect(ligacaoAGravar(ligada, { talhao: '1', profundidade: '' })).toBeNull()
+    expect(ligacaoAGravar(ligada, { talhao: '', profundidade: '' })).toEqual({
+      fieldId: null,
+      camada: null,
+    })
+  })
+
+  it('diz para onde a amostra vai ao confirmar e avisa quem guarda o estado', async () => {
     const usuario = userEvent.setup()
-    const aoLigar = vi.fn().mockResolvedValue(undefined)
+    const aoMudar = vi.fn()
     renderComProviders(
-      <LigacaoDaAmostra camada={AMOSTRA} talhoes={TALHOES} aoLigar={aoLigar} />,
+      <LigacaoDaAmostra
+        camada={AMOSTRA}
+        talhoes={TALHOES}
+        valor={{ talhao: '1', profundidade: '' }}
+        aoMudar={aoMudar}
+      />,
     )
 
-    await usuario.selectOptions(screen.getByLabelText('Talhão'), '2')
-    await usuario.selectOptions(screen.getByLabelText('Camada amostrada'), '0-20')
-    await usuario.click(screen.getByRole('button', { name: 'Salvar ligação' }))
+    expect(screen.getByLabelText('Talhão')).toHaveValue('1')
+    expect(
+      screen.getByText('Vai para Talhão 01 ao confirmar a leitura.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Salvar ligação' }),
+    ).not.toBeInTheDocument()
 
-    await waitFor(() => expect(aoLigar).toHaveBeenCalledWith(2, { de: 0, ate: 20 }))
+    await usuario.selectOptions(screen.getByLabelText('Talhão'), '2')
+    expect(aoMudar).toHaveBeenCalledWith({ talhao: '2', profundidade: '' })
   })
 
   /* A profundidade impressa pelo laboratório não se troca: o campo fica travado. */
@@ -35,7 +69,8 @@ describe('LigacaoDaAmostra', () => {
       <LigacaoDaAmostra
         camada={{ ...AMOSTRA, depthFromCm: 0, depthToCm: 20 }}
         talhoes={TALHOES}
-        aoLigar={vi.fn()}
+        valor={{ talhao: '1', profundidade: '' }}
+        aoMudar={vi.fn()}
       />,
     )
 
@@ -43,21 +78,6 @@ describe('LigacaoDaAmostra', () => {
     expect(
       screen.getByText('O laudo já informa a profundidade desta amostra.'),
     ).toBeInTheDocument()
-  })
-
-  it('erro do servidor aparece na hora', async () => {
-    const usuario = userEvent.setup()
-    const { ApiError } = await import('@/api/client')
-    const aoLigar = vi
-      .fn()
-      .mockRejectedValue(new ApiError('O talhão 9 é de outra fazenda', 400))
-    renderComProviders(
-      <LigacaoDaAmostra camada={AMOSTRA} talhoes={TALHOES} aoLigar={aoLigar} />,
-    )
-
-    await usuario.click(screen.getByRole('button', { name: 'Salvar ligação' }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('outra fazenda')
   })
 })
 
