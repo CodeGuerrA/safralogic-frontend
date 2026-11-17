@@ -12,6 +12,7 @@ import {
 import type { Fazenda, Operacao, Produtor, Talhao } from '@/api/tipos'
 import { formatarArea, formatarMoeda } from '@/lib/formatadores'
 import { APARENCIA_OPERACAO } from './aparencia'
+import { linhasDoZarcDaOperacao } from '@/features/zarc/zarcDaOperacao'
 import {
   Dialog,
   DialogContent,
@@ -132,6 +133,8 @@ export function DetalheOperacaoDialog({
       rotulo: 'Custo',
       valor: operacao.custo == null ? '' : formatarMoeda(operacao.custo),
     },
+    // O que o ZARC disse da data quando o plantio foi gravado: só vem no plantio.
+    ...linhasDoZarcDaOperacao(operacao.zarc),
   ].filter((linha) => linha.valor !== '')
 
   return (

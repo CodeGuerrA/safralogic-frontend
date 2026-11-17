@@ -1,130 +1,134 @@
-import { useState } from 'react'
-import { Link2 } from 'lucide-react'
+import { useId, useState } from 'react'
 import type { CamadaAnalise, Talhao } from '@/api/tipos'
-import { ApiError } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { CLASSE_SELECT } from '@/features/talhoes/calculadora/instrumento/painel'
-
-/** As camadas de amostragem dos manuais; 0–20 cm é a da calagem. */
-const CAMADAS = [
-  { valor: '0-20', rotulo: '0 a 20 cm', de: 0, ate: 20 },
-  { valor: '0-10', rotulo: '0 a 10 cm (plantio direto)', de: 0, ate: 10 },
-  { valor: '20-40', rotulo: '20 a 40 cm', de: 20, ate: 40 },
-] as const
+import {
+  CAMADAS,
+  ligacaoAGravar,
+  profundidadeDoLaudo,
+  type LigacaoEscolhida,
+} from './ligacao'
 
 interface LigacaoDaAmostraProps {
   readonly camada: CamadaAnalise
   /** Os talhões da fazenda do laudo: a amostra só vai para um deles. */
   readonly talhoes: readonly Talhao[]
-  readonly aoLigar: (
-    fieldId: number | null,
-    camada: { de: number; ate: number } | null,
-  ) => Promise<void>
+  readonly valor: LigacaoEscolhida
+  readonly aoMudar: (valor: LigacaoEscolhida) => void
 }
 
 /**
- * De qual talhão é esta amostra (EXT-09). O laboratório entrega as amostras de vários
- * talhões no mesmo PDF; ligar leva a amostra para o talhão dela (lista, calculadora e
- * diagnóstico). Quando o laudo não imprime a profundidade, ela é informada aqui — a
- * impressa pelo laboratório não se troca.
+ * A que talhão pertence esta amostra (EXT-09). Ela já vem com o talhão de onde o laudo foi
+ * anexado, mostrado em linhas de rótulo e valor; "Alterar" abre os campos (padrão Disclosure
+ * do WAI-ARIA APG) para o laudo com amostras de lugares diferentes. A ligação é gravada junto
+ * com a confirmação da leitura, sem passo à parte. A camada só aparece quando o laudo não
+ * imprime a profundidade — a impressa pelo laboratório não se troca.
  */
-export function LigacaoDaAmostra({ camada, talhoes, aoLigar }: LigacaoDaAmostraProps) {
-  const profundidadeDoLaudo = camada.depthFromCm != null && !camada.depthFromLink
-  const [talhao, setTalhao] = useState(camada.fieldId ? String(camada.fieldId) : '')
-  const [profundidade, setProfundidade] = useState(
-    camada.depthFromLink ? `${camada.depthFromCm}-${camada.depthToCm}` : '',
-  )
-  const [salvando, setSalvando] = useState(false)
-  const [erro, setErro] = useState<string | null>(null)
+export function LigacaoDaAmostra({
+  camada,
+  talhoes,
+  valor,
+  aoMudar,
+}: LigacaoDaAmostraProps) {
+  const [aberto, setAberto] = useState(false)
+  const idPainel = useId()
+  const doLaudo = profundidadeDoLaudo(camada)
+  const pendente = ligacaoAGravar(camada, valor) !== null
+  const nomeDoTalhao = talhoes.find((t) => String(t.id) === valor.talhao)?.name
+  const camadaEscolhida = CAMADAS.find((c) => c.valor === valor.profundidade)
 
-  async function salvar() {
-    setSalvando(true)
-    setErro(null)
-    const escolhida = CAMADAS.find((c) => c.valor === profundidade)
-    try {
-      await aoLigar(
-        talhao ? Number(talhao) : null,
-        !profundidadeDoLaudo && escolhida
-          ? { de: escolhida.de, ate: escolhida.ate }
-          : null,
-      )
-    } catch (e) {
-      setErro(e instanceof ApiError ? e.message : 'Não foi possível salvar a ligação.')
-    } finally {
-      setSalvando(false)
-    }
-  }
+  const idSituacao = `amostra-situacao-${camada.id}`
+  const situacao = nomeDoTalhao
+    ? `Vai para ${nomeDoTalhao} ao confirmar a leitura.`
+    : 'Fica sem ligação ao confirmar a leitura, fora dos cálculos.'
+  const descricao = pendente ? idSituacao : undefined
+
+  let talhaoMostrado = 'Sem ligação, fora dos cálculos'
+  if (nomeDoTalhao) talhaoMostrado = nomeDoTalhao
+  else if (valor.talhao) talhaoMostrado = `Talhão ${valor.talhao}`
 
   return (
-    <fieldset className="border-border mb-5 space-y-3 rounded-xl border p-4">
-      <legend className="text-foreground px-1 text-sm font-semibold">
-        De qual talhão é esta amostra?
-      </legend>
-      <p className="text-muted-foreground text-xs leading-relaxed">
-        O laudo traz várias amostras. Ligada ao talhão, a amostra aparece nele e entra no
-        diagnóstico dele; sem ligação, fica fora dos cálculos.
-      </p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor={`amostra-talhao-${camada.id}`}>Talhão</Label>
-          <select
-            id={`amostra-talhao-${camada.id}`}
-            value={talhao}
-            onChange={(e) => setTalhao(e.target.value)}
-            className={CLASSE_SELECT}
-          >
-            <option value="">Sem ligação</option>
-            {talhoes.map((t) => (
-              <option key={t.id} value={String(t.id)}>
-                {t.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor={`amostra-camada-${camada.id}`}>Camada amostrada</Label>
-          <select
-            id={`amostra-camada-${camada.id}`}
-            value={profundidadeDoLaudo ? '' : profundidade}
-            onChange={(e) => setProfundidade(e.target.value)}
-            disabled={profundidadeDoLaudo}
-            aria-describedby={`amostra-camada-ajuda-${camada.id}`}
-            className={CLASSE_SELECT}
-          >
-            <option value="">
-              {profundidadeDoLaudo ? 'A do laudo' : 'Não informada'}
-            </option>
-            {CAMADAS.map((c) => (
-              <option key={c.valor} value={c.valor}>
-                {c.rotulo}
-              </option>
-            ))}
-          </select>
-          <p
-            id={`amostra-camada-ajuda-${camada.id}`}
-            className="text-muted-foreground text-xs"
-          >
-            {profundidadeDoLaudo
-              ? 'O laudo já informa a profundidade desta amostra.'
-              : 'Com 0 a 20 cm, o diagnóstico também calcula a calagem.'}
-          </p>
+    <div className="border-border mb-5 space-y-3 border-b pb-4">
+      <div className="flex items-start justify-between gap-3">
+        <dl className="grid min-w-0 flex-1 grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm max-[360px]:grid-cols-1 max-[360px]:gap-y-0">
+          <dt className="text-muted-foreground min-h-6">Talhão</dt>
+          <dd className="text-foreground min-h-6 font-medium max-[360px]:mb-1">
+            {talhaoMostrado}
+          </dd>
+          {!doLaudo && (
+            <>
+              <dt className="text-muted-foreground min-h-6">Camada</dt>
+              <dd className="text-foreground min-h-6 font-medium">
+                {camadaEscolhida?.rotulo ?? 'Não informada'}
+              </dd>
+            </>
+          )}
+        </dl>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className="min-h-11 shrink-0"
+          aria-expanded={aberto}
+          aria-controls={idPainel}
+          aria-describedby={descricao}
+          onClick={() => setAberto((atual) => !atual)}
+        >
+          {aberto ? 'Fechar' : 'Alterar'}
+        </Button>
+      </div>
+      <div id={idPainel} hidden={!aberto}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor={`amostra-talhao-${camada.id}`}>Talhão</Label>
+            <select
+              id={`amostra-talhao-${camada.id}`}
+              value={valor.talhao}
+              onChange={(e) => aoMudar({ ...valor, talhao: e.target.value })}
+              aria-describedby={descricao}
+              className={CLASSE_SELECT}
+            >
+              <option value="">Sem ligação</option>
+              {talhoes.map((t) => (
+                <option key={t.id} value={String(t.id)}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          {!doLaudo && (
+            <div className="space-y-1.5">
+              <Label htmlFor={`amostra-camada-${camada.id}`}>Camada amostrada</Label>
+              <select
+                id={`amostra-camada-${camada.id}`}
+                value={valor.profundidade}
+                onChange={(e) => aoMudar({ ...valor, profundidade: e.target.value })}
+                aria-describedby={`amostra-camada-ajuda-${camada.id}`}
+                className={CLASSE_SELECT}
+              >
+                <option value="">Não informada</option>
+                {CAMADAS.map((c) => (
+                  <option key={c.valor} value={c.valor}>
+                    {c.rotulo}
+                  </option>
+                ))}
+              </select>
+              <p
+                id={`amostra-camada-ajuda-${camada.id}`}
+                className="text-muted-foreground text-xs"
+              >
+                Com 0 a 20 cm, o diagnóstico também calcula a calagem.
+              </p>
+            </div>
+          )}
         </div>
       </div>
-      {erro && (
-        <p role="alert" className="text-destructive text-sm">
-          {erro}
+      {pendente && (
+        <p id={idSituacao} className="text-muted-foreground text-xs">
+          {situacao}
         </p>
       )}
-      <Button
-        size="sm"
-        variant="secondary"
-        onClick={() => void salvar()}
-        disabled={salvando}
-      >
-        <Link2 aria-hidden />
-        {salvando ? 'Salvando...' : 'Salvar ligação'}
-      </Button>
-    </fieldset>
+    </div>
   )
 }

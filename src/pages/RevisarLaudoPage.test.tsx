@@ -170,6 +170,92 @@ describe('revisão da leitura do laudo', () => {
     expect(await screen.findByText('Leitura confirmada como está.')).toBeInTheDocument()
   })
 
+  /* Laudo de várias amostras enviado do talhão 7: confirmar a leitura já liga a amostra a ele. */
+  it('confirmar a leitura liga a amostra ao talhão do envio no mesmo clique', async () => {
+    const usuario = userEvent.setup()
+    const semProfundidade = { depthFromCm: undefined, depthToCm: undefined }
+    const primeira: CamadaAnalise = {
+      ...CAMADA,
+      ...semProfundidade,
+      id: 31,
+      rowIndex: 0,
+      sampleLabel: '122913/19',
+    }
+    const segunda: CamadaAnalise = {
+      ...CAMADA,
+      ...semProfundidade,
+      id: 32,
+      rowIndex: 1,
+      sampleLabel: '122914/19',
+    }
+    api.listarCamadasAnalise.mockResolvedValue([primeira, segunda])
+    api.ligarAmostraAoTalhao.mockResolvedValue({ ...primeira, fieldId: 7 })
+    api.revisarCamada.mockResolvedValue({ ...primeira, fieldId: 7 })
+    abrir()
+
+    expect(await screen.findByRole('button', { name: 'Alterar' })).toBeInTheDocument()
+    expect(screen.getByText('Talhão Norte', { selector: 'dd' })).toBeInTheDocument()
+    await usuario.click(screen.getByRole('button', { name: 'Confirmar leitura' }))
+
+    expect(api.ligarAmostraAoTalhao).toHaveBeenCalledWith(5, 31, {
+      fieldId: 7,
+      depthFromCm: null,
+      depthToCm: null,
+    })
+    expect(api.revisarCamada).toHaveBeenCalledWith(5, 31, {}, {})
+    expect(await screen.findByText('Leitura confirmada como está.')).toBeInTheDocument()
+  })
+
+  describe('aviso de laudo com várias amostras', () => {
+    const AVISO = 'Este laudo tem 5 amostras. Confira se cada uma é deste talhão.'
+
+    function cincoAmostras() {
+      const lista: CamadaAnalise[] = Array.from({ length: 5 }, (_, i) => ({
+        ...CAMADA,
+        depthFromCm: undefined,
+        depthToCm: undefined,
+        id: 40 + i,
+        rowIndex: i,
+        sampleLabel: `Amostra ${i + 1}`,
+      }))
+      api.listarCamadasAnalise.mockResolvedValue(lista)
+    }
+
+    function laudo() {
+      api.buscarAnaliseSolo.mockResolvedValue({
+        id: 5,
+        fieldId: 7,
+        fileName: 'laudo-anda.pdf',
+        objectKey: 'k',
+        extractionStatus: 'EXTRACTED',
+        labName: 'Lab X',
+        createdAt: '2026-09-28T10:00:00',
+      })
+    }
+
+    it('aparece uma vez no laudo de várias amostras sem profundidade', async () => {
+      cincoAmostras()
+      laudo()
+      abrir()
+
+      expect(await screen.findAllByText(AVISO)).toHaveLength(1)
+      expect(screen.getByRole('button', { name: 'Alterar' })).toBeInTheDocument()
+    })
+
+    it('não aparece nas camadas de uma amostra só, com a profundidade impressa', async () => {
+      api.listarCamadasAnalise.mockResolvedValue([
+        { ...CAMADA, id: 50, rowIndex: 0, depthFromCm: 0, depthToCm: 20 },
+        { ...CAMADA, id: 51, rowIndex: 1, depthFromCm: 20, depthToCm: 40 },
+      ])
+      laudo()
+      abrir()
+
+      expect(await screen.findByText(/Confira cada teor com o PDF/)).toBeInTheDocument()
+      expect(screen.queryByText(/Confira se cada uma é deste talhão/)).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Alterar' })).not.toBeInTheDocument()
+    })
+  })
+
   it('texto que não é número não vai para o backend', async () => {
     const usuario = userEvent.setup()
     abrir()

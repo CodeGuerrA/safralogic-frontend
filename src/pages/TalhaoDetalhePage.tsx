@@ -45,6 +45,7 @@ import {
   useTalhoesEFazendas,
   useVisitasDaSafra,
 } from '@/features/talhoes/data/fichaDoTalhao'
+import { JanelaDePlantio } from '@/features/zarc/JanelaDePlantio'
 
 function abaDoEndereco(valor: string | null): AbaDoTalhao {
   return ABAS_DO_TALHAO.find((aba) => aba.valor === valor)?.valor ?? 'operacoes'
@@ -228,6 +229,13 @@ export function TalhaoDetalhePage() {
                 }
               />
             }
+          />
+
+          <JanelaDePlantio
+            talhaoId={talhao.id}
+            fazendaId={fazenda?.id}
+            aoDefinirCultura={() => setEditarAberto(true)}
+            safraAtivaId={ciclos.data?.find((c) => c.status === 'ACTIVE')?.id}
           />
 
           <Tabs asChild value={aba} onValueChange={trocarAba}>

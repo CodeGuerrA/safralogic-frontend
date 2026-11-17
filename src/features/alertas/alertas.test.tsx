@@ -235,6 +235,36 @@ describe('BotaoAlertas', () => {
     expect(within(painel).getByText('1 não lido')).toBeInTheDocument()
   })
 
+  it('o plantio fora da janela do ZARC tem nome próprio, e um tipo desconhecido não derruba o painel', async () => {
+    mockApi({
+      lista: [
+        alerta({
+          type: 'ZARC_PLANTING_OUT_OF_WINDOW',
+          severity: 'MEDIUM',
+          // Como o servidor manda: campo nulo some do JSON.
+          daysLate: undefined,
+          referenceDate: '2026-09-25',
+        }),
+        // Tipo novo do servidor que o front ainda não conhece: a lista continua de pé.
+        alerta({ id: 2, type: 'NOVO_TIPO' as Alerta['type'], daysLate: null }),
+      ],
+      naoLidos: 2,
+    })
+    renderComProviders(<BotaoAlertas onde="topo" />)
+
+    await userEvent.click(await screen.findByRole('button', { name: /Alertas/ }))
+
+    const painel = await screen.findByRole('dialog')
+    const zarc = await within(painel).findByRole('link', {
+      name: /Plantio fora da janela do ZARC, Talhão 12/,
+    })
+    expect(zarc).toHaveAttribute('href', '/talhoes/100?aba=operacoes')
+    expect(
+      within(zarc).getByText('Plantio em 25/09/2026, Fazenda Boa Vista'),
+    ).toBeInTheDocument()
+    expect(within(painel).getByRole('link', { name: /lido,\s*Alerta, Talhão 12/ })).toBeInTheDocument()
+  })
+
   it('tocar no alerta abre o lugar dele, marca como lido uma vez e fecha o painel', async () => {
     const chamadas = mockApi({ lista: [alerta({ id: 7 })], naoLidos: 1 })
     renderComProviders(

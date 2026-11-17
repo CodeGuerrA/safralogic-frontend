@@ -1,4 +1,11 @@
-import { CalendarClock, CloudRain, FlaskConical, type LucideIcon } from 'lucide-react'
+import {
+  Bell,
+  CalendarClock,
+  CloudRain,
+  FlaskConical,
+  Sprout,
+  type LucideIcon,
+} from 'lucide-react'
 import type { Alerta, GravidadeAlerta, TipoAlerta } from '@/api/tipos'
 import { formatarData } from '@/lib/formatadores'
 
@@ -10,7 +17,7 @@ interface ConfigDoTipo {
 }
 
 /** Texto e ícone por tipo: o tipo é sempre dito em palavras, a cor e o ícone só ajudam. */
-export const CONFIG_DO_TIPO: Record<TipoAlerta, ConfigDoTipo> = {
+const CONFIG_DO_TIPO: Record<TipoAlerta, ConfigDoTipo> = {
   OVERDUE_OPERATION: {
     rotulo: 'Operação atrasada',
     icone: CalendarClock,
@@ -26,6 +33,22 @@ export const CONFIG_DO_TIPO: Record<TipoAlerta, ConfigDoTipo> = {
     icone: FlaskConical,
     rotuloAcao: 'Abrir laudos',
   },
+  ZARC_PLANTING_OUT_OF_WINDOW: {
+    rotulo: 'Plantio fora da janela do ZARC',
+    icone: Sprout,
+    rotuloAcao: 'Abrir operação',
+  },
+}
+
+/** Tipo que o servidor passou a mandar e o front ainda não conhece: a lista continua de pé. */
+const TIPO_DESCONHECIDO: ConfigDoTipo = {
+  rotulo: 'Alerta',
+  icone: Bell,
+  rotuloAcao: 'Abrir',
+}
+
+export function configDoTipo(tipo: TipoAlerta): ConfigDoTipo {
+  return (CONFIG_DO_TIPO as Partial<Record<string, ConfigDoTipo>>)[tipo] ?? TIPO_DESCONHECIDO
 }
 
 export const ROTULO_GRAVIDADE: Record<GravidadeAlerta, string> = {
@@ -60,13 +83,15 @@ export function talhaoDoAlerta(alerta: Alerta): string {
  */
 export function detalheDoAlerta(alerta: Alerta): string {
   let detalhe: string | null = null
-  if (alerta.daysLate !== null) {
+  if (alerta.daysLate != null) {
     detalhe = `${alerta.daysLate} ${alerta.daysLate === 1 ? 'dia' : 'dias'} de atraso`
   } else if (alerta.type === 'SOIL_REPORT_EXPIRED' && alerta.referenceDate) {
     detalhe = `Laudo de ${formatarData(alerta.referenceDate)}`
   } else if (alerta.type === 'WEATHER_RISK') {
     // A frase do servidor já diz o risco e o que ele ameaça; a fazenda já vem no nome do talhão.
     return alerta.message.replace(/\.$/, '')
+  } else if (alerta.type === 'ZARC_PLANTING_OUT_OF_WINDOW' && alerta.referenceDate) {
+    detalhe = `Plantio em ${formatarData(alerta.referenceDate)}`
   } else if (alerta.referenceDate) {
     detalhe = `Operação em ${formatarData(alerta.referenceDate)}`
   }
@@ -74,10 +99,15 @@ export function detalheDoAlerta(alerta: Alerta): string {
 }
 
 /** Plural de cada tipo, para a linha do grupo: "3 operações atrasadas". */
-export const PLURAL_DO_TIPO: Record<TipoAlerta, string> = {
+const PLURAL_DO_TIPO: Record<TipoAlerta, string> = {
   OVERDUE_OPERATION: 'operações atrasadas',
   WEATHER_RISK: 'riscos climáticos',
   SOIL_REPORT_EXPIRED: 'laudos de solo vencidos',
+  ZARC_PLANTING_OUT_OF_WINDOW: 'plantios fora da janela do ZARC',
+}
+
+export function pluralDoTipo(tipo: TipoAlerta): string {
+  return (PLURAL_DO_TIPO as Partial<Record<string, string>>)[tipo] ?? 'alertas'
 }
 
 /** A partir de quantos alertas do mesmo tipo a lista do sino os junta numa linha só. */

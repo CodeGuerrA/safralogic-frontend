@@ -5,8 +5,8 @@ import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { ItemAlerta } from './ItemAlerta'
 import {
-  CONFIG_DO_TIPO,
-  PLURAL_DO_TIPO,
+  configDoTipo,
+  pluralDoTipo,
   resumoDoGrupo,
   ROTULO_GRAVIDADE,
 } from './tipoDeAlerta'
@@ -33,7 +33,7 @@ export function GrupoDeAlertas({
 }: GrupoDeAlertasProps) {
   const [aberto, setAberto] = useState(false)
   const idDaLista = useId()
-  const { icone: Icone } = CONFIG_DO_TIPO[tipo]
+  const { icone: Icone } = configDoTipo(tipo)
   const { nomes, restantes, naoLidos, urgente } = resumoDoGrupo(alertas)
 
   return (
@@ -68,7 +68,7 @@ export function GrupoDeAlertas({
               naoLidos > 0 ? 'font-semibold' : 'font-normal',
             )}
           >
-            {alertas.length} {PLURAL_DO_TIPO[tipo]}
+            {alertas.length} {pluralDoTipo(tipo)}
           </span>
           <span className="text-meta text-muted-foreground block break-words">
             {nomes.map((nome, indice) => (

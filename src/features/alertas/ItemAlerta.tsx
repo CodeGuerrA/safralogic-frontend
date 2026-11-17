@@ -4,7 +4,7 @@ import type { Alerta } from '@/api/tipos'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import {
-  CONFIG_DO_TIPO,
+  configDoTipo,
   destinoDoAlerta,
   detalheDoAlerta,
   ROTULO_GRAVIDADE,
@@ -45,7 +45,7 @@ export function ItemAlerta({
   aoMarcarLido,
   recuado = false,
 }: ItemAlertaProps) {
-  const { icone: Icone, rotulo } = CONFIG_DO_TIPO[alerta.type]
+  const { icone: Icone, rotulo } = configDoTipo(alerta.type)
   const destino = destinoDoAlerta(alerta)
   const urgente = alerta.severity === 'HIGH'
   const detalhe = detalheDoAlerta(alerta)

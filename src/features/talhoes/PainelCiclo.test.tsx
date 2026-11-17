@@ -83,7 +83,7 @@ describe('PainelCiclo', () => {
     expect(screen.getByText('Encerrada')).toBeInTheDocument()
   })
 
-  it('iniciar ciclo confirma e dispara POST', async () => {
+  it('iniciar ciclo passa pelos dois passos e dispara POST', async () => {
     const fetchMock = vi
       .spyOn(globalThis, 'fetch')
       .mockImplementation(async (_input, init) => {
@@ -109,7 +109,9 @@ describe('PainelCiclo', () => {
     fireEvent.change(within(dialog).getByLabelText('Início da safra'), {
       target: { value: '2026-08-10' },
     })
-    await usuario.click(within(dialog).getByRole('button', { name: 'Iniciar safra' }))
+    // Passo 1, o início; passo 2, o plano (sem janela do ZARC aqui, a safra começa sem plano).
+    await usuario.click(within(dialog).getByRole('button', { name: 'Continuar' }))
+    await usuario.click(await within(dialog).findByRole('button', { name: 'Iniciar safra' }))
 
     await waitFor(() => {
       const chamada = fetchMock.mock.calls.find(

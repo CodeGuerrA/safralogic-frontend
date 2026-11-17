@@ -1,5 +1,5 @@
 import * as Primitiva from '@radix-ui/react-select'
-import type { ComponentProps } from 'react'
+import { useId, type ComponentProps, type ReactNode } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -64,7 +64,7 @@ export function SelectContent({
         position={position}
         sideOffset={6}
         className={cn(
-          'bg-popover text-popover-foreground border-border menu-suspenso z-50 max-h-96 min-w-(--radix-select-trigger-width) overflow-hidden rounded-xl border p-1.5 shadow-lg',
+          'bg-popover text-popover-foreground border-border menu-suspenso z-50 max-h-96 max-w-(--radix-select-content-available-width) min-w-(--radix-select-trigger-width) overflow-hidden rounded-xl border p-1.5 shadow-lg',
           className,
         )}
         {...props}
@@ -78,13 +78,20 @@ export function SelectContent({
 export function SelectItem({
   className,
   children,
+  descricao,
   ...props
-}: ComponentProps<typeof Primitiva.Item>) {
+}: ComponentProps<typeof Primitiva.Item> & {
+  /** Segunda linha da opção. Fica fora do texto que o campo mostra depois de escolher. */
+  descricao?: ReactNode
+}) {
+  const descricaoId = useId()
   return (
     <Primitiva.Item
+      aria-describedby={descricao ? descricaoId : undefined}
       className={cn(
         'relative flex cursor-pointer items-center rounded-lg py-2 pr-3 pl-8 text-sm outline-none select-none', // design-ok: o foco da opção é o fundo destacado (data-highlighted), padrão de listbox WAI-ARIA
         'data-[highlighted]:bg-muted data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+        descricao && 'min-h-11',
         className,
       )}
       {...props}
@@ -94,7 +101,16 @@ export function SelectItem({
           <Check className="text-primary size-4" aria-hidden />
         </Primitiva.ItemIndicator>
       </span>
-      <Primitiva.ItemText>{children}</Primitiva.ItemText>
+      {descricao ? (
+        <span className="min-w-0">
+          <Primitiva.ItemText>{children}</Primitiva.ItemText>
+          <span id={descricaoId} className="text-meta text-muted-foreground block">
+            {descricao}
+          </span>
+        </span>
+      ) : (
+        <Primitiva.ItemText>{children}</Primitiva.ItemText>
+      )}
     </Primitiva.Item>
   )
 }
