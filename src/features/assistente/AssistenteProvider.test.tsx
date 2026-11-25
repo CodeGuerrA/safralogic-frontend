@@ -237,3 +237,44 @@ describe('AssistenteProvider: gerar de novo', () => {
     expect(c.estado.mensagens).toHaveLength(2)
   })
 })
+
+describe('AssistenteProvider: gerar de novo recusa resposta com cartão', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+  })
+
+  it('com o cartão da tarefa em espera, não reenvia nem apaga a resposta', async () => {
+    api.enviarMensagemAssistente.mockReturnValueOnce(
+      fluxo({ tipo: 'delta', texto: 'Certo.' }, { tipo: 'tarefa_em_espera', tarefa: TAREFA }),
+    )
+    const c = montar()
+    act(() => c.acoes.enviar('mudei de assunto'))
+    await waitFor(() => expect(cartaoAtual(c)).toEqual(TAREFA))
+
+    act(() => c.acoes.gerarDeNovo())
+
+    expect(api.enviarMensagemAssistente).toHaveBeenCalledTimes(1)
+    expect(c.estado.mensagens).toHaveLength(2)
+  })
+
+  it('com o cartão de confirmação, não reenvia nem apaga a resposta', async () => {
+    api.enviarMensagemAssistente.mockReturnValueOnce(
+      fluxo(
+        { tipo: 'delta', texto: 'Posso salvar?' },
+        {
+          tipo: 'acao_pendente',
+          acao: { id: 'a1', tipo: 'editar', resumo: ['Fazenda: Esperança'], link: null, venceEm: '2099-01-01T12:00:00Z' },
+        },
+      ),
+    )
+    const c = montar()
+    act(() => c.acoes.enviar('edita a fazenda'))
+    await waitFor(() => expect(c.estado.mensagens.at(-1)?.acao).toBeTruthy())
+
+    act(() => c.acoes.gerarDeNovo())
+
+    expect(api.enviarMensagemAssistente).toHaveBeenCalledTimes(1)
+    expect(c.estado.mensagens).toHaveLength(2)
+  })
+})

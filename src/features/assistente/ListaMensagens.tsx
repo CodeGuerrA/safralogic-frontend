@@ -56,7 +56,12 @@ export function ListaMensagens() {
               ultima={ehUltima}
               escrevendo={ehUltima && enviando}
               podeGerarDeNovo={
-                ehUltima && !enviando && pergunta?.papel === 'usuario' && !pergunta.anexo
+                ehUltima &&
+                !enviando &&
+                !m.acao &&
+                !m.tarefaEmEspera &&
+                pergunta?.papel === 'usuario' &&
+                !pergunta.anexo
               }
             />
           )

@@ -20,11 +20,18 @@ export function useEnvioDoAssistente(mensagens: MensagemChat[], dispatch: Dispat
     tarefaNaTelaRef.current = mensagens.find((m) => m.tarefaEmEspera)?.tarefaEmEspera ?? null
   }, [mensagens])
 
-  /* A última pergunta da pessoa, para "Gerar de novo". Com anexo não dá: o arquivo não fica guardado na conversa. */
+  /*
+   * A última pergunta da pessoa, para "Gerar de novo". Não dá com anexo (o arquivo não fica guardado
+   * na conversa) nem quando a última resposta tem cartão de confirmação ou de tarefa em espera:
+   * refazê-la apagaria o cartão que ainda vale no servidor.
+   */
   const perguntaReenviavelRef = useRef<string | null>(null)
   useEffect(() => {
     const ultimaDaPessoa = mensagens.findLast((m) => m.papel === 'usuario')
-    perguntaReenviavelRef.current = ultimaDaPessoa && !ultimaDaPessoa.anexo ? ultimaDaPessoa.texto : null
+    const ultima = mensagens.at(-1)
+    const respostaComCartao = ultima?.papel === 'assistente' && (!!ultima.acao || !!ultima.tarefaEmEspera)
+    perguntaReenviavelRef.current =
+      ultimaDaPessoa && !ultimaDaPessoa.anexo && !respostaComCartao ? ultimaDaPessoa.texto : null
   }, [mensagens])
 
   const enviar = useCallback(
