@@ -1,12 +1,33 @@
 import { memo, useMemo } from 'react'
 import { Paperclip } from 'lucide-react'
+import type { TarefaEmEspera } from '@/api/assistente'
 import { cn } from '@/lib/utils'
 import { agruparFerramentas } from './agruparFerramentas'
 import { CartaoAcao } from './CartaoAcao'
 import { CartaoFerramenta } from './CartaoFerramenta'
+import { CartaoTarefaEmEspera } from './CartaoTarefaEmEspera'
 import { EscolhasMensagem } from './EscolhasMensagem'
 import { MarkdownMensagem } from './MarkdownMensagem'
 import type { MensagemChat } from './tipos'
+import { useAcoesAssistente } from './useAcoesAssistente'
+import { useAssistente } from './useAssistente'
+
+/**
+ * Ligação do cartão ao chat, à parte do balão: só ela assina o estado que muda a cada token
+ * (`enviando`), então o balão memoizado continua sem re-renderizar por causa dela.
+ */
+function TarefaEmEsperaDaMensagem({ tarefa }: { readonly tarefa: TarefaEmEspera }) {
+  const { enviando } = useAssistente()
+  const { retomarTarefa, descartarTarefa } = useAcoesAssistente()
+  return (
+    <CartaoTarefaEmEspera
+      tarefa={tarefa}
+      desabilitado={enviando}
+      aoRetomar={retomarTarefa}
+      aoDescartar={descartarTarefa}
+    />
+  )
+}
 
 interface BalaoMensagemProps {
   mensagem: MensagemChat
@@ -34,7 +55,7 @@ export const BalaoMensagem = memo(function BalaoMensagem({ mensagem, ultima = fa
       <div
         className={cn(
           'max-w-[85%] rounded-2xl px-3.5 py-2.5',
-          mensagem.acao && 'w-full max-w-[92%]',
+          (mensagem.acao || mensagem.tarefaEmEspera) && 'w-full max-w-[92%]',
           ehUsuario ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground',
         )}
       >
@@ -63,6 +84,7 @@ export const BalaoMensagem = memo(function BalaoMensagem({ mensagem, ultima = fa
             {mensagem.escolhas && mensagem.escolhas.length > 0 && (
               <EscolhasMensagem itens={mensagem.escolhas} ativa={ultima} />
             )}
+            {mensagem.tarefaEmEspera && <TarefaEmEsperaDaMensagem tarefa={mensagem.tarefaEmEspera} />}
           </>
         )}
 

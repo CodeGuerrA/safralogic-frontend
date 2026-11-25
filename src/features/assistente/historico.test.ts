@@ -64,4 +64,19 @@ describe('historico do assistente', () => {
     salvarAberto(false)
     expect(carregarAberto()).toBe(false)
   })
+
+  it('não salva a tarefa em espera: o cartão pode ter CPF e não vai para o localStorage', () => {
+    const tarefa = { titulo: 'Cadastro', informado: [{ rotulo: 'CPF', valor: '123.456.789-09' }], faltam: ['Nome'] }
+    salvarHistorico('user-a', [{ ...mensagem('a1'), tarefaEmEspera: tarefa }])
+
+    const bruto = localStorage.getItem('safraLogic_assistente:user-a') ?? ''
+    expect(bruto).not.toContain('123.456.789-09')
+    expect(bruto).not.toContain('tarefaEmEspera')
+    expect(carregarHistorico('user-a')[0]?.tarefaEmEspera).toBeUndefined()
+  })
+
+  it('carrega o histórico antigo, salvo sem o campo da tarefa em espera', () => {
+    localStorage.setItem('safraLogic_assistente:user-a', JSON.stringify([mensagem('a1')]))
+    expect(carregarHistorico('user-a')).toEqual([mensagem('a1')])
+  })
 })

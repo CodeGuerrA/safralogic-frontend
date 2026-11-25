@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
-import { esperarTelaPronta, inspecionar } from './inspecao'
+import { esperarFimDasAnimacoes, esperarTelaPronta, inspecionar } from './inspecao'
 
 /*
  * Cartão de confirmação do assistente nas 9 larguras, sem modo demo e sem senha: a sessão
@@ -144,7 +144,7 @@ async function enviar(page: Page, texto: string) {
 async function foto(page: Page, nome: string, largura: number) {
   if (!PASTA_PRINTS || ![390, 1440].includes(largura)) return
   // O fade de 120 ms do cartão (reduced-motion) não pode aparecer meio apagado na foto.
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))))
+  await esperarFimDasAnimacoes(page)
   await page.screenshot({ path: `${PASTA_PRINTS}/${nome}-${largura}.png` })
 }
 

@@ -1,4 +1,4 @@
-import type { AcaoPendente, Escolha, EstadoFerramenta } from '@/api/assistente'
+import type { AcaoPendente, Escolha, EstadoFerramenta, TarefaEmEspera } from '@/api/assistente'
 import type { AcaoNaMensagem, EstadoConversa, MensagemChat } from './tipos'
 
 export type AcaoConversa =
@@ -8,6 +8,8 @@ export type AcaoConversa =
   | { tipo: 'FERRAMENTA'; id: string; nome: string; estado: EstadoFerramenta }
   | { tipo: 'ACAO_PENDENTE'; id: string; acao: AcaoPendente }
   | { tipo: 'ESCOLHAS'; id: string; itens: Escolha[] }
+  | { tipo: 'TAREFA_EM_ESPERA'; id: string; tarefa: TarefaEmEspera }
+  | { tipo: 'TAREFA_ENCERRADA' }
   | {
       tipo: 'ATUALIZAR_ACAO'
       idAcao: string
@@ -125,6 +127,25 @@ export function conversaReducer(estado: EstadoConversa, acao: AcaoConversa): Est
       return {
         ...estado,
         mensagens: atualizarMensagem(estado.mensagens, acao.id, (m) => ({ ...m, escolhas: acao.itens })),
+      }
+
+    case 'TAREFA_EM_ESPERA':
+      // Só a última resposta mostra o cartão: o servidor guarda uma tarefa por pessoa.
+      return {
+        ...estado,
+        mensagens: estado.mensagens.map((m) =>
+          m.id === acao.id
+            ? { ...m, tarefaEmEspera: acao.tarefa }
+            : m.tarefaEmEspera
+              ? { ...m, tarefaEmEspera: null }
+              : m,
+        ),
+      }
+
+    case 'TAREFA_ENCERRADA':
+      return {
+        ...estado,
+        mensagens: estado.mensagens.map((m) => (m.tarefaEmEspera ? { ...m, tarefaEmEspera: null } : m)),
       }
 
     case 'ATUALIZAR_ACAO':

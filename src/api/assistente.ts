@@ -1,4 +1,4 @@
-import { api, ApiError, postStream } from './client'
+import { api, ApiError, deleteStream, postStream } from './client'
 
 export type EstadoFerramenta = 'executando' | 'concluida' | 'erro'
 
@@ -28,6 +28,22 @@ export type EventoAssistente =
   | { tipo: 'ferramenta'; nome: string; estado: EstadoFerramenta }
   | { tipo: 'acao_pendente'; acao: AcaoPendente }
   | { tipo: 'escolhas'; itens: Escolha[] }
+  | { tipo: 'tarefa_em_espera'; tarefa: TarefaEmEspera }
+
+export interface ItemInformado {
+  rotulo: string
+  valor: string
+}
+
+/**
+ * Coleta que ficou parada quando a pessoa mudou de assunto. Pode trazer CPF ou
+ * CNPJ digitado: vive só na memória da tela, nunca no localStorage (LGPD).
+ */
+export interface TarefaEmEspera {
+  titulo: string
+  informado: ItemInformado[]
+  faltam: string[]
+}
 
 export interface EntradaAssistente {
   mensagem: string
@@ -102,6 +118,27 @@ function interpretarEscolhas(obj: Record<string, unknown>): Escolha[] | null {
   return itens.length > 0 ? itens : null
 }
 
+/**
+ * Título vazio ou nada faltando: não há o que retomar, então o evento some em
+ * vez de virar um cartão sem ação possível. Item informado malformado derruba
+ * o evento inteiro (o resumo parcial enganaria a pessoa sobre o que foi pego).
+ */
+export function interpretarTarefaEmEspera(obj: Record<string, unknown>): TarefaEmEspera | null {
+  const { title, collected, missing } = obj
+  if (typeof title !== 'string' || !title.trim()) return null
+  if (!Array.isArray(missing) || missing.length === 0) return null
+  if (!missing.every((m) => typeof m === 'string' && m)) return null
+  if (!Array.isArray(collected)) return null
+  const informado: ItemInformado[] = []
+  for (const item of collected) {
+    if (typeof item !== 'object' || item === null) return null
+    const { label, value } = item as Record<string, unknown>
+    if (typeof label !== 'string' || typeof value !== 'string' || !label) return null
+    informado.push({ rotulo: label, valor: value })
+  }
+  return { titulo: title, informado, faltam: missing as string[] }
+}
+
 const MAPA_EVENTO_FERRAMENTA: Record<string, EstadoFerramenta> = {
   tool_start: 'executando',
   tool_done: 'concluida',
@@ -144,6 +181,11 @@ function interpretarLinha(linha: string): EventoAssistente | null {
     return itens ? { tipo: 'escolhas', itens } : null
   }
 
+  if (obj.event === 'suspended_task') {
+    const tarefa = interpretarTarefaEmEspera(obj)
+    return tarefa ? { tipo: 'tarefa_em_espera', tarefa } : null
+  }
+
   if (typeof obj.event === 'string' && typeof obj.tool === 'string') {
     const estado = MAPA_EVENTO_FERRAMENTA[obj.event]
     if (estado) return { tipo: 'ferramenta', nome: obj.tool, estado }
@@ -178,6 +220,20 @@ export async function* enviarMensagemAssistente(
     },
     signal,
   )
+  yield* lerStream(corpo)
+}
+
+/** POST /ai/suspended-task/resume: sem corpo; devolve o mesmo stream do chat. */
+export async function* retomarTarefa(signal: AbortSignal): AsyncGenerator<EventoAssistente> {
+  yield* lerStream(await postStream('/ai/suspended-task/resume', undefined, signal))
+}
+
+/** DELETE /ai/suspended-task: o servidor responde "Tarefa descartada." em stream. */
+export async function* descartarTarefa(signal: AbortSignal): AsyncGenerator<EventoAssistente> {
+  yield* lerStream(await deleteStream('/ai/suspended-task', signal))
+}
+
+async function* lerStream(corpo: ReadableStream<Uint8Array>): AsyncGenerator<EventoAssistente> {
   const leitor = corpo.getReader()
   const decodificador = new TextDecoder()
   let buffer = ''

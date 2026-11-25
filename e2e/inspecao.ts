@@ -71,6 +71,21 @@ export async function esperarAnimacoes(page: Page) {
   }
 }
 
+/**
+ * Espera as animações finitas da página terminarem (entrada do cartão, troca de cor do botão).
+ * As infinitas ficam de fora, senão a espera nunca acaba; a cancelada conta como terminada.
+ */
+export async function esperarFimDasAnimacoes(page: Page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animacao) => animacao.effect?.getTiming().iterations !== Infinity)
+        .map((animacao) => animacao.finished.catch(() => null)),
+    ),
+  )
+}
+
 export function inspecionar(page: Page): Promise<Inspecao> {
   return page.evaluate(() => {
     const INTERATIVOS =

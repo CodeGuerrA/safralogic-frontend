@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { EntradaAssistente } from './assistente'
-import { enviarMensagemAssistente, type EventoAssistente } from './assistente'
+import {
+  descartarTarefa,
+  enviarMensagemAssistente,
+  retomarTarefa,
+  type EventoAssistente,
+} from './assistente'
 import { setTokens } from './tokens'
 
 /** Simula a resposta SSE emitindo cada string de `pedacos` como um chunk separado. */
@@ -235,5 +240,78 @@ describe('enviarMensagemAssistente (parser de SSE)', () => {
     expect(String(chamada?.[0])).toContain('/ai/stream')
     const init = chamada?.[1] as RequestInit
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer token-123')
+  })
+})
+
+const LINHA_TAREFA =
+  'data:{"event":"suspended_task","title":"Cadastro de produtor","collected":[{"label":"Nome","value":"Ana"}],"missing":["CPF"]}\n'
+
+describe('tarefa em espera (evento e chamadas)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('evento de tarefa em espera válido vira o tipo novo', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => respostaSse([LINHA_TAREFA]))
+    expect(await coletar()).toEqual([
+      {
+        tipo: 'tarefa_em_espera',
+        tarefa: {
+          titulo: 'Cadastro de produtor',
+          informado: [{ rotulo: 'Nome', valor: 'Ana' }],
+          faltam: ['CPF'],
+        },
+      },
+    ])
+  })
+
+  it('ignora o aviso com lista de faltas vazia ou título vazio', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      respostaSse([
+        'data:{"event":"suspended_task","title":"X","collected":[],"missing":[]}\n',
+        'data:{"event":"suspended_task","title":"","collected":[],"missing":["CPF"]}\n',
+      ]),
+    )
+    expect(await coletar()).toEqual([])
+  })
+
+  it('ignora o aviso com collected ou missing de tipo errado', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      respostaSse([
+        'data:{"event":"suspended_task","title":"X","collected":[{"label":"Nome"}],"missing":["CPF"]}\n',
+        'data:{"event":"suspended_task","title":"X","collected":[],"missing":[1]}\n',
+        'data:{"event":"suspended_task","title":"X","collected":"x","missing":["CPF"]}\n',
+      ]),
+    )
+    expect(await coletar()).toEqual([])
+  })
+
+  it('retomar a tarefa faz POST sem corpo em /ai/suspended-task/resume, com Authorization', async () => {
+    setTokens('token-9')
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => respostaSse(['data:{"delta":"ok"}\n', LINHA_TAREFA]))
+    const eventos: EventoAssistente[] = []
+    for await (const e of retomarTarefa(new AbortController().signal)) eventos.push(e)
+
+    const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit]
+    expect(String(url)).toContain('/ai/suspended-task/resume')
+    expect(init.method).toBe('POST')
+    expect(init.body).toBeUndefined()
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer token-9')
+    expect(eventos.map((e) => e.tipo)).toEqual(['delta', 'tarefa_em_espera'])
+  })
+
+  it('descartar a tarefa faz DELETE em /ai/suspended-task e lê o stream', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => respostaSse(['data:{"delta":"Tarefa descartada."}\n']))
+    const eventos: EventoAssistente[] = []
+    for await (const e of descartarTarefa(new AbortController().signal)) eventos.push(e)
+
+    const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit]
+    expect(String(url)).toMatch(/\/ai\/suspended-task$/)
+    expect(init.method).toBe('DELETE')
+    expect(eventos).toEqual([{ tipo: 'delta', texto: 'Tarefa descartada.' }])
   })
 })
