@@ -11,6 +11,8 @@ import { textoDoNo } from './textoDoNo'
 export function ChipDeFonte({ href, children }: ComponentProps<'a'>) {
   const nome = nomeDaFonte(textoDoNo(children), href)
   const dominio = dominioDe(href)
+  // Endereço que não é http(s) (javascript:, vazio) nunca vira link: fica o nome como texto.
+  if (dominio === null) return <span className="text-sm">{nome}</span>
   return (
     <a
       href={href}
@@ -19,11 +21,12 @@ export function ChipDeFonte({ href, children }: ComponentProps<'a'>) {
       className="border-border bg-card text-foreground hover:bg-muted inline-flex min-h-9 max-w-full items-center gap-2 rounded-lg border px-3 py-1.5 text-sm no-underline transition-colors duration-150 ease-out max-lg:min-h-11"
     >
       <span className="min-w-0 truncate font-medium">{nome}</span>
-      {dominio && dominio !== nome && (
+      {dominio !== nome && (
         <span className="text-muted-foreground text-meta min-w-0 truncate">{dominio}</span>
       )}
       <ExternalLink className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
-      <span className="sr-only">(abre em nova aba)</span>
+      {' '}
+<span className="sr-only">(abre em nova aba)</span>
     </a>
   )
 }

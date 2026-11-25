@@ -37,25 +37,36 @@ describe('MarkdownMensagem', () => {
   })
 
   describe('tabela', () => {
-    it('alinha à direita a coluna numérica, com o cabeçalho, e à esquerda o texto e a safra', () => {
+    it('alinha à direita só a coluna em que toda célula é número, cabeçalho junto', () => {
       render(<MarkdownMensagem texto={TABELA} />)
-      expect(screen.getByRole('columnheader', { name: 'Área' })).toHaveClass('text-right')
-      expect(screen.getByRole('cell', { name: '1.234,5 ha' })).toHaveClass('text-right')
-      expect(screen.getByRole('cell', { name: '2,5 t/ha' })).toHaveClass('text-right')
-      expect(screen.getByRole('columnheader', { name: 'Cultura' })).toHaveClass('text-left')
-      expect(screen.getAllByRole('cell', { name: '2025/26' })[0]).not.toHaveClass('text-right')
-      expect(screen.getByRole('cell', { name: 'Soja' })).not.toHaveClass('text-right')
+      expect(screen.getByRole('columnheader', { name: 'Área' })).toHaveStyle({ textAlign: 'right' })
+      expect(screen.getByRole('cell', { name: '1.234,5 ha' })).toHaveStyle({ textAlign: 'right' })
+      expect(screen.getByRole('cell', { name: '2,5 t/ha' })).toHaveStyle({ textAlign: 'right' })
+      expect(screen.getByRole('columnheader', { name: 'Cultura' })).toHaveStyle({ textAlign: 'left' })
+      expect(screen.getAllByRole('cell', { name: '2025/26' })[0]).toHaveStyle({ textAlign: 'left' })
+      expect(screen.getByRole('cell', { name: 'Soja' })).toHaveStyle({ textAlign: 'left' })
     })
 
-    it('usa algarismos de largura fixa, texto legível e cabeçalho preso no topo', () => {
+    it('coluna mista (número e texto) fica toda à esquerda', () => {
+      render(<MarkdownMensagem texto={'| Item | Valor |\n|---|---|\n| A | 10 ha |\n| B | pendente |'} />)
+      expect(screen.getByRole('cell', { name: '10 ha' })).toHaveStyle({ textAlign: 'left' })
+      expect(screen.getByRole('columnheader', { name: 'Valor' })).toHaveStyle({ textAlign: 'left' })
+    })
+
+    it('coluna de CPF e coluna de ano ficam à esquerda', () => {
+      render(
+        <MarkdownMensagem
+          texto={'| CPF | Ano | Área |\n|---|---|---|\n| 12345678909 | 2024 | 10 ha |\n| 98765432100 | 2025 | 20 ha |'}
+        />,
+      )
+      expect(screen.getByRole('cell', { name: '12345678909' })).toHaveStyle({ textAlign: 'left' })
+      expect(screen.getByRole('cell', { name: '2024' })).toHaveStyle({ textAlign: 'left' })
+      expect(screen.getByRole('cell', { name: '10 ha' })).toHaveStyle({ textAlign: 'right' })
+    })
+
+    it('a tabela fica numa região rolável nomeada e alcançável pelo teclado', () => {
       render(<MarkdownMensagem texto={TABELA} />)
-      const tabela = screen.getByRole('table')
-      expect(tabela).toHaveClass('tabular-nums', 'text-sm')
-      expect(tabela).not.toHaveClass('text-xs')
-      expect(screen.getByRole('columnheader', { name: 'Área' })).toHaveClass('sticky', 'top-0')
-      const caixa = screen.getByRole('region', { name: 'Tabela' })
-      expect(caixa).toHaveClass('overflow-auto')
-      expect(caixa).toHaveAttribute('tabindex', '0')
+      expect(screen.getByRole('region', { name: 'Tabela' })).toHaveAttribute('tabindex', '0')
     })
   })
 
@@ -64,8 +75,15 @@ describe('MarkdownMensagem', () => {
       render(<MarkdownMensagem texto={'```json\n{"a": 1}\n```'} />)
       expect(screen.getByText('json')).toBeInTheDocument()
       const codigo = screen.getByLabelText('Código, json')
-      expect(codigo).toHaveClass('overflow-x-auto')
+      expect(codigo).toHaveAttribute('tabindex', '0')
       expect(codigo).toHaveTextContent('{"a": 1}')
+    })
+
+    it('com a resposta ainda em escrita, o bloco de código não oferece Copiar', () => {
+      const { rerender } = render(<MarkdownMensagem texto={'```sql\nSELECT 1'} emEscrita />)
+      expect(screen.queryByRole('button', { name: /Copiar/ })).not.toBeInTheDocument()
+      rerender(<MarkdownMensagem texto={'```sql\nSELECT 1;\n```'} />)
+      expect(screen.getByRole('button', { name: 'Copiar código' })).toBeInTheDocument()
     })
 
     it('Copiar leva o código, mostra "Copiado" e volta a "Copiar" depois de 2 s', async () => {
@@ -86,26 +104,24 @@ describe('MarkdownMensagem', () => {
   })
 
   describe('títulos, avisos e links', () => {
-    it('o título de seção é maior que o corpo e o de assunto fica no meio', () => {
+    it('mantém os níveis de título', () => {
       render(<MarkdownMensagem texto={'## Produtividade\n\n### Soja\n\nTexto'} />)
-      expect(screen.getByRole('heading', { level: 2 })).toHaveClass('text-lg')
-      expect(screen.getByRole('heading', { level: 3 })).toHaveClass('text-base')
+      expect(screen.getByRole('heading', { level: 2, name: 'Produtividade' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 3, name: 'Soja' })).toBeInTheDocument()
     })
 
-    it('a citação vira aviso legível, sem itálico', () => {
+    it('a citação vira aviso (nota) com o texto', () => {
       render(<MarkdownMensagem texto={'> Atenção: confira a carência antes de aplicar.'} />)
-      const aviso = screen.getByRole('note')
-      expect(aviso).toHaveTextContent('Atenção: confira a carência antes de aplicar.')
-      expect(aviso).not.toHaveClass('italic')
-      expect(aviso).toHaveClass('bg-muted', 'text-foreground')
+      expect(screen.getByRole('note')).toHaveTextContent('Atenção: confira a carência antes de aplicar.')
     })
 
-    it('link externo abre em outra aba, com rel seguro e o ícone', () => {
+    it('link externo abre em outra aba, com rel seguro, ícone decorativo e aviso para leitor de tela', () => {
       const { container } = render(<MarkdownMensagem texto="Veja [a Conab](https://www.conab.gov.br/x)." />)
       const link = screen.getByRole('link', { name: /a Conab/ })
       expect(link).toHaveAttribute('target', '_blank')
       expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-      expect(container.querySelector('a svg')).toHaveClass('size-3.5')
+      expect(link).toHaveAccessibleName('a Conab (abre em nova aba)')
+      expect(container.querySelector('a svg')).toHaveAttribute('aria-hidden', 'true')
     })
 
     it('não deixa HTML cru nem javascript: virarem elemento ou link', () => {
@@ -130,13 +146,17 @@ describe('MarkdownMensagem', () => {
       expect(chip).toHaveAttribute('rel', 'noopener noreferrer')
       expect(within(chip).getByText('Embrapa Soja')).toBeInTheDocument()
       expect(within(chip).getByText('embrapa.br')).toBeInTheDocument()
-      expect(chip).toHaveClass('border', 'rounded-lg')
-      expect(chip).not.toHaveClass('rounded-full')
     })
 
-    it('lista fora da seção de fontes continua lista comum', () => {
+    it('lista fora da seção de fontes continua lista comum, sem domínio ao lado', () => {
       render(<MarkdownMensagem texto={'## Passos\n\n- [Embrapa](https://embrapa.br)'} />)
-      expect(screen.getByRole('link', { name: /Embrapa/ })).toHaveClass('underline')
+      expect(screen.getByRole('link', { name: /Embrapa/ })).toBeInTheDocument()
+      expect(screen.queryByText('embrapa.br')).not.toBeInTheDocument()
+    })
+
+    it('título de adubo ("Fontes de potássio") não vira chips', () => {
+      render(<MarkdownMensagem texto={'## Fontes de potássio\n\n- [Cloreto](https://cloreto.com.br)'} />)
+      expect(screen.queryByText('cloreto.com.br')).not.toBeInTheDocument()
     })
 
     it('item sem link deixa a lista de fontes como lista normal, sem chip', () => {
@@ -145,8 +165,22 @@ describe('MarkdownMensagem', () => {
           texto={'## Fontes\n\n- [Conab](https://conab.gov.br)\n- Manual de adubação, 2023'}
         />,
       )
-      expect(screen.getByRole('link', { name: /Conab/ })).toHaveClass('underline')
+      expect(screen.queryByText('conab.gov.br')).not.toBeInTheDocument()
       expect(screen.getByText('Manual de adubação, 2023').tagName).toBe('LI')
+    })
+
+    it('endereço inválido na seção de fontes aparece como texto, sem link', () => {
+      render(<MarkdownMensagem texto={'## Fontes\n\n- [Fonte ruim](javascript:alert(1))'} />)
+      expect(screen.queryByRole('link')).not.toBeInTheDocument()
+      expect(screen.getByText('Fonte ruim')).toBeInTheDocument()
+    })
+
+    it('durante a escrita o último bloco é lista comum; os chips vêm quando termina', () => {
+      const texto = '## Fontes\n\n- [Embrapa Soja](https://www.embrapa.br/soja)'
+      const { rerender } = render(<MarkdownMensagem texto={texto} emEscrita />)
+      expect(screen.queryByText('embrapa.br')).not.toBeInTheDocument()
+      rerender(<MarkdownMensagem texto={texto} />)
+      expect(screen.getByText('embrapa.br')).toBeInTheDocument()
     })
   })
 })

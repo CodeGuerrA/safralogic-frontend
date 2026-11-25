@@ -1,5 +1,9 @@
-/** Título que começa por "Fonte" ou "Fontes": `Fontes`, `Fontes e Referências`, `Fontes consultadas:`. */
-const TITULO_DE_FONTES = /^fontes?(?![\p{L}\p{N}])/iu
+/**
+ * Só estes títulos: `Fonte(s)`, `Fontes e Referências`, `Fontes consultadas`, `Referências`, com ":" opcional.
+ * "Fontes de potássio" ou "Fonte de nitrogênio" são assunto agronômico, não a lista de fontes da resposta.
+ */
+const TITULO_DE_FONTES =
+  /^(?:fontes?(?:\s+e\s+refer[êe]ncias?|\s+consultadas?)?|refer[êe]ncias)\s*:?$/iu
 const LINHA_DE_TITULO = /^#{1,6}\s+(.+?)\s*#*\s*$/
 const MARCADOR_DE_ITEM = /^\s*(?:[-*+]|\d+[.)])\s/
 const TEM_LINK = /\]\([^)\s]+\)|https?:\/\//i

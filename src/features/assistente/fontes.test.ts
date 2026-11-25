@@ -2,12 +2,31 @@ import { describe, expect, it } from 'vitest'
 import { blocosDeFontes, dominioDe, ehTituloDeFontes, listaSoDeLinks, nomeDaFonte } from './fontes'
 
 describe('ehTituloDeFontes', () => {
-  it.each(['Fontes', 'Fonte', 'fontes', 'Fontes:', 'Fontes consultadas', '**Fontes**', 'Fontes e Referências', 'FONTE E REFERÊNCIA'])(
+  it.each([
+    'Fontes',
+    'Fonte',
+    'fontes',
+    'Fontes:',
+    'Fontes consultadas',
+    '**Fontes**',
+    'Fontes e Referências',
+    'FONTES E REFERÊNCIAS:',
+    'Referências',
+  ])(
     'reconhece "%s"',
     (texto) => expect(ehTituloDeFontes(texto)).toBe(true),
   )
 
-  it.each(['Resumo', 'Referências e fontes', 'Afontes', 'Fontenova', ''])(
+  it.each([
+    'Resumo',
+    'Referências e fontes',
+    'Afontes',
+    'Fontenova',
+    'Fonte de nitrogênio',
+    'Fontes de potássio',
+    'Fontes de renda da fazenda',
+    '',
+  ])(
     'não reconhece "%s"',
     (texto) => expect(ehTituloDeFontes(texto)).toBe(false),
   )
@@ -37,6 +56,10 @@ describe('blocosDeFontes', () => {
   it('só os títulos de nível 2 e 3 abrem a seção', () => {
     expect(blocosDeFontes(['# Fontes', '- [A](https://a.com)'])).toEqual([false, false])
     expect(blocosDeFontes(['#### Fontes', '- [A](https://a.com)'])).toEqual([false, false])
+  })
+
+  it('título de adubo (Fontes de potássio) não abre a seção de fontes', () => {
+    expect(blocosDeFontes(['## Fontes de potássio', '- [Cloreto](https://a.com)'])).toEqual([false, false])
   })
 
   it('aceita título de nível 3', () => {

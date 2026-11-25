@@ -103,6 +103,33 @@ test('a resposta sai organizada, sem estouro, com ações e fontes em chips', as
   await expect(log.getByRole('link', { name: /Embrapa Soja/ })).toBeVisible()
   await expect(log.getByRole('note')).toBeVisible()
 
+  // Estilo: o que os testes unitários (sem CSS) não enxergam.
+  const estilo = await page.evaluate(() => {
+    const css = (el: Element | null) => getComputedStyle(el!)
+    const corpo = document.querySelector('[role="log"] p')
+    const resposta = document.querySelector('[role="log"] [role="group"]')!.parentElement!
+    const pessoa = [...document.querySelectorAll('[role="log"] > div')].find((d) => d.textContent?.includes('Como foi a produtividade'))!
+    const caixa = document.querySelector('[role="log"]')!.getBoundingClientRect()
+    return {
+      h2MaiorQueCorpo: parseFloat(css(document.querySelector('[role="log"] h2')).fontSize) > parseFloat(css(corpo).fontSize) + 2,
+      cabecalhoPreso: css(document.querySelector('[role="log"] th')).position,
+      algarismosFixos: css(document.querySelector('[role="log"] table')).fontVariantNumeric,
+      avisoSemItalico: css(document.querySelector('[role="note"]')).fontStyle,
+      respostaSemFundo: css(resposta).backgroundColor,
+      respostaNaColuna: resposta.getBoundingClientRect().width >= caixa.width * 0.85,
+      pessoaNaDireita: pessoa.getBoundingClientRect().right >= caixa.right - 32,
+    }
+  })
+  expect(estilo).toMatchObject({
+    h2MaiorQueCorpo: true,
+    cabecalhoPreso: 'sticky',
+    avisoSemItalico: 'normal',
+    respostaSemFundo: 'rgba(0, 0, 0, 0)',
+    respostaNaColuna: true,
+    pessoaNaDireita: true,
+  })
+  expect(estilo.algarismosFixos).toContain('tabular-nums')
+
   const medidas = await page.evaluate(() => {
     const caixa = document.querySelector('[role="log"]')!.getBoundingClientRect()
     const tabela = document.querySelector('[role="region"][aria-label="Tabela"]')!.getBoundingClientRect()

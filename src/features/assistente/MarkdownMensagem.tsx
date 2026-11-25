@@ -5,6 +5,7 @@ import { ExternalLink, Info } from 'lucide-react'
 import { dividirEmBlocos } from './blocos'
 import { BlocoCodigo } from './BlocoCodigo'
 import { ChipDeFonte, ItemDeFonte, ListaDeFontes } from './ChipsDeFontes'
+import { EscritaContexto } from './escritaContexto'
 import { fecharBlocoAberto } from './fecharMarkdown'
 import { blocosDeFontes, dominioDe, listaSoDeLinks } from './fontes'
 import { CabecalhoDaTabela, CelulaDaTabela, TabelaMarkdown } from './TabelaMarkdown'
@@ -32,7 +33,8 @@ const COMPONENTES: Components = {
         {externo && (
           <>
             <ExternalLink className="ml-1 inline size-3.5 align-[-0.125em]" aria-hidden />
-            <span className="sr-only">(abre em nova aba)</span>
+            {' '}
+<span className="sr-only">(abre em nova aba)</span>
           </>
         )}
       </a>
@@ -117,14 +119,19 @@ const COMPONENTES_DE_FONTES: Components = {
 const BlocoMarkdown = memo(function BlocoMarkdown({
   texto,
   fontes,
+  aberto,
 }: {
   texto: string
   fontes: boolean
+  /** É o último bloco de uma resposta ainda em escrita. */
+  aberto: boolean
 }) {
   return (
-    <Markdown remarkPlugins={[remarkGfm]} components={fontes ? COMPONENTES_DE_FONTES : COMPONENTES}>
-      {texto}
-    </Markdown>
+    <EscritaContexto.Provider value={aberto}>
+      <Markdown remarkPlugins={[remarkGfm]} components={fontes ? COMPONENTES_DE_FONTES : COMPONENTES}>
+        {texto}
+      </Markdown>
+    </EscritaContexto.Provider>
   )
 })
 
@@ -140,13 +147,18 @@ export function MarkdownMensagem({ texto, emEscrita = false }: MarkdownMensagemP
 
   return (
     <div className="text-sm leading-relaxed break-words">
-      {blocos.map((bloco, indice) => (
-        <BlocoMarkdown
-          key={indice}
-          texto={emEscrita && indice === blocos.length - 1 ? fecharBlocoAberto(bloco) : bloco}
-          fontes={dasFontes[indice] === true && listaSoDeLinks(bloco)}
-        />
-      ))}
+      {blocos.map((bloco, indice) => {
+        // O bloco aberto não decide chips: a lista de fontes ainda pode ganhar um item sem link.
+        const aberto = emEscrita && indice === blocos.length - 1
+        return (
+          <BlocoMarkdown
+            key={indice}
+            texto={aberto ? fecharBlocoAberto(bloco) : bloco}
+            fontes={!aberto && dasFontes[indice] === true && listaSoDeLinks(bloco)}
+            aberto={aberto}
+          />
+        )
+      })}
     </div>
   )
 }

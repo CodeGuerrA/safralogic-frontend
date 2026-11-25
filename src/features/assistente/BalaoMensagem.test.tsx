@@ -87,39 +87,15 @@ describe('BalaoMensagem: resposta do assistente', () => {
     expect(screen.queryByRole('group', { name: 'Ações da resposta' })).not.toBeInTheDocument()
   })
 
-  it('"Resposta interrompida." fica visível e sem itálico', () => {
+  it('"Resposta interrompida." fica visível', () => {
     desenhar(mensagem({ interrompida: true }))
-    expect(screen.getByText('Resposta interrompida.')).not.toHaveClass('italic')
+    expect(screen.getByText('Resposta interrompida.')).toBeInTheDocument()
   })
 
-  it('a resposta não tem balão e a da pessoa continua em balão à direita', () => {
-    const { container } = render(
-      <MemoryRouter>
-        <AssistenteEstadoContext.Provider value={ESTADO_INICIAL_CONVERSA}>
-          <AssistenteAcoesContext.Provider
-            value={{
-              enviar: vi.fn(),
-              gerarDeNovo: vi.fn(),
-              retomarTarefa: vi.fn(),
-              descartarTarefa: vi.fn(),
-              cancelar: vi.fn(),
-              decidir: vi.fn(),
-              abrir: vi.fn(),
-              fechar: vi.fn(),
-              limpar: vi.fn(),
-            }}
-          >
-            <BalaoMensagem mensagem={mensagem({ papel: 'usuario', texto: 'Qual a área?' })} />
-            <BalaoMensagem mensagem={mensagem({ id: 'm2' })} />
-          </AssistenteAcoesContext.Provider>
-        </AssistenteEstadoContext.Provider>
-      </MemoryRouter>,
-    )
-    const [pessoa, assistente] = Array.from(container.children)
-    expect(pessoa).toHaveClass('justify-end')
-    expect(pessoa?.firstElementChild).toHaveClass('bg-primary', 'rounded-2xl')
-    expect(assistente).toHaveClass('w-full')
-    expect(assistente?.className).not.toContain('bg-muted')
-    expect(assistente?.className).not.toContain('rounded')
+  it('a mensagem da pessoa mostra a pergunta e nenhuma ação de resposta', () => {
+    desenhar(mensagem({ papel: 'usuario', texto: 'Qual a área?' }), { ultima: true, podeGerarDeNovo: true })
+    expect(screen.getByText('Qual a área?')).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Ações da resposta' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 })
