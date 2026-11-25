@@ -8,7 +8,7 @@ import { ChipDeFonte, ItemDeFonte, ListaDeFontes } from './ChipsDeFontes'
 import { EscritaContexto } from './escritaContexto'
 import { fecharBlocoAberto } from './fecharMarkdown'
 import { blocosDeFontes, dominioDe, listaSoDeLinks } from './fontes'
-import { CabecalhoDaTabela, CelulaDaTabela, TabelaMarkdown } from './TabelaMarkdown'
+import { CabecalhoDaTabela, CelulaDaTabela, LinhaDaTabela, TabelaMarkdown } from './TabelaMarkdown'
 import { textoDoNo } from './textoDoNo'
 
 /**
@@ -92,13 +92,9 @@ const COMPONENTES: Components = {
     return <BlocoCodigo linguagem={linguagem} codigo={textoDoNo(children).replace(/\n$/, '')} />
   },
   table: TabelaMarkdown,
+  tr: LinhaDaTabela,
   th: CabecalhoDaTabela,
   td: CelulaDaTabela,
-  tr: ({ children, ...props }) => (
-    <tr {...props} className="[&:last-child>td]:border-b-0">
-      {children}
-    </tr>
-  ),
 }
 
 /** Dentro da seção "Fontes", a lista vira chips clicáveis (nome e domínio de cada fonte). */
