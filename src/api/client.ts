@@ -230,7 +230,9 @@ export async function getBlob(endpoint: string): Promise<Blob> {
 }
 
 /**
- * Envia a mensagem do assistente e devolve o corpo do stream SSE.
+ * Abre um stream SSE autenticado por POST (mensagem do assistente, retomar a
+ * tarefa em espera) e devolve o corpo do stream. O DELETE que também responde
+ * em SSE usa o irmão `deleteStream`; os dois passam por `abrirStream`.
  *
  * Não dá pra usar EventSource: ele só faz GET e não aceita header
  * Authorization. Por isso é fetch com stream, e por isso mora aqui e não num
