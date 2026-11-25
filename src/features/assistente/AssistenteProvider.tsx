@@ -6,6 +6,7 @@ import {
   retomarTarefa as retomarTarefaNoServidor,
   type DecisaoAcao,
   type EventoAssistente,
+  type TarefaEmEspera,
 } from '@/api/assistente'
 import { ApiError } from '@/api/client'
 import { useAuth } from '@/features/auth/useAuth'
@@ -18,6 +19,10 @@ import type { AcaoNaMensagem, MensagemChat } from './tipos'
 function gerarId() {
   return `msg-${crypto.randomUUID()}`
 }
+
+type AbrirFluxo = (signal: AbortSignal) => AsyncIterable<EventoAssistente>
+/** Chamado com o id da resposta que falhou de verdade (rede, 5xx, 429, tempo esgotado); cancelar não conta. */
+type AoFalhar = (idResposta: string) => void
 
 const TEMPO_LIMITE_MS = 60_000
 /** Motivo do abort disparado pelo watchdog — distingue de cancelamento manual no catch. */
@@ -44,6 +49,11 @@ export function AssistenteProvider({ children }: { readonly children: ReactNode 
     aberto: carregarAberto(),
   }))
   const controladorRef = useRef<AbortController | null>(null)
+  /* O cartão que está na tela, para devolvê-lo se retomar ou descartar falhar (a tarefa segue no servidor). */
+  const tarefaNaTelaRef = useRef<TarefaEmEspera | null>(null)
+  useEffect(() => {
+    tarefaNaTelaRef.current = estado.mensagens.find((m) => m.tarefaEmEspera)?.tarefaEmEspera ?? null
+  }, [estado.mensagens])
 
   /*
    * Troca de usuário sem reload de página (logout + login com outra conta):
@@ -76,7 +86,7 @@ export function AssistenteProvider({ children }: { readonly children: ReactNode 
    * Consome um stream do assistente numa mensagem nova de resposta. Serve ao envio de texto e
    * às ações do cartão de tarefa em espera (retomar, descartar): mesma resposta, mesma fila.
    */
-  const transmitir = useCallback((abrirFluxo: (signal: AbortSignal) => AsyncIterable<EventoAssistente>) => {
+  const transmitir = useCallback((abrirFluxo: AbrirFluxo, aoFalhar?: AoFalhar) => {
     const idResposta = gerarId()
     dispatch({ tipo: 'INICIAR_RESPOSTA', id: idResposta })
 
@@ -156,6 +166,7 @@ export function AssistenteProvider({ children }: { readonly children: ReactNode 
               id: idResposta,
               erro: 'A resposta demorou demais e foi interrompida.',
             })
+            aoFalhar?.(idResposta)
           } else {
             dispatch({ tipo: 'INTERROMPER', id: idResposta })
           }
@@ -168,6 +179,7 @@ export function AssistenteProvider({ children }: { readonly children: ReactNode 
                 ? error.message
                 : 'Não foi possível falar com o assistente. Verifique sua conexão.',
           })
+          aoFalhar?.(idResposta)
         }
       } finally {
         clearTimeout(temporizador)
@@ -190,15 +202,21 @@ export function AssistenteProvider({ children }: { readonly children: ReactNode 
   )
 
   /* O cartão some ao primeiro clique: a resposta nova ou o próximo aviso do servidor decide o que vem depois. */
-  const retomarTarefa = useCallback(() => {
-    dispatch({ tipo: 'TAREFA_ENCERRADA' })
-    transmitir(retomarTarefaNoServidor)
-  }, [transmitir])
+  const agirNaTarefa = useCallback(
+    (abrirFluxo: AbrirFluxo) => {
+      const tarefa = tarefaNaTelaRef.current
+      dispatch({ tipo: 'TAREFA_ENCERRADA' })
+      // Se a chamada não chegou ao servidor, a tarefa continua lá: o cartão volta, abaixo do erro.
+      transmitir(abrirFluxo, (idResposta) => {
+        if (tarefa) dispatch({ tipo: 'TAREFA_EM_ESPERA', id: idResposta, tarefa })
+      })
+    },
+    [transmitir],
+  )
 
-  const descartarTarefa = useCallback(() => {
-    dispatch({ tipo: 'TAREFA_ENCERRADA' })
-    transmitir(descartarTarefaNoServidor)
-  }, [transmitir])
+  const retomarTarefa = useCallback(() => agirNaTarefa(retomarTarefaNoServidor), [agirNaTarefa])
+
+  const descartarTarefa = useCallback(() => agirNaTarefa(descartarTarefaNoServidor), [agirNaTarefa])
 
   const cancelar = useCallback(() => {
     controladorRef.current?.abort()

@@ -2,6 +2,7 @@ import { act, render, waitFor } from '@testing-library/react'
 import { useContext } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EventoAssistente, TarefaEmEspera } from '@/api/assistente'
+import { ApiError } from '@/api/client'
 import { AssistenteProvider } from './AssistenteProvider'
 import { AssistenteAcoesContext, AssistenteEstadoContext } from './assistente-context'
 
@@ -22,6 +23,11 @@ const TAREFA: TarefaEmEspera = {
 
 async function* fluxo(...eventos: EventoAssistente[]) {
   for (const evento of eventos) yield evento
+}
+
+// eslint-disable-next-line require-yield
+async function* fluxoQueFalha(erro: Error): AsyncGenerator<EventoAssistente> {
+  throw erro
 }
 
 function montar() {
@@ -134,5 +140,61 @@ describe('AssistenteProvider: tarefa em espera', () => {
 
     await waitFor(() => expect(cartaoAtual(c)).toEqual(outra))
     expect(c.estado.mensagens.filter((m) => m.tarefaEmEspera)).toHaveLength(1)
+  })
+
+  it.each([
+    ['retomarTarefa', 'retomarTarefa'],
+    ['descartarTarefa', 'descartarTarefa'],
+  ] as const)(
+    '%s que falha na rede devolve o cartão, porque a tarefa segue no servidor',
+    async (_nome, acao) => {
+      api.enviarMensagemAssistente.mockReturnValueOnce(
+        fluxo({ tipo: 'tarefa_em_espera', tarefa: TAREFA }),
+      )
+      api[acao].mockReturnValueOnce(fluxoQueFalha(new Error('rede caiu')))
+      const c = montar()
+      act(() => c.acoes.enviar('primeiro'))
+      await waitFor(() => expect(cartaoAtual(c)).toEqual(TAREFA))
+
+      act(() => c.acoes[acao]())
+      expect(cartaoAtual(c)).toBeNull()
+
+      await waitFor(() => expect(c.estado.enviando).toBe(false))
+      expect(cartaoAtual(c)).toEqual(TAREFA)
+      expect(c.estado.mensagens.filter((m) => m.tarefaEmEspera)).toHaveLength(1)
+      expect(c.estado.mensagens.at(-1)?.erro).toBe(
+        'Não foi possível falar com o assistente. Verifique sua conexão.',
+      )
+    },
+  )
+
+  it('falha de retomar com erro do servidor (429) também devolve o cartão', async () => {
+    api.enviarMensagemAssistente.mockReturnValueOnce(
+      fluxo({ tipo: 'tarefa_em_espera', tarefa: TAREFA }),
+    )
+    api.retomarTarefa.mockReturnValueOnce(
+      fluxoQueFalha(new ApiError('Muitas mensagens em pouco tempo.', 429)),
+    )
+    const c = montar()
+    act(() => c.acoes.enviar('primeiro'))
+    await waitFor(() => expect(cartaoAtual(c)).toEqual(TAREFA))
+
+    act(() => c.acoes.retomarTarefa())
+
+    await waitFor(() => expect(c.estado.enviando).toBe(false))
+    expect(cartaoAtual(c)).toEqual(TAREFA)
+    expect(c.estado.mensagens.at(-1)?.erro).toBe('Muitas mensagens em pouco tempo.')
+  })
+
+  it('falha de um envio comum não inventa cartão', async () => {
+    api.enviarMensagemAssistente.mockReturnValueOnce(
+      fluxoQueFalha(new Error('rede caiu')),
+    )
+    const c = montar()
+
+    act(() => c.acoes.enviar('oi'))
+
+    await waitFor(() => expect(c.estado.enviando).toBe(false))
+    expect(cartaoAtual(c)).toBeNull()
   })
 })
