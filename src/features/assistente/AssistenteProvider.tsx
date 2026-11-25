@@ -130,6 +130,8 @@ export function AssistenteProvider({ children }: { readonly children: ReactNode 
               dispatch({ tipo: 'FERRAMENTA', id: idResposta, nome: evento.nome, estado: evento.estado })
             } else if (evento.tipo === 'acao_pendente') {
               dispatch({ tipo: 'ACAO_PENDENTE', id: idResposta, acao: evento.acao })
+            } else if (evento.tipo === 'tarefa_em_espera') {
+              dispatch({ tipo: 'TAREFA_EM_ESPERA', id: idResposta, tarefa: evento.tarefa })
             } else {
               dispatch({ tipo: 'ESCOLHAS', id: idResposta, itens: evento.itens })
             }

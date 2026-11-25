@@ -237,7 +237,21 @@ export async function getBlob(endpoint: string): Promise<Blob> {
  * arquivo à parte — precisa do attemptTokenRefresh() que é privado deste
  * módulo, pra herdar a mesma fila de refresh de 401 do resto do cliente.
  */
-export async function postStream(
+export function postStream(
+  endpoint: string,
+  data?: unknown,
+  signal?: AbortSignal,
+): Promise<ReadableStream<Uint8Array>> {
+  return abrirStream('POST', endpoint, data, signal)
+}
+
+/** Mesmo stream autenticado, para o DELETE que também responde em SSE. */
+export function deleteStream(endpoint: string, signal?: AbortSignal): Promise<ReadableStream<Uint8Array>> {
+  return abrirStream('DELETE', endpoint, undefined, signal)
+}
+
+async function abrirStream(
+  method: 'POST' | 'DELETE',
   endpoint: string,
   data: unknown,
   signal?: AbortSignal,
@@ -245,17 +259,17 @@ export async function postStream(
 ): Promise<ReadableStream<Uint8Array>> {
   const headers: Record<string, string> = {
     Accept: 'text/event-stream',
-    'Content-Type': 'application/json',
   }
+  if (data !== undefined) headers['Content-Type'] = 'application/json'
   if (!isPublicEndpoint(endpoint)) {
     const token = getAccessToken()
     if (token) headers.Authorization = `Bearer ${token}`
   }
 
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    method: 'POST',
+    method,
     headers,
-    body: JSON.stringify(data),
+    body: data === undefined ? undefined : JSON.stringify(data),
     signal,
   })
 
@@ -268,7 +282,7 @@ export async function postStream(
    */
   if (response.status === 401 && !isRetry && !isPublicEndpoint(endpoint)) {
     const refreshed = await attemptTokenRefresh()
-    if (refreshed) return postStream(endpoint, data, signal, true)
+    if (refreshed) return abrirStream(method, endpoint, data, signal, true)
 
     clearTokens()
     onSessionExpired?.()

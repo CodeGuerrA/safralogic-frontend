@@ -42,7 +42,9 @@ function encerrarAcoesAbertas(mensagens: MensagemChat[], agora: number): Mensage
 
 export function salvarHistorico(userId: string, mensagens: MensagemChat[]) {
   try {
-    localStorage.setItem(chaveHistorico(userId), JSON.stringify(mensagens.slice(-LIMITE_MENSAGENS)))
+    // O cartão da tarefa em espera pode ter CPF/CNPJ (LGPD): fica só na memória.
+    const semTarefa = mensagens.slice(-LIMITE_MENSAGENS).map(({ tarefaEmEspera: _fora, ...resto }) => resto)
+    localStorage.setItem(chaveHistorico(userId), JSON.stringify(semTarefa))
   } catch {
     // localStorage cheio ou indisponível — ignora silenciosamente, mesmo comportamento do legado
   }

@@ -1,4 +1,4 @@
-import type { AcaoPendente, Escolha, EstadoFerramenta, SituacaoResposta } from '@/api/assistente'
+import type { AcaoPendente, Escolha, EstadoFerramenta, SituacaoResposta, TarefaEmEspera } from '@/api/assistente'
 
 // Reexportado: quem consome FerramentaUsada precisa do tipo do campo `estado`.
 export type { EstadoFerramenta } from '@/api/assistente'
@@ -42,6 +42,8 @@ export interface MensagemChat {
   /** Opcionais: o histórico salvo antes desta versão não tem os campos. */
   acao?: AcaoNaMensagem | null
   escolhas?: Escolha[]
+  /** Só em memória: pode ter CPF/CNPJ, então o histórico salvo nunca leva isto. */
+  tarefaEmEspera?: TarefaEmEspera | null
 }
 
 export interface EstadoConversa {
