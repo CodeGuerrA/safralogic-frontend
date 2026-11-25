@@ -9,13 +9,20 @@ const NUMERO_PT_BR =
 /** Célula sem dado: não decide se a coluna é numérica. */
 const CELULA_VAZIA = /^(?:|[-–—]|n\/d|n\/a)$/i
 
+/** Inteiro comprido sem separador é identificador (CPF, telefone, inscrição), não quantidade. */
+const IDENTIFICADOR = /^[-+\u2212]?\d{11,}$/
+
+/** Quatro dígitos entre 1900 e 2100: ano. */
+const ANO = /^(?:19\d\d|20\d\d|2100)$/
+
 export function ehNumeroPtBr(texto: string): boolean {
-  return NUMERO_PT_BR.test(texto.trim())
+  const limpo = texto.trim()
+  return NUMERO_PT_BR.test(limpo) && !IDENTIFICADOR.test(limpo)
 }
 
 /**
- * Uma coluna é numérica quando toda célula com dado é número (as vazias, "—" e "n/d" não contam)
- * e há pelo menos uma. É por ela que o cabeçalho acompanha o alinhamento dos valores.
+ * Uma coluna é numérica quando toda célula com dado é número (as vazias, "—" e "n/d" não contam),
+ * há pelo menos uma, e a coluna não é só de anos. O alinhamento é da coluna inteira, cabeçalho junto.
  * `linhas` são as linhas do corpo da tabela, sem o cabeçalho.
  */
 export function colunasNumericas(linhas: readonly (readonly string[])[]): boolean[] {
@@ -24,6 +31,6 @@ export function colunasNumericas(linhas: readonly (readonly string[])[]): boolea
     const valores = linhas
       .map((linha) => (linha[coluna] ?? '').trim())
       .filter((valor) => !CELULA_VAZIA.test(valor))
-    return valores.length > 0 && valores.every(ehNumeroPtBr)
+    return valores.length > 0 && valores.every(ehNumeroPtBr) && !valores.every((v) => ANO.test(v))
   })
 }

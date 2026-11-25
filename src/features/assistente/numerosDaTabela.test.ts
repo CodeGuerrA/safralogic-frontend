@@ -17,7 +17,7 @@ describe('ehNumeroPtBr', () => {
     '1.234.567,89',
   ])('reconhece %s', (texto) => expect(ehNumeroPtBr(texto)).toBe(true))
 
-  it.each(['Soja', '12/03/2026', '2025/26', '3 de 12', '', '—', 'Fazenda 2', '1.23,4', '12.5', '1,2,3'])(
+  it.each(['Soja', '12/03/2026', '2025/26', '3 de 12', '', '—', 'Fazenda 2', '1.23,4', '12.5', '1,2,3', '12345678901', '66999990000', '12345678909'])(
     'não reconhece "%s"',
     (texto) => expect(ehNumeroPtBr(texto)).toBe(false),
   )
@@ -42,6 +42,17 @@ describe('colunasNumericas', () => {
 
   it('uma coluna só de células sem dado não é numérica', () => {
     expect(colunasNumericas([['—'], ['']])).toEqual([false])
+  })
+
+  it('coluna de CPF, de telefone ou de ano fica à esquerda', () => {
+    expect(colunasNumericas([['12345678909'], ['98765432100']])).toEqual([false])
+    expect(colunasNumericas([['66999990000']])).toEqual([false])
+    expect(colunasNumericas([['2024'], ['2025'], ['1999']])).toEqual([false])
+  })
+
+  it('número comum de 4 dígitos fora do intervalo de anos continua numérico', () => {
+    expect(colunasNumericas([['1500'], ['3200']])).toEqual([true])
+    expect(colunasNumericas([['2024'], ['5.000']])).toEqual([true])
   })
 
   it('uma única célula de texto desfaz a coluna numérica', () => {

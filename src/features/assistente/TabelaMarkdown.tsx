@@ -1,9 +1,8 @@
-import { useContext, useMemo, type ComponentProps, type ReactNode } from 'react'
+import { useContext, useMemo, type ComponentProps } from 'react'
 import type { Element, ElementContent } from 'hast'
 import { cn } from '@/lib/utils'
-import { colunasNumericas, ehNumeroPtBr } from './numerosDaTabela'
+import { colunasNumericas } from './numerosDaTabela'
 import { TabelaContexto, type ContextoDaTabela } from './tabelaContexto'
-import { textoDoNo } from './textoDoNo'
 
 function textoDoHast(no: ElementContent): string {
   if (no.type === 'text') return no.value
@@ -56,40 +55,32 @@ export function TabelaMarkdown({ node, children, ...props }: PropsDeTabela) {
   )
 }
 
-/** Alinha à direita quando a coluna é numérica ou o conteúdo da célula é um número pt-BR. */
-function useAlinhamentoNumerico(node: Element | undefined, children: ReactNode, cabecalho: boolean) {
+/** Alinhamento da coluna inteira: à direita só se todas as células com dado dela são número. */
+function useAlinhamento(node: Element | undefined): 'left' | 'right' {
   const contexto = useContext(TabelaContexto)
   const coluna = node ? contexto?.colunaDaCelula.get(node) : undefined
-  const daColuna = coluna !== undefined && contexto?.colunasNumericas[coluna] === true
-  return daColuna || (!cabecalho && ehNumeroPtBr(textoDoNo(children)))
+  return coluna !== undefined && contexto?.colunasNumericas[coluna] === true ? 'right' : 'left'
 }
 
-export function CabecalhoDaTabela({ node, children, className, ...props }: PropsDeCelula) {
-  const direita = useAlinhamentoNumerico(node, children, true)
+export function CabecalhoDaTabela({ node, children, className, style, ...props }: PropsDeCelula) {
   return (
     <th
       {...props}
-      className={cn(
-        'bg-muted border-border sticky top-0 border-b px-3 py-2 font-semibold whitespace-nowrap',
-        direita ? 'text-right' : 'text-left',
-        className,
-      )}
+      style={{ ...style, textAlign: useAlinhamento(node) }}
+      className={cn('bg-muted border-border sticky top-0 border-b px-3 py-2 font-semibold whitespace-nowrap', className)}
     >
       {children}
     </th>
   )
 }
 
-export function CelulaDaTabela({ node, children, className, ...props }: PropsDeCelula) {
-  const direita = useAlinhamentoNumerico(node, children, false)
+export function CelulaDaTabela({ node, children, className, style, ...props }: PropsDeCelula) {
+  const alinhamento = useAlinhamento(node)
   return (
     <td
       {...props}
-      className={cn(
-        'border-border border-b px-3 py-2 align-top',
-        direita && 'text-right whitespace-nowrap',
-        className,
-      )}
+      style={{ ...style, textAlign: alinhamento }}
+      className={cn('border-border border-b px-3 py-2 align-top', alinhamento === 'right' && 'whitespace-nowrap', className)}
     >
       {children}
     </td>
