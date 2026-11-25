@@ -9,12 +9,12 @@ import { useEnvioDoAssistente } from './useEnvioDoAssistente'
 export function AssistenteProvider({ children }: { readonly children: ReactNode }) {
   const { user } = useAuth()
   const { estado, dispatch, abrir, fechar, limpar } = useConversa(user)
-  const { enviar, gerarDeNovo, retomarTarefa, descartarTarefa, cancelar } = useEnvioDoAssistente(estado.mensagens, dispatch)
+  const { enviar, retomarTarefa, descartarTarefa, cancelar } = useEnvioDoAssistente(estado.mensagens, dispatch)
   const decidir = useDecidirAcao(dispatch)
 
   const acoes = useMemo(
-    () => ({ enviar, gerarDeNovo, retomarTarefa, descartarTarefa, cancelar, decidir, abrir, fechar, limpar }),
-    [enviar, gerarDeNovo, retomarTarefa, descartarTarefa, cancelar, decidir, abrir, fechar, limpar],
+    () => ({ enviar, retomarTarefa, descartarTarefa, cancelar, decidir, abrir, fechar, limpar }),
+    [enviar, retomarTarefa, descartarTarefa, cancelar, decidir, abrir, fechar, limpar],
   )
 
   return (

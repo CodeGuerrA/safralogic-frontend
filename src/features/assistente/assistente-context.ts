@@ -18,8 +18,6 @@ export interface AnexoPendente {
 
 export interface AssistenteAcoes {
   enviar: (texto: string, anexo?: AnexoPendente) => void
-  /** Pede de novo a última pergunta; a resposta anterior sai e a nova vem no lugar. Sem pergunta reenviável (anexo), não faz nada. */
-  gerarDeNovo: () => void
   /** Volta à coleta que ficou em espera: a resposta chega como uma mensagem nova do assistente. */
   retomarTarefa: () => void
   /** Abandona a coleta que ficou em espera. */

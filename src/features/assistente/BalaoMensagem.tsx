@@ -2,7 +2,6 @@ import { memo, useId, useMemo } from 'react'
 import { Paperclip } from 'lucide-react'
 import type { TarefaEmEspera } from '@/api/assistente'
 import { agruparFerramentas } from './agruparFerramentas'
-import { BarraAcoesResposta } from './BarraAcoesResposta'
 import { CartaoAcao } from './CartaoAcao'
 import { CartaoFerramenta } from './CartaoFerramenta'
 import { CartaoTarefaEmEspera } from './CartaoTarefaEmEspera'
@@ -32,14 +31,12 @@ function TarefaEmEsperaDaMensagem({ tarefa }: { readonly tarefa: TarefaEmEspera 
 
 interface BalaoMensagemProps {
   mensagem: MensagemChat
-  /** Última mensagem da conversa (a barra de ações e "Gerar de novo" dependem disso). */
+  /** Última mensagem da conversa: só nela a pergunta de escolha fica aberta. */
   ultima?: boolean
   /** Em que pé está a pergunta de escolha; sem ela, vale a regra simples: aberta só na última. */
   situacaoEscolhas?: SituacaoEscolhas
-  /** Esta resposta está chegando agora: o Markdown é fechado a cada token e a barra de ações espera. */
+  /** Esta resposta está chegando agora: o Markdown é fechado a cada token. */
   escrevendo?: boolean
-  /** Só na última resposta pronta, e só se a pergunta dela pode ser reenviada (sem anexo). */
-  podeGerarDeNovo?: boolean
 }
 
 /**
@@ -53,9 +50,7 @@ export const BalaoMensagem = memo(function BalaoMensagem({
   ultima = false,
   situacaoEscolhas,
   escrevendo = false,
-  podeGerarDeNovo = false,
 }: BalaoMensagemProps) {
-  const { gerarDeNovo } = useAcoesAssistente()
   const idPergunta = useId()
   const ehUsuario = mensagem.papel === 'usuario'
   // O estado guarda o log fiel de cada chamada; a exibição resume por
@@ -109,13 +104,6 @@ export const BalaoMensagem = memo(function BalaoMensagem({
       )}
       {mensagem.erro && <p className="text-destructive text-meta mt-1.5">{mensagem.erro}</p>}
 
-      {/* Uma pergunta de escolha não se copia nem se gera de novo: a resposta é o toque. */}
-      {mensagem.texto && !escrevendo && !temEscolhas && (
-        <BarraAcoesResposta
-          texto={mensagem.texto}
-          aoGerarDeNovo={podeGerarDeNovo ? gerarDeNovo : undefined}
-        />
-      )}
     </div>
   )
 })

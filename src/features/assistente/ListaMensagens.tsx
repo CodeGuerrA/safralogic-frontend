@@ -49,7 +49,6 @@ export function ListaMensagens() {
       ) : (
         mensagens.map((m, indice) => {
           const ehUltima = indice === mensagens.length - 1
-          const pergunta = mensagens[indice - 1]
           return (
             <BalaoMensagem
               key={m.id}
@@ -57,14 +56,6 @@ export function ListaMensagens() {
               ultima={ehUltima}
               situacaoEscolhas={m.escolhas?.length ? situacaoDasEscolhas(mensagens, indice, enviando) : undefined}
               escrevendo={ehUltima && enviando}
-              podeGerarDeNovo={
-                ehUltima &&
-                !enviando &&
-                !m.acao &&
-                !m.tarefaEmEspera &&
-                pergunta?.papel === 'usuario' &&
-                !pergunta.anexo
-              }
             />
           )
         })
