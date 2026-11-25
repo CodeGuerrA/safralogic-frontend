@@ -72,7 +72,7 @@ const PROPOSTAS: Record<string, unknown[]> = {
       event: 'choices',
       items: [
         { label: 'Esperança, Sorriso', value: 'Fazenda Esperança de Sorriso' },
-        { label: 'Esperança, Sinop', value: 'Fazenda Esperança de Sinop' },
+        { label: 'Esperança, Sinop', value: 'Fazenda Esperança de Sinop', detail: 'Produtor Bartholomew Fitzgerald-Wiśniewska, 1.350 ha' },
         { label: 'Talhão 1, Fazenda Esperança do Norte, Lucas do Rio Verde', value: 'Talhão 1 Esperança do Norte' },
       ],
     },
@@ -286,19 +286,45 @@ test('valores longos e muitas linhas quebram dentro do cartão', async ({ page }
   await foto(page, 'cartao-longo', largura)
 })
 
-test('escolhas: tocar envia o valor e desliga as demais', async ({ page }, info) => {
+test('escolhas: lista rotulada pela pergunta, tocar envia o valor e desliga as demais', async ({ page }, info) => {
   const largura = info.project.use.viewport!.width
   const cenario: Cenario = { decisoes: [], mensagens: [] }
   await interceptarApi(page, cenario)
   await abrirAssistente(page, largura)
   await enviar(page, 'escolher')
-  const grupo = page.getByRole('group', { name: 'Opções de resposta' })
+  const grupo = page.getByRole('group', { name: 'Achei mais de uma fazenda com esse nome. Qual delas?' })
   await expect(grupo.getByRole('button')).toHaveCount(3)
+  await expect(grupo.getByText('Produtor Bartholomew Fitzgerald-Wiśniewska, 1.350 ha')).toBeVisible()
+  await expect(grupo.getByText('Ou responda com o número.')).toBeVisible()
   await semEstouro(page)
+  const problemas = await inspecionar(page)
+  expect(JSON.stringify(problemas)).not.toMatch(/fora da tela|cortado/i)
+
+  // Todas as linhas com a mesma largura e alvo de 44 px.
+  const caixas = await Promise.all((await grupo.getByRole('button').all()).map((b) => b.boundingBox()))
+  expect(new Set(caixas.map((c) => Math.round(c!.width))).size).toBe(1)
+  for (const c of caixas) expect(c!.height).toBeGreaterThanOrEqual(44)
+
+  // Teclado: anel de contorno por dentro da linha (a caixa corta o que passa da borda).
+  const primeira = grupo.getByRole('button').first()
+  await primeira.focus()
+  await page.keyboard.press('Tab')
+  await expect(grupo.getByRole('button').nth(1)).toBeFocused()
+  const anel = await grupo.getByRole('button').nth(1).evaluate((el) => {
+    const e = getComputedStyle(el)
+    return { estilo: e.outlineStyle, largura: parseFloat(e.outlineWidth), recuo: parseFloat(e.outlineOffset) }
+  })
+  expect(anel.estilo).toBe('solid')
+  expect(anel.largura).toBe(3)
+  expect(anel.recuo).toBe(-3)
   await foto(page, 'escolhas', largura)
-  await grupo.getByRole('button', { name: 'Esperança, Sinop' }).click()
+
+  await grupo.getByRole('button', { name: /^Esperança, Sinop/ }).click()
   await expect.poll(() => cenario.mensagens.at(-1)).toBe('Fazenda Esperança de Sinop')
+  await expect(grupo.getByRole('button', { name: /^Esperança, Sinop/ })).toHaveAttribute('aria-current', 'true')
   for (const botao of await grupo.getByRole('button').all()) await expect(botao).toBeDisabled()
+  await expect(grupo.getByText('Ou responda com o número.')).toHaveCount(0)
+  await foto(page, 'escolhas-escolhida', largura)
 })
 
 test('proposta nova substitui a anterior em aberto', async ({ page }, info) => {

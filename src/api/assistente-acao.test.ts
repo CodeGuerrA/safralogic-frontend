@@ -81,7 +81,7 @@ describe('eventos de proposta e de escolhas', () => {
     ])
     expect(evento).toEqual({
       tipo: 'escolhas',
-      itens: [{ rotulo: 'Talhão 1, Fazenda Boa Vista', valor: 'f-1' }],
+      itens: [{ rotulo: 'Talhão 1, Fazenda Boa Vista', valor: 'f-1', detalhe: null }],
     })
   })
 })

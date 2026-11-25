@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react'
+import { memo, useId, useMemo } from 'react'
 import { Paperclip } from 'lucide-react'
 import type { TarefaEmEspera } from '@/api/assistente'
 import { agruparFerramentas } from './agruparFerramentas'
@@ -8,6 +8,7 @@ import { CartaoFerramenta } from './CartaoFerramenta'
 import { CartaoTarefaEmEspera } from './CartaoTarefaEmEspera'
 import { EscolhasMensagem } from './EscolhasMensagem'
 import { MarkdownMensagem } from './MarkdownMensagem'
+import type { SituacaoEscolhas } from './situacaoDasEscolhas'
 import type { MensagemChat } from './tipos'
 import { useAcoesAssistente } from './useAcoesAssistente'
 import { useAssistente } from './useAssistente'
@@ -31,8 +32,10 @@ function TarefaEmEsperaDaMensagem({ tarefa }: { readonly tarefa: TarefaEmEspera 
 
 interface BalaoMensagemProps {
   mensagem: MensagemChat
-  /** Última mensagem da conversa: só nela as escolhas ainda respondem. */
+  /** Última mensagem da conversa (a barra de ações e "Gerar de novo" dependem disso). */
   ultima?: boolean
+  /** Em que pé está a pergunta de escolha; sem ela, vale a regra simples: aberta só na última. */
+  situacaoEscolhas?: SituacaoEscolhas
   /** Esta resposta está chegando agora: o Markdown é fechado a cada token e a barra de ações espera. */
   escrevendo?: boolean
   /** Só na última resposta pronta, e só se a pergunta dela pode ser reenviada (sem anexo). */
@@ -48,10 +51,12 @@ interface BalaoMensagemProps {
 export const BalaoMensagem = memo(function BalaoMensagem({
   mensagem,
   ultima = false,
+  situacaoEscolhas,
   escrevendo = false,
   podeGerarDeNovo = false,
 }: BalaoMensagemProps) {
   const { gerarDeNovo } = useAcoesAssistente()
+  const idPergunta = useId()
   const ehUsuario = mensagem.papel === 'usuario'
   // O estado guarda o log fiel de cada chamada; a exibição resume por
   // ferramenta. Recalcular a cada token do streaming seria desperdício.
@@ -86,10 +91,18 @@ export const BalaoMensagem = memo(function BalaoMensagem({
           ))}
         </div>
       )}
-      {mensagem.texto && <MarkdownMensagem texto={mensagem.texto} emEscrita={escrevendo} />}
+      {mensagem.texto && (
+        <div id={idPergunta}>
+          <MarkdownMensagem texto={mensagem.texto} emEscrita={escrevendo} />
+        </div>
+      )}
       {mensagem.acao && <CartaoAcao acao={mensagem.acao} />}
       {mensagem.escolhas && mensagem.escolhas.length > 0 && (
-        <EscolhasMensagem itens={mensagem.escolhas} ativa={ultima} />
+        <EscolhasMensagem
+          itens={mensagem.escolhas}
+          situacao={situacaoEscolhas ?? (ultima ? 'aberta' : 'encerrada')}
+          idPergunta={idPergunta}
+        />
       )}
       {mensagem.tarefaEmEspera && <TarefaEmEsperaDaMensagem tarefa={mensagem.tarefaEmEspera} />}
 

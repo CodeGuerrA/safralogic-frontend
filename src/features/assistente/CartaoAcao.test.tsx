@@ -165,20 +165,32 @@ describe('CartaoAcao', () => {
 
 describe('EscolhasMensagem', () => {
   const escolhas = [
-    { rotulo: 'Fazenda Esperança, Sorriso', valor: 'Fazenda Esperança' },
-    { rotulo: 'Fazenda Esperança, Sinop', valor: 'Fazenda Esperança 2' },
+    { rotulo: 'laudo-cerrado.pdf', valor: 'Calcular a calagem do laudo laudo-cerrado.pdf', detalhe: 'Lido em 25/11/2026, 10h09' },
+    { rotulo: 'Análise Boa Vista.pdf', valor: 'Calcular a calagem do laudo Análise Boa Vista.pdf', detalhe: null },
   ]
+  const linha = (nome: RegExp) => screen.getByRole('button', { name: nome })
 
-  it('tocar envia o valor e desliga as demais da mesma mensagem', async () => {
-    const { enviar } = desenhar(mensagem({ texto: 'Qual delas?', escolhas }))
-    await userEvent.click(screen.getByRole('button', { name: 'Fazenda Esperança, Sinop' }))
-    expect(enviar).toHaveBeenCalledTimes(1)
-    expect(enviar).toHaveBeenCalledWith('Fazenda Esperança 2')
-    for (const { rotulo } of escolhas) expect(screen.getByRole('button', { name: rotulo })).toBeDisabled()
+  it('a lista é rotulada pela pergunta e mostra título e detalhe em cada linha', () => {
+    desenhar(mensagem({ texto: 'Qual laudo você quer usar?', escolhas }))
+    expect(screen.getByRole('group', { name: 'Qual laudo você quer usar?' })).toBeInTheDocument()
+    expect(linha(/laudo-cerrado\.pdf/)).toHaveTextContent('Lido em 25/11/2026, 10h09')
+    expect(screen.getByText('Ou responda com o número.')).toBeInTheDocument()
   })
 
-  it('escolhas de mensagem que não é a última ficam desligadas', () => {
-    desenhar(mensagem({ texto: 'Qual delas?', escolhas }), false)
-    for (const { rotulo } of escolhas) expect(screen.getByRole('button', { name: rotulo })).toBeDisabled()
+  it('tocar envia o pedido inteiro, marca a escolhida e desliga as demais', async () => {
+    const { enviar } = desenhar(mensagem({ texto: 'Qual laudo você quer usar?', escolhas }))
+    await userEvent.click(linha(/Análise Boa Vista/))
+    expect(enviar).toHaveBeenCalledTimes(1)
+    expect(enviar).toHaveBeenCalledWith('Calcular a calagem do laudo Análise Boa Vista.pdf')
+    expect(linha(/Análise Boa Vista/)).toHaveAttribute('aria-current', 'true')
+    expect(linha(/Análise Boa Vista/)).toHaveTextContent('Escolhido')
+    expect(linha(/laudo-cerrado/)).toBeDisabled()
+    expect(screen.queryByText('Ou responda com o número.')).not.toBeInTheDocument()
+  })
+
+  it('escolhas encerradas ficam desligadas e sem rodapé', () => {
+    desenhar(mensagem({ texto: 'Qual laudo você quer usar?', escolhas }), false)
+    for (const nome of [/laudo-cerrado/, /Análise Boa Vista/]) expect(linha(nome)).toBeDisabled()
+    expect(screen.queryByText('Ou responda com o número.')).not.toBeInTheDocument()
   })
 })
