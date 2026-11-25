@@ -3,8 +3,8 @@ import AxeBuilder from '@axe-core/playwright'
 import { esperarFimDasAnimacoes, esperarTelaPronta } from './inspecao'
 
 /*
- * Saída organizada do assistente (resumo, títulos, tabela numérica, código, aviso, fontes e a barra
- * de ações) nas 9 larguras. Sem modo demo e sem senha: sessão com token falso e API interceptada.
+ * Saída organizada do assistente (resumo, títulos, tabela numérica, código, aviso e fontes), sem
+ * Copiar nem Gerar de novo na resposta, nas 9 larguras. Sem modo demo e sem senha: sessão com token falso e API interceptada.
  */
 
 const PASTA_PRINTS = process.env.PASTA_PRINTS
@@ -87,11 +87,11 @@ async function perguntar(page: Page, largura: number, perguntas: string[]) {
     .click()
   await page.getByLabel('Mensagem para o assistente').fill('Como foi a produtividade da safra?')
   await page.getByRole('button', { name: 'Enviar' }).click()
-  await expect(page.getByRole('group', { name: 'Ações da resposta' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: 'Produtividade por cultura' })).toBeVisible()
   await esperarFimDasAnimacoes(page)
 }
 
-test('a resposta sai organizada, sem estouro, com ações e fontes em chips', async ({ page }, info) => {
+test('a resposta sai organizada, sem estouro, com fontes em chips e sem Copiar nem Gerar de novo', async ({ page }, info) => {
   const largura = info.project.use.viewport!.width
   const perguntas: string[] = []
   await perguntar(page, largura, perguntas)
@@ -107,7 +107,7 @@ test('a resposta sai organizada, sem estouro, com ações e fontes em chips', as
   const estilo = await page.evaluate(() => {
     const css = (el: Element | null) => getComputedStyle(el!)
     const corpo = document.querySelector('[role="log"] p')
-    const resposta = document.querySelector('[role="log"] [role="group"]')!.parentElement!
+    const resposta = document.querySelector('[role="log"] h2')!.parentElement!.parentElement!
     const pessoa = [...document.querySelectorAll('[role="log"] > div')].find((d) => d.textContent?.includes('Como foi a produtividade'))!
     const caixa = document.querySelector('[role="log"]')!.getBoundingClientRect()
     return {
@@ -143,11 +143,12 @@ test('a resposta sai organizada, sem estouro, com ações e fontes em chips', as
   expect(medidas).toEqual({ rolagemX: false, tabelaDentro: true, codigoDentro: true })
 
   if (largura < 1024) {
-    for (const nome of ['Copiar resposta', 'Gerar de novo', 'Copiar código']) {
-      const caixa = (await log.getByRole('button', { name: nome }).boundingBox())!
-      expect(caixa.height).toBeGreaterThanOrEqual(44)
-    }
+    const caixa = (await log.getByRole('button', { name: 'Copiar código' }).boundingBox())!
+    expect(caixa.height).toBeGreaterThanOrEqual(44)
   }
+  await expect(page.getByRole('group', { name: 'Ações da resposta' })).toHaveCount(0)
+  await expect(log.getByRole('button', { name: 'Gerar de novo' })).toHaveCount(0)
+  await expect(log.getByRole('button', { name: 'Copiar resposta' })).toHaveCount(0)
 
   const { violations } = await new AxeBuilder({ page })
     .include('[role="log"]')
@@ -158,17 +159,4 @@ test('a resposta sai organizada, sem estouro, com ações e fontes em chips', as
   if (PASTA_PRINTS && [390, 1440].includes(largura)) {
     await page.screenshot({ path: `${PASTA_PRINTS}/saida-organizada-${largura}.png` })
   }
-})
-
-test('Gerar de novo reenvia a mesma pergunta e deixa uma resposta só', async ({ page }, info) => {
-  const largura = info.project.use.viewport!.width
-  const perguntas: string[] = []
-  await perguntar(page, largura, perguntas)
-
-  await page.getByRole('button', { name: 'Gerar de novo' }).click()
-  await expect(page.getByRole('group', { name: 'Ações da resposta' })).toBeVisible()
-
-  expect(perguntas).toEqual(['Como foi a produtividade da safra?', 'Como foi a produtividade da safra?'])
-  await expect(page.getByRole('log').getByText('Como foi a produtividade da safra?')).toHaveCount(1)
-  await expect(page.getByRole('heading', { level: 2, name: 'Produtividade por cultura' })).toHaveCount(1)
 })

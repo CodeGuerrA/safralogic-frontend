@@ -47,7 +47,6 @@ function desenhar(msg: MensagemChat, ultima = true) {
         <AssistenteAcoesContext.Provider
           value={{
             enviar,
-            gerarDeNovo: vi.fn(),
             retomarTarefa: vi.fn(),
             descartarTarefa: vi.fn(),
             cancelar: vi.fn(),
