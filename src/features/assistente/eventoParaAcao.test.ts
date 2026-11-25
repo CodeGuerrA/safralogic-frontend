@@ -12,7 +12,7 @@ describe('eventoParaAcao', () => {
   })
 
   it('escolhas viram a ação ESCOLHAS com os itens', () => {
-    const itens = [{ rotulo: 'Soja', valor: 'soja' }]
+    const itens = [{ rotulo: 'Soja', valor: 'soja', detalhe: null }]
     expect(eventoParaAcao({ tipo: 'escolhas', itens }, 'r1')).toEqual({ tipo: 'ESCOLHAS', id: 'r1', itens })
   })
 

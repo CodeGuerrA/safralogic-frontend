@@ -20,7 +20,10 @@ export interface AcaoPendente {
 
 export interface Escolha {
   rotulo: string
+  /** O pedido inteiro que o toque envia ao assistente, não só o rótulo. */
   valor: string
+  /** O dado que diferencia opções de mesmo nome (ex.: "Lido em 25/11/2026, 10h09"). */
+  detalhe: string | null
 }
 
 export type EventoAssistente =
@@ -110,9 +113,9 @@ function interpretarEscolhas(obj: Record<string, unknown>): Escolha[] | null {
   if (!Array.isArray(obj.items)) return null
   const itens = obj.items.flatMap((item: unknown) => {
     if (typeof item !== 'object' || item === null) return []
-    const { label, value } = item as Record<string, unknown>
+    const { label, value, detail } = item as Record<string, unknown>
     return typeof label === 'string' && typeof value === 'string' && label && value
-      ? [{ rotulo: label, valor: value }]
+      ? [{ rotulo: label, valor: value, detalhe: typeof detail === 'string' && detail ? detail : null }]
       : []
   })
   return itens.length > 0 ? itens : null

@@ -80,9 +80,9 @@ describe('cartão de proposta na conversa', () => {
     const estado = conversaReducer(comRespostas('r1'), {
       tipo: 'ESCOLHAS',
       id: 'r1',
-      itens: [{ rotulo: 'Talhão 1', valor: 't1' }],
+      itens: [{ rotulo: 'Talhão 1', valor: 't1', detalhe: null }],
     })
-    expect(estado.mensagens[0]?.escolhas).toEqual([{ rotulo: 'Talhão 1', valor: 't1' }])
+    expect(estado.mensagens[0]?.escolhas).toEqual([{ rotulo: 'Talhão 1', valor: 't1', detalhe: null }])
   })
 })
 

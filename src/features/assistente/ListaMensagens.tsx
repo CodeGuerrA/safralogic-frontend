@@ -1,3 +1,4 @@
+import { situacaoDasEscolhas } from './situacaoDasEscolhas'
 import { useEffect, useRef } from 'react'
 import { useAssistente } from './useAssistente'
 import { BalaoMensagem } from './BalaoMensagem'
@@ -54,6 +55,7 @@ export function ListaMensagens() {
               key={m.id}
               mensagem={m}
               ultima={ehUltima}
+              situacaoEscolhas={m.escolhas?.length ? situacaoDasEscolhas(mensagens, indice, enviando) : undefined}
               escrevendo={ehUltima && enviando}
               podeGerarDeNovo={
                 ehUltima &&

@@ -117,6 +117,26 @@ describe('enviarMensagemAssistente (parser de SSE)', () => {
     expect(await coletar()).toEqual([{ tipo: 'delta', texto: 'x' }])
   })
 
+  it('escolha com detalhe traz o detalhe; sem detalhe, fica nulo', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      respostaSse([
+        'data:{"event":"choices","items":[' +
+          '{"label":"laudo.pdf","value":"Calcular a calagem do laudo laudo.pdf","detail":"Lido em 25/11/2026, 10h09"},' +
+          '{"label":"Talhão 01","value":"Listar as visitas do Talhão 01"}]}\n',
+      ]),
+    )
+
+    expect(await coletar()).toEqual([
+      {
+        tipo: 'escolhas',
+        itens: [
+          { rotulo: 'laudo.pdf', valor: 'Calcular a calagem do laudo laudo.pdf', detalhe: 'Lido em 25/11/2026, 10h09' },
+          { rotulo: 'Talhão 01', valor: 'Listar as visitas do Talhão 01', detalhe: null },
+        ],
+      },
+    ])
+  })
+
   it('ignora JSON inválido em vez de tratar como texto cru', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
       respostaSse(['data:{quebrado\n', 'data:{"delta":"ok"}\n']),
