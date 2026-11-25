@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { esperarTelaPronta, inspecionar } from './inspecao'
+import { esperarFimDasAnimacoes, esperarTelaPronta, inspecionar } from './inspecao'
 
 /*
  * Cartão "Você estava em: …" do assistente nas 9 larguras, sem modo demo e sem senha: a sessão é um
@@ -154,7 +154,7 @@ async function enviar(page: Page, texto: string) {
 async function foto(page: Page, nome: string, largura: number) {
   if (!PASTA_PRINTS || ![390, 1440].includes(largura)) return
   // O fade de 120 ms do cartão (reduced-motion) não pode aparecer meio apagado na foto.
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => null))))
+  await esperarFimDasAnimacoes(page)
   await page.screenshot({ path: `${PASTA_PRINTS}/${nome}-${largura}.png` })
 }
 
@@ -213,7 +213,7 @@ async function mudarDeAssunto(page: Page, cenario: Cenario, cartao: unknown | nu
   await enviar(page, 'Qual a previsão do tempo em Sorriso?')
   await expect(page.getByText(TEXTO_TEMPO)).toBeVisible()
   // Medidas e cores só valem com o cartão parado: a entrada (0,18 s) e a transição dos botões (150 ms) alteram caixa e cor no meio do caminho.
-  await page.evaluate(() => Promise.all(document.getAnimations().map((animacao) => animacao.finished)))
+  await esperarFimDasAnimacoes(page)
 }
 
 test('antes: a resposta depois da mudança de assunto termina sem cartão', async ({ page }, info) => {
