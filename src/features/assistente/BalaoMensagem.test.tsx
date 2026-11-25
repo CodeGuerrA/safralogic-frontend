@@ -87,6 +87,25 @@ describe('BalaoMensagem: resposta do assistente', () => {
     expect(screen.queryByRole('group', { name: 'Ações da resposta' })).not.toBeInTheDocument()
   })
 
+  it('com escolhas, a pergunta vira o cabeçalho da caixa e não há Copiar nem Gerar de novo', () => {
+    desenhar(
+      mensagem({
+        texto: 'Qual laudo você quer usar?',
+        escolhas: [
+          { rotulo: 'laudo-cerrado.pdf', valor: 'Usar o laudo laudo-cerrado.pdf', detalhe: 'Lido em 27/08/2026, 10h09' },
+          { rotulo: 'laudo-real.pdf', valor: 'Usar o laudo laudo-real.pdf', detalhe: null },
+        ],
+      }),
+      { ultima: true, podeGerarDeNovo: true },
+    )
+    const grupo = screen.getByRole('group', { name: 'Qual laudo você quer usar?' })
+    expect(grupo).toHaveTextContent(/^Qual laudo você quer usar\?/)
+    expect(screen.getAllByText('Qual laudo você quer usar?')).toHaveLength(1)
+    expect(screen.queryByRole('group', { name: 'Ações da resposta' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Copiar resposta' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Gerar de novo' })).not.toBeInTheDocument()
+  })
+
   it('"Resposta interrompida." fica visível', () => {
     desenhar(mensagem({ interrompida: true }))
     expect(screen.getByText('Resposta interrompida.')).toBeInTheDocument()

@@ -82,6 +82,7 @@ export const BalaoMensagem = memo(function BalaoMensagem({
   }
 
   // A resposta do assistente ocupa a coluna inteira, sem balão (como ChatGPT e Claude).
+  const temEscolhas = (mensagem.escolhas?.length ?? 0) > 0
   return (
     <div className="text-foreground w-full min-w-0">
       {ferramentas.length > 0 && (
@@ -91,17 +92,14 @@ export const BalaoMensagem = memo(function BalaoMensagem({
           ))}
         </div>
       )}
-      {mensagem.texto && (
-        <div id={idPergunta}>
-          <MarkdownMensagem texto={mensagem.texto} emEscrita={escrevendo} />
-        </div>
-      )}
+      {mensagem.texto && !temEscolhas && <MarkdownMensagem texto={mensagem.texto} emEscrita={escrevendo} />}
       {mensagem.acao && <CartaoAcao acao={mensagem.acao} />}
-      {mensagem.escolhas && mensagem.escolhas.length > 0 && (
+      {temEscolhas && (
         <EscolhasMensagem
-          itens={mensagem.escolhas}
+          itens={mensagem.escolhas!}
           situacao={situacaoEscolhas ?? (ultima ? 'aberta' : 'encerrada')}
           idPergunta={idPergunta}
+          pergunta={mensagem.texto ? <MarkdownMensagem texto={mensagem.texto} emEscrita={escrevendo} /> : null}
         />
       )}
       {mensagem.tarefaEmEspera && <TarefaEmEsperaDaMensagem tarefa={mensagem.tarefaEmEspera} />}
@@ -111,7 +109,8 @@ export const BalaoMensagem = memo(function BalaoMensagem({
       )}
       {mensagem.erro && <p className="text-destructive text-meta mt-1.5">{mensagem.erro}</p>}
 
-      {mensagem.texto && !escrevendo && (
+      {/* Uma pergunta de escolha não se copia nem se gera de novo: a resposta é o toque. */}
+      {mensagem.texto && !escrevendo && !temEscolhas && (
         <BarraAcoesResposta
           texto={mensagem.texto}
           aoGerarDeNovo={podeGerarDeNovo ? gerarDeNovo : undefined}

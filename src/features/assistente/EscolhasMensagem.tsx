@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Check, Loader2 } from 'lucide-react'
 import type { Escolha } from '@/api/assistente'
 import type { SituacaoEscolhas } from './situacaoDasEscolhas'
@@ -9,6 +9,8 @@ interface EscolhasMensagemProps {
   readonly situacao: SituacaoEscolhas
   /** Id do texto da pergunta, que rotula o grupo para o leitor de tela. */
   readonly idPergunta: string
+  /** A pergunta, que vira o cabeçalho da caixa. */
+  readonly pergunta?: ReactNode
 }
 
 const LINHA =
@@ -24,7 +26,7 @@ const LINHA =
  * Lista de largura total numa caixa só, uma opção por linha: o número (o mesmo que a pessoa pode digitar),
  * o título e o detalhe que diferencia opções de mesmo nome. O toque envia o pedido inteiro (`valor`).
  */
-export function EscolhasMensagem({ itens, situacao, idPergunta }: EscolhasMensagemProps) {
+export function EscolhasMensagem({ itens, situacao, idPergunta, pergunta }: EscolhasMensagemProps) {
   const { enviar } = useAcoesAssistente()
   const [escolhida, setEscolhida] = useState<string | null>(null)
   const aceitaToque = situacao === 'aberta' || situacao === 'falhou'
@@ -35,11 +37,20 @@ export function EscolhasMensagem({ itens, situacao, idPergunta }: EscolhasMensag
   return (
     <div
       role="group"
-      aria-labelledby={idPergunta}
+      aria-labelledby={pergunta ? idPergunta : undefined}
+      aria-label={pergunta ? undefined : 'Opções de resposta'}
       aria-busy={situacao === 'enviando' && marcada !== null ? true : undefined}
-      className="mt-2.5"
+      className="border-border bg-card rounded-controle contrast-more:border-input overflow-hidden border"
     >
-      <ul className="divide-border border-border bg-card rounded-controle contrast-more:border-input contrast-more:divide-input divide-y overflow-hidden border">
+      {pergunta && (
+        <div
+          id={idPergunta}
+          className="border-border contrast-more:border-input text-foreground border-b px-3 py-2.5 text-[15px] leading-[1.4] font-semibold [&_p]:m-0 [&>div]:text-[15px] [&>div]:leading-[1.4]"
+        >
+          {pergunta}
+        </div>
+      )}
+      <ul className="divide-border contrast-more:divide-input divide-y">
         {itens.map((item, indice) => {
           const ehEscolhida = marcada === item.valor
           return (
@@ -94,7 +105,9 @@ export function EscolhasMensagem({ itens, situacao, idPergunta }: EscolhasMensag
         })}
       </ul>
       {aceitaToque && marcada === null && (
-        <p className="text-muted-foreground mt-2 text-[13px] leading-[1.4]">Ou responda com o número.</p>
+        <p className="border-border bg-muted text-muted-foreground contrast-more:border-input border-t px-3 py-2 text-[13px] leading-[1.4]">
+          Ou responda com o número.
+        </p>
       )}
     </div>
   )
