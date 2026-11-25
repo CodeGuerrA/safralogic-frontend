@@ -47,6 +47,7 @@ function desenhar(msg: MensagemChat, ultima = true) {
         <AssistenteAcoesContext.Provider
           value={{
             enviar,
+            gerarDeNovo: vi.fn(),
             retomarTarefa: vi.fn(),
             descartarTarefa: vi.fn(),
             cancelar: vi.fn(),
@@ -173,11 +174,11 @@ describe('EscolhasMensagem', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Fazenda Esperança, Sinop' }))
     expect(enviar).toHaveBeenCalledTimes(1)
     expect(enviar).toHaveBeenCalledWith('Fazenda Esperança 2')
-    for (const botao of screen.getAllByRole('button')) expect(botao).toBeDisabled()
+    for (const { rotulo } of escolhas) expect(screen.getByRole('button', { name: rotulo })).toBeDisabled()
   })
 
   it('escolhas de mensagem que não é a última ficam desligadas', () => {
     desenhar(mensagem({ texto: 'Qual delas?', escolhas }), false)
-    for (const botao of screen.getAllByRole('button')) expect(botao).toBeDisabled()
+    for (const { rotulo } of escolhas) expect(screen.getByRole('button', { name: rotulo })).toBeDisabled()
   })
 })

@@ -4,6 +4,8 @@ import type { AcaoNaMensagem, EstadoConversa, MensagemChat } from './tipos'
 export type AcaoConversa =
   | { tipo: 'ENVIAR_USUARIO'; mensagem: MensagemChat }
   | { tipo: 'INICIAR_RESPOSTA'; id: string }
+  /** "Gerar de novo": tira a última resposta; a pergunta fica e a resposta nova vem no lugar. */
+  | { tipo: 'REMOVER_ULTIMA_RESPOSTA' }
   | { tipo: 'ACRESCENTAR_TEXTO'; id: string; texto: string }
   | { tipo: 'FERRAMENTA'; id: string; nome: string; estado: EstadoFerramenta }
   | { tipo: 'ACAO_PENDENTE'; id: string; acao: AcaoPendente }
@@ -64,6 +66,12 @@ export function conversaReducer(estado: EstadoConversa, acao: AcaoConversa): Est
         criadaEm: Date.now(),
       }
       return { ...estado, enviando: true, mensagens: [...estado.mensagens, vazia] }
+    }
+
+    case 'REMOVER_ULTIMA_RESPOSTA': {
+      const ultima = estado.mensagens.at(-1)
+      if (ultima?.papel !== 'assistente') return estado
+      return { ...estado, mensagens: estado.mensagens.slice(0, -1) }
     }
 
     case 'ACRESCENTAR_TEXTO':

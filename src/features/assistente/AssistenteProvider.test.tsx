@@ -199,3 +199,41 @@ describe('AssistenteProvider: tarefa em espera', () => {
     expect(cartaoAtual(c)).toBeNull()
   })
 })
+
+describe('AssistenteProvider: gerar de novo', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+  })
+
+  it('reenvia a última pergunta e troca a resposta, sem repetir a pergunta na tela', async () => {
+    api.enviarMensagemAssistente
+      .mockReturnValueOnce(fluxo({ tipo: 'delta', texto: 'Primeira resposta.' }))
+      .mockReturnValueOnce(fluxo({ tipo: 'delta', texto: 'Segunda resposta.' }))
+    const c = montar()
+    act(() => c.acoes.enviar('Qual a área?'))
+    await waitFor(() => expect(c.estado.enviando).toBe(false))
+
+    act(() => c.acoes.gerarDeNovo())
+
+    await waitFor(() => expect(c.estado.enviando).toBe(false))
+    expect(api.enviarMensagemAssistente).toHaveBeenCalledTimes(2)
+    expect(api.enviarMensagemAssistente.mock.calls[1]?.[0]).toMatchObject({ mensagem: 'Qual a área?' })
+    expect(c.estado.mensagens.map((m) => [m.papel, m.texto])).toEqual([
+      ['usuario', 'Qual a área?'],
+      ['assistente', 'Segunda resposta.'],
+    ])
+  })
+
+  it('não faz nada quando a última pergunta tinha anexo', async () => {
+    api.enviarMensagemAssistente.mockReturnValueOnce(fluxo({ tipo: 'delta', texto: 'Li o arquivo.' }))
+    const c = montar()
+    act(() => c.acoes.enviar('Veja', { base64: 'AAAA', mimeType: 'application/pdf', nome: 'laudo.pdf' }))
+    await waitFor(() => expect(c.estado.enviando).toBe(false))
+
+    act(() => c.acoes.gerarDeNovo())
+
+    expect(api.enviarMensagemAssistente).toHaveBeenCalledTimes(1)
+    expect(c.estado.mensagens).toHaveLength(2)
+  })
+})

@@ -20,6 +20,13 @@ export function useEnvioDoAssistente(mensagens: MensagemChat[], dispatch: Dispat
     tarefaNaTelaRef.current = mensagens.find((m) => m.tarefaEmEspera)?.tarefaEmEspera ?? null
   }, [mensagens])
 
+  /* A última pergunta da pessoa, para "Gerar de novo". Com anexo não dá: o arquivo não fica guardado na conversa. */
+  const perguntaReenviavelRef = useRef<string | null>(null)
+  useEffect(() => {
+    const ultimaDaPessoa = mensagens.findLast((m) => m.papel === 'usuario')
+    perguntaReenviavelRef.current = ultimaDaPessoa && !ultimaDaPessoa.anexo ? ultimaDaPessoa.texto : null
+  }, [mensagens])
+
   const enviar = useCallback(
     (texto: string, anexo?: AnexoPendente) => {
       dispatch({ tipo: 'ENVIAR_USUARIO', mensagem: mensagemVazia(gerarId(), 'usuario', texto, anexo ?? null) })
@@ -32,6 +39,15 @@ export function useEnvioDoAssistente(mensagens: MensagemChat[], dispatch: Dispat
     },
     [dispatch, transmitir],
   )
+
+  const gerarDeNovo = useCallback(() => {
+    const pergunta = perguntaReenviavelRef.current
+    if (pergunta === null) return
+    dispatch({ tipo: 'REMOVER_ULTIMA_RESPOSTA' })
+    transmitir((signal) =>
+      enviarMensagemAssistente({ mensagem: pergunta, arquivoBase64: null, mimeType: null }, signal),
+    )
+  }, [dispatch, transmitir])
 
   /* O cartão some ao primeiro clique: a resposta nova ou o próximo aviso do servidor decide o que vem depois. */
   const agirNaTarefa = useCallback(
@@ -49,5 +65,5 @@ export function useEnvioDoAssistente(mensagens: MensagemChat[], dispatch: Dispat
   const retomarTarefa = useCallback(() => agirNaTarefa(retomarTarefaNoServidor), [agirNaTarefa])
   const descartarTarefa = useCallback(() => agirNaTarefa(descartarTarefaNoServidor), [agirNaTarefa])
 
-  return { enviar, retomarTarefa, descartarTarefa, cancelar }
+  return { enviar, gerarDeNovo, retomarTarefa, descartarTarefa, cancelar }
 }
