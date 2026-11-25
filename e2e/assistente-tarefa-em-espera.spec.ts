@@ -212,6 +212,8 @@ async function mudarDeAssunto(page: Page, cenario: Cenario, cartao: unknown | nu
   await expect(page.getByRole('button', { name: 'Enviar' })).toBeVisible()
   await enviar(page, 'Qual a previsão do tempo em Sorriso?')
   await expect(page.getByText(TEXTO_TEMPO)).toBeVisible()
+  // Medidas e cores só valem com o cartão parado: a entrada (0,18 s) e a transição dos botões (150 ms) alteram caixa e cor no meio do caminho.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((animacao) => animacao.finished)))
 }
 
 test('antes: a resposta depois da mudança de assunto termina sem cartão', async ({ page }, info) => {
