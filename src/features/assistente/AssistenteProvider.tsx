@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react'
-import { decidirAcao, enviarMensagemAssistente, type DecisaoAcao } from '@/api/assistente'
+import {
+  decidirAcao,
+  descartarTarefa as descartarTarefaNoServidor,
+  enviarMensagemAssistente,
+  retomarTarefa as retomarTarefaNoServidor,
+  type DecisaoAcao,
+  type EventoAssistente,
+} from '@/api/assistente'
 import { ApiError } from '@/api/client'
 import { useAuth } from '@/features/auth/useAuth'
 import { AssistenteAcoesContext, AssistenteEstadoContext, type AnexoPendente } from './assistente-context'
@@ -65,10 +72,11 @@ export function AssistenteProvider({ children }: { readonly children: ReactNode 
     salvarAberto(estado.aberto)
   }, [estado.aberto])
 
-  const enviar = useCallback((texto: string, anexo?: AnexoPendente) => {
-    const idUsuario = gerarId()
-    dispatch({ tipo: 'ENVIAR_USUARIO', mensagem: mensagemVazia(idUsuario, 'usuario', texto, anexo ?? null) })
-
+  /*
+   * Consome um stream do assistente numa mensagem nova de resposta. Serve ao envio de texto e
+   * às ações do cartão de tarefa em espera (retomar, descartar): mesma resposta, mesma fila.
+   */
+  const transmitir = useCallback((abrirFluxo: (signal: AbortSignal) => AsyncIterable<EventoAssistente>) => {
     const idResposta = gerarId()
     dispatch({ tipo: 'INICIAR_RESPOSTA', id: idResposta })
 
@@ -111,14 +119,8 @@ export function AssistenteProvider({ children }: { readonly children: ReactNode 
 
     void (async () => {
       try {
-        for await (const evento of enviarMensagemAssistente(
-          {
-            mensagem: texto,
-            arquivoBase64: anexo?.base64 ?? null,
-            mimeType: anexo?.mimeType ?? null,
-          },
-          controlador.signal,
-        )) {
+        let viuTarefaEmEspera = false
+        for await (const evento of abrirFluxo(controlador.signal)) {
           reiniciarTemporizador()
           if (evento.tipo === 'delta') {
             bufferTexto += evento.texto
@@ -131,6 +133,7 @@ export function AssistenteProvider({ children }: { readonly children: ReactNode 
             } else if (evento.tipo === 'acao_pendente') {
               dispatch({ tipo: 'ACAO_PENDENTE', id: idResposta, acao: evento.acao })
             } else if (evento.tipo === 'tarefa_em_espera') {
+              viuTarefaEmEspera = true
               dispatch({ tipo: 'TAREFA_EM_ESPERA', id: idResposta, tarefa: evento.tarefa })
             } else {
               dispatch({ tipo: 'ESCOLHAS', id: idResposta, itens: evento.itens })
@@ -138,6 +141,11 @@ export function AssistenteProvider({ children }: { readonly children: ReactNode 
           }
         }
         flushTexto()
+        /*
+         * O servidor repete o aviso em toda resposta enquanto segura a tarefa. Resposta que
+         * termina sem ele quer dizer que a tarefa acabou (retomada por texto, trocada ou vencida).
+         */
+        if (!viuTarefaEmEspera) dispatch({ tipo: 'TAREFA_ENCERRADA' })
         dispatch({ tipo: 'FINALIZAR', id: idResposta })
       } catch (error) {
         flushTexto()
@@ -167,6 +175,30 @@ export function AssistenteProvider({ children }: { readonly children: ReactNode 
       }
     })()
   }, [])
+
+  const enviar = useCallback(
+    (texto: string, anexo?: AnexoPendente) => {
+      dispatch({ tipo: 'ENVIAR_USUARIO', mensagem: mensagemVazia(gerarId(), 'usuario', texto, anexo ?? null) })
+      transmitir((signal) =>
+        enviarMensagemAssistente(
+          { mensagem: texto, arquivoBase64: anexo?.base64 ?? null, mimeType: anexo?.mimeType ?? null },
+          signal,
+        ),
+      )
+    },
+    [transmitir],
+  )
+
+  /* O cartão some ao primeiro clique: a resposta nova ou o próximo aviso do servidor decide o que vem depois. */
+  const retomarTarefa = useCallback(() => {
+    dispatch({ tipo: 'TAREFA_ENCERRADA' })
+    transmitir(retomarTarefaNoServidor)
+  }, [transmitir])
+
+  const descartarTarefa = useCallback(() => {
+    dispatch({ tipo: 'TAREFA_ENCERRADA' })
+    transmitir(descartarTarefaNoServidor)
+  }, [transmitir])
 
   const cancelar = useCallback(() => {
     controladorRef.current?.abort()
@@ -208,8 +240,8 @@ export function AssistenteProvider({ children }: { readonly children: ReactNode 
   }, [user])
 
   const acoes = useMemo(
-    () => ({ enviar, cancelar, decidir, abrir, fechar, limpar }),
-    [enviar, cancelar, decidir, abrir, fechar, limpar],
+    () => ({ enviar, retomarTarefa, descartarTarefa, cancelar, decidir, abrir, fechar, limpar }),
+    [enviar, retomarTarefa, descartarTarefa, cancelar, decidir, abrir, fechar, limpar],
   )
 
   return (

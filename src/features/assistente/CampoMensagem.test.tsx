@@ -12,7 +12,16 @@ function renderCampo({ enviando = false } = {}) {
   render(
     <AssistenteEstadoContext.Provider value={{ ...ESTADO_INICIAL_CONVERSA, enviando }}>
       <AssistenteAcoesContext.Provider
-        value={{ enviar, cancelar, decidir: vi.fn(), abrir: vi.fn(), fechar: vi.fn(), limpar: vi.fn() }}
+        value={{
+          enviar,
+          retomarTarefa: vi.fn(),
+          descartarTarefa: vi.fn(),
+          cancelar,
+          decidir: vi.fn(),
+          abrir: vi.fn(),
+          fechar: vi.fn(),
+          limpar: vi.fn(),
+        }}
       >
         <CampoMensagem />
       </AssistenteAcoesContext.Provider>

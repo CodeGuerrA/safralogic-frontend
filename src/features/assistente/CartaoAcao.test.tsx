@@ -45,7 +45,16 @@ function desenhar(msg: MensagemChat, ultima = true) {
     <MemoryRouter>
       <AssistenteEstadoContext.Provider value={ESTADO_INICIAL_CONVERSA}>
         <AssistenteAcoesContext.Provider
-          value={{ enviar, cancelar: vi.fn(), decidir, abrir: vi.fn(), fechar: vi.fn(), limpar: vi.fn() }}
+          value={{
+            enviar,
+            retomarTarefa: vi.fn(),
+            descartarTarefa: vi.fn(),
+            cancelar: vi.fn(),
+            decidir,
+            abrir: vi.fn(),
+            fechar: vi.fn(),
+            limpar: vi.fn(),
+          }}
         >
           <BalaoMensagem mensagem={msg} ultima={ultima} />
         </AssistenteAcoesContext.Provider>

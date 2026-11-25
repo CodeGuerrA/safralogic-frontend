@@ -18,6 +18,10 @@ export interface AnexoPendente {
 
 export interface AssistenteAcoes {
   enviar: (texto: string, anexo?: AnexoPendente) => void
+  /** Volta à coleta que ficou em espera: a resposta chega como uma mensagem nova do assistente. */
+  retomarTarefa: () => void
+  /** Abandona a coleta que ficou em espera. */
+  descartarTarefa: () => void
   cancelar: () => void
   /** Confirmar, Descartar ou Desfazer a proposta do cartão. */
   decidir: (acao: AcaoNaMensagem, decisao: DecisaoAcao) => Promise<void>
