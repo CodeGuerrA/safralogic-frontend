@@ -1,4 +1,4 @@
-import { act, render, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { useContext } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EventoAssistente, TarefaEmEspera } from '@/api/assistente'
@@ -31,21 +31,22 @@ async function* fluxoQueFalha(erro: Error): AsyncGenerator<EventoAssistente> {
 }
 
 function montar() {
-  const captura = {} as {
-    acoes: NonNullable<React.ContextType<typeof AssistenteAcoesContext>>
-    estado: NonNullable<React.ContextType<typeof AssistenteEstadoContext>>
-  }
-  function Espiao() {
-    captura.acoes = useContext(AssistenteAcoesContext)!
-    captura.estado = useContext(AssistenteEstadoContext)!
-    return null
-  }
-  render(
-    <AssistenteProvider>
-      <Espiao />
-    </AssistenteProvider>,
+  const { result } = renderHook(
+    () => ({
+      acoes: useContext(AssistenteAcoesContext)!,
+      estado: useContext(AssistenteEstadoContext)!,
+    }),
+    { wrapper: AssistenteProvider },
   )
-  return captura
+  // Getters, não cópia: cada leitura vê o estado e as ações do render mais recente.
+  return {
+    get acoes() {
+      return result.current.acoes
+    },
+    get estado() {
+      return result.current.estado
+    },
+  }
 }
 
 const cartaoAtual = (c: ReturnType<typeof montar>) =>
