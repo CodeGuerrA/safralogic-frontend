@@ -822,6 +822,20 @@
     }
   }
 
+  /*
+   * Retorno do "Copiado" e entrada da barra de ações da resposta: só opacidade, 180 ms, ease-out.
+   * Nada se mexe de lugar. Com menos movimento, a regra global abaixo reduz a duração a ~0.
+   */
+  @keyframes retorno-opacidade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .retorno-opacidade {
+    animation: retorno-opacidade 180ms ease-out backwards;
+  }
+
   /* Respeita quem pediu menos movimento no sistema operacional. */
   @media (prefers-reduced-motion: reduce) {
     *,

@@ -34,7 +34,7 @@ export function ListaMensagens() {
     !ultimaMensagem.acao
 
   return (
-    <div ref={containerRef} role="log" className="relative flex-1 space-y-3 overflow-y-auto px-4 py-4">
+    <div ref={containerRef} role="log" className="relative flex-1 space-y-5 overflow-y-auto px-4 py-4">
       {mensagens.length === 0 ? (
         <div className="flex flex-col items-center gap-4 px-2 py-6 text-center">
           <h2 className="text-destaque text-foreground font-semibold text-balance">
@@ -46,9 +46,26 @@ export function ListaMensagens() {
           <SugestoesIniciais />
         </div>
       ) : (
-        mensagens.map((m, indice) => (
-          <BalaoMensagem key={m.id} mensagem={m} ultima={indice === mensagens.length - 1} />
-        ))
+        mensagens.map((m, indice) => {
+          const ehUltima = indice === mensagens.length - 1
+          const pergunta = mensagens[indice - 1]
+          return (
+            <BalaoMensagem
+              key={m.id}
+              mensagem={m}
+              ultima={ehUltima}
+              escrevendo={ehUltima && enviando}
+              podeGerarDeNovo={
+                ehUltima &&
+                !enviando &&
+                !m.acao &&
+                !m.tarefaEmEspera &&
+                pergunta?.papel === 'usuario' &&
+                !pergunta.anexo
+              }
+            />
+          )
+        })
       )}
 
       {digitando && (

@@ -158,4 +158,23 @@ describe('conversaReducer', () => {
       expect(estado.mensagens.every((m) => !m.tarefaEmEspera)).toBe(true)
     })
   })
+
+  it('REMOVER_ULTIMA_RESPOSTA tira só a resposta do fim e mantém a pergunta', () => {
+    const estado: EstadoConversa = {
+      ...ESTADO_INICIAL_CONVERSA,
+      mensagens: [
+        mensagem({ id: 'u1', papel: 'usuario', texto: 'oi' }),
+        mensagem({ id: 'r1', texto: 'olá' }),
+      ],
+    }
+    expect(conversaReducer(estado, { tipo: 'REMOVER_ULTIMA_RESPOSTA' }).mensagens.map((m) => m.id)).toEqual(['u1'])
+  })
+
+  it('REMOVER_ULTIMA_RESPOSTA não mexe quando a última mensagem é da pessoa', () => {
+    const estado: EstadoConversa = {
+      ...ESTADO_INICIAL_CONVERSA,
+      mensagens: [mensagem({ id: 'u1', papel: 'usuario', texto: 'oi' })],
+    }
+    expect(conversaReducer(estado, { tipo: 'REMOVER_ULTIMA_RESPOSTA' })).toBe(estado)
+  })
 })

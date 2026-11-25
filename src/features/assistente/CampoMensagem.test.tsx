@@ -14,6 +14,7 @@ function renderCampo({ enviando = false } = {}) {
       <AssistenteAcoesContext.Provider
         value={{
           enviar,
+          gerarDeNovo: vi.fn(),
           retomarTarefa: vi.fn(),
           descartarTarefa: vi.fn(),
           cancelar,

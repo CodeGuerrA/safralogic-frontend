@@ -1,8 +1,8 @@
 import { memo, useMemo } from 'react'
 import { Paperclip } from 'lucide-react'
 import type { TarefaEmEspera } from '@/api/assistente'
-import { cn } from '@/lib/utils'
 import { agruparFerramentas } from './agruparFerramentas'
+import { BarraAcoesResposta } from './BarraAcoesResposta'
 import { CartaoAcao } from './CartaoAcao'
 import { CartaoFerramenta } from './CartaoFerramenta'
 import { CartaoTarefaEmEspera } from './CartaoTarefaEmEspera'
@@ -33,6 +33,10 @@ interface BalaoMensagemProps {
   mensagem: MensagemChat
   /** Última mensagem da conversa: só nela as escolhas ainda respondem. */
   ultima?: boolean
+  /** Esta resposta está chegando agora: o Markdown é fechado a cada token e a barra de ações espera. */
+  escrevendo?: boolean
+  /** Só na última resposta pronta, e só se a pergunta dela pode ser reenviada (sem anexo). */
+  podeGerarDeNovo?: boolean
 }
 
 /**
@@ -41,7 +45,13 @@ interface BalaoMensagemProps {
  * demais mantêm a mesma referência entre renders, então o memo pula o
  * re-render (e o re-parse de markdown) de toda mensagem que não é a atual.
  */
-export const BalaoMensagem = memo(function BalaoMensagem({ mensagem, ultima = false }: BalaoMensagemProps) {
+export const BalaoMensagem = memo(function BalaoMensagem({
+  mensagem,
+  ultima = false,
+  escrevendo = false,
+  podeGerarDeNovo = false,
+}: BalaoMensagemProps) {
+  const { gerarDeNovo } = useAcoesAssistente()
   const ehUsuario = mensagem.papel === 'usuario'
   // O estado guarda o log fiel de cada chamada; a exibição resume por
   // ferramenta. Recalcular a cada token do streaming seria desperdício.
@@ -50,49 +60,50 @@ export const BalaoMensagem = memo(function BalaoMensagem({ mensagem, ultima = fa
     [mensagem.ferramentas],
   )
 
-  return (
-    <div className={cn('flex', ehUsuario ? 'justify-end' : 'justify-start')}>
-      <div
-        className={cn(
-          'max-w-[85%] rounded-2xl px-3.5 py-2.5',
-          (mensagem.acao || mensagem.tarefaEmEspera) && 'w-full max-w-[92%]',
-          ehUsuario ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground',
-        )}
-      >
-        {mensagem.anexo && (
-          <p className="mb-1.5 flex items-center gap-1.5 text-xs opacity-80">
-            <Paperclip className="size-3.5 shrink-0" aria-hidden />
-            <span className="truncate">{mensagem.anexo.nome}</span>
-          </p>
-        )}
-
-        {ehUsuario ? (
-          <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">
-            {mensagem.texto}
-          </p>
-        ) : (
-          <>
-            {ferramentas.length > 0 && (
-              <div className="mb-2 space-y-1.5">
-                {ferramentas.map((ferramenta) => (
-                  <CartaoFerramenta key={ferramenta.nome} ferramenta={ferramenta} />
-                ))}
-              </div>
-            )}
-            {mensagem.texto && <MarkdownMensagem texto={mensagem.texto} />}
-            {mensagem.acao && <CartaoAcao acao={mensagem.acao} />}
-            {mensagem.escolhas && mensagem.escolhas.length > 0 && (
-              <EscolhasMensagem itens={mensagem.escolhas} ativa={ultima} />
-            )}
-            {mensagem.tarefaEmEspera && <TarefaEmEsperaDaMensagem tarefa={mensagem.tarefaEmEspera} />}
-          </>
-        )}
-
-        {mensagem.interrompida && (
-          <p className="text-muted-foreground mt-1.5 text-xs italic">Resposta interrompida.</p>
-        )}
-        {mensagem.erro && <p className="text-destructive mt-1.5 text-xs">{mensagem.erro}</p>}
+  if (ehUsuario) {
+    return (
+      <div className="flex justify-end">
+        <div className="bg-primary text-primary-foreground max-w-[85%] rounded-2xl px-3.5 py-2.5">
+          {mensagem.anexo && (
+            <p className="mb-1.5 flex items-center gap-1.5 text-xs opacity-80">
+              <Paperclip className="size-3.5 shrink-0" aria-hidden />
+              <span className="truncate">{mensagem.anexo.nome}</span>
+            </p>
+          )}
+          <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">{mensagem.texto}</p>
+        </div>
       </div>
+    )
+  }
+
+  // A resposta do assistente ocupa a coluna inteira, sem balão (como ChatGPT e Claude).
+  return (
+    <div className="text-foreground w-full min-w-0">
+      {ferramentas.length > 0 && (
+        <div className="mb-2 space-y-1.5">
+          {ferramentas.map((ferramenta) => (
+            <CartaoFerramenta key={ferramenta.nome} ferramenta={ferramenta} />
+          ))}
+        </div>
+      )}
+      {mensagem.texto && <MarkdownMensagem texto={mensagem.texto} emEscrita={escrevendo} />}
+      {mensagem.acao && <CartaoAcao acao={mensagem.acao} />}
+      {mensagem.escolhas && mensagem.escolhas.length > 0 && (
+        <EscolhasMensagem itens={mensagem.escolhas} ativa={ultima} />
+      )}
+      {mensagem.tarefaEmEspera && <TarefaEmEsperaDaMensagem tarefa={mensagem.tarefaEmEspera} />}
+
+      {mensagem.interrompida && (
+        <p className="text-muted-foreground text-meta mt-1.5">Resposta interrompida.</p>
+      )}
+      {mensagem.erro && <p className="text-destructive text-meta mt-1.5">{mensagem.erro}</p>}
+
+      {mensagem.texto && !escrevendo && (
+        <BarraAcoesResposta
+          texto={mensagem.texto}
+          aoGerarDeNovo={podeGerarDeNovo ? gerarDeNovo : undefined}
+        />
+      )}
     </div>
   )
 })
