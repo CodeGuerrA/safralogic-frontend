@@ -9,38 +9,13 @@ import {
   mensagemDoErro,
   retomarTarefa as retomarTarefaNoServidor,
   type DecisaoAcao,
-  type EventoAssistente,
   type TarefaEmEspera,
 } from './data/assistente'
-import { eventoParaAcao } from './eventoParaAcao'
+import { mensagemVazia, gerarId } from './novaMensagem'
+import { useTransmitirResposta, type AbrirFluxo } from './useTransmitirResposta'
 import { conversaReducer, ESTADO_INICIAL_CONVERSA } from './conversaReducer'
 import { carregarAberto, carregarHistorico, limparHistorico, salvarAberto, salvarHistorico } from './historico'
-import type { AcaoNaMensagem, MensagemChat } from './tipos'
-
-function gerarId() {
-  return `msg-${crypto.randomUUID()}`
-}
-
-type AbrirFluxo = (signal: AbortSignal) => AsyncIterable<EventoAssistente>
-/** Chamado com o id da resposta que falhou de verdade (rede, 5xx, 429, tempo esgotado); cancelar não conta. */
-type AoFalhar = (idResposta: string) => void
-
-const TEMPO_LIMITE_MS = 60_000
-/** Motivo do abort disparado pelo watchdog — distingue de cancelamento manual no catch. */
-const MOTIVO_TEMPO_LIMITE = Symbol('tempo-limite')
-
-function mensagemVazia(id: string, papel: MensagemChat['papel'], texto: string, anexo: AnexoPendente | null = null): MensagemChat {
-  return {
-    id,
-    papel,
-    texto,
-    ferramentas: [],
-    anexo: anexo ? { nome: anexo.nome } : null,
-    interrompida: false,
-    erro: null,
-    criadaEm: Date.now(),
-  }
-}
+import type { AcaoNaMensagem } from './tipos'
 
 export function AssistenteProvider({ children }: { readonly children: ReactNode }) {
   const { user } = useAuth()
@@ -49,7 +24,7 @@ export function AssistenteProvider({ children }: { readonly children: ReactNode 
     mensagens: user ? carregarHistorico(user.userId) : [],
     aberto: carregarAberto(),
   }))
-  const controladorRef = useRef<AbortController | null>(null)
+  const { transmitir, cancelar } = useTransmitirResposta(dispatch)
   /* O cartão que está na tela, para devolvê-lo se retomar ou descartar falhar (a tarefa segue no servidor). */
   const tarefaNaTelaRef = useRef<TarefaEmEspera | null>(null)
   useEffect(() => {
@@ -83,101 +58,6 @@ export function AssistenteProvider({ children }: { readonly children: ReactNode 
     salvarAberto(estado.aberto)
   }, [estado.aberto])
 
-  /*
-   * Consome um stream do assistente numa mensagem nova de resposta. Serve ao envio de texto e
-   * às ações do cartão de tarefa em espera (retomar, descartar): mesma resposta, mesma fila.
-   */
-  const transmitir = useCallback((abrirFluxo: AbrirFluxo, aoFalhar?: AoFalhar) => {
-    const idResposta = gerarId()
-    dispatch({ tipo: 'INICIAR_RESPOSTA', id: idResposta })
-
-    const controlador = new AbortController()
-    controladorRef.current = controlador
-
-    /*
-     * Watchdog: reinicia a cada evento (delta ou ferramenta) recebido. Se o
-     * stream ficar 60s sem emitir nada — travou aberto, o que o `finally`
-     * sozinho não cobre — aborta com um motivo distinto do cancelamento
-     * manual, pra mostrar uma mensagem diferente ("demorou demais" em vez de
-     * "interrompida pelo usuário").
-     */
-    let temporizador: ReturnType<typeof setTimeout> | undefined = undefined
-    function reiniciarTemporizador() {
-      clearTimeout(temporizador)
-      temporizador = setTimeout(() => controlador.abort(MOTIVO_TEMPO_LIMITE), TEMPO_LIMITE_MS)
-    }
-    reiniciarTemporizador()
-
-    /*
-     * Throttle de 60ms: acumula deltas num buffer e só despacha em lote, em
-     * vez de um dispatch (e re-render) por token — evita o O(n²) do legado.
-     * setTimeout, não requestAnimationFrame: rAF congela em aba oculta, e o
-     * usuário pode trocar de aba no meio da resposta (é justamente o cenário
-     * que a arquitetura sem Service Worker precisa sobreviver).
-     */
-    let bufferTexto = ''
-    let temporizadorFlush: ReturnType<typeof setTimeout> | null = null
-    function flushTexto() {
-      if (temporizadorFlush) {
-        clearTimeout(temporizadorFlush)
-        temporizadorFlush = null
-      }
-      if (bufferTexto) {
-        dispatch({ tipo: 'ACRESCENTAR_TEXTO', id: idResposta, texto: bufferTexto })
-        bufferTexto = ''
-      }
-    }
-
-    void (async () => {
-      try {
-        let viuTarefaEmEspera = false
-        for await (const evento of abrirFluxo(controlador.signal)) {
-          reiniciarTemporizador()
-          if (evento.tipo === 'delta') {
-            bufferTexto += evento.texto
-            temporizadorFlush ??= setTimeout(flushTexto, 60)
-          } else {
-            // Cartão muda a ordem visual (vem antes do texto que chega depois) — esvazia o buffer primeiro.
-            flushTexto()
-            if (evento.tipo === 'tarefa_em_espera') viuTarefaEmEspera = true
-            dispatch(eventoParaAcao(evento, idResposta))
-          }
-        }
-        flushTexto()
-        /*
-         * O servidor repete o aviso em toda resposta enquanto segura a tarefa. Resposta que
-         * termina sem ele quer dizer que a tarefa acabou (retomada por texto, trocada ou vencida).
-         */
-        if (!viuTarefaEmEspera) dispatch({ tipo: 'TAREFA_ENCERRADA' })
-        dispatch({ tipo: 'FINALIZAR', id: idResposta })
-      } catch (error) {
-        flushTexto()
-        if (controlador.signal.aborted) {
-          if (controlador.signal.reason === MOTIVO_TEMPO_LIMITE) {
-            dispatch({
-              tipo: 'FALHAR',
-              id: idResposta,
-              erro: 'A resposta demorou demais e foi interrompida.',
-            })
-            aoFalhar?.(idResposta)
-          } else {
-            dispatch({ tipo: 'INTERROMPER', id: idResposta })
-          }
-        } else {
-          dispatch({
-            tipo: 'FALHAR',
-            id: idResposta,
-            erro: mensagemDoErro(error, 'Não foi possível falar com o assistente. Verifique sua conexão.'),
-          })
-          aoFalhar?.(idResposta)
-        }
-      } finally {
-        clearTimeout(temporizador)
-        controladorRef.current = null
-      }
-    })()
-  }, [])
-
   const enviar = useCallback(
     (texto: string, anexo?: AnexoPendente) => {
       dispatch({ tipo: 'ENVIAR_USUARIO', mensagem: mensagemVazia(gerarId(), 'usuario', texto, anexo ?? null) })
@@ -207,10 +87,6 @@ export function AssistenteProvider({ children }: { readonly children: ReactNode 
   const retomarTarefa = useCallback(() => agirNaTarefa(retomarTarefaNoServidor), [agirNaTarefa])
 
   const descartarTarefa = useCallback(() => agirNaTarefa(descartarTarefaNoServidor), [agirNaTarefa])
-
-  const cancelar = useCallback(() => {
-    controladorRef.current?.abort()
-  }, [])
 
   /*
    * Confirmar e Descartar mandam o id da proposta; Desfazer manda o id da ação
