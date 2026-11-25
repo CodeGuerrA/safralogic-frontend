@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react'
+import { useAuth } from '@/features/auth/useAuth'
+import { AssistenteAcoesContext, AssistenteEstadoContext, type AnexoPendente } from './assistente-context'
+import { desfechoDaDecisao } from './desfechoDaDecisao'
 import {
   decidirAcao,
   descartarTarefa as descartarTarefaNoServidor,
   enviarMensagemAssistente,
+  mensagemDoErro,
   retomarTarefa as retomarTarefaNoServidor,
   type DecisaoAcao,
   type EventoAssistente,
   type TarefaEmEspera,
-} from '@/api/assistente'
-import { ApiError } from '@/api/client'
-import { useAuth } from '@/features/auth/useAuth'
-import { AssistenteAcoesContext, AssistenteEstadoContext, type AnexoPendente } from './assistente-context'
-import { desfechoDaDecisao } from './desfechoDaDecisao'
+} from './data/assistente'
 import { conversaReducer, ESTADO_INICIAL_CONVERSA } from './conversaReducer'
 import { carregarAberto, carregarHistorico, limparHistorico, salvarAberto, salvarHistorico } from './historico'
 import type { AcaoNaMensagem, MensagemChat } from './tipos'
@@ -174,10 +174,7 @@ export function AssistenteProvider({ children }: { readonly children: ReactNode 
           dispatch({
             tipo: 'FALHAR',
             id: idResposta,
-            erro:
-              error instanceof ApiError
-                ? error.message
-                : 'Não foi possível falar com o assistente. Verifique sua conexão.',
+            erro: mensagemDoErro(error, 'Não foi possível falar com o assistente. Verifique sua conexão.'),
           })
           aoFalhar?.(idResposta)
         }
@@ -241,10 +238,7 @@ export function AssistenteProvider({ children }: { readonly children: ReactNode 
         idAcao: acao.id,
         mudanca: {
           situacao: decisao === 'desfazer' ? 'salva' : 'aguardando',
-          mensagem:
-            error instanceof ApiError
-              ? error.message
-              : 'Não foi possível falar com o sistema. Verifique sua conexão e tente de novo.',
+          mensagem: mensagemDoErro(error, 'Não foi possível falar com o sistema. Verifique sua conexão e tente de novo.'),
         },
       })
     }
