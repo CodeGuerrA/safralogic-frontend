@@ -251,7 +251,7 @@ describe('tarefa em espera (evento e chamadas)', () => {
     vi.restoreAllMocks()
   })
 
-  it('interpretaTarefaEmEspera: evento válido vira o tipo novo', async () => {
+  it('evento de tarefa em espera válido vira o tipo novo', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => respostaSse([LINHA_TAREFA]))
     expect(await coletar()).toEqual([
       {
@@ -265,7 +265,7 @@ describe('tarefa em espera (evento e chamadas)', () => {
     ])
   })
 
-  it('recusaSemFaltam: missing vazio ou título vazio some', async () => {
+  it('ignora o aviso com lista de faltas vazia ou título vazio', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
       respostaSse([
         'data:{"event":"suspended_task","title":"X","collected":[],"missing":[]}\n',
@@ -275,7 +275,7 @@ describe('tarefa em espera (evento e chamadas)', () => {
     expect(await coletar()).toEqual([])
   })
 
-  it('recusaCampoMalformado: collected ou missing com tipo errado some', async () => {
+  it('ignora o aviso com collected ou missing de tipo errado', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
       respostaSse([
         'data:{"event":"suspended_task","title":"X","collected":[{"label":"Nome"}],"missing":["CPF"]}\n',
@@ -286,7 +286,7 @@ describe('tarefa em espera (evento e chamadas)', () => {
     expect(await coletar()).toEqual([])
   })
 
-  it('retomarTarefa: POST sem corpo em /ai/suspended-task/resume, com Authorization', async () => {
+  it('retomar a tarefa faz POST sem corpo em /ai/suspended-task/resume, com Authorization', async () => {
     setTokens('token-9')
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
@@ -302,7 +302,7 @@ describe('tarefa em espera (evento e chamadas)', () => {
     expect(eventos.map((e) => e.tipo)).toEqual(['delta', 'tarefa_em_espera'])
   })
 
-  it('descartarTarefa: DELETE em /ai/suspended-task e lê o stream', async () => {
+  it('descartar a tarefa faz DELETE em /ai/suspended-task e lê o stream', async () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockImplementation(async () => respostaSse(['data:{"delta":"Tarefa descartada."}\n']))

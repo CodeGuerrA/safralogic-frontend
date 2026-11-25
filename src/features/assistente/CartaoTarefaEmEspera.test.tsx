@@ -31,7 +31,7 @@ function desenhar(extra: { tarefa?: TarefaEmEspera; desabilitado?: boolean } = {
 }
 
 describe('CartaoTarefaEmEspera', () => {
-  it('mostraTituloInformadoEFalta', () => {
+  it('mostra o título, o que já foi informado e o que falta', () => {
     desenhar()
 
     expect(
@@ -48,7 +48,7 @@ describe('CartaoTarefaEmEspera', () => {
     expect(screen.getByText('Área, Estado')).toBeInTheDocument()
   })
 
-  it('semInformadoNaoMostraBloco', () => {
+  it('sem nada informado, o bloco Já informado não aparece', () => {
     desenhar({ tarefa: tarefa({ informado: [] }) })
 
     expect(screen.queryByRole('group', { name: 'Já informado' })).not.toBeInTheDocument()
@@ -56,7 +56,7 @@ describe('CartaoTarefaEmEspera', () => {
     expect(screen.getByText('Área, Estado')).toBeInTheDocument()
   })
 
-  it('retomarChamaAcao', async () => {
+  it('Retomar chama a ação de retomar uma vez', async () => {
     const { aoRetomar, aoDescartar } = desenhar()
 
     await userEvent.click(screen.getByRole('button', { name: 'Retomar' }))
@@ -65,7 +65,7 @@ describe('CartaoTarefaEmEspera', () => {
     expect(aoDescartar).not.toHaveBeenCalled()
   })
 
-  it('descartarChamaAcao', async () => {
+  it('Descartar chama a ação de descartar uma vez', async () => {
     const { aoRetomar, aoDescartar } = desenhar()
 
     await userEvent.click(screen.getByRole('button', { name: 'Descartar' }))
@@ -74,7 +74,7 @@ describe('CartaoTarefaEmEspera', () => {
     expect(aoRetomar).not.toHaveBeenCalled()
   })
 
-  it('desabilitadoNaoChama', async () => {
+  it('desabilitado, os botões não chamam nada', async () => {
     const { aoRetomar, aoDescartar } = desenhar({ desabilitado: true })
 
     const retomar = screen.getByRole('button', { name: 'Retomar' })
@@ -88,7 +88,7 @@ describe('CartaoTarefaEmEspera', () => {
     expect(aoDescartar).not.toHaveBeenCalled()
   })
 
-  it('botoesTemMesmaLargura', () => {
+  it('os dois botões têm a mesma largura', () => {
     desenhar()
 
     const retomar = screen.getByRole('button', { name: 'Retomar' })

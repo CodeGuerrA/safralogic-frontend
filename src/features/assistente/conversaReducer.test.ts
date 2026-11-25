@@ -139,7 +139,7 @@ describe('conversaReducer', () => {
   describe('tarefa em espera', () => {
     const tarefa = { titulo: 'Cadastro', informado: [{ rotulo: 'Nome', valor: 'Ana' }], faltam: ['CPF'] }
 
-    it('soUltimaMensagemTemCartao', () => {
+    it('só a última resposta mostra o cartão da tarefa em espera', () => {
       const base: EstadoConversa = {
         ...ESTADO_INICIAL_CONVERSA,
         mensagens: [mensagem({ id: 'r1', tarefaEmEspera: tarefa }), mensagem({ id: 'r2' })],
@@ -149,7 +149,7 @@ describe('conversaReducer', () => {
       expect(estado.mensagens[1]?.tarefaEmEspera).toEqual(tarefa)
     })
 
-    it('encerradaTiraCartao', () => {
+    it('TAREFA_ENCERRADA tira o cartão de todas as mensagens', () => {
       const base: EstadoConversa = {
         ...ESTADO_INICIAL_CONVERSA,
         mensagens: [mensagem({ id: 'r1', tarefaEmEspera: tarefa }), mensagem({ id: 'r2', tarefaEmEspera: tarefa })],
