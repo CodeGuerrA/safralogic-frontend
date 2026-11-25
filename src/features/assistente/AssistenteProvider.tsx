@@ -12,6 +12,7 @@ import {
   type EventoAssistente,
   type TarefaEmEspera,
 } from './data/assistente'
+import { eventoParaAcao } from './eventoParaAcao'
 import { conversaReducer, ESTADO_INICIAL_CONVERSA } from './conversaReducer'
 import { carregarAberto, carregarHistorico, limparHistorico, salvarAberto, salvarHistorico } from './historico'
 import type { AcaoNaMensagem, MensagemChat } from './tipos'
@@ -138,16 +139,8 @@ export function AssistenteProvider({ children }: { readonly children: ReactNode 
           } else {
             // Cartão muda a ordem visual (vem antes do texto que chega depois) — esvazia o buffer primeiro.
             flushTexto()
-            if (evento.tipo === 'ferramenta') {
-              dispatch({ tipo: 'FERRAMENTA', id: idResposta, nome: evento.nome, estado: evento.estado })
-            } else if (evento.tipo === 'acao_pendente') {
-              dispatch({ tipo: 'ACAO_PENDENTE', id: idResposta, acao: evento.acao })
-            } else if (evento.tipo === 'tarefa_em_espera') {
-              viuTarefaEmEspera = true
-              dispatch({ tipo: 'TAREFA_EM_ESPERA', id: idResposta, tarefa: evento.tarefa })
-            } else {
-              dispatch({ tipo: 'ESCOLHAS', id: idResposta, itens: evento.itens })
-            }
+            if (evento.tipo === 'tarefa_em_espera') viuTarefaEmEspera = true
+            dispatch(eventoParaAcao(evento, idResposta))
           }
         }
         flushTexto()
