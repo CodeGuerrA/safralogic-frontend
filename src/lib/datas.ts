@@ -29,3 +29,9 @@ export function intervaloDoMes(iso: string): { de: string; ate: string } {
   const mm = String(mes).padStart(2, '0')
   return { de: `${ano}-${mm}-01`, ate: `${ano}-${mm}-${String(ultimo).padStart(2, '0')}` }
 }
+
+/** A data ISO `dias` dias depois (negativo, antes), sem fuso no meio. */
+export function somarDias(iso: string, dias: number): string {
+  const [ano, mes, dia] = iso.split('-').map(Number)
+  return new Date(Date.UTC(ano!, mes! - 1, dia! + dias)).toISOString().slice(0, 10)
+}

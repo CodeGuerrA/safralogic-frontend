@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { ListFilter, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -100,15 +100,20 @@ interface BarraDeFiltrosProps<T> {
   readonly filtros: readonly FiltroDaLista<T>[]
   readonly valores: ValoresDosFiltros
   readonly aoMudarFiltro: (id: string, valor: string) => void
-  readonly ordenacoes: readonly OrdenacaoDaLista[]
+  readonly ordenacoes: readonly OrdenacaoDaLista<T>[]
   readonly ordemAtual: string
   readonly aoMudarOrdem: (valor: string) => void
   readonly aoLimpar: () => void
   /** Há filtro, busca ou ordem fora do padrão: "Limpar filtros" aparece. */
   readonly temAlgoAtivo: boolean
-  /** "3 de 12 talhões"; só aparece com busca ou filtro ativo. */
+  /** Termo da busca: entra nas fichas dos filtros ativos, com o mesmo X para tirar. */
+  readonly busca?: string
+  readonly aoLimparBusca?: () => void
+  /** "Mostrando 3 de 12 talhões"; só aparece com busca ou filtro ativo. */
   readonly resultado: string | null
   readonly totalResultados: number
+  /** Lista que o servidor filtra: sem contagem por opção (a tabela só vê uma página). */
+  readonly semContagem?: boolean
 }
 
 /**
@@ -126,20 +131,39 @@ export function BarraDeFiltros<T>({
   aoMudarOrdem,
   aoLimpar,
   temAlgoAtivo,
+  busca = '',
+  aoLimparBusca,
   resultado,
   totalResultados,
+  semContagem = false,
 }: BarraDeFiltrosProps<T>) {
   const [gavetaAberta, setGavetaAberta] = useState(false)
+  // Duas listas na mesma página (abas do talhão): os ids do DOM não podem repetir.
+  const prefixo = useId()
   const ativos = filtros.filter((f) => valores[f.id]).length
+  const fichas = [
+    ...filtros
+      .filter((f) => valores[f.id])
+      .map((f) => ({
+        id: f.id,
+        texto: `${f.rotulo}: ${f.opcoes.find((o) => o.valor === valores[f.id])?.rotulo ?? valores[f.id]}`,
+        remover: () => aoMudarFiltro(f.id, ''),
+      })),
+    ...(busca && aoLimparBusca
+      ? [{ id: '__busca__', texto: `Busca: ${busca}`, remover: aoLimparBusca }]
+      : []),
+  ]
 
   function seletorDe(filtro: FiltroDaLista<T>, naGaveta: boolean) {
-    const contagem = contarOpcoes(dados, filtros, valores, filtro)
+    const contagem = semContagem
+      ? undefined
+      : contarOpcoes(dados, filtros, valores, filtro)
     const valorAtual = valores[filtro.id] ?? TODOS
     const atual = filtro.opcoes.find((o) => o.valor === valorAtual)
     return (
       <Seletor
         key={filtro.id}
-        id={`${naGaveta ? 'gaveta' : 'barra'}-${filtro.id}`}
+        id={`${prefixo}-${naGaveta ? 'gaveta' : 'barra'}-${filtro.id}`}
         rotulo={filtro.rotulo}
         valorAtual={valorAtual}
         rotuloAtual={atual?.rotulo ?? filtro.todas}
@@ -147,7 +171,10 @@ export function BarraDeFiltros<T>({
         naGaveta={naGaveta}
         opcoes={[
           { valor: TODOS, rotulo: filtro.todas },
-          ...filtro.opcoes.map((o) => ({ ...o, contagem: contagem.get(o.valor) ?? 0 })),
+          ...filtro.opcoes.map((o) => ({
+            ...o,
+            contagem: contagem ? (contagem.get(o.valor) ?? 0) : undefined,
+          })),
         ]}
         aoMudar={(valor) => aoMudarFiltro(filtro.id, valor === TODOS ? '' : valor)}
       />
@@ -155,10 +182,11 @@ export function BarraDeFiltros<T>({
   }
 
   const seletorDeOrdem = (naGaveta: boolean) => {
+    if (ordenacoes.length === 0) return null
     const atual = ordenacoes.find((o) => o.valor === ordemAtual) ?? ordenacoes[0]!
     return (
       <Seletor
-        id={`${naGaveta ? 'gaveta' : 'barra'}-ordem`}
+        id={`${prefixo}-${naGaveta ? 'gaveta' : 'barra'}-ordem`}
         rotulo="Ordenar por"
         valorAtual={atual.valor}
         rotuloAtual={atual.rotulo}
@@ -188,22 +216,44 @@ export function BarraDeFiltros<T>({
       {/* Tablet e computador: um botão por campo, com o valor escrito dentro. */}
       <div className="flex flex-wrap items-center gap-2 max-md:hidden">
         {filtros.map((filtro) => seletorDe(filtro, false))}
-        <div className="ml-auto">{seletorDeOrdem(false)}</div>
+        {ordenacoes.length > 0 && <div className="ml-auto">{seletorDeOrdem(false)}</div>}
       </div>
 
-      {(resultado || temAlgoAtivo) && (
-        <div className="text-meta flex flex-wrap items-center gap-x-4 gap-y-1">
-          {resultado && (
-            <output className="text-muted-foreground tabular-nums">{resultado}</output>
+      {/* Fichas dos filtros ativos: cada uma tira o seu filtro; "Limpar filtros" só com 2 ou mais. */}
+      {fichas.length > 0 && (
+        <ul className="flex flex-wrap items-center gap-2" aria-label="Filtros ativos">
+          {fichas.map((ficha) => (
+            <li key={ficha.id}>
+              <button
+                type="button"
+                onClick={ficha.remover}
+                aria-label={`Remover filtro ${ficha.texto}`}
+                className="rounded-controle border-border bg-primary-subtle text-meta hover:bg-muted focus-visible:outline-ring inline-flex h-8 max-w-full items-center gap-1.5 border pr-2 pl-3 transition-colors max-lg:min-h-11"
+              >
+                <span className="truncate">{ficha.texto}</span>
+                <X className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
+              </button>
+            </li>
+          ))}
+          {fichas.length >= 2 && (
+            <li>
+              <Button variant="secondary" size="sm" onClick={aoLimpar}>
+                Limpar filtros
+              </Button>
+            </li>
           )}
-          {temAlgoAtivo && (
-            <Button variant="ghost" size="sm" onClick={aoLimpar}>
-              <X aria-hidden />
-              Limpar filtros
-            </Button>
-          )}
-        </div>
+        </ul>
       )}
+
+      {/* Região viva: o leitor de tela anuncia o novo total quando o filtro muda. */}
+      <div
+        className="text-meta text-muted-foreground tabular-nums empty:sr-only"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        {resultado}
+      </div>
 
       <Sheet open={gavetaAberta} onOpenChange={setGavetaAberta}>
         <SheetContent lado="direita">
