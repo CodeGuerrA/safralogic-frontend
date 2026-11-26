@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { formatarDecimal } from '@/lib/formatadores'
+import { textoDoQueFalta } from './queFalta'
 import { ROTULO_TOTAL_NA_AREA } from './rotulosDoResultado'
 
 export interface LeituraVisor {
@@ -234,11 +235,6 @@ function LeituraPrincipal({
       )}
     </div>
   )
-}
-
-function textoDoQueFalta(faltam: number, total: number, substantivo: string) {
-  const comeco = faltam === 1 ? 'Falta' : 'Faltam'
-  return total >= faltam ? `${comeco} ${faltam} de ${total} ${substantivo}` : `${comeco} ${faltam} ${substantivo}`
 }
 
 /** Sem número ainda: o que falta, com a contagem, e o que corrigir, cada um levando ao campo. */
