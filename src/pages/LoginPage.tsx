@@ -46,7 +46,7 @@ export function LoginPage() {
         título da esquerda. Era isso que deixava a foto lavada.
       */}
       <div
-        className="from-sidebar/95 via-sidebar/45 to-sidebar/25 absolute inset-0 bg-gradient-to-t"
+        className="from-sidebar/95 via-sidebar/55 to-sidebar/55 absolute inset-0 bg-gradient-to-t"
         aria-hidden
       />
       {/*
@@ -55,7 +55,7 @@ export function LoginPage() {
         e a foto tem áreas claras.
       */}
       <div
-        className="from-sidebar/85 via-sidebar/30 absolute inset-0 bg-gradient-to-r to-transparent"
+        className="from-sidebar/85 via-sidebar/55 absolute inset-0 bg-gradient-to-r to-transparent"
         aria-hidden
       />
 
