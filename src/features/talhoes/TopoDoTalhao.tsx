@@ -11,7 +11,8 @@ import {
   LinhaDeAcao,
   ResumoDaFicha,
 } from '@/components/ResumoDaFicha'
-import { diasEntre, hojeIso } from '@/lib/datas'
+import { diasEntre } from '@/lib/datas'
+import { hojeIso } from '@/relogio'
 import { formatarArea, formatarData, plural } from '@/lib/formatadores'
 import { useCrudDialogs } from '@/hooks/useCrudDialogs'
 import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'

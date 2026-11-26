@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Operacao } from '@/api/tipos'
 import {
+  distanciaDeHoje,
   estaAtrasada,
   pendentesNosProximosDias,
   proximaOperacao,
@@ -70,5 +71,13 @@ describe('situação das operações', () => {
       operacao({ id: 5, date: '2026-11-05', status: 'COMPLETED' }),
     ]
     expect(pendentesNosProximosDias(lista, 7, HOJE).map((o) => o.id)).toEqual([1, 2])
+  })
+})
+
+describe('distanciaDeHoje', () => {
+  it('conta os dias para frente e para trás do mesmo jeito (a ordem "mais próxima de hoje")', () => {
+    expect(distanciaDeHoje(operacao({ date: '2026-11-06' }), HOJE)).toBe(3)
+    expect(distanciaDeHoje(operacao({ date: '2026-10-31' }), HOJE)).toBe(3)
+    expect(distanciaDeHoje(operacao({ date: HOJE }), HOJE)).toBe(0)
   })
 })

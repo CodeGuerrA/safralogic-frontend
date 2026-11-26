@@ -1,7 +1,7 @@
 import { AlertTriangle, CircleCheck } from 'lucide-react'
 import type { Operacao } from '@/api/tipos'
 import { plural } from '@/lib/formatadores'
-import { hojeIso } from '@/lib/datas'
+import { hojeIso } from '@/relogio'
 import { cn } from '@/lib/utils'
 import { APARENCIA_OPERACAO } from './aparencia'
 import { estaAtrasada, quandoAcontece } from './situacao'

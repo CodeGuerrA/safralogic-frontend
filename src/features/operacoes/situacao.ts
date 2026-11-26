@@ -1,6 +1,7 @@
 import type { Operacao } from '@/api/tipos'
 import { formatarData } from '@/lib/formatadores'
-import { diasEntre, hojeIso } from '@/lib/datas'
+import { diasEntre } from '@/lib/datas'
+import { hojeIso } from '@/relogio'
 
 /*
  * Situação das operações de um talhão: a próxima, quando ela acontece e o que
@@ -11,6 +12,11 @@ import { diasEntre, hojeIso } from '@/lib/datas'
 /** Pendente com data passada: ainda não foi feita e já devia ter sido. */
 export function estaAtrasada(operacao: Operacao, hoje = hojeIso()) {
   return operacao.status === 'PENDING' && operacao.date < hoje
+}
+
+/** Quantos dias separam a operação de hoje, para frente ou para trás (a ordem "mais próxima"). */
+export function distanciaDeHoje(operacao: Operacao, hoje = hojeIso()) {
+  return Math.abs(diasEntre(hoje, operacao.date))
 }
 
 /** A pendente mais cedo, atrasadas incluídas (ainda não foram feitas). */

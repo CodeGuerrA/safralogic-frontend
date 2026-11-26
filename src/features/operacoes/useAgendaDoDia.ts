@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
 import type { Talhao } from '@/features/talhoes/data/lista'
 import type { Operacao } from '@/features/operacoes/data/consultas'
-import { diasEntre, hojeIso } from '@/lib/datas'
+import { diasEntre } from '@/lib/datas'
+import { hojeIso } from '@/relogio'
 
 /** Ordem da agenda: dia e, dentro do dia, a hora. */
 const porDataEHora = (a: Operacao, b: Operacao) =>

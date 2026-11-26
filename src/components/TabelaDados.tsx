@@ -1,5 +1,5 @@
-import { useMemo, useState, type MouseEvent, type ReactNode } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   flexRender,
   getCoreRowModel,
@@ -23,10 +23,13 @@ import { BarraDeFiltros } from '@/components/BarraDeFiltros'
 import { plural } from '@/lib/formatadores'
 import {
   aplicarFiltros,
+  nomeNaUrl,
   valoresValidos,
   type FiltroDaLista,
   type OrdenacaoDaLista,
+  type ValoresDosFiltros,
 } from '@/components/filtrosDaLista'
+import { useEstadoNaUrl } from '@/components/useFiltrosNaUrl'
 
 declare module '@tanstack/react-table' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -77,9 +80,32 @@ interface TabelaDadosProps<T> {
    */
   readonly filtros?: readonly FiltroDaLista<T>[]
   /** Opções do "Ordenar por"; a primeira é a ordem que a tela já entrega. */
-  readonly ordenacoes?: readonly OrdenacaoDaLista[]
+  readonly ordenacoes?: readonly OrdenacaoDaLista<T>[]
+  /**
+   * Prefixo dos parâmetros na URL ("op" vira ?op-q=&op-tipo=&op-ordem=). Obrigatório quando
+   * há mais de uma lista com filtro na mesma página (as abas do talhão); sem ele, o nome
+   * é o de sempre (?q=&tipo=&ordem=).
+   */
+  readonly chaveUrl?: string
+  /**
+   * Lista que o servidor filtra (junto com `rodape`): a tela guarda os valores (ver
+   * `useFiltrosNaUrl`) e os leva à consulta; a tabela só mostra a barra, sem filtrar `dados`
+   * nem contar opções (ela só enxerga uma página).
+   */
+  readonly controle?: {
+    readonly valores: ValoresDosFiltros
+    readonly aoMudar: (id: string, valor: string) => void
+    readonly aoLimpar: () => void
+    /** Total que o servidor achou, para o "Ver N resultados" da gaveta no celular. */
+    readonly total?: number
+  }
   /** O que a lista conta, para escrever "3 de 12 talhões". */
-  readonly substantivo?: { readonly singular: string; readonly plural: string }
+  readonly substantivo?: {
+    readonly singular: string
+    readonly plural: string
+    /** "Nenhuma operação com esses filtros": concorda com o gênero. */
+    readonly feminino?: boolean
+  }
   /**
    * Lista paginada no servidor: `dados` já é a página. Esconde a busca (ela só enxergaria
    * a página) e troca o rodapé pelo da tela. Os filtros da tela entram em `ferramentas`.
@@ -110,6 +136,9 @@ const SANGRIA = '-mx-3'
 const FUNDO_DA_LINHA = 'hover:bg-muted/60'
 const FUNDO_DA_LINHA_ATUAL = 'bg-primary-subtle'
 
+/** Espera depois da última tecla antes de filtrar (nem a cada letra, nem lento demais). */
+const ESPERA_DA_BUSCA_MS = 300
+
 const LINHAS_ESQUELETO = [
   'esqueleto-1',
   'esqueleto-2',
@@ -117,6 +146,14 @@ const LINHAS_ESQUELETO = [
   'esqueleto-4',
   'esqueleto-5',
 ]
+
+/** "Nenhuma operação com esses filtros" (concorda com o gênero); sem o nome da coisa, "Nenhum resultado". */
+function tituloSemResultado(
+  substantivo: TabelaDadosProps<unknown>['substantivo'],
+): string {
+  if (!substantivo) return 'Nenhum resultado com esses filtros'
+  return `${substantivo.feminino ? 'Nenhuma' : 'Nenhum'} ${substantivo.singular} com esses filtros`
+}
 
 /** Clique numa célula com link ou botão já é tratado por eles. */
 function cliqueEmControle(evento: MouseEvent) {
@@ -149,45 +186,47 @@ export function TabelaDados<T>({
   ferramentas,
   filtros,
   ordenacoes,
+  chaveUrl,
+  controle,
   substantivo,
   rodape,
 }: TabelaDadosProps<T>) {
   const semBusca = rodape !== undefined
   const navigate = useNavigate()
   const moldura = useMoldura()
-  const [params, setParams] = useSearchParams()
+  const { params, gravar: gravarNaUrl } = useEstadoNaUrl(chaveUrl)
   const [buscaLocal, setBuscaLocal] = useState('')
   // Só as listas com filtro ou ordem guardam o estado na URL; as abas das fichas não mexem nela.
   const comUrl = filtros !== undefined || ordenacoes !== undefined
-  const busca = comUrl ? (params.get('q') ?? '') : buscaLocal
-
-  function gravarNaUrl(mudancas: Record<string, string>) {
-    setParams(
-      (anterior) => {
-        const proximo = new URLSearchParams(anterior)
-        for (const [chave, valor] of Object.entries(mudancas)) {
-          if (valor) proximo.set(chave, valor)
-          else proximo.delete(chave)
-        }
-        return proximo
-      },
-      { replace: true },
-    )
-  }
+  const busca = comUrl ? (params.get(nomeNaUrl(chaveUrl, 'q')) ?? '') : buscaLocal
   const setBusca = comUrl ? (valor: string) => gravarNaUrl({ q: valor }) : setBuscaLocal
+  // O campo responde na hora; a lista só filtra 300 ms depois da última tecla (e a URL guarda o valor já filtrado).
+  const [digitado, setDigitado] = useState(busca)
+  useEffect(() => setDigitado(busca), [busca])
+  useEffect(() => {
+    if (digitado === busca) return
+    const espera = setTimeout(() => setBusca(digitado), ESPERA_DA_BUSCA_MS)
+    return () => clearTimeout(espera)
+    // setBusca muda a cada render; só o texto digitado reinicia a espera.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [digitado])
 
   const listaDeFiltros = useMemo(() => filtros ?? [], [filtros])
-  const valores = useMemo(
-    () => valoresValidos(listaDeFiltros, (id) => params.get(id)),
-    [listaDeFiltros, params],
+  const valoresDaUrl = useMemo(
+    () => valoresValidos(listaDeFiltros, (id) => params.get(nomeNaUrl(chaveUrl, id))),
+    [listaDeFiltros, params, chaveUrl],
   )
+  const valores = controle?.valores ?? valoresDaUrl
   const dadosFiltrados = useMemo(
     () =>
-      dados === undefined ? undefined : aplicarFiltros(dados, listaDeFiltros, valores),
-    [dados, listaDeFiltros, valores],
+      dados === undefined || controle
+        ? dados
+        : aplicarFiltros(dados, listaDeFiltros, valores),
+    [dados, listaDeFiltros, valores, controle],
   )
   const ordemAtual =
-    ordenacoes?.find((o) => o.valor === params.get('ordem'))?.valor ??
+    ordenacoes?.find((o) => o.valor === params.get(nomeNaUrl(chaveUrl, 'ordem')))
+      ?.valor ??
     ordenacoes?.[0]?.valor ??
     ''
   const ordenacaoAtiva = ordenacoes?.find((o) => o.valor === ordemAtual)
@@ -198,10 +237,17 @@ export function TabelaDados<T>({
         : [],
     [ordenacaoAtiva],
   )
+  const dadosOrdenados = useMemo(
+    () =>
+      ordenacaoAtiva?.comparar && dadosFiltrados
+        ? [...dadosFiltrados].sort(ordenacaoAtiva.comparar)
+        : dadosFiltrados,
+    [dadosFiltrados, ordenacaoAtiva],
+  )
   const filtrosAtivos = listaDeFiltros.filter((f) => valores[f.id])
 
   const tabela = useReactTable({
-    data: dadosFiltrados ?? [],
+    data: dadosOrdenados ?? [],
     columns: colunas,
     state: { globalFilter: busca, sorting: ordenacao },
     onGlobalFilterChange: setBusca,
@@ -214,14 +260,17 @@ export function TabelaDados<T>({
   })
 
   const linhas = tabela.getRowModel().rows
-  const semRegistroNenhum = !carregando && (dados?.length ?? 0) === 0
+  // Na lista do servidor, "nada" com filtro ligado é filtro sem resultado, não lista vazia:
+  // a barra precisa continuar na tela para a pessoa poder desfazer.
+  const semRegistroNenhum =
+    !carregando && (dados?.length ?? 0) === 0 && !(controle && filtrosAtivos.length > 0)
   const buscaSemResultado = !carregando && !semRegistroNenhum && linhas.length === 0
   const totalFiltrado = tabela.getFilteredRowModel().rows.length
   const totalDaLista = dados?.length ?? 0
   const temAlgoAtivo = busca !== '' || filtrosAtivos.length > 0
   const resultado =
-    comUrl && temAlgoAtivo
-      ? `${totalFiltrado} de ${totalDaLista}${
+    comUrl && !controle && temAlgoAtivo
+      ? `Mostrando ${totalFiltrado} de ${totalDaLista}${
           substantivo
             ? ` ${plural(totalDaLista, substantivo.singular, substantivo.plural)}`
             : ''
@@ -229,7 +278,9 @@ export function TabelaDados<T>({
       : null
 
   function limparFiltros() {
-    gravarNaUrl({ q: '', ...Object.fromEntries(listaDeFiltros.map((f) => [f.id, ''])) })
+    if (controle) controle.aoLimpar()
+    else
+      gravarNaUrl({ q: '', ...Object.fromEntries(listaDeFiltros.map((f) => [f.id, ''])) })
   }
   const escolherLinha = hrefLinha ? (item: T) => navigate(hrefLinha(item)) : aoClicarLinha
 
@@ -298,8 +349,8 @@ export function TabelaDados<T>({
               />
               <Input
                 type="search"
-                value={busca}
-                onChange={(e) => setBusca(e.target.value)}
+                value={digitado}
+                onChange={(e) => setDigitado(e.target.value)}
                 placeholder={placeholderBusca}
                 className={cn(
                   'text-corpo rounded-controle pl-10',
@@ -334,7 +385,10 @@ export function TabelaDados<T>({
             dados={dados ?? []}
             filtros={listaDeFiltros}
             valores={valores}
-            aoMudarFiltro={(id, valor) => gravarNaUrl({ [id]: valor })}
+            aoMudarFiltro={
+              controle?.aoMudar ?? ((id, valor) => gravarNaUrl({ [id]: valor }))
+            }
+            semContagem={controle !== undefined}
             ordenacoes={ordenacoes ?? []}
             ordemAtual={ordemAtual}
             aoMudarOrdem={(valor) =>
@@ -342,8 +396,10 @@ export function TabelaDados<T>({
             }
             aoLimpar={limparFiltros}
             temAlgoAtivo={temAlgoAtivo}
+            busca={busca}
+            aoLimparBusca={() => setBusca('')}
             resultado={resultado}
-            totalResultados={totalFiltrado}
+            totalResultados={controle?.total ?? totalFiltrado}
           />
         )}
       </div>
@@ -352,9 +408,9 @@ export function TabelaDados<T>({
         <Aviso
           icone={SearchX}
           titulo={
-            busca
+            filtrosAtivos.length === 0
               ? `Nada encontrado para “${busca}”`
-              : 'Nenhum resultado com estes filtros'
+              : tituloSemResultado(substantivo)
           }
           texto={
             filtrosAtivos.length > 0

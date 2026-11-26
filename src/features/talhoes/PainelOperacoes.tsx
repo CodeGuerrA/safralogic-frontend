@@ -1,29 +1,20 @@
-import { useMemo, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import {
-  listarOperacoes,
-  listarCiclosDoTalhao,
-  excluirOperacao,
-  restaurarOperacao,
-} from '@/api/recursos'
-import { avisarExclusaoComDesfazer } from '@/lib/desfazerExclusao'
 import type { Ciclo, Operacao } from '@/api/tipos'
-import { ApiError } from '@/api/client'
-import { formatarData } from '@/lib/formatadores'
 import { useCrudDialogs } from '@/hooks/useCrudDialogs'
 import { TabelaDados } from '@/components/TabelaDados'
 import { AcoesLinha } from '@/components/AcoesLinha'
-import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { Button } from '@/components/ui/button'
 import { BotaoDaSecao, Secao, type AcaoDaSecao } from '@/components/Secao'
 import { EstadoErro } from '@/components/EstadoErro'
-import { COLUNAS_DE_OPERACAO } from '@/features/operacoes/colunasDeOperacao'
+import {
+  COLUNAS_DE_OPERACAO,
+  descricaoDaOperacao,
+} from '@/features/operacoes/colunasDeOperacao'
 import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'
 import { OperacaoFormDialog } from '@/features/operacoes/OperacaoFormDialog'
+import { ExcluirOperacaoDialog } from '@/features/operacoes/ExcluirOperacaoDialog'
 import { useSituacaoOperacao } from '@/features/operacoes/useSituacaoOperacao'
-import { operacoesDaSafra } from './safras'
-import { invalidarOperacoes } from '@/features/operacoes/invalidarOperacoes'
+import { useOperacoesDoTalhao } from './useOperacoesDoTalhao'
 
 interface PainelOperacoesProps {
   readonly talhaoId: number
@@ -38,21 +29,8 @@ export function PainelOperacoes({
   emAba = false,
   safra = null,
 }: PainelOperacoesProps) {
-  const queryClient = useQueryClient()
-  const operacoes = useQuery({ queryKey: ['operacoes'], queryFn: listarOperacoes })
-  const ciclos = useQuery({
-    queryKey: ['ciclos', talhaoId],
-    queryFn: () => listarCiclosDoTalhao(talhaoId),
-  })
-  const cicloAtivoId = ciclos.data?.find((c) => c.status === 'ACTIVE')?.id ?? null
-
-  const operacoesDoTalhao = useMemo(
-    () =>
-      operacoesDaSafra(operacoes.data, talhaoId, safra).sort((a, b) =>
-        b.date.localeCompare(a.date),
-      ),
-    [operacoes.data, talhaoId, safra],
-  )
+  const { operacoes, operacoesDoTalhao, cicloAtivoId, filtros, ordenacoes } =
+    useOperacoesDoTalhao(talhaoId, safra)
 
   const {
     formAberto,
@@ -64,37 +42,7 @@ export function PainelOperacoes({
     abrirExclusao,
     aoMudarExclusaoAberta,
   } = useCrudDialogs<Operacao>()
-  const [excluindo, setExcluindo] = useState(false)
-  const [erroExclusao, setErroExclusao] = useState<string | null>(null)
-
   const situacao = useSituacaoOperacao()
-
-  async function confirmarExclusao() {
-    if (!itemExclusao) return
-    setExcluindo(true)
-    setErroExclusao(null)
-    try {
-      await excluirOperacao(itemExclusao.id)
-      await invalidarOperacoes(queryClient)
-      aoMudarExclusaoAberta(false)
-      const { id, type } = itemExclusao
-      avisarExclusaoComDesfazer({
-        titulo: 'Operação excluída',
-        descricao: APARENCIA_OPERACAO[type].rotulo,
-        restaurar: () => restaurarOperacao(id),
-        aoRestaurar: () => queryClient.invalidateQueries({ queryKey: ['operacoes'] }),
-        tituloRestaurado: 'Operação restaurada',
-      })
-    } catch (error) {
-      setErroExclusao(
-        error instanceof ApiError
-          ? error.message
-          : 'Não foi possível excluir a operação.',
-      )
-    } finally {
-      setExcluindo(false)
-    }
-  }
 
   const agendar: AcaoDaSecao = {
     rotulo: 'Agendar operação',
@@ -122,10 +70,14 @@ export function PainelOperacoes({
           colunas={COLUNAS_DE_OPERACAO}
           carregando={operacoes.isPending}
           placeholderBusca="Buscar por tipo ou data"
+          chaveUrl="op"
+          filtros={filtros}
+          ordenacoes={ordenacoes}
+          substantivo={{ feminino: true, singular: 'operação', plural: 'operações' }}
           ferramentas={emAba && <BotaoDaSecao acao={agendar} />}
           acoes={(op) => (
             <AcoesLinha
-              descricao={`${APARENCIA_OPERACAO[op.type].rotulo} de ${formatarData(op.date)}`}
+              descricao={descricaoDaOperacao(op)}
               // Finalizada é só leitura: para corrigir, reabre (o backend recusa editar).
               aoEditar={op.status === 'PENDING' ? () => abrirEditar(op) : undefined}
               aoExcluir={() => abrirExclusao(op)}
@@ -168,22 +120,9 @@ export function PainelOperacoes({
         }
       />
 
-      <ConfirmacaoExclusao
-        aberto={!!itemExclusao}
-        aoMudarAberto={aoMudarExclusaoAberta}
-        titulo="Excluir operação"
-        descricao={
-          <>
-            Excluir a operação de{' '}
-            <strong>
-              {itemExclusao && APARENCIA_OPERACAO[itemExclusao.type].rotulo}
-            </strong>
-            {'? Não dá para desfazer.'}
-          </>
-        }
-        aoConfirmar={confirmarExclusao}
-        excluindo={excluindo}
-        erro={erroExclusao}
+      <ExcluirOperacaoDialog
+        operacao={itemExclusao}
+        aoFechar={() => aoMudarExclusaoAberta(false)}
       />
 
       {situacao.dialogo}

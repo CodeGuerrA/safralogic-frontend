@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import type { Visita } from '@/api/tipos'
-import { hojeIso } from '@/lib/datas'
+import { hojeIso } from '@/relogio'
 
 const schema = z.object({
   title: z.string().trim().min(1, 'Dê um título à visita, como "Vistoria de pragas".'),

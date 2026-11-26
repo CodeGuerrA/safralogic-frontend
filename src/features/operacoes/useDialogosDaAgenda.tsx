@@ -1,21 +1,14 @@
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import { ApiError } from '@/data/erro-da-api'
 import type { Fazenda } from '@/features/fazendas/data/consultas'
 import type { Produtor } from '@/features/produtores/data/consultas'
 import type { Talhao } from '@/features/talhoes/data/lista'
 import type { Operacao } from '@/features/operacoes/data/consultas'
-import {
-  useAtualizarListaDeOperacoes,
-  useExcluirOperacao,
-  useRestaurarOperacao,
-} from '@/features/operacoes/data/gravacoes'
 import { APARENCIA_OPERACAO } from '@/features/operacoes/aparencia'
 import { DetalheOperacaoDialog } from '@/features/operacoes/DetalheOperacaoDialog'
 import { OperacaoFormDialog } from '@/features/operacoes/OperacaoFormDialog'
+import { ExcluirOperacaoDialog } from '@/features/operacoes/ExcluirOperacaoDialog'
 import { useSituacaoOperacao } from '@/features/operacoes/useSituacaoOperacao'
-import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
-import { avisarExclusaoComDesfazer } from '@/lib/desfazerExclusao'
 
 interface DadosDaAgenda {
   readonly talhoes: Talhao[] | undefined
@@ -42,42 +35,11 @@ export function useDialogosDaAgenda({
   agendarEm: (data: string) => void
   dialogos: ReactNode
 } {
-  const excluir = useExcluirOperacao()
-  const restaurar = useRestaurarOperacao()
-  const atualizarListaDeOperacoes = useAtualizarListaDeOperacoes()
   const situacao = useSituacaoOperacao()
   const [dataNovaOperacao, setDataNovaOperacao] = useState<string | null>(null)
   const [operacaoDetalhada, setOperacaoDetalhada] = useState<Operacao | null>(null)
   const [operacaoEmEdicao, setOperacaoEmEdicao] = useState<Operacao | null>(null)
   const [operacaoParaExcluir, setOperacaoParaExcluir] = useState<Operacao | null>(null)
-  const [excluindo, setExcluindo] = useState(false)
-  const [erroExclusao, setErroExclusao] = useState<string | null>(null)
-
-  async function confirmarExclusao() {
-    if (!operacaoParaExcluir) return
-    setExcluindo(true)
-    setErroExclusao(null)
-    try {
-      await excluir.mutateAsync(operacaoParaExcluir.id)
-      setOperacaoParaExcluir(null)
-      const { id, type } = operacaoParaExcluir
-      avisarExclusaoComDesfazer({
-        titulo: 'Operação excluída',
-        descricao: APARENCIA_OPERACAO[type].rotulo,
-        restaurar: () => restaurar.mutateAsync(id),
-        aoRestaurar: atualizarListaDeOperacoes,
-        tituloRestaurado: 'Operação restaurada',
-      })
-    } catch (error) {
-      setErroExclusao(
-        error instanceof ApiError
-          ? error.message
-          : 'Não foi possível excluir a operação.',
-      )
-    } finally {
-      setExcluindo(false)
-    }
-  }
 
   /*
    * Cadeia do detalhe: a operação só guarda fieldId, então fazenda e produtor saem de dois
@@ -142,26 +104,9 @@ export function useDialogosDaAgenda({
         />
       )}
 
-      <ConfirmacaoExclusao
-        aberto={operacaoParaExcluir !== null}
-        aoMudarAberto={(aberto) => {
-          if (!aberto) setOperacaoParaExcluir(null)
-        }}
-        titulo="Excluir operação"
-        descricao={
-          <>
-            Excluir a operação de{' '}
-            <strong>
-              {operacaoParaExcluir
-                ? APARENCIA_OPERACAO[operacaoParaExcluir.type].rotulo
-                : ''}
-            </strong>
-            {'? Não dá para desfazer.'}
-          </>
-        }
-        aoConfirmar={confirmarExclusao}
-        excluindo={excluindo}
-        erro={erroExclusao}
+      <ExcluirOperacaoDialog
+        operacao={operacaoParaExcluir}
+        aoFechar={() => setOperacaoParaExcluir(null)}
       />
 
       {/* Sem fieldId: aqui o calendário é de todos os talhões, então quem escolhe é o usuário. */}

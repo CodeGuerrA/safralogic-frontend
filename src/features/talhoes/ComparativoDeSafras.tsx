@@ -1,11 +1,12 @@
-import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { listarResultadosDoTalhao } from '@/api/recursos'
 import type { ResultadoDaSafra } from '@/api/tipos'
+import { useMemo, type ReactNode } from 'react'
 import { TabelaDados } from '@/components/TabelaDados'
 import { EstadoErro } from '@/components/EstadoErro'
 import { formatarCasas, formatarMoeda } from '@/lib/formatadores'
+import { ORDENACOES_DE_SAFRA, criarFiltrosDoComparativo } from './filtrosDeSafra'
 
 /** Número da conta, ou o traço com o motivo escrito para o leitor de tela. */
 function Numero({
@@ -99,6 +100,7 @@ export function ComparativoDeSafras({
     queryFn: () => listarResultadosDoTalhao(talhaoId),
     enabled: habilitado,
   })
+  const filtros = useMemo(() => criarFiltrosDoComparativo(resultados.data), [resultados.data])
 
   if (!habilitado) return null
   if (resultados.isError) {
@@ -120,6 +122,10 @@ export function ComparativoDeSafras({
         colunas={COLUNAS}
         carregando={resultados.isPending}
         placeholderBusca="Buscar pelo nome da safra"
+        chaveUrl="comp"
+        filtros={filtros}
+        ordenacoes={ORDENACOES_DE_SAFRA}
+        substantivo={{ feminino: true, singular: 'safra', plural: 'safras' }}
       />
     </section>
   )

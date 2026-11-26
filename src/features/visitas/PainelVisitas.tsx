@@ -21,6 +21,7 @@ import { COLUNAS_DE_VISITA } from './colunasDeVisita'
 import { VisitaFormDialog } from './VisitaFormDialog'
 import { VisitaDetalheDialog } from './VisitaDetalheDialog'
 import { invalidarVisitas } from './chavesDeVisitas'
+import { ORDENACOES_DE_VISITA, criarFiltrosDeVisita } from './filtrosDeVisita'
 
 interface PainelVisitasProps {
   readonly talhaoId: number
@@ -55,6 +56,8 @@ export function PainelVisitas({
         ),
     [visitas.data],
   )
+
+  const filtros = useMemo(() => criarFiltrosDeVisita(visitasDoTalhao), [visitasDoTalhao])
 
   const {
     formAberto,
@@ -162,6 +165,10 @@ export function PainelVisitas({
           colunas={COLUNAS_DE_VISITA}
           carregando={visitas.isPending}
           placeholderBusca="Buscar por título ou data"
+          chaveUrl="vis"
+          filtros={filtros}
+          ordenacoes={ORDENACOES_DE_VISITA}
+          substantivo={{ feminino: true, singular: 'visita', plural: 'visitas' }}
           ferramentas={emAba && <BotaoDaSecao acao={registrar} />}
           aoClicarLinha={setDetalheAlvo}
           acoes={(v) => (

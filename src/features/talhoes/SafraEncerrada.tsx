@@ -8,6 +8,14 @@ import { COLUNAS_DE_OPERACAO_SEM_ATRASO } from '@/features/operacoes/colunasDeOp
 import { DetalheOperacaoDialog } from '@/features/operacoes/DetalheOperacaoDialog'
 import { COLUNAS_DE_VISITA } from '@/features/visitas/colunasDeVisita'
 import { VisitaDetalheDialog } from '@/features/visitas/VisitaDetalheDialog'
+import {
+  ORDENACOES_DE_OPERACAO,
+  criarFiltrosDeOperacao,
+} from '@/features/operacoes/filtrosDeOperacao'
+import {
+  ORDENACOES_DE_VISITA,
+  criarFiltrosDeVisita,
+} from '@/features/visitas/filtrosDeVisita'
 
 /*
  * Histórico de uma safra encerrada: as mesmas colunas das listas do talhão, sem
@@ -34,6 +42,9 @@ export function OperacoesDaSafraEncerrada({
     [operacoes.data],
   )
 
+  // Safra encerrada: o prazo não corre mais, então não há "Atrasada".
+  const filtros = useMemo(() => criarFiltrosDeOperacao(ordenadas, false), [ordenadas])
+
   if (operacoes.isError) {
     return (
       <EstadoErro
@@ -50,6 +61,10 @@ export function OperacoesDaSafraEncerrada({
         colunas={COLUNAS_DE_OPERACAO_SEM_ATRASO}
         carregando={operacoes.isPending}
         placeholderBusca="Buscar por tipo ou data"
+        chaveUrl="op"
+        filtros={filtros}
+        ordenacoes={ORDENACOES_DE_OPERACAO}
+        substantivo={{ feminino: true, singular: 'operação', plural: 'operações' }}
         aoClicarLinha={setAberta}
         vazio={{
           titulo: 'Nenhuma operação nesta safra',
@@ -83,6 +98,8 @@ export function VisitasDaSafraEncerrada({ safra }: { readonly safra: Ciclo }) {
     [visitas.data],
   )
 
+  const filtros = useMemo(() => criarFiltrosDeVisita(ordenadas), [ordenadas])
+
   if (visitas.isError) {
     return (
       <EstadoErro
@@ -99,6 +116,10 @@ export function VisitasDaSafraEncerrada({ safra }: { readonly safra: Ciclo }) {
         colunas={COLUNAS_DE_VISITA}
         carregando={visitas.isPending}
         placeholderBusca="Buscar por título ou data"
+        chaveUrl="vis"
+        filtros={filtros}
+        ordenacoes={ORDENACOES_DE_VISITA}
+        substantivo={{ feminino: true, singular: 'visita', plural: 'visitas' }}
         aoClicarLinha={setAberta}
         vazio={{
           titulo: 'Nenhuma visita nesta safra',

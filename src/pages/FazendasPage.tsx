@@ -233,7 +233,7 @@ export function FazendasPage() {
           porPagina={20}
           filtros={filtros}
           ordenacoes={ORDENACOES}
-          substantivo={{ singular: 'fazenda', plural: 'fazendas' }}
+          substantivo={{ feminino: true, singular: 'fazenda', plural: 'fazendas' }}
           ferramentas={
             <BotaoDaSecao
               acao={{

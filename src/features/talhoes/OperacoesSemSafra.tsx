@@ -7,6 +7,10 @@ import { Superficie, SuperficieTitulo } from '@/components/ui/superficie'
 import { COLUNAS_DE_OPERACAO } from '@/features/operacoes/colunasDeOperacao'
 import { DetalheOperacaoDialog } from '@/features/operacoes/DetalheOperacaoDialog'
 import { operacoesSemSafra } from './safras'
+import {
+  ORDENACOES_DE_OPERACAO,
+  criarFiltrosDeOperacao,
+} from '@/features/operacoes/filtrosDeOperacao'
 
 /**
  * Operações antigas do talhão, de antes de as safras existirem. Não pertencem a nenhuma
@@ -33,6 +37,8 @@ export function OperacoesSemSafra({
     [operacoes.data, talhaoId],
   )
 
+  const filtros = useMemo(() => criarFiltrosDeOperacao(antigas), [antigas])
+
   if (antigas.length === 0) return null
   return (
     <Superficie className="mt-6">
@@ -42,6 +48,10 @@ export function OperacoesSemSafra({
         colunas={COLUNAS_DE_OPERACAO}
         carregando={false}
         placeholderBusca="Buscar por tipo ou data"
+        chaveUrl="sem"
+        filtros={filtros}
+        ordenacoes={ORDENACOES_DE_OPERACAO}
+        substantivo={{ feminino: true, singular: 'operação', plural: 'operações' }}
         aoClicarLinha={setAberta}
         vazio={{ titulo: 'Nenhuma operação sem safra', descricao: '' }}
       />

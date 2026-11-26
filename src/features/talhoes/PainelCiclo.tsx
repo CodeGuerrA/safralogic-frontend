@@ -17,6 +17,7 @@ import { ComparativoDeSafras } from './ComparativoDeSafras'
 import { safraEncerrada } from './safras'
 import { mensagemDoErro } from '@/data/erro-da-api'
 import { useEncerrarSafra, useSafrasDoTalhao } from './data/safras'
+import { ORDENACOES_DE_SAFRA, criarFiltrosDeSafra } from './filtrosDeSafra'
 
 interface PainelCicloProps {
   readonly talhaoId: number
@@ -60,7 +61,6 @@ export function PainelCiclo({
   // Safra encerrada escolhida: nada que altere ela. A colheita se lança antes de encerrar.
   const lendoEncerrada = safraEncerrada(safraSelecionada)
   const cicloAtivo = ciclos.data?.find((c) => c.status === 'ACTIVE') ?? null
-  const historico = (ciclos.data ?? []).filter((c) => c.status !== 'ACTIVE')
 
   async function confirmarEncerrar() {
     if (!cicloAtivo) return
@@ -148,7 +148,14 @@ export function PainelCiclo({
       }
   // Encerrar só some com safra encerrada escolhida; iniciar outra não altera a antiga.
   const acaoVisivel = cicloAtivo && lendoEncerrada ? undefined : acao
-  const todas = [...(cicloAtivo ? [cicloAtivo] : []), ...historico]
+  const todas = useMemo(
+    () => [
+      ...(ciclos.data?.filter((c) => c.status === 'ACTIVE') ?? []),
+      ...(ciclos.data?.filter((c) => c.status !== 'ACTIVE') ?? []),
+    ],
+    [ciclos.data],
+  )
+  const filtros = useMemo(() => criarFiltrosDeSafra(todas), [todas])
 
   // Na aba, o botão vai para a linha da busca: uma faixa de controles só.
   return (
@@ -167,6 +174,10 @@ export function PainelCiclo({
           placeholderBusca="Buscar pelo nome da safra"
           ferramentas={emAba && acaoVisivel && <BotaoDaSecao acao={acaoVisivel} />}
           linhaAtual={(c) => c.id === safraSelecionada?.id}
+          chaveUrl="safra"
+          filtros={filtros}
+          ordenacoes={ORDENACOES_DE_SAFRA}
+          substantivo={{ feminino: true, singular: 'safra', plural: 'safras' }}
           vazio={{
             titulo: 'Nenhuma safra registrada',
             descricao: culturaAtual

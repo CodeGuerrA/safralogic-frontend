@@ -141,7 +141,7 @@ describe('ProdutoresPage', () => {
     })
 
     expect(
-      await screen.findByText(/Nada encontrado|Nenhum resultado/),
+      await screen.findByText(/Nenhum produtor com esses filtros/),
     ).toBeInTheDocument()
     expect(screen.queryByText('João Batista Moreira')).not.toBeInTheDocument()
     expect(screen.getByText(/Filtros ativos: Fazendas: Com fazendas/)).toBeInTheDocument()

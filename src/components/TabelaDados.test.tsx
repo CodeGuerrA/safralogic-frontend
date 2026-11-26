@@ -5,6 +5,8 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import userEvent from '@testing-library/user-event'
 import type { ColumnDef } from '@tanstack/react-table'
 import { TabelaDados } from './TabelaDados'
+import type { FiltroDaLista, OrdenacaoDaLista } from './filtrosDaLista'
+import { esperarBusca, limparFiltros } from '@/test/filtros'
 
 interface Linha {
   id: number
@@ -35,6 +37,7 @@ describe('TabelaDados', () => {
 
     expect(screen.getByText('Boa Vista')).toBeInTheDocument()
     await user.type(screen.getByRole('searchbox'), 'clara')
+    await esperarBusca()
 
     expect(screen.queryByText('Boa Vista')).not.toBeInTheDocument()
     expect(screen.getByText('Santa Clara')).toBeInTheDocument()
@@ -69,6 +72,7 @@ describe('TabelaDados', () => {
       />,
     )
     await user.type(screen.getByRole('searchbox'), 'xyz-inexistente')
+    await esperarBusca()
 
     expect(screen.queryByText('Nada cadastrado')).not.toBeInTheDocument()
     expect(screen.getByText(/Nada encontrado para/)).toBeInTheDocument()
@@ -80,6 +84,8 @@ describe('TabelaDados', () => {
     render(<TabelaDados dados={dados} colunas={colunas} />)
 
     await user.type(screen.getByRole('searchbox'), 'xyz')
+
+    await esperarBusca()
     await user.click(screen.getByRole('button', { name: /limpar busca/i }))
 
     expect(screen.getByText('Boa Vista')).toBeInTheDocument()
@@ -268,12 +274,12 @@ describe('TabelaDados', () => {
       await escolher(user, /^Fazenda:/, /Santa Clara/)
 
       expect(nomesNaTela()).toEqual(['Talhão B'])
-      expect(screen.getByText('1 de 3 talhões')).toBeInTheDocument()
+      expect(screen.getByText('Mostrando 1 de 3 talhões')).toBeInTheDocument()
 
-      await user.click(screen.getByRole('button', { name: /limpar filtros/i }))
+      await limparFiltros(user)
 
       expect(nomesNaTela()).toHaveLength(3)
-      expect(screen.queryByText(/ de 3 talhões/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/Mostrando \d+ de 3 talhões/)).not.toBeInTheDocument()
     })
 
     it('ordenar por maior área muda a ordem', async () => {
@@ -311,8 +317,9 @@ describe('TabelaDados', () => {
       const user = userEvent.setup()
       abrir('/?fazenda=Santa+Clara')
       await user.type(screen.getByRole('searchbox'), 'zzz')
+      await esperarBusca()
 
-      expect(screen.getByText('Nada encontrado para “zzz”')).toBeInTheDocument()
+      expect(screen.getByText('Nenhum talhão com esses filtros')).toBeInTheDocument()
       expect(
         screen.getByText('Filtros ativos: Fazenda: Santa Clara.'),
       ).toBeInTheDocument()
@@ -321,5 +328,183 @@ describe('TabelaDados', () => {
 
       expect(nomesNaTela()).toHaveLength(3)
     })
+  })
+})
+
+describe('TabelaDados: prefixo de URL, filtro por sobreposição e filtro do servidor', () => {
+  const lista: Linha[] = [
+    { id: 1, nome: 'Boa Vista', area: 300 },
+    { id: 2, nome: 'Santa Clara', area: 120 },
+    { id: 3, nome: 'Alvorada', area: 750 },
+  ]
+  const grande: FiltroDaLista<Linha> = {
+    id: 'porte',
+    rotulo: 'Porte',
+    todas: 'Todos os portes',
+    opcoes: [
+      { valor: 'ate-300', rotulo: 'Até 300' },
+      { valor: 'ate-800', rotulo: 'Até 800' },
+    ],
+    // As opções se sobrepõem: o item entra em mais de uma.
+    passa: (l, valor) => l.area <= (valor === 'ate-300' ? 300 : 800),
+  }
+  const porNome: OrdenacaoDaLista<Linha> = {
+    valor: 'nome',
+    rotulo: 'Nome A–Z',
+    comparar: (a, b) => a.nome.localeCompare(b.nome),
+  }
+  const original: OrdenacaoDaLista<Linha> = { valor: 'lista', rotulo: 'Ordem da lista' }
+  const filtros = [grande]
+  const ordens = [original, porNome]
+
+  const nomes = (tabela = 0) =>
+    within(screen.getAllByRole('table')[tabela]!)
+      .getAllByRole('row')
+      .slice(1)
+      .map((l) => within(l).getAllByRole('cell')[0]!.textContent)
+
+  function Url() {
+    return <p data-testid="url">{useLocation().search}</p>
+  }
+
+  it('duas tabelas na mesma página guardam o filtro com prefixos diferentes', async () => {
+    const user = userEvent.setup()
+    renderBase(
+      <MemoryRouter>
+        <TabelaDados
+          dados={lista}
+          colunas={colunas}
+          filtros={filtros}
+          ordenacoes={ordens}
+          chaveUrl="a"
+        />
+        <TabelaDados
+          dados={lista}
+          colunas={colunas}
+          filtros={filtros}
+          ordenacoes={ordens}
+          chaveUrl="b"
+        />
+        <Url />
+      </MemoryRouter>,
+    )
+
+    await user.click(screen.getAllByRole('combobox', { name: /^Porte:/ })[0]!)
+    await user.click(await screen.findByRole('option', { name: /Até 300/ }))
+
+    expect(nomes(0)).toEqual(['Boa Vista', 'Santa Clara'])
+    expect(nomes(1)).toHaveLength(3)
+    const url = screen.getByTestId('url').textContent ?? ''
+    expect(url).toContain('a-porte=ate-300')
+    expect(url).not.toMatch(/[?&](b-)?porte=/)
+
+    await user.type(screen.getAllByRole('searchbox')[1]!, 'Alv')
+
+    await esperarBusca()
+
+    await esperarBusca()
+    expect(screen.getByTestId('url').textContent).toContain('b-q=Alv')
+    expect(nomes(0)).toHaveLength(2)
+    expect(nomes(1)).toEqual(['Alvorada'])
+  })
+
+  it('sem prefixo a URL continua a de sempre', async () => {
+    const user = userEvent.setup()
+    renderBase(
+      <MemoryRouter>
+        <TabelaDados
+          dados={lista}
+          colunas={colunas}
+          filtros={filtros}
+          ordenacoes={ordens}
+        />
+        <Url />
+      </MemoryRouter>,
+    )
+    await user.click(screen.getByRole('combobox', { name: /^Porte:/ }))
+    await user.click(await screen.findByRole('option', { name: /Até 800/ }))
+
+    expect(screen.getByTestId('url').textContent).toBe('?porte=ate-800')
+  })
+
+  it('filtro por sobreposição conta cada opção e a ordem própria reordena', async () => {
+    const user = userEvent.setup()
+    renderBase(
+      <MemoryRouter>
+        <TabelaDados
+          dados={lista}
+          colunas={colunas}
+          filtros={filtros}
+          ordenacoes={ordens}
+        />
+      </MemoryRouter>,
+    )
+    await user.click(screen.getByRole('combobox', { name: /^Porte:/ }))
+    expect(
+      await screen.findByRole('option', { name: /Até 300.*\(2\)/ }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /Até 800.*\(3\)/ })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+
+    await user.click(screen.getByRole('combobox', { name: /Ordenar por/ }))
+    await user.click(await screen.findByRole('option', { name: 'Nome A–Z' }))
+
+    expect(nomes()).toEqual(['Alvorada', 'Boa Vista', 'Santa Clara'])
+  })
+
+  it('com `controle`, não filtra os dados, não conta e entrega a escolha à tela', async () => {
+    const user = userEvent.setup()
+    const aoMudar = vi.fn()
+    const aoLimpar = vi.fn()
+    renderBase(
+      <MemoryRouter>
+        <TabelaDados
+          dados={lista}
+          colunas={colunas}
+          filtros={filtros}
+          rodape={<p>rodapé do servidor</p>}
+          controle={{ valores: { porte: 'ate-300' }, aoMudar, aoLimpar }}
+        />
+      </MemoryRouter>,
+    )
+
+    // O servidor já filtrou: a tabela mostra tudo o que recebeu.
+    expect(nomes()).toHaveLength(3)
+    expect(screen.queryByText(/ de 3/)).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('combobox', { name: /Ordenar por/ }),
+    ).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('combobox', { name: /^Porte:/ }))
+    expect(screen.queryByRole('option', { name: /\(\d+\)/ })).not.toBeInTheDocument()
+    await user.click(await screen.findByRole('option', { name: 'Até 800' }))
+    expect(aoMudar).toHaveBeenCalledWith('porte', 'ate-800')
+
+    // Um filtro só: a ficha dele tira o filtro; "Limpar filtros" aparece com 2 ou mais.
+    await user.click(screen.getByRole('button', { name: /^Remover filtro Porte/ }))
+    expect(aoMudar).toHaveBeenCalledWith('porte', '')
+    expect(screen.queryByRole('button', { name: /^limpar filtros$/i })).toBeNull()
+  })
+
+  it('com `controle` e filtro ativo, página vazia mostra "Limpar filtros" em vez de sumir com a barra', async () => {
+    const user = userEvent.setup()
+    const aoLimpar = vi.fn()
+    renderBase(
+      <MemoryRouter>
+        <TabelaDados
+          dados={[]}
+          colunas={colunas}
+          filtros={filtros}
+          vazio={{ titulo: 'Nada ainda', descricao: '' }}
+          rodape={null}
+          controle={{ valores: { porte: 'ate-300' }, aoMudar: vi.fn(), aoLimpar }}
+        />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText(/Nenhum.* com esses filtros/)).toBeInTheDocument()
+    expect(screen.queryByText('Nada ainda')).not.toBeInTheDocument()
+    await user.click(screen.getAllByRole('button', { name: /limpar filtros/i }).at(-1)!)
+    expect(aoLimpar).toHaveBeenCalled()
   })
 })

@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Download, FileText, RefreshCw, Stethoscope, Upload } from 'lucide-react'
 import { toast } from 'sonner'
-import type { AnaliseSolo, Ciclo, StatusExtracao } from '@/api/tipos'
+import type { AnaliseSolo, Ciclo } from '@/api/tipos'
 import { formatarData } from '@/lib/formatadores'
 import { TabelaDados } from '@/components/TabelaDados'
 import { AcoesLinha } from '@/components/AcoesLinha'
@@ -17,6 +17,11 @@ import { PreviewPdfDialog } from './PreviewPdfDialog'
 import { DiagnosticoLaudoDialog } from './DiagnosticoLaudoDialog'
 import { salvarBlobComoArquivo } from '@/lib/arquivo'
 import { laudosDaSafra } from './safras'
+import {
+  LEITURA_DO_LAUDO,
+  ORDENACOES_DE_LAUDO,
+  criarFiltrosDeLaudo,
+} from './filtrosDeLaudo'
 import { mensagemDoErro } from '@/data/erro-da-api'
 import {
   baixarPdfAnaliseSolo,
@@ -30,7 +35,7 @@ import {
 function CelulaLeitura({ analise }: { readonly analise: AnaliseSolo }) {
   const status = analise.extractionStatus
   if (!status) return <span className="text-muted-foreground">—</span>
-  const leitura = LEITURA[status]
+  const leitura = LEITURA_DO_LAUDO[status]
   const revisavel = status === 'EXTRACTED' || status === 'REVIEWED'
   return (
     <span className="inline-flex items-center gap-2">
@@ -54,17 +59,6 @@ const COLUNA_LEITURA: ColumnDef<AnaliseSolo> = {
   accessorKey: 'extractionStatus',
   header: 'Leitura',
   cell: ({ row }) => <CelulaLeitura analise={row.original} />,
-}
-
-/** Situação da leitura automática, em texto — a cor só reforça. */
-const LEITURA: Record<
-  StatusExtracao,
-  { rotulo: string; variante: 'default' | 'success' | 'warning' | 'destructive' }
-> = {
-  PENDING: { rotulo: 'Lendo', variante: 'default' },
-  EXTRACTED: { rotulo: 'A revisar', variante: 'warning' },
-  REVIEWED: { rotulo: 'Revisada', variante: 'success' },
-  FAILED: { rotulo: 'Não lida', variante: 'destructive' },
 }
 
 interface PainelAnaliseSoloProps {
@@ -93,6 +87,8 @@ export function PainelAnaliseSolo({
   const [verTodos, setVerTodos] = useState(false)
   const recortados = !!safra && !verTodos
   const laudos = recortados ? laudosDaSafra(analises.data, safra) : analises.data
+  const filtros = useMemo(() => criarFiltrosDeLaudo(laudos), [laudos])
+
   const [uploadAberto, setUploadAberto] = useState(false)
   const [previewAlvo, setPreviewAlvo] = useState<AnaliseSolo | null>(null)
   const [diagnosticoAlvo, setDiagnosticoAlvo] = useState<AnaliseSolo | null>(null)
@@ -194,6 +190,10 @@ export function PainelAnaliseSolo({
           colunas={colunas}
           carregando={analises.isPending}
           placeholderBusca="Buscar pelo nome do arquivo"
+          chaveUrl="laudo"
+          filtros={filtros}
+          ordenacoes={ORDENACOES_DE_LAUDO}
+          substantivo={{ singular: 'laudo', plural: 'laudos' }}
           ferramentas={
             emAba &&
             !somenteLeitura && (

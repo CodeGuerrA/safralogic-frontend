@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import type { Operacao } from '@/api/tipos'
-import { diasEntre, hojeIso } from '@/lib/datas'
+import { diasEntre } from '@/lib/datas'
+import { hojeIso } from '@/relogio'
 import { distribuirMarcas, type MarcaDeGrupo } from './agruparMarcas'
 import { MarcaDoGrupo, PainelDoGrupo } from './GrupoDeMarcas'
 import {
