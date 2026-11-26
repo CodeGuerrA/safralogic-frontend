@@ -39,7 +39,8 @@ const laudosOptions = (talhaoId: number) =>
     queryKey: ['analises-solo', talhaoId],
     queryFn: () => listarAnalisesSolo(talhaoId),
   })
-const ciclosOptions = (talhaoId: number) =>
+/** As safras do talhão; a mesma chave do painel de operações, que procura a em andamento. */
+export const ciclosOptions = (talhaoId: number) =>
   queryOptions({
     queryKey: ['ciclos', talhaoId],
     queryFn: () => listarCiclosDoTalhao(talhaoId),

@@ -1,5 +1,6 @@
 import type { Ciclo, Operacao } from '@/api/tipos'
 import { formatarData } from '@/lib/formatadores'
+import { hojeIso } from '@/relogio'
 
 /**
  * Safra que a ficha do talhão mostra: a do endereço (?safra=id), se existir neste
@@ -60,13 +61,6 @@ export function operacoesSemSafra(
   talhaoId: number,
 ): Operacao[] {
   return (operacoes ?? []).filter((o) => o.fieldId === talhaoId && o.cycleId === null)
-}
-
-/** Hoje como AAAA-MM-DD, no relógio de quem usa (a data do laudo também é de calendário). */
-function hojeIso(): string {
-  const d = new Date()
-  const dois = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`
 }
 
 /** Fim da janela da safra: a data de encerramento, ou hoje enquanto está em andamento. */

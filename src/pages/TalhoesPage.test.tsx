@@ -3,6 +3,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderComProviders } from '@/test/render'
 import { TalhoesPage } from './TalhoesPage'
+import { limparFiltros } from '@/test/filtros'
 
 const navegarMock = vi.fn()
 
@@ -129,9 +130,9 @@ describe('TalhoesPage', () => {
     await userEvent.click(await screen.findByRole('option', { name: /Boa Vista/ }))
 
     expect(screen.queryByText('Órfão')).not.toBeInTheDocument()
-    expect(screen.getByText('1 de 2 talhões')).toBeInTheDocument()
+    expect(screen.getByText('Mostrando 1 de 2 talhões')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: /limpar filtros/i }))
+    await limparFiltros(userEvent)
     expect(screen.getByText('Órfão')).toBeInTheDocument()
   })
 

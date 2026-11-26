@@ -3,6 +3,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderComProviders } from '@/test/render'
 import { FazendasPage } from './FazendasPage'
+import {} from '@/test/filtros'
 
 const navegarMock = vi.fn()
 const avisoMock = vi.hoisted(() => vi.fn())
@@ -175,7 +176,7 @@ describe('FazendasPage', () => {
 
     expect(screen.queryByText('Boa Vista')).not.toBeInTheDocument()
     expect(screen.getByText('Sem Talhao')).toBeInTheDocument()
-    expect(screen.getByText('1 de 2 fazendas')).toBeInTheDocument()
+    expect(screen.getByText('Mostrando 1 de 2 fazendas')).toBeInTheDocument()
   })
 
   it('"Maior área total" põe a fazenda com mais área primeiro', async () => {
