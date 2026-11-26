@@ -67,6 +67,22 @@ for (const tela of TELAS) {
         }
       }
 
+      // Barra fixa do celular: o rótulo do botão numa linha só, com o alvo de 44 px.
+      const barra = await page.evaluate(() => {
+        const regiao = document.querySelector('[aria-label="Resultado e salvar"]')
+        const botao = regiao?.querySelector('button')
+        if (!regiao || !botao || regiao.getAttribute('data-visivel') !== 'true') return null
+        const rotulo = [...botao.querySelectorAll('span')].find((e) => e.className.includes('opacity-100'))
+        return {
+          alturaDoRotulo: Math.round(rotulo?.getBoundingClientRect().height ?? 0),
+          alturaDoBotao: Math.round(botao.getBoundingClientRect().height),
+        }
+      })
+      if (barra) {
+        expect(barra.alturaDoRotulo, 'rótulo em uma linha').toBeLessThanOrEqual(24)
+        if (largura < 1024) expect(barra.alturaDoBotao).toBeGreaterThanOrEqual(44)
+      }
+
       // Com PRINTS_DIR, fotografa as duas telas nos dois tamanhos do antes e depois (por cenário).
       if (process.env.PRINTS_DIR && (largura === 1440 || largura === 390))
         await fotografar(page, `${process.env.PRINTS_DIR}/${tela.nome}-${cenario}-${largura}.png`)

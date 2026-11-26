@@ -21,7 +21,8 @@ interface SalvarNoHistoricoProps extends EstadoDoSalvar {
   readonly className?: string
 }
 
-function rotuloSalvar(salvando: boolean) {
+function rotuloSalvar(salvando: boolean, compacto: boolean) {
+  if (compacto) return salvando ? 'Salvando...' : 'Salvar'
   return salvando ? 'Salvando...' : 'Salvar no histórico'
 }
 
@@ -49,7 +50,9 @@ export function SalvarNoHistorico({
     <div className={cn('space-y-2', className)}>
       <Button
         type="button"
-        className="w-full"
+        className="w-full whitespace-nowrap"
+        // Na barra do celular o rótulo é curto (cabe numa linha, com 44 px de alvo); o nome completo fica para o leitor de tela.
+        aria-label={compacto ? (salvo ? 'Salvo no histórico' : 'Salvar no histórico') : undefined}
         onClick={aoSalvar}
         disabled={!podeSalvar}
         loading={salvando}
@@ -60,14 +63,14 @@ export function SalvarNoHistorico({
             className={cn(TROCA_DE_ROTULO, salvo ? 'opacity-0' : 'opacity-100')}
           >
             <Save aria-hidden className="size-4" />
-            {rotuloSalvar(salvando)}
+            {rotuloSalvar(salvando, compacto)}
           </span>
           <span
             aria-hidden={!salvo}
             className={cn(TROCA_DE_ROTULO, salvo ? 'opacity-100' : 'opacity-0')}
           >
             <Check aria-hidden className="size-4" />
-            Salvo no histórico
+            {compacto ? 'Salvo' : 'Salvo no histórico'}
           </span>
         </span>
       </Button>
