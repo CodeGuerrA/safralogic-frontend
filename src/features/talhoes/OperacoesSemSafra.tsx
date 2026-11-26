@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { listarOperacoes } from '@/api/recursos'
 import type { Fazenda, Operacao, Talhao } from '@/api/tipos'
 import { TabelaDados } from '@/components/TabelaDados'
-import { Superficie, SuperficieTitulo } from '@/components/ui/superficie'
+import { Secao } from '@/components/Secao'
 import { COLUNAS_DE_OPERACAO } from '@/features/operacoes/colunasDeOperacao'
 import { DetalheOperacaoDialog } from '@/features/operacoes/DetalheOperacaoDialog'
 import { operacoesSemSafra } from './safras'
@@ -41,27 +41,30 @@ export function OperacoesSemSafra({
 
   if (antigas.length === 0) return null
   return (
-    <Superficie className="mt-6">
-      <SuperficieTitulo titulo="Sem safra" contagem={antigas.length} />
-      <TabelaDados
-        dados={antigas}
-        colunas={COLUNAS_DE_OPERACAO}
-        carregando={false}
-        placeholderBusca="Buscar por tipo ou data"
-        chaveUrl="sem"
-        filtros={filtros}
-        ordenacoes={ORDENACOES_DE_OPERACAO}
-        substantivo={{ feminino: true, singular: 'operação', plural: 'operações' }}
-        aoClicarLinha={setAberta}
-        vazio={{ titulo: 'Nenhuma operação sem safra', descricao: '' }}
-      />
-      <DetalheOperacaoDialog
-        operacao={aberta}
-        talhao={talhao}
-        fazenda={fazenda}
-        aoFechar={() => setAberta(null)}
-        somenteLeitura
-      />
-    </Superficie>
+    // Já está dentro da superfície da aba: uma Superficie aqui seria caixa dentro de caixa, e a
+    // sangria da tabela (-12 px) saía do corte da caixa, cortando o botão da 1ª coluna.
+    <div className="border-border mt-6 border-t pt-6">
+      <Secao titulo="Sem safra" contagem={antigas.length}>
+        <TabelaDados
+          dados={antigas}
+          colunas={COLUNAS_DE_OPERACAO}
+          carregando={false}
+          placeholderBusca="Buscar por tipo ou data"
+          chaveUrl="sem"
+          filtros={filtros}
+          ordenacoes={ORDENACOES_DE_OPERACAO}
+          substantivo={{ feminino: true, singular: 'operação', plural: 'operações' }}
+          aoClicarLinha={setAberta}
+          vazio={{ titulo: 'Nenhuma operação sem safra', descricao: '' }}
+        />
+        <DetalheOperacaoDialog
+          operacao={aberta}
+          talhao={talhao}
+          fazenda={fazenda}
+          aoFechar={() => setAberta(null)}
+          somenteLeitura
+        />
+      </Secao>
+    </div>
   )
 }
