@@ -126,7 +126,9 @@ export function ProdutoresPage() {
         accessorKey: 'whatsapp',
         header: 'WhatsApp',
         cell: ({ row }) => (
-          <span className="tabular-nums">{formatarTelefone(row.original.whatsapp)}</span>
+          <span className="whitespace-nowrap tabular-nums">
+            {formatarTelefone(row.original.whatsapp)}
+          </span>
         ),
       },
       {
