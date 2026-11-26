@@ -93,7 +93,8 @@ describe('TalhaoDetalhePage', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Carregando o talhão')
     expect(screen.queryByText('Em dia')).not.toBeInTheDocument()
     expect(await screen.findByText('Em dia')).toBeInTheDocument()
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    // Só o esqueleto do topo some; a aba de ZARC tem o dela ("Carregando a janela de plantio", 00bb4cc), que é outra coisa.
+    expect(screen.queryByText('Carregando o talhão')).not.toBeInTheDocument()
   })
 
   it('abre na aba de operações; a aba vem do endereço e muda pelo clique', async () => {

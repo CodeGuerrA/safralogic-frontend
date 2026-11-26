@@ -495,7 +495,8 @@ describe('TalhaoDetalhePage: safra encerrada é só leitura em todas as abas', (
     await screen.findByRole('region', { name: 'Resultado da safra Safra Soja 2026/27' })
     painel = screen.getByRole('tabpanel')
     expect(within(painel).getByRole('button', { name: 'Encerrar safra' })).toBeInTheDocument()
-    expect(within(painel).getAllByRole('button', { name: /Lançar colheita/ }).length).toBeGreaterThan(0)
+    // A colheita se lança só no resultado (57482a6), que chega depois do cabeçalho: espera o carregamento.
+    expect(await within(painel).findAllByRole('button', { name: /Lançar colheita/ })).toHaveLength(1)
   })
 
   it('Operações e Visitas: nada grava com a encerrada, nem dentro do detalhe', async () => {
