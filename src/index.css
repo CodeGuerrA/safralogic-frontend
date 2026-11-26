@@ -17,6 +17,8 @@
  */
 
 @custom-variant dark (&:is(.dark *));
+/* Hover só onde existe ponteiro fino: o toque dispara hover falso (mobile-native). */
+@custom-variant hover-fino (@media (hover: hover) and (pointer: fine));
 
 :root {
   /*
@@ -261,6 +263,18 @@
   --radius-botao: 0.5rem;
   --radius-cartao: 1rem;
   --radius-modal: 1.25rem;
+
+  /*
+   * Movimento da calculadora (Corporate, sem quique). Nomes próprios, para não trocar o
+   * `ease-out` padrão do Tailwind que o resto do app usa. A saída dura cerca de 70% da entrada.
+   */
+  --ease-forte: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-gaveta: cubic-bezier(0.32, 0.72, 0, 1);
+  --duracao-aperto: 100ms;
+  --duracao-troca: 160ms;
+  --duracao-abre: 200ms;
+  --duracao-fecha: 150ms;
+  --duracao-barra: 240ms;
 }
 
 /* Superfícies do navegador também seguem a identidade: seleção e cursor de digitação. */

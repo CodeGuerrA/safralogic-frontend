@@ -16,17 +16,22 @@ export function Breadcrumb({ itens }: { readonly itens: ItemBreadcrumb[] }) {
   return (
     <nav aria-label="Trilha" className="text-meta text-muted-foreground flex flex-wrap items-center">
       {itens.map((item, i) => (
-        <span key={item.rotulo} className="flex items-center">
+        <span key={item.rotulo} className="flex min-w-0 items-center">
           {i > 0 && <ChevronRight className="mx-1.5 size-3.5 shrink-0" aria-hidden />}
           {item.para ? (
             <Link
               to={item.para}
-              className="hover:text-foreground transition-colors max-lg:inline-flex max-lg:min-h-11 max-lg:items-center"
+              title={item.rotulo}
+              className="hover-fino:hover:text-foreground flex min-w-0 max-w-56 items-center transition-colors max-lg:min-h-11 md:max-w-sm"
             >
-              {item.rotulo}
+              <span className="truncate">{item.rotulo}</span>
             </Link>
           ) : (
-            <span aria-current="page" className="text-foreground font-medium">
+            <span
+              aria-current="page"
+              title={item.rotulo}
+              className="text-foreground max-w-56 truncate font-medium md:max-w-sm"
+            >
               {item.rotulo}
             </span>
           )}
