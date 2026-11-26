@@ -23,7 +23,7 @@ export function Dropzone({
   return (
     <label
       className={cn(
-        'border-border hover:bg-muted/40 flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed p-8 text-center transition-colors',
+        'border-border hover:bg-muted/40 flex cursor-pointer flex-col items-center gap-2 rounded-controle border border-dashed p-8 text-center transition-colors',
         arrastando && 'border-primary bg-primary-subtle/50',
         className,
       )}
@@ -49,7 +49,7 @@ export function DropzoneFile({ className, ...props }: ComponentProps<'label'>) {
   return (
     <label
       className={cn(
-        'border-border bg-muted/40 flex cursor-pointer items-center gap-3 rounded-lg border p-4 text-sm',
+        'border-border bg-muted/40 flex cursor-pointer items-center gap-3 rounded-controle border p-4 text-sm',
         className,
       )}
       {...props}

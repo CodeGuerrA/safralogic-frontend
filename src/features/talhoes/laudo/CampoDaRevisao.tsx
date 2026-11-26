@@ -74,7 +74,7 @@ export function CampoDaRevisao({
               onChange={(e) =>
                 aoMudar({ ...rascunho, unidade: e.target.value as UnidadeDoLaudo })
               }
-              className="border-input bg-card focus-visible:border-primary h-11 shrink-0 rounded-lg border px-2 text-sm transition-colors"
+              className="border-input bg-card focus-visible:border-primary h-11 shrink-0 rounded-controle border px-2 text-sm transition-colors"
             >
               {descricao.unidades.map((unidade) => (
                 <option key={unidade} value={unidade}>
