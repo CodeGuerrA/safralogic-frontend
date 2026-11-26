@@ -97,24 +97,26 @@ export function ManejoDoTalhao({ talhaoId, janela, nivelEscrito }: ManejoDoTalha
         )}
         {editando && (
           <span className="mt-3 flex flex-wrap items-center gap-2 font-normal">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              loading={salvar.isPending}
-              onClick={gravar}
-              aria-describedby={salvar.isError ? erroId : undefined}
-            >
-              Salvar manejo
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setEditando(false)}
-            >
-              Cancelar
-            </Button>
+            {/* Grupo só, colunas iguais: o principal cheio, o Cancelar com borda. */}
+            <span className="grid auto-cols-fr grid-flow-col gap-2">
+              <Button
+                type="button"
+                size="sm"
+                loading={salvar.isPending}
+                onClick={gravar}
+                aria-describedby={salvar.isError ? erroId : undefined}
+              >
+                Salvar manejo
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setEditando(false)}
+              >
+                Cancelar
+              </Button>
+            </span>
             {salvar.isError && (
               <span
                 id={erroId}

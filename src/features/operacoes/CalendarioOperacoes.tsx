@@ -147,7 +147,7 @@ export function CalendarioOperacoes({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1">
           <Button
-            variant="ghost"
+            variant="ghost" /* design-ok: botão só de ícone */
             size="icon"
             aria-label="Mês anterior"
             onClick={() => api()?.prev()}
@@ -155,7 +155,7 @@ export function CalendarioOperacoes({
             <ChevronLeft />
           </Button>
           <Button
-            variant="ghost"
+            variant="ghost" /* design-ok: botão só de ícone */
             size="icon"
             aria-label="Próximo mês"
             onClick={() => api()?.next()}
