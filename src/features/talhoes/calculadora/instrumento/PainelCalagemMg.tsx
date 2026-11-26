@@ -64,7 +64,7 @@ export function PainelCalagemMg({
     entradas.limingCrop,
   )
 
-  usePainelAoVivo({
+  const { erroDoPotassio } = usePainelAoVivo({
     chave: 'calagem-mg',
     talhaoId,
     camadaLaudoId,
@@ -95,6 +95,7 @@ export function PainelCalagemMg({
         alterar={alterar}
         erros={montagem.erros}
         exigidos={['aluminum']}
+        erroDoPotassio={erroDoPotassio}
       />
 
       <fieldset className={CLASSE_GRUPO}>
@@ -143,7 +144,9 @@ export function PainelCalagemMg({
             <option value="">
               {culturas.isError
                 ? 'Quadro indisponível: informe mt e X'
-                : 'Escolha para preencher mt e X'}
+                : culturas.data
+                  ? 'Escolha para preencher mt e X'
+                  : 'Carregando culturas'}
             </option>
             {porGrupo(culturas.data ?? []).map(([grupo, itens]) => (
               <optgroup key={grupo} label={grupo}>
@@ -174,7 +177,6 @@ export function PainelCalagemMg({
             valor={entradas.maxAluminumSaturation}
             aoMudar={(valor) => alterar({ maxAluminumSaturation: valor })}
             erro={montagem.erros.maxAluminumSaturation}
-            ajuda="A saturação por Al que a cultura suporta sem perder produção."
           />
           <Registrador
             id="mg-x"
@@ -184,7 +186,6 @@ export function PainelCalagemMg({
             valor={entradas.requiredCalciumMagnesium}
             aoMudar={(valor) => alterar({ requiredCalciumMagnesium: valor })}
             erro={montagem.erros.requiredCalciumMagnesium}
-            ajuda="O teor mínimo de Ca+Mg que a cultura exige no solo."
           />
         </div>
       </fieldset>

@@ -4,13 +4,16 @@ import { ApiError } from '@/api/client'
 import type { LeituraMetodo } from './Instrumento'
 import type { LeituraResultado } from './leituras'
 import {
+  ID_DO_CAMPO,
   ROTULO_CAMPO,
   ROTULO_PENDENCIA,
   type CampoNumerico,
+  type CampoPendente,
   type Montagem,
 } from './entradas'
-import { SalvarNoHistorico } from './SalvarNoHistorico'
-import { useCalculoAoVivo } from './useCalculoAoVivo'
+import { MENSAGEM_DE_FALHA_DO_CALCULO, useCalculoAoVivo } from './useCalculoAoVivo'
+import { CODIGO_DO_K_FORA_DA_FAIXA } from './potassio'
+import type { ItemDoResultado } from './Visor'
 
 interface UsePainelAoVivoParams<TEntrada, TResultado> {
   readonly chave: string
@@ -28,12 +31,17 @@ interface UsePainelAoVivoParams<TEntrada, TResultado> {
   readonly aoLer: (leitura: LeituraMetodo) => void
 }
 
-/** Só o erro da API tem mensagem pensada para o usuário; o resto ganha a genérica. */
+/** Só o erro 4xx da API tem mensagem pensada para a pessoa; o resto ganha a frase com a saída. */
 function mensagemDaGravacao(erro: unknown) {
-  return erro instanceof ApiError
+  return erro instanceof ApiError && erro.status >= 400 && erro.status < 500
     ? erro.message
-    : 'Não foi possível salvar o cálculo no histórico.'
+    : 'Não foi possível salvar o cálculo no histórico. Tente de novo.'
 }
+
+const comCampo = (campo: CampoPendente, rotulo: string): ItemDoResultado => ({
+  rotulo,
+  campoId: ID_DO_CAMPO[campo] ?? null,
+})
 
 /**
  * O ciclo de cada painel do instrumento: montar a entrada, calcular ao vivo,
@@ -51,7 +59,7 @@ export function usePainelAoVivo<TEntrada, TResultado>({
   aoLer,
 }: UsePainelAoVivoParams<TEntrada, TResultado>) {
   const queryClient = useQueryClient()
-  const { resultado, desatualizado, erro } = useCalculoAoVivo({
+  const { resultado, desatualizado, erro, tentarDeNovo, codigoDoErro } = useCalculoAoVivo({
     chave,
     entrada: montagem.entrada,
     calcular,
@@ -84,24 +92,27 @@ export function usePainelAoVivo<TEntrada, TResultado>({
       avisos: lido?.avisos ?? [],
       passos: lido?.passos ?? [],
       metodo: lido?.metodo ?? null,
-      pendencias: montagem.pendencias.map((campo) => ROTULO_PENDENCIA[campo]),
-      corrigir: (Object.keys(montagem.erros) as CampoNumerico[]).map(
-        (campo) => ROTULO_CAMPO[campo],
+      pendencias: montagem.pendencias.map((campo) =>
+        comCampo(campo, ROTULO_PENDENCIA[campo]),
+      ),
+      totalExigidos: montagem.totalExigidos,
+      corrigir: (Object.keys(montagem.erros) as CampoNumerico[]).map((campo) =>
+        comCampo(campo, ROTULO_CAMPO[campo]),
       ),
       desatualizado,
       erro,
-      acao: (
-        <SalvarNoHistorico
-          podeSalvar={pronto && !salvo && !isPending}
-          salvando={isPending}
-          salvo={salvo}
-          erro={erroGravacao}
-          aoSalvar={() => {
-            if (montagem.entrada !== null) mutate(montagem.entrada)
-          }}
-          linkHistorico={`/talhoes/${talhaoId}/calculadora/historico`}
-        />
-      ),
+      // "Tentar de novo" só faz sentido na falha técnica; a regra recusada pede corrigir o valor.
+      tentarDeNovo: erro === MENSAGEM_DE_FALHA_DO_CALCULO ? tentarDeNovo : undefined,
+      salvar: {
+        podeSalvar: pronto && !salvo && !isPending,
+        salvando: isPending,
+        salvo,
+        erro: erroGravacao,
+        aoSalvar: () => {
+          if (montagem.entrada !== null) mutate(montagem.entrada)
+        },
+        linkHistorico: `/talhoes/${talhaoId}/calculadora/historico`,
+      },
     }
   }, [
     resultado,
@@ -113,9 +124,15 @@ export function usePainelAoVivo<TEntrada, TResultado>({
     salvo,
     isPending,
     erroGravacao,
+    tentarDeNovo,
     mutate,
     talhaoId,
   ])
 
   useEffect(() => aoLer(leitura), [leitura, aoLer])
+
+  /** O K acima do limite do backend aparece no campo do K, não só no resultado. */
+  const erroDoPotassio =
+    codigoDoErro === CODIGO_DO_K_FORA_DA_FAIXA && erro !== null ? erro : null
+  return { erroDoPotassio }
 }

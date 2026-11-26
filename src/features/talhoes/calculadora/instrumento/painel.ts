@@ -23,10 +23,11 @@ export const ROTULO_UNIDADE_CATION: Record<UnidadeCation, string> = {
   MMOLC_DM3: 'mmolc/dm³',
 }
 
+/** Campo de escolha: 44 px, raio de controle e 16 px no toque (abaixo disso o iOS dá zoom na página). */
 export const CLASSE_SELECT =
-  'border-input bg-card focus-visible:border-primary h-11 w-full cursor-pointer rounded-lg border px-3 text-base transition-colors sm:text-sm'
+  'border-input bg-card focus-visible:border-primary rounded-controle h-11 w-full cursor-pointer border px-3 text-sm transition-colors pointer-coarse:text-base touch-manipulation disabled:cursor-not-allowed disabled:bg-muted'
 
 /** Grupo de campos do painel: título como legenda, régua fina entre grupos. */
 export const CLASSE_GRUPO =
-  'space-y-4 border-border border-t pt-5 first:border-t-0 first:pt-0'
+  'space-y-4 border-border border-t pt-5 first:border-t-0 first:pt-0 min-w-0'
 export const CLASSE_LEGENDA = 'text-foreground text-sm font-semibold'

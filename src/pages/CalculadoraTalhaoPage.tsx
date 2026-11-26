@@ -55,13 +55,13 @@ export function CalculadoraTalhaoPage() {
     carregando || (!!uf && regiao.isPending) || (!!talhao && padroes.isPending)
 
   return (
-    <div className="w-full max-w-7xl space-y-6 pb-24 lg:pb-0">
+    <div className="w-full max-w-7xl space-y-6">
       <CabecalhoDoTalhao
         talhaoId={talhaoId}
         talhao={talhao}
         fazenda={fazenda}
         trilha={[{ rotulo: 'Calculadora' }]}
-        titulo="Calculadora agronômica"
+        titulo={talhao ? `Calculadora do talhão ${talhao.name}` : 'Calculadora do talhão'}
         acao={
           <Link
             to={`/talhoes/${talhaoId}/calculadora/historico`}
@@ -74,13 +74,9 @@ export function CalculadoraTalhaoPage() {
       />
 
       {esperandoRegiao || !talhao ? (
-        <div className="grid gap-5 lg:grid-cols-12" aria-busy="true">
-          <div className="space-y-4 lg:col-span-7 xl:col-span-8">
-            <Skeleton className="rounded-cartao h-44 w-full" />
-            <Skeleton className="rounded-cartao h-14 w-full" />
-            <Skeleton className="rounded-cartao h-72 w-full" />
-          </div>
-          <Skeleton className="rounded-cartao h-80 w-full lg:col-span-5 xl:col-span-4" />
+        <div className="grid gap-5 xl:grid-cols-12" aria-busy="true">
+          <Skeleton className="rounded-cartao h-[32rem] w-full xl:col-span-7" />
+          <Skeleton className="rounded-cartao h-64 w-full xl:col-span-5" />
         </div>
       ) : (
         <CalculadoraTalhao

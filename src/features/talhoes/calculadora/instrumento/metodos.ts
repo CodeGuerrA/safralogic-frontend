@@ -42,3 +42,19 @@ export function teclasDaRegiao(
     .map((codigo) => TECLA_DO_METODO[codigo])
     .filter((tecla) => !!tecla)
 }
+
+/** Os três métodos de calagem, na ordem do controle segmentado. */
+export const METODOS_DE_CALAGEM = ['calagem', 'calagem-smp', 'calagem-mg'] as const satisfies readonly MetodoId[]
+
+export type MetodoDeCalagem = (typeof METODOS_DE_CALAGEM)[number]
+
+export function ehCalagem(metodo: MetodoId): metodo is MetodoDeCalagem {
+  return (METODOS_DE_CALAGEM as readonly MetodoId[]).includes(metodo)
+}
+
+/** Rótulo curto de cada método dentro do controle segmentado da calagem. */
+export const ROTULO_DA_CALAGEM: Record<MetodoDeCalagem, string> = {
+  calagem: 'Saturação V%',
+  'calagem-smp': 'Índice SMP',
+  'calagem-mg': 'Al e Ca+Mg',
+}

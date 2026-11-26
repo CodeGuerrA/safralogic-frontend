@@ -52,7 +52,7 @@ describe('leituraCalagem', () => {
   it('dose zero explica que não há calagem a fazer', () => {
     const leitura = leituraCalagem({ ...CALAGEM, dosePerHectareTons: '0.00' })
     expect(leitura.principal.nota).toBe(
-      'A saturação atual já alcança a desejada: não há calagem a fazer.',
+      'Não precisa de calagem: a saturação já está no alvo.',
     )
   })
 
@@ -80,7 +80,7 @@ describe('leituraCalagem', () => {
 
   it('sem área, o total diz o que falta', () => {
     const leitura = leituraCalagem({ ...CALAGEM, totalTons: undefined })
-    expect(leitura.secundarias.find((l) => l.rotulo === 'Total do talhão')).toMatchObject(
+    expect(leitura.secundarias.find((l) => l.rotulo === 'Total na área')).toMatchObject(
       {
         valor: undefined,
         nota: 'informe a área',

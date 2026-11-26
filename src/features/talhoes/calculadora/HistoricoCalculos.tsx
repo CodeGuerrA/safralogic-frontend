@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { codigoDoErro } from './instrumento/useCalculoAoVivo'
 import {
   BookOpen,
   Calculator,
@@ -17,7 +18,6 @@ import {
 } from '@/api/recursos'
 import { ROTULO_METODO } from '@/api/tipos'
 import type { CalculoAgronomico } from '@/api/tipos'
-import { ApiError } from '@/api/client'
 import { salvarBlobComoArquivo } from '@/lib/arquivo'
 import { fixarCasas, formatarDataHora, formatarDecimal } from '@/lib/formatadores'
 import { Badge } from '@/components/ui/badge'
@@ -69,6 +69,19 @@ function nomePdf(calculo: CalculoAgronomico): string {
   return `recomendacao-calculo-${calculo.id}.pdf`
 }
 
+/** O texto da API não vai cru para a tela: só o `code` conhecido ganha frase própria. */
+const FRASE_POR_CODIGO: Readonly<Record<string, string>> = {
+  'agro-calculation.not-found': 'Este cálculo já não existe. Feche e atualize a lista.',
+}
+
+function mensagemDaExclusao(erro: unknown) {
+  const codigo = codigoDoErro(erro)
+  return (
+    (codigo && FRASE_POR_CODIGO[codigo]) ||
+    'Não foi possível excluir o cálculo. Tente de novo.'
+  )
+}
+
 export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
   const queryClient = useQueryClient()
   const [pagina, setPagina] = useState(0)
@@ -114,9 +127,7 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
       await queryClient.invalidateQueries({ queryKey: ['calculos-agronomicos', talhaoId] })
       setAlvoExclusao(null)
     } catch (error) {
-      setErroExclusao(
-        error instanceof ApiError ? error.message : 'Não foi possível excluir o cálculo.',
-      )
+      setErroExclusao(mensagemDaExclusao(error))
     } finally {
       setExcluindo(false)
     }
@@ -221,15 +232,14 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
                 <div className="flex items-center gap-1">
                   <Button
                     variant="secondary"
-                    size="sm"
+                    size="icon"
                     aria-label={`Ver PDF do cálculo de ${ROTULO_METODO[calculo.method]}`}
                     onClick={() => setPreviewAlvo(calculo)}
                   >
                     <Eye aria-hidden />
-                    Ver PDF
                   </Button>
                   <Button
-                    variant="ghost"
+                    variant="secondary"
                     size="icon"
                     aria-label={`Baixar PDF do cálculo de ${ROTULO_METODO[calculo.method]}`}
                     disabled={baixando !== null}
@@ -249,7 +259,7 @@ export function HistoricoCalculos({ talhaoId }: { readonly talhaoId: number }) {
                     )}
                   </Button>
                   <Button
-                    variant="ghost"
+                    variant="secondary"
                     size="icon"
                     aria-label={`Excluir cálculo de ${ROTULO_METODO[calculo.method]}`}
                     onClick={() => setAlvoExclusao(calculo)}

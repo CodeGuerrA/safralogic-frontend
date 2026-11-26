@@ -70,7 +70,7 @@ describe('gesso pela CT 32 ou pelo Boletim 100', () => {
   it('em SP abre no Boletim 100, marcado como método da região, sem o ciclo da CT 32', async () => {
     const usuario = userEvent.setup()
     renderizar('SP', 'GYPSUM_BOLETIM_100')
-    await usuario.click(screen.getByRole('tab', { name: /Gesso/ }))
+    await usuario.click(screen.getByRole('radio', { name: /^Gesso/ }))
 
     const boletim = screen.getByRole('radio', { name: /Boletim 100/ })
     expect(boletim).toBeChecked()
@@ -83,7 +83,7 @@ describe('gesso pela CT 32 ou pelo Boletim 100', () => {
   it('a cultura mostra o limite do manual e o cálculo vai pelo Boletim 100', async () => {
     const usuario = userEvent.setup()
     renderizar('SP', 'GYPSUM_BOLETIM_100')
-    await usuario.click(screen.getByRole('tab', { name: /Gesso/ }))
+    await usuario.click(screen.getByRole('radio', { name: /^Gesso/ }))
 
     await usuario.type(screen.getByRole('textbox', { name: /^Teor de argila/ }), '600')
     await usuario.selectOptions(screen.getByLabelText('Unidade da argila'), 'G_KG')
@@ -126,7 +126,7 @@ describe('gesso pela CT 32 ou pelo Boletim 100', () => {
   it('trocar para a CT 32 mostra o ciclo e calcula pela CT 32 com a mesma argila', async () => {
     const usuario = userEvent.setup()
     renderizar('SP', 'GYPSUM_BOLETIM_100')
-    await usuario.click(screen.getByRole('tab', { name: /Gesso/ }))
+    await usuario.click(screen.getByRole('radio', { name: /^Gesso/ }))
     await usuario.type(screen.getByRole('textbox', { name: /^Teor de argila/ }), '35')
 
     await usuario.click(screen.getByRole('radio', { name: /Circular Técnica 32/ }))
@@ -145,7 +145,7 @@ describe('gesso pela CT 32 ou pelo Boletim 100', () => {
   it('fora de SP abre na CT 32 como método da região', async () => {
     const usuario = userEvent.setup()
     renderizar('MG', 'GYPSUM_CLAY_CONTENT')
-    await usuario.click(screen.getByRole('tab', { name: /Gesso/ }))
+    await usuario.click(screen.getByRole('radio', { name: /^Gesso/ }))
 
     const ct32 = screen.getByRole('radio', { name: /Circular Técnica 32/ })
     expect(ct32).toBeChecked()
@@ -159,7 +159,7 @@ describe('gesso pela CT 32 ou pelo Boletim 100', () => {
     const usuario = userEvent.setup()
     api.salvarGessagemBoletim100.mockResolvedValue({} as never)
     renderizar('SP', 'GYPSUM_BOLETIM_100')
-    await usuario.click(screen.getByRole('tab', { name: /Gesso/ }))
+    await usuario.click(screen.getByRole('radio', { name: /^Gesso/ }))
     await usuario.type(screen.getByRole('textbox', { name: /^Teor de argila/ }), '60')
 
     const salvar = await screen.findByRole('button', { name: 'Salvar no histórico' })
@@ -181,7 +181,7 @@ describe('gesso pela CT 32 ou pelo Boletim 100', () => {
     const usuario = userEvent.setup()
     api.listarCulturasGessoBoletim100.mockRejectedValue(new Error('fora do ar'))
     renderizar('SP', 'GYPSUM_BOLETIM_100')
-    await usuario.click(screen.getByRole('tab', { name: /Gesso/ }))
+    await usuario.click(screen.getByRole('radio', { name: /^Gesso/ }))
     await usuario.type(screen.getByRole('textbox', { name: /^Teor de argila/ }), '60')
 
     expect(

@@ -9,6 +9,7 @@ import { PainelCalagemSmp } from './PainelCalagemSmp'
 import { PainelGessagem } from './PainelGessagem'
 import { comoDigitado, entradasIniciais, type EntradasCalculadora } from './entradas'
 import type { MetodoId } from './metodos'
+import { UNIDADE_DO_K_DO_LAUDO } from './potassio'
 import type { PropsPainel } from './painel'
 
 interface CalculadoraTalhaoProps {
@@ -43,6 +44,7 @@ function teoresDaCamada(camada: CamadaAnalise): Partial<EntradasCalculadora> {
     calcium: comoDigitado(camada.calcium),
     magnesium: comoDigitado(camada.magnesium),
     potassium: comoDigitado(camada.potassium),
+    potassiumUnit: UNIDADE_DO_K_DO_LAUDO,
     sodium: comoDigitado(camada.sodium),
     aluminum: comoDigitado(camada.aluminum),
     potentialAcidity: comoDigitado(camada.potentialAcidity),
@@ -81,7 +83,7 @@ export function CalculadoraTalhao({
   return (
     <Instrumento
       metodosDaRegiao={metodosDaRegiao}
-      laudo={
+      origem={
         <SeletorAnaliseExtraida
           idPrefixo="calculadora"
           talhaoId={talhaoId}

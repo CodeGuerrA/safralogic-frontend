@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { TriangleAlert } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { formatarDecimal } from '@/lib/formatadores'
+import { ROTULO_TOTAL_NA_AREA } from './rotulosDoResultado'
 
 export interface LeituraVisor {
   readonly rotulo: string
@@ -12,23 +14,36 @@ export interface LeituraVisor {
   readonly nota?: string
 }
 
+/** Um dado que falta ou precisa de correção, com o campo para onde o foco vai ao tocar nele. */
+export interface ItemDoResultado {
+  readonly rotulo: string
+  /** Id do campo na tela; nulo quando o item não tem campo próprio (some o link). */
+  readonly campoId: string | null
+}
+
 interface VisorProps {
   readonly metodo: string
   readonly principal: LeituraVisor | null
   readonly secundarias: readonly LeituraVisor[]
   /** Campos que faltam para calcular, em linguagem do laudo. */
-  readonly pendencias: readonly string[]
+  readonly pendencias: readonly ItemDoResultado[]
+  /** Quantos dados o método exige no total ("Faltam 3 de 7 teores"). */
+  readonly totalExigidos: number
+  /** Como chamar o que falta: "teores" nos métodos da amostra, "dados" nos que pedem mais. */
+  readonly substantivo: 'teores' | 'dados'
   /** Campos preenchidos com valor que não serve (fora do limite, mal digitado). */
-  readonly corrigir: readonly string[]
+  readonly corrigir: readonly ItemDoResultado[]
   /** Avisos do backend que mudam a leitura da recomendação. */
   readonly avisos: readonly string[]
   /** Há um cálculo novo a caminho: o número atual está velho. */
   readonly desatualizado: boolean
   readonly erro: string | null
+  /** Chama o cálculo de novo; só existe quando o erro é de rede ou do servidor. */
+  readonly aoTentarDeNovo?: () => void
 }
 
-/** Curva assinatura do instrumento (Corporate): decisiva, sem rebote. */
-const CURVA = [0.2, 0, 0, 1] as const
+/** Entrada e troca do número: 160 ms, curva forte; a saída é cerca de 70% disso. */
+const CURVA = [0.23, 1, 0.32, 1] as const
 
 function numero(valor: LeituraVisor['valor']): number | null {
   if (valor === null || valor === undefined || valor === '') return null
@@ -69,7 +84,7 @@ function useVariacao(valor: LeituraVisor['valor']) {
   return variacao
 }
 
-/** Desliza 4 px na direção da mudança; sem movimento, troca no lugar. */
+/** Desliza 4 px na direção da mudança; sem movimento, só a opacidade troca. */
 function deslocamentoDaTroca(semMovimento: boolean | null, variacao: Variacao | null) {
   if (semMovimento) return 0
   return variacao?.subiu === false ? -4 : 4
@@ -82,21 +97,73 @@ function fraseParaLeitor(leitura: LeituraVisor) {
   return `${leitura.rotulo}: ${formatarDecimal(leitura.valor)}${unidade}${nota}`
 }
 
+/**
+ * A frase só muda quando o número muda de verdade: durante o recálculo ela fica
+ * como estava, para o leitor de tela não repetir o mesmo valor a cada 300 ms (M5).
+ */
+function useFraseAnunciada(frase: string, desatualizado: boolean) {
+  const [anunciada, setAnunciada] = useState(frase)
+  useEffect(() => {
+    if (!desatualizado) setAnunciada(frase)
+  }, [frase, desatualizado])
+  return anunciada
+}
+
+/** Leva o foco ao campo que falta, para a pessoa continuar de onde parou (Zeigarnik). */
+function irAoCampo(campoId: string) {
+  const campo = document.getElementById(campoId)
+  if (!campo) return
+  campo.scrollIntoView({ block: 'center' })
+  campo.focus({ preventScroll: true })
+}
+
+function ListaDeCampos({
+  itens,
+  rotuloDaLista,
+}: {
+  readonly itens: readonly ItemDoResultado[]
+  readonly rotuloDaLista: string
+}) {
+  return (
+    <ul aria-label={rotuloDaLista} className="mt-2">
+      {itens.map((item) => (
+        <li key={item.rotulo} className="flex items-center">
+          {item.campoId ? (
+            <a
+              href={`#${item.campoId}`}
+              onClick={(evento) => {
+                evento.preventDefault()
+                irAoCampo(item.campoId!)
+              }}
+              className="text-visor-foreground hover-fino:hover:text-visor-accent rounded-dica inline-flex min-h-11 items-center text-sm underline underline-offset-4 xl:min-h-8"
+            >
+              {item.rotulo}
+            </a>
+          ) : (
+            <span className="text-visor-foreground flex min-h-11 items-center text-sm xl:min-h-8">{item.rotulo}</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 interface LeituraPrincipalProps {
   readonly principal: LeituraVisor
+  readonly totalNaArea: LeituraVisor | null
   readonly desatualizado: boolean
   readonly deslocamento: number
   readonly variacao: Variacao | null
-  readonly semMovimento: boolean | null
 }
 
 function LeituraPrincipal({
   principal,
+  totalNaArea,
   desatualizado,
   deslocamento,
   variacao,
-  semMovimento,
 }: LeituraPrincipalProps) {
+  const anunciada = useFraseAnunciada(fraseParaLeitor(principal), desatualizado)
   return (
     <div className="mt-3">
       <p className="text-visor-muted text-sm">{principal.rotulo}</p>
@@ -106,24 +173,25 @@ function LeituraPrincipal({
        * o que entra coexistem por ~120 ms e seriam lidos juntos.
        */}
       <span aria-live="polite" className="sr-only">
-        {fraseParaLeitor(principal)}
+        {anunciada}
       </span>
-      <div className="mt-1 flex items-baseline gap-2" aria-hidden>
-        <span
-          className={`relative inline-flex text-5xl font-semibold tracking-tight tabular-nums transition-opacity duration-200 sm:text-6xl ${desatualizado ? 'opacity-60' : 'opacity-100'}`}
-        >
+      <div className="mt-1 flex flex-wrap items-baseline gap-x-2" aria-hidden>
+        <span className="relative inline-flex text-5xl leading-[1.05] font-semibold tracking-[-0.02em] tabular-nums sm:text-6xl">
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span
               key={String(principal.valor)}
-              initial={{ opacity: 0, y: deslocamento }}
+              initial={{
+                opacity: 0,
+                transform: `translateY(${deslocamento}px)`,
+              }}
               animate={{
                 opacity: 1,
-                y: 0,
-                transition: { duration: 0.18, ease: CURVA },
+                transform: 'translateY(0px)',
+                transition: { duration: 0.16, ease: CURVA },
               }}
               exit={{
                 opacity: 0,
-                y: -deslocamento,
+                transform: `translateY(${-deslocamento}px)`,
                 transition: { duration: 0.12, ease: 'easeIn' },
               }}
             >
@@ -132,7 +200,7 @@ function LeituraPrincipal({
           </AnimatePresence>
         </span>
         {principal.unidade && (
-          <span data-principal-unidade className="text-visor-muted text-lg">
+          <span data-principal-unidade className="text-visor-muted text-lg font-normal">
             {principal.unidade}
           </span>
         )}
@@ -140,12 +208,8 @@ function LeituraPrincipal({
           {variacao && (
             <motion.span
               key={variacao.texto}
-              initial={{ opacity: 0, scale: semMovimento ? 1 : 0.96 }}
-              animate={{
-                opacity: 1,
-                scale: 1,
-                transition: { duration: 0.18, ease: CURVA },
-              }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: { duration: 0.16, ease: CURVA } }}
               exit={{ opacity: 0, transition: { duration: 0.12 } }}
               className="border-visor-line text-visor-accent ml-1 rounded-full border px-2 py-0.5 text-xs font-medium tabular-nums"
             >
@@ -154,10 +218,16 @@ function LeituraPrincipal({
           )}
         </AnimatePresence>
       </div>
+      {totalNaArea && totalNaArea.valor !== null && totalNaArea.valor !== undefined && (
+        <p className="text-visor-foreground mt-2 text-base tabular-nums" aria-hidden>
+          {totalNaArea.rotulo}: {formatarDecimal(totalNaArea.valor)}
+          {totalNaArea.unidade && ` ${totalNaArea.unidade}`}
+        </p>
+      )}
       {principal.nota && (
         <p
           aria-hidden
-          className="text-visor-muted mt-2 max-w-prose text-sm leading-relaxed"
+          className="text-visor-foreground mt-2 max-w-prose text-sm leading-relaxed font-medium"
         >
           {principal.nota}
         </p>
@@ -166,88 +236,120 @@ function LeituraPrincipal({
   )
 }
 
-/** Sem número ainda: o traço e o que falta informar ou corrigir. */
+function textoDoQueFalta(faltam: number, total: number, substantivo: string) {
+  const comeco = faltam === 1 ? 'Falta' : 'Faltam'
+  return total >= faltam ? `${comeco} ${faltam} de ${total} ${substantivo}` : `${comeco} ${faltam} ${substantivo}`
+}
+
+/** Sem número ainda: o que falta, com a contagem, e o que corrigir, cada um levando ao campo. */
 function SemLeitura({
   pendencias,
+  totalExigidos,
+  substantivo,
   corrigir,
-}: {
-  readonly pendencias: readonly string[]
-  readonly corrigir: readonly string[]
-}) {
+}: Pick<VisorProps, 'pendencias' | 'totalExigidos' | 'substantivo' | 'corrigir'>) {
   return (
     <div className="mt-3">
-      <p
-        className="text-visor-foreground/90 text-5xl font-semibold sm:text-6xl"
-        aria-hidden
-      >
-        —
-      </p>
-      {pendencias.length > 0 && (
-        <p className="text-visor-muted mt-2 text-sm leading-relaxed">
-          Falta informar: {pendencias.join(', ')}
-        </p>
+      {pendencias.length > 0 ? (
+        <>
+          <p className="text-visor-foreground text-2xl leading-tight font-semibold tabular-nums">
+            {textoDoQueFalta(pendencias.length, totalExigidos, substantivo)}
+          </p>
+          <ListaDeCampos itens={pendencias} rotuloDaLista="O que falta informar" />
+        </>
+      ) : (
+        corrigir.length === 0 && (
+          <p className="text-visor-muted text-sm leading-relaxed">Calculando…</p>
+        )
       )}
       {corrigir.length > 0 && (
-        <p className="text-visor-warning mt-1 text-sm leading-relaxed">
-          Corrija: {corrigir.join(', ')}
-        </p>
+        <div className="mt-3">
+          <p className="text-visor-warning text-sm font-medium">Corrija</p>
+          <ListaDeCampos itens={corrigir} rotuloDaLista="O que corrigir" />
+        </div>
       )}
     </div>
   )
 }
 
 /**
- * O visor do instrumento: o número que o agrônomo leva para a recomendação,
+ * O resultado do cálculo: o número que o agrônomo leva para a recomendação,
  * grande e ao vivo. É o único bloco escuro da tela, de propósito.
  *
  * O número nunca "conta" até o valor novo (odômetro atrapalha a leitura exata):
  * troca de uma vez, deslizando 4 px na direção da mudança. Enquanto o backend
- * recalcula, o número atual esmaece e uma linha fina corre no topo.
+ * recalcula, o texto "Recalculando" aparece e uma linha fina corre no topo; o
+ * número continua legível, sem opacidade.
  */
 export function Visor({
   metodo,
   principal,
   secundarias,
   pendencias,
+  totalExigidos,
+  substantivo,
   corrigir,
   avisos,
   desatualizado,
   erro,
+  aoTentarDeNovo,
 }: VisorProps) {
   const semMovimento = useReducedMotion()
   const variacao = useVariacao(principal?.valor)
   const deslocamento = deslocamentoDaTroca(semMovimento, variacao)
+  const totalNaArea = secundarias.find((leitura) => leitura.rotulo === ROTULO_TOTAL_NA_AREA) ?? null
+  const demais = secundarias.filter((leitura) => leitura !== totalNaArea)
 
   return (
     <section
       aria-label={metodo}
       aria-busy={desatualizado}
-      className="bg-visor text-visor-foreground rounded-cartao relative overflow-hidden px-5 pt-5 pb-4 shadow-[0_12px_32px_-12px_rgb(11_46_34/0.55)] sm:px-7 sm:pt-6"
+      className="bg-visor text-visor-foreground rounded-cartao relative overflow-hidden px-5 pt-5 pb-5 sm:px-7 sm:pt-6"
     >
       {desatualizado && (
         <span
           aria-hidden
-          className={`bg-visor-accent absolute inset-x-0 top-0 h-0.5 ${semMovimento ? 'opacity-60' : 'origin-left animate-[visor-recalculo_1.1s_cubic-bezier(0.2,0,0,1)_infinite]'}`}
+          className={`bg-visor-accent absolute inset-x-0 top-0 h-0.5 ${semMovimento ? '' : 'origin-left animate-[visor-recalculo_1.1s_cubic-bezier(0.2,0,0,1)_infinite]'}`}
         />
       )}
 
-      <p className="text-visor-muted text-sm font-medium">{metodo}</p>
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-visor-muted text-sm font-medium">{metodo}</p>
+        {desatualizado && principal && !erro && (
+          <p className="text-visor-muted shrink-0 text-xs">Recalculando</p>
+        )}
+      </div>
 
       {erro && (
-        <p role="alert" className="text-visor-warning mt-4 text-base leading-relaxed">
-          {erro}
-        </p>
+        <div role="alert" className="mt-4">
+          <p className="text-visor-warning text-base leading-relaxed">{erro}</p>
+          {aoTentarDeNovo && (
+            <Button variant="secondary" className="mt-3" onClick={aoTentarDeNovo}>
+              Tentar de novo
+            </Button>
+          )}
+          {corrigir.length > 0 && (
+            <ListaDeCampos itens={corrigir} rotuloDaLista="O que corrigir" />
+          )}
+        </div>
       )}
       {!erro && principal && (
         <LeituraPrincipal
           principal={principal}
+          totalNaArea={totalNaArea}
           desatualizado={desatualizado}
           deslocamento={deslocamento}
           variacao={variacao}
-          semMovimento={semMovimento}
         />
       )}
-      {!erro && !principal && <SemLeitura pendencias={pendencias} corrigir={corrigir} />}
+      {!erro && !principal && (
+        <SemLeitura
+          pendencias={pendencias}
+          totalExigidos={totalExigidos}
+          substantivo={substantivo}
+          corrigir={corrigir}
+        />
+      )}
 
       {!erro && avisos.length > 0 && (
         <div aria-live="polite">
@@ -268,14 +370,12 @@ export function Visor({
         </div>
       )}
 
-      {principal && !erro && secundarias.length > 0 && (
-        <dl className="border-visor-line mt-5 grid grid-cols-2 gap-x-6 gap-y-3 border-t pt-4 sm:grid-cols-3">
-          {secundarias.map((leitura) => (
+      {principal && !erro && demais.length > 0 && (
+        <dl className="border-visor-line mt-5 grid grid-cols-2 gap-x-6 gap-y-3 border-t pt-4 sm:grid-cols-3 xl:grid-cols-2">
+          {demais.map((leitura) => (
             <div key={leitura.rotulo} className="min-w-0">
               <dt className="text-visor-muted text-xs">{leitura.rotulo}</dt>
-              <dd
-                className={`mt-0.5 text-lg font-medium tabular-nums transition-opacity duration-200 ${desatualizado ? 'opacity-60' : ''}`}
-              >
+              <dd className="mt-0.5 text-lg font-medium tabular-nums">
                 {leitura.valor === null || leitura.valor === undefined ? (
                   <span className="text-visor-muted text-sm font-normal">
                     não calculado

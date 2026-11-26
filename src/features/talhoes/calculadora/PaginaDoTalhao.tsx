@@ -42,7 +42,7 @@ export function CabecalhoDoTalhao({
       />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-titulo font-semibold text-balance">{titulo}</h1>
+          <h1 className="text-titulo font-semibold text-balance break-words">{titulo}</h1>
         </div>
         {acao && <div className="shrink-0 *:w-full sm:*:w-auto">{acao}</div>}
       </div>

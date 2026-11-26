@@ -61,7 +61,7 @@ export function PainelGessagem(props: PropsPainel) {
           {MANUAIS.map((manual) => (
             <label
               key={manual.id}
-              className="border-border bg-card has-checked:border-primary has-checked:bg-primary/5 flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-2.5 transition-[border-color,background-color] duration-150"
+              className="border-border bg-card has-checked:border-primary has-checked:bg-primary/5 flex min-h-14 cursor-pointer items-start gap-3 rounded-controle border px-3.5 py-2.5 transition-[transform,border-color,background-color] duration-(--duracao-aperto) ease-out active:scale-[0.97] motion-reduce:active:scale-100"
             >
               <input
                 type="radio"
@@ -218,7 +218,7 @@ function GessoBoletim100({
               <option value="">
                 {culturas.isError
                   ? 'Lista indisponível: vale o critério geral'
-                  : 'Carregando…'}
+                  : 'Carregando culturas'}
               </option>
             )}
             {culturas.data?.map((c) => (
@@ -287,7 +287,6 @@ function CamposGesso({
             valor={entradas.areaHectares}
             aoMudar={(valor) => alterar({ areaHectares: valor })}
             erro={erros.areaHectares}
-            ajuda="Vem do cadastro do talhão; dá o total a comprar."
           />
         </div>
       </fieldset>
@@ -299,7 +298,7 @@ function CamposGesso({
         <p className="text-muted-foreground text-xs leading-relaxed">
           Opcionais, mas sem eles a indicação fica indefinida — nunca “não precisa”.
         </p>
-        <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2 2xl:grid-cols-3">
           <Registrador
             id="gesso-m"
             rotulo="Saturação por alumínio (m)"
