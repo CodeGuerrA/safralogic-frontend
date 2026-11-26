@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import { useTelaLarga } from './useTelaLarga'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import path from 'node:path'
+import { LARGURA_DA_TELA_LARGA, useTelaLarga } from './useTelaLarga'
+
+/* O vitest não carrega CSS como texto; a leitura é direta do arquivo. */
+const temaDoTailwind = readFileSync(createRequire(import.meta.url).resolve('tailwindcss/theme.css'), 'utf8')
+const cssDoApp = readFileSync(path.resolve(import.meta.dirname, '../index.css'), 'utf8')
 
 const matchMediaOriginal = globalThis.matchMedia
 
@@ -73,5 +80,22 @@ describe('useTelaLarga', () => {
     const tela = simularTela(true)
     renderHook(() => useTelaLarga())
     expect(tela.consultas).toContain('(min-width: 1280px)')
+  })
+})
+
+/*
+ * As classes `xl:` do Instrumento (Tailwind) e a consulta deste hook precisam cortar na
+ * mesma largura, senão a barra fixa e o botão de salvar aparecem juntos (ou nenhum). O
+ * Tailwind guarda o corte em rem; aqui se trava a igualdade com a constante em px.
+ */
+describe('corte de tela larga', () => {
+  it('igualaOBreakpointXlDoTailwind', () => {
+    const rem = /--breakpoint-xl:\s*([\d.]+)rem/.exec(temaDoTailwind)?.[1]
+    expect(rem).toBeDefined()
+    expect(Number(rem) * 16).toBe(LARGURA_DA_TELA_LARGA)
+  })
+
+  it('oAppNaoRedefineOBreakpointXl', () => {
+    expect(cssDoApp).not.toMatch(/--breakpoint-xl\s*:/)
   })
 })
