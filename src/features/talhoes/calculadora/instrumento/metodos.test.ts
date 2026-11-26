@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { teclasDaRegiao } from './metodos'
+import { descricaoDoMetodo, teclasDaRegiao } from './metodos'
 
 describe('teclasDaRegiao', () => {
   it('MG indica os dois métodos, o padrão primeiro', () => {
@@ -21,5 +21,12 @@ describe('teclasDaRegiao', () => {
   it('região indefinida não sugere tecla', () => {
     expect(teclasDaRegiao({ limingMethod: null, acceptedLimingMethods: [] })).toEqual([])
     expect(teclasDaRegiao(undefined)).toEqual([])
+  })
+})
+
+describe('descricaoDoMetodo', () => {
+  it('juntaORotuloEADescricaoDoMetodo', () => {
+    expect(descricaoDoMetodo('calagem')).toBe('Calagem V%: Saturação por bases')
+    expect(descricaoDoMetodo('gessagem')).toBe('Gesso: Pelo teor de argila')
   })
 })

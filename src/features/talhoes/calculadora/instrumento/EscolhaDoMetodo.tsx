@@ -26,11 +26,14 @@ const GRUPOS: readonly { id: string; titulo: string; opcoes: readonly OpcaoDeCim
   { id: 'recomendar', titulo: 'Recomendar a correção', opcoes: ['calagem', 'gessagem'] },
 ]
 
-const TEXTO_DA_OPCAO: Record<OpcaoDeCima, { rotulo: string; descricao: string }> = {
-  indices: { rotulo: 'Índices', descricao: 'SB, CTC, V%, m% e PST' },
-  balanco: { rotulo: 'Balanço', descricao: 'Relações e participação na CTC' },
-  calagem: { rotulo: 'Calagem', descricao: 'Quanto calcário aplicar' },
-  gessagem: { rotulo: 'Gesso', descricao: 'Pelo teor de argila' },
+/**
+ * Rótulo e descrição de cada opção de cima. Índices, Balanço e Gesso vêm de `METODOS`
+ * (fonte única); só a Calagem tem texto próprio, porque no topo ela reúne os três métodos.
+ */
+function textoDaOpcao(opcao: OpcaoDeCima): { rotulo: string; descricao: string } {
+  if (opcao === 'calagem') return { rotulo: 'Calagem', descricao: 'Quanto calcário aplicar' }
+  const { rotulo, descricao } = METODOS.find((metodo) => metodo.id === opcao)!
+  return { rotulo, descricao }
 }
 
 /** Setas andam em círculo; Home e End vão às pontas. Outra tecla não move. */
@@ -68,15 +71,16 @@ export function EscolhaDoMetodo({ ativo, sugeridos, aoEscolher }: EscolhaDoMetod
   const opcaoAtiva: OpcaoDeCima = ehCalagem(ativo) ? 'calagem' : (ativo as OpcaoDeCima)
   const padraoDaCalagem: MetodoDeCalagem =
     (sugeridos.find(ehCalagem) as MetodoDeCalagem | undefined) ?? 'calagem'
-  const ultimaCalagem = useRef<MetodoDeCalagem>(padraoDaCalagem)
-  if (ehCalagem(ativo)) ultimaCalagem.current = ativo
+  /** O método de calagem que valia da última vez, para voltar a ele ao reabrir a Calagem. */
+  const [ultimaCalagem, setUltimaCalagem] = useState<MetodoDeCalagem>(padraoDaCalagem)
+  if (ehCalagem(ativo) && ativo !== ultimaCalagem) setUltimaCalagem(ativo)
   /** O indicador só desliza depois de um clique; pela seta do teclado, troca na hora. */
   const [deslizar, setDeslizar] = useState(false)
   const opcoes = useRef<(HTMLButtonElement | null)[]>([])
   const segmentos = useRef<(HTMLButtonElement | null)[]>([])
 
   function escolherDeCima(opcao: OpcaoDeCima) {
-    aoEscolher(opcao === 'calagem' ? ultimaCalagem.current : opcao)
+    aoEscolher(opcao === 'calagem' ? ultimaCalagem : opcao)
   }
 
   function aoTeclarEmCima(evento: React.KeyboardEvent, indice: number) {
@@ -110,7 +114,7 @@ export function EscolhaDoMetodo({ ativo, sugeridos, aoEscolher }: EscolhaDoMetod
               {grupo.opcoes.map((opcao) => {
                 const indice = OPCOES_DE_CIMA.indexOf(opcao)
                 const selecionado = opcao === opcaoAtiva
-                const texto = TEXTO_DA_OPCAO[opcao]
+                const texto = textoDaOpcao(opcao)
                 return (
                   <button
                     key={opcao}
@@ -157,17 +161,21 @@ export function EscolhaDoMetodo({ ativo, sugeridos, aoEscolher }: EscolhaDoMetod
           <div
             role="radiogroup"
             aria-labelledby="grupo-calagem"
-            className="bg-muted border-border rounded-controle relative grid grid-cols-3 border p-1"
+            className="bg-muted border-border rounded-controle relative grid border p-1"
+            style={{ gridTemplateColumns: `repeat(${METODOS_DE_CALAGEM.length}, minmax(0, 1fr))` }}
           >
             <span
               aria-hidden
               data-indicador
               className={cn(
-                'bg-card border-border rounded-dica pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] border',
+                'bg-card border-border rounded-dica pointer-events-none absolute inset-y-1 left-1 border',
                 deslizar &&
                   'transition-transform duration-(--duracao-abre) ease-forte motion-reduce:transition-none',
               )}
-              style={{ transform: `translateX(${indiceDoSegmento * 100}%)` }}
+              style={{
+                width: `calc((100% - 0.5rem) / ${METODOS_DE_CALAGEM.length})`,
+                transform: `translateX(${indiceDoSegmento * 100}%)`,
+              }}
             />
             {METODOS_DE_CALAGEM.map((metodo, indice) => {
               const selecionado = metodo === ativo
@@ -202,10 +210,4 @@ export function EscolhaDoMetodo({ ativo, sugeridos, aoEscolher }: EscolhaDoMetod
       )}
     </div>
   )
-}
-
-/** Descrição curta de cada método, usada no nome do resultado quando o backend ainda não respondeu. */
-export function descricaoDoMetodo(metodo: MetodoId): string {
-  const encontrado = METODOS.find((m) => m.id === metodo)!
-  return `${encontrado.rotulo}: ${encontrado.descricao}`
 }

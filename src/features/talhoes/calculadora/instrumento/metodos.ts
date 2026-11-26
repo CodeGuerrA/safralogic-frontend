@@ -58,3 +58,9 @@ export const ROTULO_DA_CALAGEM: Record<MetodoDeCalagem, string> = {
   'calagem-smp': 'Índice SMP',
   'calagem-mg': 'Al e Ca+Mg',
 }
+
+/** Descrição curta de cada método, usada no nome do resultado quando o backend ainda não respondeu. */
+export function descricaoDoMetodo(metodo: MetodoId): string {
+  const encontrado = METODOS.find((m) => m.id === metodo)!
+  return `${encontrado.rotulo}: ${encontrado.descricao}`
+}
