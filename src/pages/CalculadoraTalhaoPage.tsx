@@ -1,3 +1,4 @@
+import { tituloDaCalculadora } from '@/features/talhoes/calculadora/tituloDaCalculadora'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { History } from 'lucide-react'
@@ -61,7 +62,7 @@ export function CalculadoraTalhaoPage() {
         talhao={talhao}
         fazenda={fazenda}
         trilha={[{ rotulo: 'Calculadora' }]}
-        titulo={talhao ? `Calculadora do talhão ${talhao.name}` : 'Calculadora do talhão'}
+        titulo={tituloDaCalculadora(talhao?.name)}
         acao={
           <Link
             to={`/talhoes/${talhaoId}/calculadora/historico`}
