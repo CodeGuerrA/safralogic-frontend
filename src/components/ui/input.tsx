@@ -14,7 +14,7 @@ export function Input({ className, invalid, ...props }: InputProps) {
     <input
       aria-invalid={invalid || undefined}
       className={cn(
-        'bg-card placeholder:text-muted-foreground h-11 w-full rounded-lg border px-3 text-sm transition-colors',
+        'bg-card placeholder:text-muted-foreground h-11 w-full rounded-controle border px-3 text-sm transition-colors',
         'disabled:cursor-not-allowed disabled:opacity-60',
         invalid
           ? 'border-destructive'

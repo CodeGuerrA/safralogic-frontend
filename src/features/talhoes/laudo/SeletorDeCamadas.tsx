@@ -48,7 +48,7 @@ export function SeletorDeCamadas({ lista, camada, rascunhos, aoEscolher }: Selet
           id="linha-do-laudo"
           value={String(lista.indexOf(camada))}
           onChange={(e) => aoEscolher(Number(e.target.value))}
-          className="border-input bg-card focus-visible:border-primary h-11 w-full rounded-lg border px-3 text-sm transition-colors"
+          className="border-input bg-card focus-visible:border-primary h-11 w-full rounded-controle border px-3 text-sm transition-colors"
         >
           {lista.map((c, indice) => (
             <option key={c.id} value={String(indice)}>

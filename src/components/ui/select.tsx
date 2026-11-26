@@ -37,7 +37,7 @@ export function SelectTrigger({
   return (
     <Primitiva.Trigger
       className={cn(
-        'border-input bg-card flex h-11 items-center justify-between gap-2 rounded-lg border px-3 text-sm transition-colors',
+        'border-input bg-card flex h-11 items-center justify-between gap-2 rounded-controle border px-3 text-sm transition-colors',
         'focus-visible:border-primary',
         'disabled:cursor-not-allowed disabled:opacity-60 [&>span]:truncate',
         className,
@@ -89,7 +89,7 @@ export function SelectItem({
     <Primitiva.Item
       aria-describedby={descricao ? descricaoId : undefined}
       className={cn(
-        'relative flex cursor-pointer items-center rounded-lg py-2 pr-3 pl-8 text-sm outline-none select-none', // design-ok: o foco da opção é o fundo destacado (data-highlighted), padrão de listbox WAI-ARIA
+        'relative flex cursor-pointer items-center rounded-controle py-2 pr-3 pl-8 text-sm outline-none select-none', // design-ok: o foco da opção é o fundo destacado (data-highlighted), padrão de listbox WAI-ARIA
         'data-[highlighted]:bg-muted data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         descricao && 'min-h-11',
         className,

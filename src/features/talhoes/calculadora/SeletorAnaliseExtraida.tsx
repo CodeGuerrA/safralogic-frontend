@@ -115,7 +115,7 @@ export function SeletorAnaliseExtraida({
           id={`${idPrefixo}-analise`}
           value={analiseId}
           onChange={(e) => void escolherAnalise(e.target.value)}
-          className="border-input bg-card focus-visible:border-primary h-11 w-full rounded-lg border px-3 text-sm transition-colors"
+          className="border-input bg-card focus-visible:border-primary h-11 w-full rounded-controle border px-3 text-sm transition-colors"
         >
           <option value={SEM_SELECAO}>Digitar os teores manualmente</option>
           {analises.map((a) => (
@@ -140,7 +140,7 @@ export function SeletorAnaliseExtraida({
               aplicar(camadas[Number(e.target.value)], Number(analiseId))
             }
             defaultValue=""
-            className="border-input bg-card focus-visible:border-primary h-11 w-full rounded-lg border px-3 text-sm transition-colors"
+            className="border-input bg-card focus-visible:border-primary h-11 w-full rounded-controle border px-3 text-sm transition-colors"
           >
             <option value="" disabled>
               Escolha {rotuloDoSeletor(camadas) === 'Amostra' ? 'a amostra' : 'a profundidade'}

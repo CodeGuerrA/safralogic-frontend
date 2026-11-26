@@ -8,7 +8,7 @@ export function Textarea({ className, invalid, ...props }: TextareaProps) {
     <textarea
       aria-invalid={invalid || undefined}
       className={cn(
-        'bg-card placeholder:text-muted-foreground min-h-24 w-full rounded-lg border px-3 py-2 text-sm transition-colors',
+        'bg-card placeholder:text-muted-foreground min-h-24 w-full rounded-controle border px-3 py-2 text-sm transition-colors',
         'disabled:cursor-not-allowed disabled:opacity-60',
         invalid
           ? 'border-destructive'
