@@ -130,18 +130,22 @@ export function DashboardPage() {
               sistema é antipadrão (Carlos, 16/11/2026). Fica fora do tablist para o
               leitor de tela não a contar como aba.
             */}
-            <div className="bg-muted/60 border-border flex items-center gap-2 border-b pr-4 sm:pr-6">
+            <div className="bg-muted/60 border-border flex flex-col border-b sm:flex-row sm:items-center sm:gap-2 sm:pr-6">
               <TabsList
                 aria-label="Visão do agendamento"
-                className="min-w-0 flex-1 self-stretch border-b-0 bg-transparent"
+                className="min-w-0 self-stretch border-b-0 bg-transparent sm:flex-1"
               >
                 <TabsTrigger value="agenda">Agenda</TabsTrigger>
                 <TabsTrigger value="mes">Mês</TabsTrigger>
                 <TabsTrigger value="visitas">Visitas</TabsTrigger>
               </TabsList>
               {/* O recuo em volta é o alcance do anel de foco: a caixa corta (cantos redondos). */}
-              <div className="shrink-0 py-(--ring-reach)">
-                <Button className="max-lg:h-11" onClick={() => agendarEm(hoje)}>
+              {/* Abaixo de 640 px o botão desce para a linha de baixo, na largura da caixa: ao lado das abas ele as cobria. */}
+              <div className="px-4 pb-4 sm:shrink-0 sm:p-0 sm:py-(--ring-reach)">
+                <Button
+                  className="max-lg:h-11 max-sm:w-full"
+                  onClick={() => agendarEm(hoje)}
+                >
                   <CalendarPlus aria-hidden />
                   Agendar operação
                 </Button>

@@ -139,12 +139,13 @@ function ZonaDeAcao({
 }
 
 /**
- * Link no valor de um Dado (a fazenda, o produtor, o e-mail). Abaixo de 1024 px a área de
- * toque cresce 10 px para cima e para baixo (44 px numa linha) por um ::after invisível:
- * o texto não sai do lugar, fica na linha do rótulo mesmo quando quebra em duas.
+ * Link no valor de um Dado (a fazenda, o produtor, o e-mail). Abaixo de 1024 px o próprio link
+ * tem 44 px de altura (alvo de toque medido no elemento, não num ::after) e as margens
+ * negativas de 10 px devolvem o espaço: a linha do Dado continua com a altura de sempre e o
+ * texto fica na linha do rótulo, mesmo quando quebra em duas.
  */
 export const LINK_DO_DADO =
-  'text-primary hover:text-primary-hover rounded-controle relative underline-offset-4 hover:underline max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:-inset-y-2.5' // design-ok: alvo de 44 px pelo ::after
+  'text-primary hover:text-primary-hover rounded-controle underline-offset-4 hover:underline max-lg:-my-2.5 max-lg:inline-flex max-lg:min-h-11 max-lg:items-center' // design-ok: alvo de 44 px no próprio link
 
 interface DadoProps {
   readonly rotulo: string
