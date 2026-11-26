@@ -103,7 +103,7 @@ export function Registrador({
           onBlur={() => setTocado(true)}
           invalid={mostrarErro}
           aria-describedby={descricoes.length > 0 ? descricoes.join(' ') : undefined}
-          className={`touch-manipulation text-sm tabular-nums pointer-coarse:text-base ${unidade && !seletorDeUnidade ? 'pr-24' : ''} ${seletorDeUnidade ? 'min-w-32 flex-1' : ''}`}
+          className={`touch-manipulation text-sm tabular-nums pointer-coarse:text-base ${unidade && !seletorDeUnidade ? 'pr-24' : ''} ${seletorDeUnidade ? 'min-w-32 flex-1 basis-32' : ''}`}
         />
         {unidade && !seletorDeUnidade && (
           <span
