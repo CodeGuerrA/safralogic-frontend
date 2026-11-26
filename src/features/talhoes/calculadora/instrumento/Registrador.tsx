@@ -122,7 +122,7 @@ export function Registrador({
               id={`${id}-unidade`}
               value={seletorDeUnidade.valor}
               onChange={(evento) => seletorDeUnidade.aoMudar(evento.target.value)}
-              className={`${CLASSE_SELECT} w-32 flex-1 sm:flex-none`}
+              className={`${CLASSE_SELECT} w-32! flex-1 sm:flex-none`}
             >
               {seletorDeUnidade.opcoes.map((opcao) => (
                 <option key={opcao.valor} value={opcao.valor}>
