@@ -181,10 +181,10 @@ export function RevisaoDaCamada({
             </p>
           )}
         </div>
-        <div className="flex gap-2">
+        <div className="grid auto-cols-fr grid-flow-col gap-2">
           {alterados > 0 && (
             <Button
-              variant="ghost"
+              variant="secondary"
               size="sm"
               disabled={salvando}
               onClick={() => {
