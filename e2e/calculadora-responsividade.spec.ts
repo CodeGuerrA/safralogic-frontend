@@ -38,6 +38,7 @@ for (const tela of TELAS) {
           if (e) e.scrollTop = 0
         }
       })
+      const largura = info.project.use.viewport?.width ?? 0
       const resultado = await inspecionar(page)
       await info.attach('inspecao', {
         body: JSON.stringify(resultado),
@@ -45,8 +46,28 @@ for (const tela of TELAS) {
       })
       expect(resultado.problemas).toEqual([])
 
+      // AP27: os quatro botões do "O que calcular" têm a mesma altura e, lado a lado, a borda de baixo bate.
+      if (tela.nome === 'calculadora') {
+        const caixas = await page
+          .getByRole('radiogroup', { name: 'O que calcular' })
+          .getByRole('radio')
+          .evaluateAll((els) =>
+            els.map((el) => {
+              const r = el.getBoundingClientRect()
+              return { topo: Math.round(r.top), base: Math.round(r.bottom), altura: Math.round(r.height) }
+            }),
+          )
+        if (caixas.length > 0) {
+          expect(caixas, 'os quatro botões do método').toHaveLength(4)
+          const alturas = caixas.map((c) => c.altura)
+          expect(Math.max(...alturas) - Math.min(...alturas), `alturas ${alturas}`).toBeLessThanOrEqual(1)
+          for (const a of caixas)
+            for (const b of caixas)
+              if (Math.abs(a.topo - b.topo) <= 1) expect(Math.abs(a.base - b.base)).toBeLessThanOrEqual(1)
+        }
+      }
+
       // Com PRINTS_DIR, fotografa as duas telas nos dois tamanhos do antes e depois (por cenário).
-      const largura = info.project.use.viewport?.width ?? 0
       if (process.env.PRINTS_DIR && (largura === 1440 || largura === 390))
         await fotografar(page, `${process.env.PRINTS_DIR}/${tela.nome}-${cenario}-${largura}.png`)
     })

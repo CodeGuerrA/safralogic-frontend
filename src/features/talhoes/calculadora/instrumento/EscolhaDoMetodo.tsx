@@ -56,7 +56,7 @@ function destinoDaTecla(tecla: string, indice: number, total: number) {
  * e sem opacidade em texto; o alvo tem 44 px no celular e no tablet.
  */
 const CLASSE_OPCAO =
-  'relative flex min-h-14 cursor-pointer flex-col items-start justify-center rounded-controle border px-3.5 py-2 text-left transition-[transform,background-color,border-color,color] duration-(--duracao-aperto) ease-out active:scale-[0.97] motion-reduce:active:scale-100 motion-reduce:transition-[background-color,border-color,color]'
+  'relative flex min-h-22 cursor-pointer flex-col items-start justify-center rounded-controle border px-3.5 py-2 text-left transition-[transform,background-color,border-color,color] duration-(--duracao-aperto) ease-out active:scale-[0.97] motion-reduce:active:scale-100 motion-reduce:transition-[background-color,border-color,color]'
 
 /**
  * O que calcular, em dois grupos com título: "Ler a amostra" (Índices e Balanço) e
@@ -100,13 +100,13 @@ export function EscolhaDoMetodo({ ativo, sugeridos, aoEscolher }: EscolhaDoMetod
 
   return (
     <div className="space-y-4">
-      <div role="radiogroup" aria-label="O que calcular" className="grid gap-4 sm:grid-cols-2">
+      <div role="radiogroup" aria-label="O que calcular" className="grid items-stretch gap-4 sm:grid-cols-2">
         {GRUPOS.map((grupo) => (
-          <div key={grupo.id}>
+          <div key={grupo.id} className="flex flex-col">
             <p id={`grupo-metodo-${grupo.id}`} className="text-meta text-muted-foreground mb-2 font-medium">
               {grupo.titulo}
             </p>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid flex-1 auto-rows-fr grid-cols-2 gap-2">
               {grupo.opcoes.map((opcao) => {
                 const indice = OPCOES_DE_CIMA.indexOf(opcao)
                 const selecionado = opcao === opcaoAtiva
