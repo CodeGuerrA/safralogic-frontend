@@ -5,7 +5,10 @@ import { Button } from '@/components/ui/button'
 interface AcoesDaFichaProps {
   readonly aoEditar: () => void
   readonly aoExcluir: () => void
-  /** "Excluir talhão": o nome escrito, e a confirmação vem depois, na janela. */
+  /**
+   * "Excluir talhão": o nome acessível do botão (leitor de tela e testes). O texto visível é só
+   * "Excluir": a ficha já diz o que é, e o rótulo inteiro quebrava em duas linhas no celular.
+   */
   readonly rotuloExcluir: string
   /**
    * Quando a ficha não pode ser excluída agora, o motivo escrito ao lado do botão
@@ -41,11 +44,12 @@ export function AcoesDaFicha({
           size="md"
           onClick={aoExcluir}
           disabled={motivoSemExcluir !== undefined}
+          aria-label={rotuloExcluir}
           aria-describedby={motivoSemExcluir ? idDoMotivo : undefined}
           className="text-destructive-strong border-destructive/40 hover:bg-destructive-subtle hover:text-destructive-strong"
         >
           <Trash2 aria-hidden />
-          {rotuloExcluir}
+          Excluir
         </Button>
       </div>
       {motivoSemExcluir && (
