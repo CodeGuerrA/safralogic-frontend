@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { renderComProviders } from '@/test/render'
 import * as recursos from '@/api/recursos'
 import type { CamadaAnalise, RecomendacaoCalagem } from '@/api/tipos'
+import { ApiError } from '@/api/client'
 import { CalculadoraTalhao } from './CalculadoraTalhao'
 
 vi.mock('@/api/recursos')
@@ -49,6 +50,12 @@ function renderizar() {
   )
 }
 
+/** A calagem pelo índice SMP: o grupo "Calagem" e, nele, o segmento "Índice SMP". */
+async function escolherSmp(usuario: ReturnType<typeof userEvent.setup>) {
+  await usuario.click(screen.getByRole('radio', { name: /^Calagem/ }))
+  await usuario.click(screen.getByRole('radio', { name: 'Índice SMP' }))
+}
+
 async function digitarAmostra(usuario: ReturnType<typeof userEvent.setup>) {
   await usuario.type(screen.getByRole('textbox', { name: /^Cálcio/ }), '2,5')
   await usuario.type(screen.getByRole('textbox', { name: /^Magnésio/ }), '1,2')
@@ -73,20 +80,22 @@ describe('CalculadoraTalhao', () => {
   })
 
   /* Abre na tecla da região; sem PRNT não chama o backend e o visor diz o que falta. */
-  it('sem PRNT não calcula e o visor pede o PRNT', async () => {
+  it('sem PRNT não calcula e o resultado pede o PRNT', async () => {
     const usuario = userEvent.setup()
     renderizar()
 
-    expect(screen.getByRole('tab', { name: /Calagem V%/ })).toHaveAttribute(
-      'aria-selected',
+    expect(screen.getByRole('radio', { name: /Saturação V%/ })).toHaveAttribute(
+      'aria-checked',
       'true',
     )
     await digitarAmostra(usuario)
     await usuario.type(screen.getByRole('textbox', { name: /^Saturação desejada/ }), '60')
 
-    expect(
-      await screen.findByText(/Falta informar: PRNT do calcário/),
-    ).toBeInTheDocument()
+    expect((await screen.findAllByText('Falta 1 de 8 dados')).length).toBeGreaterThan(0)
+    expect(screen.getByRole('link', { name: 'PRNT do calcário' })).toHaveAttribute(
+      'href',
+      '#calcario-prnt',
+    )
     expect(api.calcularCalagem).not.toHaveBeenCalled()
   })
 
@@ -125,8 +134,9 @@ describe('CalculadoraTalhao', () => {
         'Dose a aplicar: 3,00 t/ha',
       ),
     )
+    await usuario.click(screen.getByRole('button', { name: /Ver a conta/ }))
     expect(
-      screen.getByRole('list', { name: 'Passo a passo do cálculo' }),
+      screen.getByRole('list', { name: 'A conta de cada passo' }),
     ).toHaveTextContent('10 × (60 − 40) / 66,6667')
   })
 
@@ -165,7 +175,7 @@ describe('CalculadoraTalhao', () => {
     renderizar()
 
     await digitarAmostra(usuario)
-    await usuario.click(screen.getByRole('tab', { name: /Balanço/ }))
+    await usuario.click(screen.getByRole('radio', { name: /Balanço/ }))
 
     expect(screen.getByRole('textbox', { name: /^Cálcio/ })).toHaveValue('2,5')
     await waitFor(() =>
@@ -223,7 +233,7 @@ describe('CalculadoraTalhao', () => {
       expect(screen.getByRole('textbox', { name: /^Cálcio/ })).toHaveValue('2,5'),
     )
     expect(screen.getByRole('textbox', { name: /^Alumínio/ })).toHaveValue('')
-    await usuario.click(screen.getByRole('tab', { name: /Calagem SMP/ }))
+    await escolherSmp(usuario)
     expect(screen.getByRole('textbox', { name: 'Índice SMP' })).toHaveValue('5,7')
   })
 
@@ -288,7 +298,7 @@ describe('CalculadoraTalhao', () => {
     api.salvarCalagemSmp.mockResolvedValue({} as never)
     renderizar()
 
-    await usuario.click(screen.getByRole('tab', { name: /Calagem SMP/ }))
+    await escolherSmp(usuario)
     await usuario.type(screen.getByRole('textbox', { name: 'Índice SMP' }), '6,5')
     await usuario.selectOptions(screen.getByLabelText('pH em água desejado'), 'PH_6_0')
     await usuario.type(screen.getByRole('textbox', { name: /^PRNT do calcário/ }), '100')
@@ -334,7 +344,7 @@ describe('CalculadoraTalhao', () => {
     renderizar()
     await usuario.type(screen.getByRole('textbox', { name: /^Alumínio/ }), '0,4')
 
-    await usuario.click(screen.getByRole('tab', { name: /Calagem SMP/ }))
+    await escolherSmp(usuario)
     expect(screen.getByRole('textbox', { name: /^Alumínio/ })).toHaveValue('0,4')
     await usuario.type(screen.getByRole('textbox', { name: 'Índice SMP' }), '6,5')
     await usuario.type(screen.getByRole('textbox', { name: /^Matéria orgânica/ }), '1,5')
@@ -418,12 +428,97 @@ describe('CalculadoraTalhao', () => {
   it('sem cultura, o pH fica por escolher e o visor pede', async () => {
     const usuario = userEvent.setup()
     renderizar()
-    await usuario.click(screen.getByRole('tab', { name: /Calagem SMP/ }))
+    await escolherSmp(usuario)
     await usuario.type(screen.getByRole('textbox', { name: 'Índice SMP' }), '6,5')
     await usuario.type(screen.getByRole('textbox', { name: /^PRNT do calcário/ }), '100')
 
     expect(screen.getByLabelText('pH em água desejado')).toHaveValue('')
-    expect(await screen.findByText(/Falta informar: pH desejado/)).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'pH desejado' })).toBeInTheDocument()
+    expect(screen.getAllByText('Falta 1 de 5 dados').length).toBeGreaterThan(0)
     expect(api.calcularCalagemSmp).not.toHaveBeenCalled()
+  })
+
+  /* Potássio em mg/dm³: o número vai como digitado e o pedido leva a unidade; quem converte é o backend. */
+  it('K em mg/dm³ sai com a unidade do potássio, sem converter no front', async () => {
+    const usuario = userEvent.setup()
+    api.calcularIndicesFertilidade.mockResolvedValue({} as never)
+    renderizar()
+    await usuario.click(screen.getByRole('radio', { name: /^Índices/ }))
+    await usuario.type(screen.getByRole('textbox', { name: /^Cálcio/ }), '2,5')
+    await usuario.type(screen.getByRole('textbox', { name: /^Magnésio/ }), '1,2')
+    await usuario.type(screen.getByRole('textbox', { name: /^Acidez potencial/ }), '6')
+    await usuario.selectOptions(screen.getByLabelText('Unidade do potássio'), 'MG_DM3')
+    await usuario.type(screen.getByRole('textbox', { name: /^Potássio/ }), '117')
+
+    await waitFor(() =>
+      expect(api.calcularIndicesFertilidade).toHaveBeenLastCalledWith({
+        calcium: 2.5,
+        magnesium: 1.2,
+        potassium: 117,
+        sodium: null,
+        aluminum: null,
+        potentialAcidity: 6,
+        unit: 'CMOLC_DM3',
+        potassiumUnit: 'MG_DM3',
+      }),
+    )
+    // A faixa plausível em cmolc/dm³ não vale para o número em mg/dm³.
+    expect(screen.queryByText(/Acima do plausível/)).not.toBeInTheDocument()
+  })
+
+  it('K na unidade dos teores não manda potassiumUnit', async () => {
+    const usuario = userEvent.setup()
+    api.calcularIndicesFertilidade.mockResolvedValue({} as never)
+    renderizar()
+    await usuario.click(screen.getByRole('radio', { name: /^Índices/ }))
+    await digitarAmostra(usuario)
+
+    await waitFor(() => expect(api.calcularIndicesFertilidade).toHaveBeenCalled())
+    expect(api.calcularIndicesFertilidade.mock.lastCall?.[0]).not.toHaveProperty('potassiumUnit')
+  })
+
+  /* O backend recusa o K acima do limite com o `code`: o erro aparece no campo do K. */
+  it('K recusado pelo backend aparece no campo do K, com aria-invalid', async () => {
+    const usuario = userEvent.setup()
+    api.calcularIndicesFertilidade.mockRejectedValue(
+      new ApiError('O potássio deve ser no máximo 3 cmolc/dm³.', 400, {
+        code: 'agro-calculation.out-of-range',
+      }),
+    )
+    renderizar()
+    await usuario.click(screen.getByRole('radio', { name: /^Índices/ }))
+    await usuario.type(screen.getByRole('textbox', { name: /^Cálcio/ }), '2,5')
+    await usuario.type(screen.getByRole('textbox', { name: /^Magnésio/ }), '1,2')
+    await usuario.type(screen.getByRole('textbox', { name: /^Acidez potencial/ }), '6')
+    await usuario.type(screen.getByRole('textbox', { name: /^Potássio/ }), '9999')
+
+    const campo = screen.getByRole('textbox', { name: /^Potássio/ })
+    await waitFor(() => expect(campo).toHaveAttribute('aria-invalid', 'true'))
+    expect(campo).toHaveAccessibleDescription(/no máximo 3 cmolc\/dm³/)
+  })
+
+  /* B1: com a rede caída o resultado diz o que houve, sem texto cru, e "Tentar de novo" refaz o cálculo. */
+  it('erro de rede no cálculo vira frase com "Tentar de novo"', async () => {
+    const usuario = userEvent.setup()
+    api.calcularCalagem
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValue(CALAGEM)
+    renderizar()
+    await digitarAmostra(usuario)
+    await usuario.type(screen.getByRole('textbox', { name: /^Saturação desejada/ }), '60')
+    await usuario.type(screen.getByRole('textbox', { name: /^PRNT do calcário/ }), '85')
+
+    const aviso = await screen.findByRole('alert')
+    expect(aviso).toHaveTextContent('Não deu para calcular agora. Seus valores estão guardados.')
+    expect(aviso).not.toHaveTextContent(/Failed to fetch/)
+
+    await usuario.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+
+    const visor = screen.getByRole('region', { name: METODO.name })
+    await waitFor(() =>
+      expect(visor.querySelector('[aria-live="polite"]')).toHaveTextContent(
+        'Dose a aplicar: 3,00 t/ha',
+      ),
+    )
   })
 })

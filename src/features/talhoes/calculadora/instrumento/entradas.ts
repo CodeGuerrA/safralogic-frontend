@@ -15,6 +15,7 @@ import type {
   UnidadeCation,
 } from '@/api/tipos'
 import { lerDecimal } from '@/lib/formatadores'
+import { campoDaUnidadeDoPotassio, type UnidadeDoPotassio } from './potassio'
 import {
   amostraSchema,
   calagemMgSchema,
@@ -61,6 +62,8 @@ export type CampoNumerico = (typeof CAMPOS_NUMERICOS)[number]
  */
 export type EntradasCalculadora = Readonly<Record<CampoNumerico, string>> & {
   readonly unit: UnidadeCation
+  /** Unidade do potássio: a dos teores ou mg/dm³ (o backend converte, o front não). */
+  readonly potassiumUnit: UnidadeDoPotassio
   /** Vazio até a cultura do talhão ou o agrônomo escolher: não há pH "de fábrica". */
   readonly targetPh: PhAlvo | ''
   readonly clayUnit: UnidadeArgila
@@ -103,6 +106,36 @@ export const ROTULO_CAMPO: Record<CampoNumerico, string> = {
   limestoneFreight: 'frete do calcário',
   gypsumPrice: 'preço do gesso',
   gypsumFreight: 'frete do gesso',
+}
+
+/** Id do campo na tela, para o resultado levar o foco até ele (o que falta e o que corrigir). */
+export const ID_DO_CAMPO: Partial<Record<CampoPendente, string>> = {
+  calcium: 'amostra-calcium',
+  magnesium: 'amostra-magnesium',
+  potassium: 'amostra-potassium',
+  sodium: 'amostra-sodium',
+  aluminum: 'amostra-aluminum',
+  potentialAcidity: 'amostra-potentialAcidity',
+  targetBaseSaturation: 'calagem-v2',
+  limestonePrnt: 'calcario-prnt',
+  incorporationDepthCm: 'calcario-profundidade',
+  coveredSurfacePercent: 'calcario-superficie',
+  areaHectares: 'calcario-area',
+  smpIndex: 'smp-indice',
+  targetPh: 'smp-ph',
+  organicMatter: 'smp-mo',
+  remainingPhosphorus: 'mg-prem',
+  limingClayContent: 'mg-argila',
+  maxAluminumSaturation: 'mg-mt',
+  requiredCalciumMagnesium: 'mg-x',
+  limestonePrice: 'calcario-preco',
+  limestoneFreight: 'calcario-frete',
+  clayContent: 'gesso-argila',
+  subsurfaceAluminumSaturation: 'gesso-m',
+  subsurfaceCalcium: 'gesso-ca',
+  cropCycleType: 'gesso-ciclo',
+  gypsumPrice: 'gesso-preco',
+  gypsumFreight: 'gesso-frete',
 }
 
 /** Escolhas (não digitadas) que também podem faltar. */
@@ -148,6 +181,7 @@ export function entradasIniciais(
     maxAluminumSaturation: comoDigitado(linhaMg?.maxAluminumSaturation),
     requiredCalciumMagnesium: comoDigitado(linhaMg?.requiredCalciumMagnesium),
     unit: 'CMOLC_DM3',
+    potassiumUnit: 'IGUAL_AOS_TEORES',
     targetPh: alvo?.targetPh ?? '',
     clayUnit: 'PERCENT',
     cropCycleType: padroes?.gypsum?.cropCycleType ?? '',
@@ -167,6 +201,8 @@ export function entradasIniciais(
 export interface Montagem<T> {
   readonly entrada: T | null
   readonly pendencias: readonly CampoPendente[]
+  /** Quantos dados o método exige no total ("Faltam 3 de 7"). */
+  readonly totalExigidos: number
   readonly erros: Readonly<Partial<Record<CampoNumerico, string>>>
 }
 
@@ -241,7 +277,15 @@ function montar<S extends z.ZodType, T>(
 
   const pronta =
     validacao.success && pendencias.length === 0 && Object.keys(erros).length === 0
-  return { entrada: pronta ? construir(validacao.data) : null, pendencias, erros }
+  const exigidosEscolhidos = Object.keys(escolhas).filter(
+    (campo) => campo === 'targetPh' || campo === 'cropCycleType',
+  ).length
+  return {
+    entrada: pronta ? construir(validacao.data) : null,
+    pendencias,
+    totalExigidos: obrigatorios.length + exigidosEscolhidos,
+    erros,
+  }
 }
 
 const CAMPOS_AMOSTRA = [
@@ -298,6 +342,7 @@ function exigirPrecoComFrete<T>(
   return {
     entrada: null,
     pendencias: montagem.pendencias,
+    totalExigidos: montagem.totalExigidos,
     erros: { ...montagem.erros, [preco]: 'Informe o preço junto com o frete' },
   }
 }
@@ -305,7 +350,7 @@ function exigirPrecoComFrete<T>(
 type DadosAmostra = z.infer<typeof amostraSchema>
 
 /** Em branco é null, nunca zero: sem Al o backend não calcula m%, em vez de fingir 0%. */
-function amostraDe(dados: DadosAmostra): AmostraSolo {
+function amostraDe(dados: DadosAmostra, entradas: EntradasCalculadora): AmostraSolo {
   return {
     calcium: dados.calcium,
     magnesium: dados.magnesium,
@@ -314,6 +359,7 @@ function amostraDe(dados: DadosAmostra): AmostraSolo {
     aluminum: dados.aluminum ?? null,
     potentialAcidity: dados.potentialAcidity,
     unit: dados.unit,
+    ...campoDaUnidadeDoPotassio(entradas.potassiumUnit),
   }
 }
 
@@ -325,7 +371,7 @@ export function montarAmostra(entradas: EntradasCalculadora): Montagem<AmostraSo
     OBRIGATORIOS_AMOSTRA,
     amostraSchema,
     { unit: entradas.unit },
-    amostraDe,
+    (dados) => amostraDe(dados, entradas),
   )
 }
 
@@ -341,7 +387,7 @@ export function montarCalagem(
       calagemSchema,
       { unit: entradas.unit },
       (dados) => ({
-        sample: amostraDe(dados),
+        sample: amostraDe(dados, entradas),
         targetBaseSaturation: dados.targetBaseSaturation,
         limestonePrnt: dados.limestonePrnt,
         areaHectares: dados.areaHectares ?? null,
@@ -393,7 +439,7 @@ export function montarCalagemMg(
       calagemMgSchema,
       { unit: entradas.unit, limingClayUnit: entradas.limingClayUnit },
       (dados) => ({
-        sample: amostraDe(dados),
+        sample: amostraDe(dados, entradas),
         remainingPhosphorus: dados.remainingPhosphorus ?? null,
         clayContent: dados.limingClayContent ?? null,
         clayUnit: dados.limingClayUnit,

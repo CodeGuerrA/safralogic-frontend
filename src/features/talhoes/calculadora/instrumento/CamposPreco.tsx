@@ -28,11 +28,7 @@ export function CamposPreco({
 }: CamposPrecoProps) {
   return (
     <fieldset className={CLASSE_GRUPO}>
-      <legend className={CLASSE_LEGENDA}>Custo da correção</legend>
-      <p className="text-muted-foreground text-xs leading-relaxed">
-        Opcional. Com o preço, o visor mostra quanto a correção vai custar por hectare e
-        no talhão, sobre a dose que se compra.
-      </p>
+      <legend className={CLASSE_LEGENDA}>Custo da correção (opcional)</legend>
       <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
         <Registrador
           id={`${idPrefixo}-preco`}
@@ -43,7 +39,6 @@ export function CamposPreco({
           valor={entradas[campoPreco]}
           aoMudar={(valor) => alterar({ [campoPreco]: valor })}
           erro={erros[campoPreco]}
-          ajuda="Do fornecedor, por tonelada do produto. Não há valor padrão."
         />
         <Registrador
           id={`${idPrefixo}-frete`}
@@ -53,7 +48,6 @@ export function CamposPreco({
           valor={entradas[campoFrete]}
           aoMudar={(valor) => alterar({ [campoFrete]: valor })}
           erro={erros[campoFrete]}
-          ajuda="Soma ao preço: o custo usa o preço posto na propriedade."
         />
       </div>
     </fieldset>

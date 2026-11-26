@@ -13,6 +13,7 @@ import {
   type ReferenciaMetodo,
 } from '@/api/tipos'
 import { formatarDecimal } from '@/lib/formatadores'
+import { ROTULO_TOTAL_NA_AREA } from './rotulosDoResultado'
 import type { LeituraVisor } from './Visor'
 
 /**
@@ -155,7 +156,7 @@ function custosDe(custo: CustoCorrecao | null | undefined): LeituraVisor[] {
 
 function totalDoTalhao(total: string | null | undefined): LeituraVisor {
   return {
-    rotulo: 'Total do talhão',
+    rotulo: ROTULO_TOTAL_NA_AREA,
     valor: total ?? undefined,
     unidade: 't',
     nota: total == null ? 'informe a área' : undefined,
@@ -170,7 +171,7 @@ export function leituraCalagem(resultado: RecomendacaoCalagem): LeituraResultado
       valor: resultado.dosePerHectareTons,
       unidade: 't/ha',
       nota: semCalagem
-        ? 'A saturação atual já alcança a desejada: não há calagem a fazer.'
+        ? 'Não precisa de calagem: a saturação já está no alvo.'
         : undefined,
     },
     secundarias: [
@@ -202,7 +203,7 @@ export function leituraCalagemSmp(resultado: CalagemSmp): LeituraResultado {
       valor: resultado.dosePerHectareTons,
       unidade: 't/ha',
       nota: semCalagem
-        ? 'A tabela não indica calcário para este índice SMP e este pH.'
+        ? 'Não precisa de calagem: a tabela não indica calcário para este índice SMP e este pH.'
         : undefined,
     },
     secundarias: [
@@ -252,7 +253,7 @@ export function leituraCalagemMg(resultado: CalagemMg): LeituraResultado {
       valor: resultado.dosePerHectareTons,
       unidade: 't/ha',
       nota: semCalagem
-        ? 'O Al já está dentro do tolerado pela cultura e o Ca+Mg atende o X: não há calagem a fazer.'
+        ? 'Não precisa de calagem: o Al está dentro do tolerado e o Ca+Mg atende o X.'
         : undefined,
     },
     secundarias: [
@@ -297,7 +298,7 @@ export function leituraGessagem(resultado: RecomendacaoGessagem): LeituraResulta
     },
     secundarias: [
       {
-        rotulo: 'Total do talhão',
+        rotulo: ROTULO_TOTAL_NA_AREA,
         valor: resultado.totalKg ?? undefined,
         unidade: 'kg',
         nota: resultado.totalKg == null ? 'informe a área' : undefined,

@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useCalculoAoVivo } from './useCalculoAoVivo'
+import { ApiError } from '@/api/client'
+import { MENSAGEM_DE_FALHA_DO_CALCULO, useCalculoAoVivo } from './useCalculoAoVivo'
 
 function wrapper() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -96,8 +97,8 @@ describe('useCalculoAoVivo', () => {
     expect(result.current.resultado).toBeNull()
   })
 
-  it('erroDoBackend_expoeAMensagemSemDerrubarATela', async () => {
-    const calcular = vi.fn().mockRejectedValue(new Error('PRNT fora da faixa'))
+  it('erroDaRegra4xx_expoeAMensagemDaApi', async () => {
+    const calcular = vi.fn().mockRejectedValue(new ApiError('PRNT fora da faixa', 422))
     const { result } = renderHook(
       () => useCalculoAoVivo({ chave: 'calagem', entrada: { prnt: 0 }, calcular }),
       { wrapper: wrapper() },
@@ -106,5 +107,41 @@ describe('useCalculoAoVivo', () => {
     await act(() => vi.advanceTimersByTimeAsync(300))
 
     await waitFor(() => expect(result.current.erro).toBe('PRNT fora da faixa'))
+  })
+
+  /* B1: falha de rede ou 5xx nunca mostra o texto cru ("Failed to fetch"). */
+  it.each([
+    ['redeCaiu', new TypeError('Failed to fetch')],
+    ['servidor500', new ApiError('Internal Server Error', 500)],
+  ])('falhaTecnica_%s_viraFraseSemTextoCru', async (_nome, falha) => {
+    const calcular = vi.fn().mockRejectedValue(falha)
+    const { result } = renderHook(
+      () => useCalculoAoVivo({ chave: 'calagem', entrada: { prnt: 85 }, calcular }),
+      { wrapper: wrapper() },
+    )
+
+    await act(() => vi.advanceTimersByTimeAsync(300))
+
+    await waitFor(() => expect(result.current.erro).toBe(MENSAGEM_DE_FALHA_DO_CALCULO))
+    expect(result.current.erro).not.toMatch(/fetch|Internal/i)
+  })
+
+  it('tentarDeNovo_chamaOCalculoOutraVezComAMesmaEntrada', async () => {
+    const calcular = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce({ dose: 3 })
+    const { result } = renderHook(
+      () => useCalculoAoVivo({ chave: 'calagem', entrada: { prnt: 85 }, calcular }),
+      { wrapper: wrapper() },
+    )
+    await act(() => vi.advanceTimersByTimeAsync(300))
+    await waitFor(() => expect(result.current.erro).not.toBeNull())
+
+    await act(async () => result.current.tentarDeNovo())
+
+    await waitFor(() => expect(result.current.resultado).toEqual({ dose: 3 }))
+    expect(result.current.erro).toBeNull()
+    expect(calcular).toHaveBeenCalledTimes(2)
   })
 })

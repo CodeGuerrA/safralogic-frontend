@@ -26,14 +26,101 @@ const CAMADA: CamadaAnalise = {
 describe('SeletorAnaliseExtraida', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it('naoRenderiza_semAnaliseExtraida_mantemFormularioComoEra', async () => {
+  /* B3: sem laudo lido, a seção diz isso e leva para enviar o laudo (nada de sumir). */
+  it('semAnaliseExtraida_dizQueNaoHaLaudoELevaParaEnviar', async () => {
     vi.spyOn(recursos, 'listarAnalisesSolo').mockResolvedValue([ANALISE_PENDENTE])
 
-    const { container } = renderComProviders(
+    renderComProviders(
       <SeletorAnaliseExtraida idPrefixo="t" talhaoId={1} aoEscolherCamada={vi.fn()} />,
     )
 
-    await waitFor(() => expect(container.querySelector('select')).toBeNull())
+    expect(await screen.findByText('Nenhum laudo lido neste talhão')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Enviar laudo' })).toHaveAttribute(
+      'href',
+      '/talhoes/1?aba=laudos',
+    )
+    expect(document.querySelector('select')).toBeNull()
+  })
+
+  /* B3: a lista que falha avisa e oferece "Tentar de novo" e "Digitar os teores à mão". */
+  it('listaDeLaudosQueFalha_avisaETentaDeNovo', async () => {
+    const lista = vi
+      .spyOn(recursos, 'listarAnalisesSolo')
+      .mockRejectedValueOnce(new Error('rede'))
+      .mockResolvedValue([ANALISE_EXTRAIDA])
+
+    renderComProviders(
+      <SeletorAnaliseExtraida idPrefixo="t" talhaoId={1} aoEscolherCamada={vi.fn()} />,
+    )
+
+    expect(await screen.findByText('Não deu para buscar os laudos')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Digitar os teores à mão' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+
+    expect(await screen.findByLabelText(/Preencher a partir de um laudo/i)).toBeInTheDocument()
+    expect(lista).toHaveBeenCalledTimes(2)
+  })
+
+  it('listaDeLaudosQueFalha_digitarAMaoEncerraOAviso', async () => {
+    vi.spyOn(recursos, 'listarAnalisesSolo').mockRejectedValue(new Error('rede'))
+
+    renderComProviders(
+      <SeletorAnaliseExtraida idPrefixo="t" talhaoId={1} aoEscolherCamada={vi.fn()} />,
+    )
+    await userEvent.click(await screen.findByRole('button', { name: 'Digitar os teores à mão' }))
+
+    expect(screen.queryByText('Não deu para buscar os laudos')).not.toBeInTheDocument()
+    expect(screen.getByText('Os teores serão digitados à mão.')).toBeInTheDocument()
+  })
+
+  it('carregando_mostraEsqueletoDaMesmaAltura', () => {
+    vi.spyOn(recursos, 'listarAnalisesSolo').mockReturnValue(new Promise(() => undefined))
+
+    renderComProviders(
+      <SeletorAnaliseExtraida idPrefixo="t" talhaoId={1} aoEscolherCamada={vi.fn()} />,
+    )
+
+    expect(screen.getByRole('status', { name: 'Buscando os laudos do talhão' })).toBeInTheDocument()
+  })
+
+  /* M4: trocar de laudo limpa a camada escolhida; o seletor não mostra a escolha do laudo anterior. */
+  it('trocarDeLaudo_limpaACamadaEscolhida', async () => {
+    vi.spyOn(recursos, 'listarAnalisesSolo').mockResolvedValue([
+      ANALISE_EXTRAIDA,
+      { ...ANALISE_EXTRAIDA, id: 9, fileName: 'outro.pdf', createdAt: '2026-08-28T10:00:00' },
+    ])
+    vi.spyOn(recursos, 'listarCamadasAnalise').mockResolvedValue([
+      CAMADA,
+      { ...CAMADA, rowIndex: 1, depthFromCm: 20, depthToCm: 40 },
+    ])
+
+    renderComProviders(
+      <SeletorAnaliseExtraida idPrefixo="t" talhaoId={1} aoEscolherCamada={vi.fn()} />,
+    )
+    const laudo = await screen.findByLabelText(/Preencher a partir de um laudo/i)
+    await userEvent.selectOptions(laudo, '7')
+    await userEvent.selectOptions(await screen.findByLabelText(/Profundidade/i), '1')
+    expect(screen.getByLabelText(/Profundidade/i)).toHaveValue('1')
+
+    await userEvent.selectOptions(laudo, '9')
+
+    await waitFor(() => expect(screen.getByLabelText(/Profundidade/i)).toHaveValue(''))
+  })
+
+  /* Com muitos laudos, o mais recente vem primeiro. */
+  it('laudos_doMaisRecenteAoMaisAntigo', async () => {
+    vi.spyOn(recursos, 'listarAnalisesSolo').mockResolvedValue([
+      { ...ANALISE_EXTRAIDA, id: 1, fileName: 'a-antigo.pdf', createdAt: '2026-01-01T10:00:00' },
+      { ...ANALISE_EXTRAIDA, id: 2, fileName: 'b-novo.pdf', createdAt: '2026-06-01T10:00:00' },
+    ])
+
+    renderComProviders(
+      <SeletorAnaliseExtraida idPrefixo="t" talhaoId={1} aoEscolherCamada={vi.fn()} />,
+    )
+
+    const opcoes = within(await screen.findByLabelText(/Preencher a partir de um laudo/i)).getAllByRole('option')
+    expect(opcoes[1]).toHaveTextContent('b-novo.pdf')
   })
 
   /* Laudo revisado é a leitura conferida pelo agrônomo: continua disponível na calculadora. */
@@ -65,7 +152,8 @@ describe('SeletorAnaliseExtraida', () => {
     await userEvent.selectOptions(seletor, '7')
 
     await waitFor(() => expect(aoEscolher).toHaveBeenCalledWith(CAMADA, 'laudo.pdf'))
-    expect(await screen.findByText(/Campos preenchidos a partir de/i)).toBeInTheDocument()
+    expect(await screen.findByText('Camada')).toBeInTheDocument()
+    expect(screen.getByText('laudo.pdf', { selector: 'dd' })).toBeInTheDocument()
   })
 
   it('escolherAnalise_duasCamadas_pedeProfundidadeAntesDePreencher', async () => {

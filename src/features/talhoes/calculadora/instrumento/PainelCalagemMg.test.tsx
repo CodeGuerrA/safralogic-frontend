@@ -76,6 +76,11 @@ async function digitarAmostraDoManual(usuario: ReturnType<typeof userEvent.setup
   await usuario.type(screen.getByRole('textbox', { name: /^Acidez potencial/ }), '7,8')
 }
 
+async function abrirAlECaMg(usuario: ReturnType<typeof userEvent.setup>) {
+  await usuario.click(screen.getByRole('radio', { name: /^Calagem/ }))
+  await usuario.click(screen.getByRole('radio', { name: /Al e Ca\+Mg/ }))
+}
+
 describe('calagem pelo método do Al e do Ca+Mg (MG)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
@@ -92,25 +97,24 @@ describe('calagem pelo método do Al e do Ca+Mg (MG)', () => {
   })
 
   /* Em MG o manual indica os dois métodos: as duas teclas dizem isso, e abre no padrão (V%). */
-  it('em MG as duas teclas de calagem são da região', () => {
+  it('em MG as duas teclas de calagem são da região', async () => {
+    const usuario = userEvent.setup()
     renderizarEmMinas()
+    await usuario.click(screen.getByRole('radio', { name: /^Calagem/ }))
 
-    expect(screen.getByRole('tab', { name: /Calagem V%/ })).toHaveAttribute(
-      'aria-selected',
-      'true',
+    expect(screen.getByRole('radio', { name: /Saturação V%/ })).toBeChecked()
+    expect(screen.getByRole('radio', { name: /Saturação V%/ })).toHaveTextContent(
+      'método da sua região',
     )
-    expect(screen.getByRole('tab', { name: /Calagem V%/ })).toHaveTextContent(
-      'método da região',
-    )
-    expect(screen.getByRole('tab', { name: /Calagem Al\/Ca\+Mg/ })).toHaveTextContent(
-      'método da região',
+    expect(screen.getByRole('radio', { name: /Al e Ca\+Mg/ })).toHaveTextContent(
+      'método da sua região',
     )
   })
 
   it('a cultura preenche mt e X e o cálculo vai com a argila na unidade do laudo', async () => {
     const usuario = userEvent.setup()
     renderizarEmMinas()
-    await usuario.click(screen.getByRole('tab', { name: /Calagem Al\/Ca\+Mg/ }))
+    await abrirAlECaMg(usuario)
 
     await digitarAmostraDoManual(usuario)
     await usuario.type(screen.getByRole('textbox', { name: /^Alumínio/ }), '0,8')
@@ -158,12 +162,12 @@ describe('calagem pelo método do Al e do Ca+Mg (MG)', () => {
   it('sem Al e sem P-rem nem argila não calcula e diz o que falta', async () => {
     const usuario = userEvent.setup()
     renderizarEmMinas()
-    await usuario.click(screen.getByRole('tab', { name: /Calagem Al\/Ca\+Mg/ }))
+    await abrirAlECaMg(usuario)
 
     await digitarAmostraDoManual(usuario)
 
     expect(
-      await screen.findByText(/Falta informar:.*alumínio \(Al\)/),
+      await screen.findByRole('list', { name: 'O que falta informar' }),
     ).toBeInTheDocument()
     expect(
       screen.getByText(/P-remanescente \(ou a argila de 0–20 cm\)/),
@@ -180,7 +184,7 @@ describe('calagem pelo método do Al e do Ca+Mg (MG)', () => {
   it('a cultura com limite por aplicação avisa na ajuda', async () => {
     const usuario = userEvent.setup()
     renderizarEmMinas()
-    await usuario.click(screen.getByRole('tab', { name: /Calagem Al\/Ca\+Mg/ }))
+    await abrirAlECaMg(usuario)
     await waitFor(() => expect(screen.getByLabelText('Cultura')).toBeEnabled())
 
     await usuario.selectOptions(screen.getByLabelText('Cultura'), 'CASSAVA')

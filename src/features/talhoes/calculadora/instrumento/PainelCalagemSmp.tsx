@@ -65,7 +65,6 @@ export function PainelCalagemSmp({
             faixa={textoFaixa(faixaSmp)}
             erro={montagem.erros.smpIndex}
             atipico={avisoAtipico(entradas.smpIndex, faixaSmp)}
-            ajuda="Consta no laudo dos laboratórios do RS e de SC. A Tabela 5.2 vai de 4,4 ou menos até 7,1."
           />
           <div className="space-y-1.5">
             <Label htmlFor="smp-ph">pH em água desejado</Label>
@@ -130,7 +129,6 @@ export function PainelCalagemSmp({
             faixa={textoFaixa(faixaAluminio)}
             erro={montagem.erros.aluminum}
             atipico={avisoAtipico(entradas.aluminum, faixaAluminio, unidadeTeores)}
-            ajuda="O mesmo Al dos teores do laudo, na unidade deles."
           />
         </div>
       </fieldset>

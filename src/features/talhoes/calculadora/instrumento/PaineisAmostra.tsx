@@ -23,7 +23,7 @@ export function PainelIndices({
   aoLer,
 }: PropsPainel) {
   const montagem = useMemo(() => montarAmostra(entradas), [entradas])
-  usePainelAoVivo({
+  const { erroDoPotassio } = usePainelAoVivo({
     chave: 'indices',
     talhaoId,
     camadaLaudoId,
@@ -35,7 +35,12 @@ export function PainelIndices({
   })
   return (
     <div className={CLASSE_PAINEL}>
-      <CamposAmostra entradas={entradas} alterar={alterar} erros={montagem.erros} />
+      <CamposAmostra
+        entradas={entradas}
+        alterar={alterar}
+        erros={montagem.erros}
+        erroDoPotassio={erroDoPotassio}
+      />
     </div>
   )
 }
@@ -49,7 +54,7 @@ export function PainelBalanco({
   aoLer,
 }: PropsPainel) {
   const montagem = useMemo(() => montarAmostra(entradas), [entradas])
-  usePainelAoVivo({
+  const { erroDoPotassio } = usePainelAoVivo({
     chave: 'balanco',
     talhaoId,
     camadaLaudoId,
@@ -61,7 +66,12 @@ export function PainelBalanco({
   })
   return (
     <div className={CLASSE_PAINEL}>
-      <CamposAmostra entradas={entradas} alterar={alterar} erros={montagem.erros} />
+      <CamposAmostra
+        entradas={entradas}
+        alterar={alterar}
+        erros={montagem.erros}
+        erroDoPotassio={erroDoPotassio}
+      />
     </div>
   )
 }

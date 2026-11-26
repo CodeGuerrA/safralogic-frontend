@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ApiError } from '@/api/client'
 
@@ -22,10 +22,25 @@ function useValorComAtraso<T>(valor: T, atrasoMs: number): T {
   return estavel
 }
 
+/** Falha de rede ou do servidor: os valores continuam na tela, então a frase diz isso. */
+export const MENSAGEM_DE_FALHA_DO_CALCULO =
+  'Não deu para calcular agora. Seus valores estão guardados.'
+
+/** O `code` que o backend manda no corpo do erro (nunca `errorCode`). */
+export function codigoDoErro(erro: unknown): string | null {
+  if (!(erro instanceof ApiError)) return null
+  const corpo = erro.details as { code?: unknown } | null | undefined
+  return typeof corpo?.code === 'string' ? corpo.code : null
+}
+
+/**
+ * Só o erro 4xx da API tem mensagem pensada para a pessoa (valor recusado pela regra).
+ * Falha de rede ("Failed to fetch") e 5xx ganham a frase fixa, nunca o texto cru.
+ */
 function mensagemDoCalculo(erro: unknown) {
-  return erro instanceof ApiError || erro instanceof Error
+  return erro instanceof ApiError && erro.status >= 400 && erro.status < 500
     ? erro.message
-    : 'Não foi possível calcular.'
+    : MENSAGEM_DE_FALHA_DO_CALCULO
 }
 
 /**
@@ -57,6 +72,10 @@ export function useCalculoAoVivo<TEntrada, TResultado>({
       consultaAnterior?.queryKey[1] === chave ? anterior : undefined,
   })
 
+  const { refetch } = consulta
+  // Estável: entra nas dependências da leitura do painel; uma função nova a cada render a refaria sem fim.
+  const tentarDeNovo = useCallback(() => void refetch(), [refetch])
+
   const erro = consulta.error ? mensagemDoCalculo(consulta.error) : null
 
   return {
@@ -64,5 +83,9 @@ export function useCalculoAoVivo<TEntrada, TResultado>({
     desatualizado:
       entrada !== null && (aguardandoDigitacao || consulta.isPlaceholderData),
     erro: entrada === null ? null : erro,
+    /** O `code` do erro de regra (400), para ligar o erro ao campo certo. */
+    codigoDoErro: entrada === null ? null : codigoDoErro(consulta.error),
+    /** Chama o cálculo de novo com a mesma entrada (o "Tentar de novo" do resultado). */
+    tentarDeNovo,
   }
 }

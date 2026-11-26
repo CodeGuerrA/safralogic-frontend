@@ -29,7 +29,7 @@ export function CamposCalcario({ entradas, alterar, erros }: CamposCalcarioProps
             valor={entradas.limestonePrnt}
             aoMudar={(valor) => alterar({ limestonePrnt: valor })}
             erro={erros.limestonePrnt}
-            ajuda="Na nota ou no rótulo do calcário. Não há valor padrão."
+            ajuda="Na nota ou no rótulo do calcário."
           />
           <Registrador
             id="calcario-area"
@@ -39,7 +39,6 @@ export function CamposCalcario({ entradas, alterar, erros }: CamposCalcarioProps
             valor={entradas.areaHectares}
             aoMudar={(valor) => alterar({ areaHectares: valor })}
             erro={erros.areaHectares}
-            ajuda="Vem do cadastro do talhão; dá o total a comprar."
           />
           <Registrador
             id="calcario-profundidade"
@@ -59,7 +58,6 @@ export function CamposCalcario({ entradas, alterar, erros }: CamposCalcarioProps
             valor={entradas.coveredSurfacePercent}
             aoMudar={(valor) => alterar({ coveredSurfacePercent: valor })}
             erro={erros.coveredSurfacePercent}
-            ajuda="100% em área total; em faixa ou na linha, a fração do terreno que recebe o calcário."
           />
         </div>
       </fieldset>

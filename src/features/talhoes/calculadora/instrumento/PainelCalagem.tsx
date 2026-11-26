@@ -27,7 +27,7 @@ export function PainelCalagem({
     'targetBaseSaturation',
     entradas.targetBaseSaturation,
   )
-  usePainelAoVivo({
+  const { erroDoPotassio } = usePainelAoVivo({
     chave: 'calagem',
     talhaoId,
     camadaLaudoId,
@@ -39,7 +39,12 @@ export function PainelCalagem({
   })
   return (
     <div className={CLASSE_PAINEL}>
-      <CamposAmostra entradas={entradas} alterar={alterar} erros={montagem.erros} />
+      <CamposAmostra
+        entradas={entradas}
+        alterar={alterar}
+        erros={montagem.erros}
+        erroDoPotassio={erroDoPotassio}
+      />
       <fieldset className={CLASSE_GRUPO}>
         <legend className={CLASSE_LEGENDA}>Cultura</legend>
         <div className="max-w-sm">

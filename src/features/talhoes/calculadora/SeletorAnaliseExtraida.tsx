@@ -1,8 +1,13 @@
-import { useEffect, useState } from 'react'
-import { TriangleAlert, FileCheck2 } from 'lucide-react'
-import { listarAnalisesSolo, listarCamadasAnalise } from '@/api/recursos'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { FileSearch, TriangleAlert } from 'lucide-react'
 import type { AnaliseSolo, CamadaAnalise } from '@/api/tipos'
+import { Button } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button-variants'
 import { Label } from '@/components/ui/label'
+import { Skeleton } from '@/components/ui/skeleton'
+import { camadasDaAnaliseOptions, useLaudosDoTalhao } from '@/features/talhoes/data/laudo'
 import { formatarDecimal } from '@/lib/formatadores'
 import {
   ehLaudoDeVariasAmostras,
@@ -11,6 +16,7 @@ import {
   rotuloDoSeletor,
   rotuloLinha,
 } from '@/features/talhoes/laudo/leituraDoLaudo'
+import { CLASSE_SELECT } from './instrumento/painel'
 
 interface SeletorAnaliseExtraidaProps {
   readonly idPrefixo: string
@@ -20,10 +26,21 @@ interface SeletorAnaliseExtraidaProps {
 
 const SEM_SELECAO = ''
 
+/** Revisado também serve: é a leitura conferida pelo agrônomo. */
+function aproveitavel(analise: AnaliseSolo) {
+  return analise.extractionStatus === 'EXTRACTED' || analise.extractionStatus === 'REVIEWED'
+}
+
+/** Do mais recente ao mais antigo: com muitos laudos, o último enviado vem primeiro. */
+function maisRecentesPrimeiro(analises: readonly AnaliseSolo[]) {
+  return [...analises].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+}
+
 /**
- * Preenche a amostra a partir de um laudo já lido pelo sistema, no lugar da
- * digitação. Só aparece quando existe laudo extraído: sem isso, o formulário
- * continua exatamente como era.
+ * Origem dos teores: preenche a amostra a partir de um laudo já lido pelo sistema,
+ * no lugar da digitação. A seção está sempre na tela e diz em que estado está:
+ * carregando (esqueleto da mesma altura), sem laudo (e como enviar), erro (com
+ * "Tentar de novo" e "Digitar os teores à mão") ou com laudos (o seletor).
  *
  * Os teores chegam do backend já em cmolc/dm³ e a argila em % — aqui não se
  * converte nada, para não haver duas regras de conversão no sistema.
@@ -33,66 +50,112 @@ export function SeletorAnaliseExtraida({
   talhaoId,
   aoEscolherCamada,
 }: SeletorAnaliseExtraidaProps) {
-  const [analises, setAnalises] = useState<AnaliseSolo[]>([])
-  const [camadas, setCamadas] = useState<CamadaAnalise[]>([])
-  const [semAmostraDoTalhao, setSemAmostraDoTalhao] = useState(false)
+  const laudos = useLaudosDoTalhao(talhaoId)
   const [analiseId, setAnaliseId] = useState<string>(SEM_SELECAO)
-  const [origem, setOrigem] = useState<string | null>(null)
+  /** A camada escolhida no seletor; controlada, para trocar de laudo limpar a escolha (M4). */
+  const [camadaEscolhida, setCamadaEscolhida] = useState<string>('')
+  const [origem, setOrigem] = useState<{ laudo: string; camada: string } | null>(null)
+  const [aMao, setAMao] = useState(false)
+  const jaAplicadoDe = useRef<string | null>(null)
 
-  useEffect(() => {
-    let ativo = true
-    void listarAnalisesSolo(talhaoId)
-      .then((todas) => {
-        // Blindagem: se a resposta vier fora do formato, o seletor some em vez
-        // de derrubar a calculadora inteira. Digitar à mão continua possível.
-        if (!ativo) return
-        const lista = Array.isArray(todas) ? todas : []
-        // Revisado também serve: é a leitura conferida pelo agrônomo.
-        setAnalises(
-          lista.filter(
-            (a) => a.extractionStatus === 'EXTRACTED' || a.extractionStatus === 'REVIEWED',
-          ),
-        )
-      })
-      .catch(() => {
-        if (ativo) setAnalises([])
-      })
-    return () => {
-      ativo = false
-    }
-  }, [talhaoId])
+  const analises = useMemo(
+    () => maisRecentesPrimeiro((Array.isArray(laudos.data) ? laudos.data : []).filter(aproveitavel)),
+    [laudos.data],
+  )
 
-  async function escolherAnalise(id: string) {
-    setAnaliseId(id)
-    setCamadas([])
-    setSemAmostraDoTalhao(false)
-    setOrigem(null)
-    if (id === SEM_SELECAO) return
+  const consultaCamadas = useQuery(
+    camadasDaAnaliseOptions(Number(analiseId), analiseId !== SEM_SELECAO),
+  )
+  const lidas = useMemo(
+    () => (Array.isArray(consultaCamadas.data) ? consultaCamadas.data : []),
+    [consultaCamadas.data],
+  )
+  // EXT-09: no laudo de várias amostras, só as ligadas a este talhão são dele.
+  const variasAmostras = ehLaudoDeVariasAmostras(lidas)
+  const camadas = useMemo(
+    () => (variasAmostras ? lidas.filter((camada) => camada.fieldId === talhaoId) : lidas),
+    [lidas, variasAmostras, talhaoId],
+  )
+  const semAmostraDoTalhao = variasAmostras && camadas.length === 0
+  const nomeDoLaudo = analises.find((a) => String(a.id) === analiseId)?.fileName ?? 'laudo'
 
-    const resposta = await listarCamadasAnalise(Number(id)).catch(() => [])
-    const lidas = Array.isArray(resposta) ? resposta : []
-    // EXT-09: no laudo de várias amostras, só as ligadas a este talhão são dele.
-    const variasAmostras = ehLaudoDeVariasAmostras(lidas)
-    const encontradas = variasAmostras
-      ? lidas.filter((camada) => camada.fieldId === talhaoId)
-      : lidas
-    setSemAmostraDoTalhao(variasAmostras && encontradas.length === 0)
-    setCamadas(encontradas)
-
-    // Uma camada só: não faz sentido pedir para o usuário escolher.
-    if (encontradas.length === 1) {
-      aplicar(encontradas[0], Number(id))
-    }
-  }
-
-  function aplicar(camada: CamadaAnalise | undefined, id: number) {
+  function aplicar(camada: CamadaAnalise | undefined) {
     if (!camada) return
-    const laudo = analises.find((a) => a.id === id)?.fileName ?? 'laudo'
-    setOrigem(`${laudo} · ${rotuloLinha(camada)}`)
-    aoEscolherCamada(camada, laudo)
+    setOrigem({ laudo: nomeDoLaudo, camada: rotuloLinha(camada) })
+    aoEscolherCamada(camada, nomeDoLaudo)
   }
 
-  if (analises.length === 0) return null
+  // Uma camada só: não faz sentido pedir para a pessoa escolher.
+  useEffect(() => {
+    if (analiseId === SEM_SELECAO || consultaCamadas.isPending) return
+    if (camadas.length !== 1 || jaAplicadoDe.current === analiseId) return
+    jaAplicadoDe.current = analiseId
+    const unica = camadas[0]!
+    setOrigem({ laudo: nomeDoLaudo, camada: rotuloLinha(unica) })
+    aoEscolherCamada(unica, nomeDoLaudo)
+  }, [analiseId, camadas, consultaCamadas.isPending, nomeDoLaudo, aoEscolherCamada])
+
+  function escolherAnalise(id: string) {
+    setAnaliseId(id)
+    setCamadaEscolhida('')
+    setOrigem(null)
+    jaAplicadoDe.current = null
+  }
+
+  if (laudos.isPending) {
+    return (
+      <div role="status" aria-label="Buscando os laudos do talhão" className="space-y-2">
+        <Skeleton className="h-5 w-48" />
+        <Skeleton className="rounded-controle h-11 w-full" />
+      </div>
+    )
+  }
+
+  if (laudos.isError && !aMao) {
+    return (
+      <div role="alert" className="space-y-3">
+        <p className="text-destructive-strong flex items-start gap-2 text-sm font-medium">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+          Não deu para buscar os laudos
+        </p>
+        <p className="text-muted-foreground text-sm">
+          Você pode tentar de novo ou digitar os teores à mão.
+        </p>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button variant="secondary" className="sm:min-w-44" onClick={() => void laudos.refetch()}>
+            Tentar de novo
+          </Button>
+          <Button variant="secondary" className="sm:min-w-44" onClick={() => setAMao(true)}>
+            Digitar os teores à mão
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  if (laudos.isError) {
+    return <p className="text-muted-foreground text-sm">Os teores serão digitados à mão.</p>
+  }
+
+  if (analises.length === 0) {
+    return (
+      <div className="space-y-3">
+        <p className="text-foreground flex items-start gap-2 text-sm font-medium">
+          <FileSearch className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden />
+          Nenhum laudo lido neste talhão
+        </p>
+        <p className="text-muted-foreground text-sm">
+          Envie o laudo na ficha do talhão e os teores vêm preenchidos. Ou digite abaixo.
+        </p>
+        <Link
+          to={`/talhoes/${talhaoId}?aba=laudos`}
+          className={buttonVariants({ variant: 'secondary' })}
+        >
+          Enviar laudo
+        </Link>
+      </div>
+    )
+  }
 
   const valoresForaDaFaixa = camadas.flatMap((camada) =>
     (camada.outOfRangeValues ?? []).map((valor) => ({ camada, valor })),
@@ -108,39 +171,53 @@ export function SeletorAnaliseExtraida({
   )
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="space-y-2">
         <Label htmlFor={`${idPrefixo}-analise`}>Preencher a partir de um laudo</Label>
         <select
           id={`${idPrefixo}-analise`}
           value={analiseId}
-          onChange={(e) => void escolherAnalise(e.target.value)}
-          className="border-input bg-card focus-visible:border-primary h-11 w-full rounded-controle border px-3 text-sm transition-colors"
+          onChange={(e) => escolherAnalise(e.target.value)}
+          title={analiseId === SEM_SELECAO ? undefined : nomeDoLaudo}
+          className={CLASSE_SELECT}
         >
           <option value={SEM_SELECAO}>Digitar os teores manualmente</option>
           {analises.map((a) => (
             <option key={a.id} value={String(a.id)}>
               {a.fileName}
-              {a.labName ? ` — ${a.labName}` : ''}
+              {a.labName ? `, ${a.labName}` : ''}
             </option>
           ))}
         </select>
-        <p className="text-muted-foreground text-xs">
-          Os teores vêm do laudo já convertidos para cmolc/dm³. Confira antes de calcular:
-          você pode corrigir qualquer campo.
-        </p>
       </div>
+
+      {analiseId !== SEM_SELECAO && consultaCamadas.isPending && (
+        <Skeleton role="status" aria-label="Buscando as camadas do laudo" className="rounded-controle h-11 w-full" />
+      )}
+
+      {analiseId !== SEM_SELECAO && consultaCamadas.isError && (
+        <div role="alert" className="space-y-3">
+          <p className="text-destructive-strong flex items-start gap-2 text-sm font-medium">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+            Não deu para ler as camadas deste laudo
+          </p>
+          <Button variant="secondary" onClick={() => void consultaCamadas.refetch()}>
+            Tentar de novo
+          </Button>
+        </div>
+      )}
 
       {camadas.length > 1 && (
         <div className="space-y-2">
           <Label htmlFor={`${idPrefixo}-camada`}>{rotuloDoSeletor(camadas)}</Label>
           <select
             id={`${idPrefixo}-camada`}
-            onChange={(e) =>
-              aplicar(camadas[Number(e.target.value)], Number(analiseId))
-            }
-            defaultValue=""
-            className="border-input bg-card focus-visible:border-primary h-11 w-full rounded-controle border px-3 text-sm transition-colors"
+            value={camadaEscolhida}
+            onChange={(e) => {
+              setCamadaEscolhida(e.target.value)
+              aplicar(camadas[Number(e.target.value)])
+            }}
+            className={CLASSE_SELECT}
           >
             <option value="" disabled>
               Escolha {rotuloDoSeletor(camadas) === 'Amostra' ? 'a amostra' : 'a profundidade'}
@@ -157,17 +234,23 @@ export function SeletorAnaliseExtraida({
       )}
 
       {semAmostraDoTalhao && (
-        <p className="text-muted-foreground text-xs">
+        <p className="text-muted-foreground text-sm">
           Este laudo tem várias amostras e nenhuma está ligada a este talhão. Ligue cada
           amostra ao talhão dela na revisão do laudo.
         </p>
       )}
 
       {origem && (
-        <p className="text-primary flex items-start gap-2 text-xs font-medium">
-          <FileCheck2 className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <span>Campos preenchidos a partir de {origem}</span>
-        </p>
+        <dl className="text-sm" aria-label="Campos preenchidos a partir do laudo">
+          <div className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-3 min-[360px]:grid-cols-[6rem_minmax(0,1fr)]">
+            <dt className="text-muted-foreground">Laudo</dt>
+            <dd className="text-foreground min-w-0 font-medium break-words">{origem.laudo}</dd>
+          </div>
+          <div className="mt-1 grid grid-cols-[5rem_minmax(0,1fr)] gap-x-3 min-[360px]:grid-cols-[6rem_minmax(0,1fr)]">
+            <dt className="text-muted-foreground">Camada</dt>
+            <dd className="text-foreground min-w-0 font-medium break-words">{origem.camada}</dd>
+          </div>
+        </dl>
       )}
 
       {valoresForaDaFaixa.length > 0 || indicesDivergentes.length > 0 ? (
@@ -175,7 +258,7 @@ export function SeletorAnaliseExtraida({
         // a divergência dos índices logo abaixo.
         <div
           role="alert"
-          className="text-destructive-strong flex items-start gap-2 text-xs"
+          className="text-destructive-strong flex items-start gap-2 text-sm"
         >
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           <div className="space-y-3">
@@ -229,7 +312,7 @@ export function SeletorAnaliseExtraida({
         camadaDivergenteSemDetalhe && (
           <p
             role="alert"
-            className="text-destructive-strong flex items-start gap-2 text-xs"
+            className="text-destructive-strong flex items-start gap-2 text-sm"
           >
             <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>

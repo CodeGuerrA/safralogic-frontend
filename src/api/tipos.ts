@@ -626,6 +626,8 @@ export interface ZarcDaOperacao {
 // recomendação agronômica).
 
 export type UnidadeCation = 'CMOLC_DM3' | 'MMOLC_DM3'
+/** Unidade do potássio: as dos demais teores ou mg/dm³ (o laudo do Cerrado traz o K em mg/dm³). */
+export type UnidadePotassio = UnidadeCation | 'MG_DM3'
 export type UnidadeArgila = 'PERCENT' | 'G_KG'
 export type CicloCultura = 'ANNUAL' | 'PERENNIAL'
 export type IndicacaoGessagem = 'RECOMMENDED' | 'NOT_RECOMMENDED' | 'UNDETERMINED'
@@ -711,6 +713,12 @@ export interface AmostraSolo {
   aluminum?: number | null
   potentialAcidity: number
   unit: UnidadeCation
+  /**
+   * Unidade própria do potássio quando difere da dos teores (o laudo do Cerrado traz K em
+   * mg/dm³). Ausente: a mesma de `unit`. O backend converte; o front envia o número como veio.
+   * Só índices, balanço, calagem V% e calagem Al/Ca+Mg recebem; SMP e gesso, não.
+   */
+  potassiumUnit?: UnidadePotassio
 }
 
 export interface IndicesFertilidade {
