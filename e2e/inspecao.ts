@@ -275,9 +275,15 @@ export function inspecionar(page: Page): Promise<Inspecao> {
  * de fotografar; a inspeção já rodou no layout real.
  */
 export async function fotografar(page: Page, caminho: string) {
-  await page.addStyleTag({
-    content:
-      '.h-screen{height:auto!important;min-height:100vh} main{overflow:visible!important}',
+  // O shell é h-dvh com overflow-hidden e o <main> rola por dentro: cresce a janela até caber o conteúdo todo.
+  const extra = await page.evaluate(() => {
+    const main = document.querySelector('main')
+    return main ? Math.max(0, main.scrollHeight - main.clientHeight) : 0
   })
-  await page.screenshot({ path: caminho, fullPage: true, type: 'jpeg', quality: 60 })
+  const tamanho = page.viewportSize()
+  if (tamanho && extra > 0) {
+    await page.setViewportSize({ width: tamanho.width, height: tamanho.height + extra })
+    await page.waitForTimeout(300)
+  }
+  await page.screenshot({ path: caminho, fullPage: true, type: 'png' })
 }
