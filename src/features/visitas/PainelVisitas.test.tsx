@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderComProviders } from '@/test/render'
 import { PainelVisitas } from './PainelVisitas'
+import { esperarBusca } from '@/test/filtros'
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -48,7 +49,9 @@ const visitaFinalizada = {
   title: 'Monitoramento de pragas',
   status: 'FINALIZED',
   horaFim: '08:40:00',
-  diagnosticItems: [{ id: 2, name: 'Lagarta-do-cartucho', type: 'PEST', nivel: 'MODERADO' }],
+  diagnosticItems: [
+    { id: 2, name: 'Lagarta-do-cartucho', type: 'PEST', nivel: 'MODERADO' },
+  ],
 }
 
 function mockApi({
@@ -130,10 +133,12 @@ describe('PainelVisitas', () => {
 
     await screen.findByText('Visita de rotina')
     await usuario.type(screen.getByRole('searchbox'), '17/08/2026')
+    await esperarBusca()
 
     expect(screen.getByText('Visita de rotina')).toBeInTheDocument()
     await usuario.clear(screen.getByRole('searchbox'))
     await usuario.type(screen.getByRole('searchbox'), 'Finalizada')
+    await esperarBusca()
     expect(screen.queryByText('Visita de rotina')).not.toBeInTheDocument()
     expect(screen.getByText('Monitoramento de pragas')).toBeInTheDocument()
   })
@@ -145,7 +150,12 @@ describe('PainelVisitas', () => {
     await userEvent.click(await screen.findByText('Monitoramento de pragas'))
 
     const dialog = await screen.findByRole('dialog', { name: 'Monitoramento de pragas' })
-    for (const parte of ['A visita', 'O que foi visto', 'O que foi feito', 'Recomendações']) {
+    for (const parte of [
+      'A visita',
+      'O que foi visto',
+      'O que foi feito',
+      'Recomendações',
+    ]) {
       expect(within(dialog).getByRole('heading', { name: parte })).toBeInTheDocument()
     }
     expect(within(dialog).getByText('Finalizada')).toBeInTheDocument()
@@ -155,7 +165,9 @@ describe('PainelVisitas', () => {
     expect(within(dialog).getByText('Moderado')).toBeInTheDocument()
     // Esperado numa visita encerrada e vazio: diz que não foi registrado, não some.
     expect(within(dialog).getAllByText('Não registrado').length).toBeGreaterThan(0)
-    expect(within(dialog).queryByRole('button', { name: /Editar visita|Finalizar visita/ })).not.toBeInTheDocument()
+    expect(
+      within(dialog).queryByRole('button', { name: /Editar visita|Finalizar visita/ }),
+    ).not.toBeInTheDocument()
     // O X do canto e o "Fechar" do rodapé.
     expect(within(dialog).getAllByRole('button', { name: 'Fechar' })).toHaveLength(2)
   })
@@ -183,10 +195,14 @@ describe('PainelVisitas', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Visita de rotina' })
     expect(within(dialog).getByText('Inspeção geral.')).toBeInTheDocument()
-    expect(within(dialog).getByRole('button', { name: 'Finalizar visita' })).toBeInTheDocument()
+    expect(
+      within(dialog).getByRole('button', { name: 'Finalizar visita' }),
+    ).toBeInTheDocument()
 
     await usuario.click(within(dialog).getByRole('button', { name: 'Editar visita' }))
-    expect(await screen.findByRole('dialog', { name: 'Editar visita' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('dialog', { name: 'Editar visita' }),
+    ).toBeInTheDocument()
   })
 
   it('sem safra e sem visita, o vazio leva para a aba Safras', async () => {
@@ -226,7 +242,9 @@ describe('PainelVisitas', () => {
       const corpo = JSON.parse(String(chamada?.[1]?.body)) as {
         diagnosticItems: { name: string; nivel: string }[]
       }
-      expect(corpo.diagnosticItems).toEqual([{ name: 'Lagarta-do-cartucho', nivel: 'LEVE' }])
+      expect(corpo.diagnosticItems).toEqual([
+        { name: 'Lagarta-do-cartucho', nivel: 'LEVE' },
+      ])
     })
   })
 
@@ -256,7 +274,9 @@ describe('PainelVisitas', () => {
     const dialog = screen.getByRole('dialog')
 
     const input = dialog.querySelector('input[type="file"]') as HTMLInputElement
-    const arquivoValido = new File([new Uint8Array(1024)], 'foto.jpg', { type: 'image/jpeg' })
+    const arquivoValido = new File([new Uint8Array(1024)], 'foto.jpg', {
+      type: 'image/jpeg',
+    })
     fireEvent.change(input, { target: { files: [arquivoValido] } })
 
     expect(await within(dialog).findByAltText('foto.jpg')).toBeInTheDocument()
@@ -296,8 +316,7 @@ describe('PainelVisitas', () => {
 
     await waitFor(() => {
       const chamada = fetchMock.mock.calls.find(
-        ([url, init]) =>
-          String(url).endsWith('/visits/800') && init?.method === 'DELETE',
+        ([url, init]) => String(url).endsWith('/visits/800') && init?.method === 'DELETE',
       )
       expect(chamada).toBeDefined()
     })

@@ -1,29 +1,26 @@
-import { useId, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { toast } from 'sonner'
-import {
-  VISITAS_POR_PAGINA,
-  finalizarVisita,
-  listarCiclosDoTalhao,
-  listarVisitas,
-} from '@/api/recursos'
-import { ApiError } from '@/api/client'
+import { ApiError } from '@/data/erro-da-api'
 import type { Talhao, Visita } from '@/api/tipos'
-import { hojeIso, intervaloDoMes } from '@/lib/datas'
 import { formatarData } from '@/lib/formatadores'
 import { Badge } from '@/components/ui/badge'
 import { LINK_DO_DADO } from '@/components/ResumoDaFicha'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { ConfirmacaoExclusao } from '@/components/ConfirmacaoExclusao'
 import { EstadoErro } from '@/components/EstadoErro'
 import { Paginacao } from '@/components/Paginacao'
 import { TabelaDados } from '@/components/TabelaDados'
-import { chaveVisitasTodas, invalidarVisitas } from './chavesDeVisitas'
 import { VisitaDetalheDialog } from './VisitaDetalheDialog'
 import { VisitaFormDialog } from './VisitaFormDialog'
+import { useFiltrosDeTodasAsVisitas } from './useFiltrosDeTodasAsVisitas'
+import {
+  VISITAS_POR_PAGINA,
+  useAtualizarVisitas,
+  useFinalizarVisita,
+  useSafrasDoTalhaoDaVisita,
+  useVisitasDeTodosOsTalhoes,
+} from './data/todasAsVisitas'
 
 interface VisitasDeTodosTalhoesProps {
   /** Nomes dos talhões, da lista `['talhoes']` que a tela já carregou. */
@@ -31,25 +28,17 @@ interface VisitasDeTodosTalhoesProps {
 }
 
 /**
- * Visitas de todos os talhões num período, paginadas no servidor (20 por página, da
- * mais recente para a mais antiga). O período abre no mês corrente; "De" depois de
- * "Até" não consulta nada e avisa ao lado dos campos.
+ * Visitas de todos os talhões, paginadas no servidor (20 por página, da mais recente
+ * para a mais antiga). Talhão e período são os da barra de filtros das outras listas,
+ * mas valem na consulta ao servidor: a tabela só mostra a barra, o endereço guarda a
+ * escolha (?vis-talhao=&vis-periodo=) e mudar um filtro volta à primeira página.
  */
 export function VisitasDeTodosTalhoes({ talhaoPorId }: VisitasDeTodosTalhoesProps) {
-  const queryClient = useQueryClient()
-  const idDe = useId()
-  const idAte = useId()
-  const [{ de, ate }, setPeriodo] = useState(() => intervaloDoMes(hojeIso()))
   const [pagina, setPagina] = useState(0)
-  const periodoValido = !de || !ate || de <= ate
 
-  const visitas = useQuery({
-    queryKey: chaveVisitasTodas(de, ate, pagina),
-    queryFn: () => listarVisitas({ from: de || undefined, to: ate || undefined }, pagina),
-    enabled: periodoValido,
-    // Trocar de página mantém a lista anterior na tela até a nova chegar.
-    placeholderData: keepPreviousData,
-  })
+  const { filtros, valores, mudar, limpar, consulta } =
+    useFiltrosDeTodasAsVisitas(talhaoPorId)
+  const visitas = useVisitasDeTodosOsTalhoes(consulta, pagina)
 
   const [detalhe, setDetalhe] = useState<Visita | null>(null)
   const [emEdicao, setEmEdicao] = useState<Visita | null>(null)
@@ -57,22 +46,18 @@ export function VisitasDeTodosTalhoes({ talhaoPorId }: VisitasDeTodosTalhoesProp
   const [finalizando, setFinalizando] = useState(false)
   const [erroFinalizar, setErroFinalizar] = useState<string | null>(null)
 
-  const ciclos = useQuery({
-    queryKey: ['ciclos', detalhe?.fieldId],
-    queryFn: () => listarCiclosDoTalhao(detalhe!.fieldId),
-    enabled: detalhe !== null,
-  })
+  const ciclos = useSafrasDoTalhaoDaVisita(detalhe?.fieldId)
   const nomeDaSafra = ciclos.data?.find((c) => c.id === detalhe?.cycleId)?.name
 
-  const atualizarListas = () => invalidarVisitas(queryClient)
+  const atualizarListas = useAtualizarVisitas()
+  const finalizar = useFinalizarVisita()
 
   async function confirmarFinalizar() {
     if (!paraFinalizar) return
     setFinalizando(true)
     setErroFinalizar(null)
     try {
-      await finalizarVisita(paraFinalizar.id)
-      await atualizarListas()
+      await finalizar.mutateAsync(paraFinalizar.id)
       setParaFinalizar(null)
       toast.success('Visita finalizada', { description: paraFinalizar.title })
     } catch (error) {
@@ -84,11 +69,6 @@ export function VisitasDeTodosTalhoes({ talhaoPorId }: VisitasDeTodosTalhoesProp
     } finally {
       setFinalizando(false)
     }
-  }
-
-  function mudarPeriodo(campo: 'de' | 'ate', valor: string) {
-    setPeriodo((atual) => ({ ...atual, [campo]: valor }))
-    setPagina(0)
   }
 
   const colunas = useMemo<ColumnDef<Visita, unknown>[]>(
@@ -129,57 +109,22 @@ export function VisitasDeTodosTalhoes({ talhaoPorId }: VisitasDeTodosTalhoesProp
     [talhaoPorId],
   )
 
-  const filtro = (
-    <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2">
-      <div className="flex items-center gap-2">
-        <Label htmlFor={idDe}>De</Label>
-        <Input
-          id={idDe}
-          type="date"
-          value={de}
-          invalid={!periodoValido}
-          onChange={(e) => mudarPeriodo('de', e.target.value)}
-          className="w-44"
-        />
-      </div>
-      <div className="flex items-center gap-2">
-        <Label htmlFor={idAte}>Até</Label>
-        <Input
-          id={idAte}
-          type="date"
-          value={ate}
-          invalid={!periodoValido}
-          onChange={(e) => mudarPeriodo('ate', e.target.value)}
-          className="w-44"
-        />
-      </div>
-      {!periodoValido && (
-        <p role="alert" className="text-meta text-destructive-strong">
-          A data inicial vem depois da final. Ajuste o período para ver as visitas.
-        </p>
-      )}
-    </div>
-  )
-
-  if (periodoValido && visitas.isError) {
+  if (visitas.isError) {
     return (
-      <div className="space-y-4">
-        {filtro}
-        <EstadoErro
-          titulo="Não deu para carregar as visitas"
-          erro={visitas.error}
-          aoTentarDeNovo={() => void visitas.refetch()}
-        />
-      </div>
+      <EstadoErro
+        titulo="Não deu para carregar as visitas"
+        erro={visitas.error}
+        aoTentarDeNovo={() => void visitas.refetch()}
+      />
     )
   }
 
-  const itens = periodoValido ? (visitas.data?.itens ?? []) : []
+  const itens = visitas.data?.itens ?? []
   const total = visitas.data?.totalItens ?? 0
   // Pela página que veio na resposta: com `keepPreviousData` a tabela ainda mostra a anterior.
   const inicio = (visitas.data?.pagina ?? pagina) * VISITAS_POR_PAGINA + 1
   const rodape =
-    periodoValido && itens.length > 0 ? (
+    itens.length > 0 ? (
       <div className="space-y-3">
         <p className="text-meta text-muted-foreground tabular-nums">
           Mostrando {inicio}–{inicio + itens.length - 1} de {total}
@@ -198,22 +143,28 @@ export function VisitasDeTodosTalhoes({ talhaoPorId }: VisitasDeTodosTalhoesProp
       <TabelaDados
         dados={itens}
         colunas={colunas}
-        carregando={periodoValido && visitas.isPending}
+        carregando={visitas.isPending}
         porPagina={VISITAS_POR_PAGINA}
-        ferramentas={filtro}
+        chaveUrl="vis"
+        filtros={filtros}
+        controle={{
+          valores,
+          total: visitas.data?.totalItens,
+          aoMudar: (id, valor) => {
+            setPagina(0)
+            mudar(id, valor)
+          },
+          aoLimpar: () => {
+            setPagina(0)
+            limpar()
+          },
+        }}
         rodape={rodape}
         aoClicarLinha={setDetalhe}
-        vazio={
-          periodoValido
-            ? {
-                titulo: 'Nenhuma visita neste período',
-                descricao: 'Mude as datas para ver visitas de outros dias.',
-              }
-            : {
-                titulo: 'Período inválido',
-                descricao: 'Corrija as datas para ver as visitas.',
-              }
-        }
+        vazio={{
+          titulo: 'Nenhuma visita registrada',
+          descricao: 'As visitas dos talhões entram aqui, da mais recente para a mais antiga.',
+        }}
       />
 
       <VisitaDetalheDialog

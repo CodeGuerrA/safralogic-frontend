@@ -10,8 +10,13 @@ import type { QueryClient } from '@tanstack/react-query'
  */
 export const CHAVE_VISITAS = ['visitas'] as const
 
-export function chaveVisitasTodas(de: string, ate: string, pagina: number) {
-  return [...CHAVE_VISITAS, 'todas', de, ate, pagina] as const
+export function chaveVisitasTodas(
+  de: string,
+  ate: string,
+  pagina: number,
+  talhaoId = '',
+) {
+  return [...CHAVE_VISITAS, 'todas', de, ate, pagina, talhaoId] as const
 }
 
 export function invalidarVisitas(queryClient: QueryClient) {
