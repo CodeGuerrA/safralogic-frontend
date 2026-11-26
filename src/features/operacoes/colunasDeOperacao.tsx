@@ -54,4 +54,9 @@ function criarColunasDeOperacao(comAtraso: boolean): ColumnDef<Operacao, unknown
 }
 
 export const COLUNAS_DE_OPERACAO = criarColunasDeOperacao(true)
+
+/** "Plantio de 12/11/2026": o nome da linha que as ações dela leem para o leitor de tela. */
+export function descricaoDaOperacao(operacao: Operacao): string {
+  return `${APARENCIA_OPERACAO[operacao.type].rotulo} de ${formatarData(operacao.date)}`
+}
 export const COLUNAS_DE_OPERACAO_SEM_ATRASO = criarColunasDeOperacao(false)
