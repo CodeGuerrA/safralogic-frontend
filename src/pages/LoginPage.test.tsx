@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderComProviders } from '@/test/render'
@@ -15,12 +15,6 @@ function mockFetch(status: number, body: unknown) {
 }
 
 describe('LoginPage', () => {
-  beforeEach(() => {
-    // Pula a cortina de abertura: ela cobre a tela por 620ms e não é o que
-    // estes testes verificam. A intro tem teste próprio abaixo.
-    sessionStorage.setItem('safraLogic_intro_vista', '1')
-  })
-
   afterEach(() => {
     sessionStorage.clear()
     vi.restoreAllMocks()
@@ -96,20 +90,13 @@ describe('LoginPage', () => {
     expect(senha).toHaveAttribute('type', 'password')
   })
 
-  it('marca a intro como vista para não repetir na mesma sessão', async () => {
-    sessionStorage.clear()
-    renderComProviders(<LoginPage />)
-
-    await waitFor(
-      () => {
-        expect(sessionStorage.getItem('safraLogic_intro_vista')).toBe('1')
-      },
-      { timeout: 2000 },
-    )
-
-    // Segunda montagem já entra sem cortina: o formulário está utilizável de imediato.
+  it('abre pronta na primeira visita, sem cortina de abertura', () => {
     const { container } = renderComProviders(<LoginPage />)
+
     expect(container.querySelector('[aria-hidden].fixed')).toBeNull()
+    expect(screen.getByText('SafraLogic')).toBeVisible()
+    expect(screen.getByRole('button', { name: /^entrar$/i })).toBeEnabled()
+    expect(sessionStorage.getItem('safraLogic_intro_vista')).toBeNull()
   })
 
   it('428 (senha temporária) guarda o userId em vez de mostrar erro de credencial', async () => {
