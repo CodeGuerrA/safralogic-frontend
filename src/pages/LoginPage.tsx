@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { Eye, EyeOff, Lock, TriangleAlert, User } from 'lucide-react'
 import { SimboloSafraLogic } from '@/components/layout/MarcaSafraLogic'
 import { useAuth } from '@/features/auth/useAuth'
@@ -9,17 +8,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import milho from '@/assets/milho.jpg'
-
-/**
- * Chave de sessão da abertura.
- *
- * A intro completa roda UMA vez por sessão. Login é tela de uso diário:
- * abertura elaborada encanta na primeira vez e irrita na quinta. Na banca a
- * carga é sempre a primeira, então o impacto está garantido onde importa.
- */
-const CHAVE_INTRO = 'safraLogic_intro_vista'
-
-const DURACAO_INTRO = 620
 
 export function LoginPage() {
   const { isAuthenticated } = useAuth()
@@ -32,80 +20,14 @@ export function LoginPage() {
     alternarSenha,
     erroApi,
   } = useLoginForm()
-  const semMovimento = useReducedMotion()
-
-  const [emIntro, setEmIntro] = useState(() => {
-    if (typeof sessionStorage === 'undefined') return false
-    return sessionStorage.getItem(CHAVE_INTRO) !== '1'
-  })
-
-  // Com animação reduzida, a abertura não acontece: calculado, não um setState no efeito.
-  const mostrarIntro = emIntro && !semMovimento
-
-  useEffect(() => {
-    if (!mostrarIntro) return
-    const t = setTimeout(() => {
-      sessionStorage.setItem(CHAVE_INTRO, '1')
-      setEmIntro(false)
-    }, DURACAO_INTRO)
-    return () => clearTimeout(t)
-  }, [mostrarIntro])
 
   if (isAuthenticated) return <Navigate to="/dashboard" replace />
-
-  const mola = { type: 'spring' as const, stiffness: 260, damping: 30 }
-
-  /** Título revelado linha a linha: cada linha sobe de dentro de uma máscara. */
-  const linhaMascara = {
-    oculto: { y: '110%' },
-    visivel: (i: number) => ({
-      y: '0%',
-      transition: { ...mola, delay: 0.1 + i * 0.11 },
-    }),
-  }
-
-  const cascata = {
-    oculto: { opacity: 0, y: 14 },
-    visivel: (i: number) => ({
-      opacity: 1,
-      y: 0,
-      transition: { ...mola, delay: 0.42 + i * 0.08 },
-    }),
-  }
 
   const linhasTitulo = ['Do talhão ao relatório,', 'a safra inteira sob controle.']
 
   return (
     <div className="bg-sidebar relative min-h-dvh overflow-hidden">
-      {/* Abertura: cortina escura com a marca ao centro, que depois migra para o topo */}
-      <AnimatePresence>
-        {mostrarIntro && (
-          <motion.div
-            key="cortina"
-            aria-hidden
-            /*
-             * pointer-events-none é seguro, não estética: é um overlay de tela
-             * cheia cuja remoção depende de a animação de saída terminar. Se ela
-             * não terminar (aba em segundo plano, motor de animação travado), o
-             * usuário ficaria com a tela bloqueada. Assim, no pior caso ele vê
-             * uma cortina que não sai, mas continua conseguindo usar o login.
-             */
-            className="bg-sidebar pointer-events-none fixed inset-0 z-50 grid place-items-center"
-            exit={{ opacity: 0, transition: { duration: 0.45, ease: 'easeInOut' } }}
-          >
-            <motion.div layoutId="marca-safralogic" className="flex items-center gap-4">
-              <span className="bg-sidebar-selecionado text-sidebar-active rounded-controle grid size-16 place-items-center">
-                <SimboloSafraLogic className="size-8" />
-              </span>
-              <span className="text-sidebar-foreground text-4xl font-semibold tracking-tight">
-                SafraLogic
-              </span>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Fundo: foto com zoom lento (ambiente → CSS, ver ADR-8) e véus */}
+      {/* Fundo: foto parada e véus */}
       {/*
         O arquivo tem 1024x1024 e é ampliado neste painel, então perde nitidez.
         contrast/saturate devolvem parte da vida que a ampliação e os véus
@@ -114,7 +36,7 @@ export function LoginPage() {
       <img
         src={milho}
         alt=""
-        className="ken-burns absolute inset-0 size-full object-cover contrast-[1.12] saturate-[1.2]"
+        className="absolute inset-0 size-full object-cover contrast-[1.12] saturate-[1.2]"
       />
       {/*
         Véus na cor da moldura (--sidebar), a mesma do menu e do topo do sistema: o login e o
@@ -124,7 +46,7 @@ export function LoginPage() {
         título da esquerda. Era isso que deixava a foto lavada.
       */}
       <div
-        className="from-sidebar/95 via-sidebar/45 to-sidebar/25 absolute inset-0 bg-gradient-to-t"
+        className="from-sidebar/95 via-sidebar/55 to-sidebar/55 absolute inset-0 bg-gradient-to-t"
         aria-hidden
       />
       {/*
@@ -133,79 +55,50 @@ export function LoginPage() {
         e a foto tem áreas claras.
       */}
       <div
-        className="from-sidebar/85 via-sidebar/30 absolute inset-0 bg-gradient-to-r to-transparent"
+        className="from-sidebar/85 via-sidebar/55 absolute inset-0 bg-gradient-to-r to-transparent"
         aria-hidden
       />
 
       <div className="relative mx-auto flex min-h-screen max-w-6xl flex-col px-6 py-10 lg:px-10">
         <header className="text-sidebar-foreground flex items-center gap-3">
-          {!mostrarIntro && (
-            <motion.div layoutId="marca-safralogic" className="flex items-center gap-3">
-              <span className="bg-sidebar-selecionado text-sidebar-active rounded-controle grid size-10 place-items-center">
-                <SimboloSafraLogic />
-              </span>
-              <span className="text-xl font-semibold tracking-tight">SafraLogic</span>
-            </motion.div>
-          )}
+          <span className="bg-sidebar-selecionado text-sidebar-active rounded-controle grid size-10 place-items-center">
+            <SimboloSafraLogic />
+          </span>
+          <span className="text-xl font-semibold tracking-tight">SafraLogic</span>
         </header>
 
         <div className="grid flex-1 items-center gap-12 py-12 lg:grid-cols-2">
           {/* Manifesto */}
           <div className="text-sidebar-foreground hidden lg:block">
             <h1 className="text-5xl leading-[1.05] font-bold tracking-tight xl:text-6xl">
-              {linhasTitulo.map((linha, i) => (
-                <span key={linha} className="block overflow-hidden pb-1">
-                  <motion.span
-                    custom={i}
-                    variants={linhaMascara}
-                    initial="oculto"
-                    animate={mostrarIntro ? 'oculto' : 'visivel'}
-                    className="block"
-                  >
-                    {linha}
-                  </motion.span>
+              {linhasTitulo.map((linha) => (
+                <span key={linha} className="block pb-1">
+                  {linha}
                 </span>
               ))}
             </h1>
 
-            <motion.p
-              custom={1}
-              variants={cascata}
-              initial="oculto"
-              animate={mostrarIntro ? 'oculto' : 'visivel'}
-              className="text-sidebar-muted mt-6 max-w-md text-lg leading-relaxed"
-            >
+            <p className="text-sidebar-muted mt-6 max-w-md text-lg leading-relaxed">
               Visitas, operações, laudos e ciclos no mesmo lugar, com o assistente
               agronômico a um clique.
-            </motion.p>
+            </p>
 
             <dl className="mt-10 flex gap-10">
               {[
                 ['Talhões', 'monitorados'],
                 ['Visitas', 'com foto e laudo'],
                 ['Relatórios', 'em PDF'],
-              ].map(([titulo, desc], i) => (
-                <motion.div
-                  key={titulo}
-                  custom={2 + i}
-                  variants={cascata}
-                  initial="oculto"
-                  animate={mostrarIntro ? 'oculto' : 'visivel'}
-                >
+              ].map(([titulo, desc]) => (
+                <div key={titulo}>
                   <dt className="text-base font-semibold">{titulo}</dt>
                   <dd className="text-sidebar-muted text-sm">{desc}</dd>
-                </motion.div>
+                </div>
               ))}
             </dl>
           </div>
 
           {/* Cartão de entrada */}
-          <motion.div
-            initial={{ opacity: 0, y: semMovimento ? 0 : 30 }}
-            animate={mostrarIntro ? { opacity: 0, y: 30 } : { opacity: 1, y: 0 }}
-            transition={{ ...mola, delay: 0.28 }}
-            className="relative w-full justify-self-center sm:max-w-md"
-          >
+          <div className="relative w-full justify-self-center sm:max-w-md">
             {/*
               Cartão branco sólido. Ao sair do vidro, TODO texto de dentro
               precisou trocar de cor: era branco sobre escuro e sumiria por
@@ -325,7 +218,7 @@ export function LoginPage() {
                 </form>
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
 
         <p className="text-meta text-sidebar-muted">© 2026 SafraLogic</p>

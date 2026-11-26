@@ -753,26 +753,6 @@
     animation: pulsa 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
   }
 
-  /* Zoom lento da foto de fundo do login. Uma vez só, sem volta. */
-  /*
-   * Zoom menor que antes (era 1.12). Como o arquivo tem só 1024x1024 e já é
-   * ampliado para preencher o painel, cada ponto extra de zoom custa nitidez.
-   * 1.06 mantém o movimento perceptível sem borrar mais.
-   */
-  @keyframes ken-burns {
-    from {
-      transform: scale(1.06);
-    }
-    to {
-      transform: scale(1);
-    }
-  }
-
-  .ken-burns {
-    animation: ken-burns 16s ease-out forwards;
-    will-change: transform;
-  }
-
   /* Entrada escalonada dos chips de sugestão do assistente (delay via style inline por chip). */
   @keyframes chip-entrada {
     from {
