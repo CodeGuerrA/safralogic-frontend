@@ -52,8 +52,10 @@ interface TabelaDadosProps<T> {
   readonly dados: T[] | undefined
   readonly colunas: ColumnDef<T, unknown>[]
   readonly carregando?: boolean
-  /** Texto do campo de busca — vale dizer o que dá para buscar. */
+  /** Texto do campo de busca: curto, para caber inteiro em 320 px (ver `rotuloBusca` para dizer o que dá para buscar). */
   readonly placeholderBusca?: string
+  /** Nome do campo para o leitor de tela, com o que dá para buscar; sem ele vale o `placeholderBusca`. */
+  readonly rotuloBusca?: string
   /** Mostrado quando não existe nenhum registro (diferente de busca sem resultado). */
   readonly vazio?: { titulo: string; descricao: string; acao?: ReactNode }
   /** Endereço da ficha do registro: a 1ª coluna vira link, que o teclado alcança. */
@@ -132,7 +134,10 @@ const LINHA_CELULAR =
  * como recuo. Assim cabeçalho, filetes, fundo e botão de ação fecham nas mesmas bordas, em toda tabela.
  * Dentro da moldura própria (sem Superficie) não há sangria: o cartão já corta nas bordas.
  */
-const SANGRIA = '-mx-3'
+const SANGRIA = '-mx-1 sm:-mx-3'
+/** O mesmo avanço no filete de cima da tabela e no recuo das linhas em bloco do celular. */
+const SANGRIA_FILETE = '-mx-1 px-1 sm:-mx-3 sm:px-3'
+const RECUO_DA_LINHA_CELULAR = 'max-md:px-1 sm:max-md:px-3'
 const FUNDO_DA_LINHA = 'hover:bg-muted/60'
 const FUNDO_DA_LINHA_ATUAL = 'bg-primary-subtle'
 
@@ -176,6 +181,7 @@ export function TabelaDados<T>({
   colunas,
   carregando = false,
   placeholderBusca = 'Buscar...',
+  rotuloBusca,
   vazio,
   hrefLinha,
   aoClicarLinha,
@@ -328,38 +334,45 @@ export function TabelaDados<T>({
     return conteudo
   }
 
+  const buscaNaBarra = comUrl && !ferramentas && !semBusca && !semRegistroNenhum
+  const campoBusca = (
+    <div
+      className={cn(
+        'relative w-full',
+        comUrl ? 'sm:max-w-88 sm:min-w-48' : 'sm:max-w-sm',
+      )}
+    >
+      <Search
+        className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2"
+        aria-hidden
+      />
+      <Input
+        type="search"
+        value={digitado}
+        onChange={(e) => setDigitado(e.target.value)}
+        placeholder={placeholderBusca}
+        className={cn(
+          'text-corpo rounded-controle pl-10 max-lg:text-base',
+          comUrl && 'h-10 max-lg:h-11',
+        )}
+        aria-label={rotuloBusca ?? placeholderBusca}
+      />
+    </div>
+  )
+
   return (
     <div className="space-y-4">
       {/* Com filtros: linha da busca, linha dos filtros e um filete antes da tabela (12 px entre as linhas, 16 px em volta do filete). */}
       <div
+        data-faixa={comUrl ? '' : undefined}
         className={cn(
-          comUrl ? 'border-border space-y-3 border-b pb-4' : 'space-y-4',
+          comUrl ? 'border-border flex flex-col gap-4 border-b pb-4' : 'space-y-4',
           // O filete acompanha a sangria da tabela: o de cima e o do cabeçalho fecham nas mesmas bordas.
-          comUrl && !moldura && '-mx-3 px-3',
+          comUrl && !moldura && SANGRIA_FILETE,
         )}
       >
         <div className={cn('flex flex-wrap items-center', comUrl ? 'gap-2' : 'gap-3')}>
-          {!semBusca && (
-            <div
-              className={cn('relative w-full', comUrl ? 'sm:max-w-88' : 'sm:max-w-sm')}
-            >
-              <Search
-                className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2"
-                aria-hidden
-              />
-              <Input
-                type="search"
-                value={digitado}
-                onChange={(e) => setDigitado(e.target.value)}
-                placeholder={placeholderBusca}
-                className={cn(
-                  'text-corpo rounded-controle pl-10',
-                  comUrl && 'h-10 max-lg:h-11',
-                )}
-                aria-label={placeholderBusca}
-              />
-            </div>
-          )}
+          {!semBusca && !buscaNaBarra && campoBusca}
 
           {/* Retorno imediato do filtro: sem isto o usuário digita e não sabe se pegou algo. */}
           {!comUrl && busca && (
@@ -372,6 +385,8 @@ export function TabelaDados<T>({
             <div
               className={cn(
                 'flex flex-wrap items-center gap-2',
+                // No celular as ações empilham numa coluna só, todas da mesma largura (antipadrão 27).
+                'max-sm:grid max-sm:w-full max-sm:[&>*]:w-full',
                 !semBusca && 'sm:ml-auto',
               )}
             >
@@ -400,6 +415,7 @@ export function TabelaDados<T>({
             aoLimparBusca={() => setBusca('')}
             resultado={resultado}
             totalResultados={controle?.total ?? totalFiltrado}
+            inicio={buscaNaBarra ? campoBusca : undefined}
           />
         )}
       </div>
@@ -459,9 +475,10 @@ export function TabelaDados<T>({
                           role="columnheader"
                           key={header.id}
                           className={cn(
-                            'text-meta text-muted-foreground h-11 px-4 text-left align-middle font-medium',
+                            'text-meta text-muted-foreground h-11 px-3 text-left align-middle font-medium xl:px-4',
                             // O texto da 1ª coluna fica no mesmo x da busca, em toda tabela: a sangria devolve o recuo.
-                            header.index === 0 && (moldura ? 'pl-0' : 'pl-3'),
+                            header.index === 0 &&
+                              (moldura ? 'pl-0 xl:pl-0' : 'pl-3 xl:pl-3'),
                             header.column.columnDef.meta?.aPartirDe === 'xl' &&
                               'max-xl:hidden',
                           )}
@@ -490,14 +507,14 @@ export function TabelaDados<T>({
                       key={chave}
                       className={cn(
                         LINHA_CELULAR,
-                        moldura ? 'max-md:px-4' : 'max-md:px-3',
+                        moldura ? 'max-md:px-4' : RECUO_DA_LINHA_CELULAR,
                       )}
                     >
                       {tabela.getVisibleLeafColumns().map((coluna) => (
                         <td
                           role="cell"
                           key={coluna.id}
-                          className="px-4 py-3.5 max-md:p-0"
+                          className="px-3 py-3.5 max-md:p-0 xl:px-4"
                         >
                           <Skeleton className="h-4 w-full max-w-40" />
                         </td>
@@ -529,7 +546,7 @@ export function TabelaDados<T>({
                             'cursor-pointer [-webkit-tap-highlight-color:transparent]',
                           escolherLinha && !atual && 'active:bg-muted',
                           LINHA_CELULAR,
-                          moldura ? 'max-md:px-4' : 'max-md:px-3',
+                          moldura ? 'max-md:px-4' : RECUO_DA_LINHA_CELULAR,
                         )}
                       >
                         {celulas.map((celula, i) => {
@@ -542,8 +559,9 @@ export function TabelaDados<T>({
                               role="cell"
                               key={celula.id}
                               className={cn(
-                                'px-4 py-3 align-middle max-md:col-start-1 max-md:min-w-0 max-md:p-0',
-                                i === 0 && (moldura ? 'md:pl-0' : 'md:pl-3'),
+                                'px-3 py-3 align-middle max-md:col-start-1 max-md:min-w-0 max-md:p-0 xl:px-4',
+                                i === 0 &&
+                                  (moldura ? 'md:pl-0 xl:pl-0' : 'md:pl-3 xl:pl-3'),
                                 i === 0
                                   ? 'max-md:font-medium'
                                   : 'max-md:text-meta max-md:text-muted-foreground',

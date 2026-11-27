@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { ListFilter, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -114,6 +114,8 @@ interface BarraDeFiltrosProps<T> {
   readonly totalResultados: number
   /** Lista que o servidor filtra: sem contagem por opção (a tabela só vê uma página). */
   readonly semContagem?: boolean
+  /** A busca da lista: abre a mesma faixa dos filtros (busca, filtros e ordem alinhados e com a mesma altura). */
+  readonly inicio?: ReactNode
 }
 
 /**
@@ -136,6 +138,7 @@ export function BarraDeFiltros<T>({
   resultado,
   totalResultados,
   semContagem = false,
+  inicio,
 }: BarraDeFiltrosProps<T>) {
   const [gavetaAberta, setGavetaAberta] = useState(false)
   // Duas listas na mesma página (abas do talhão): os ids do DOM não podem repetir.
@@ -201,58 +204,90 @@ export function BarraDeFiltros<T>({
 
   return (
     <>
-      {/* Celular: um botão só abre a gaveta. */}
-      <div className="md:hidden">
-        <Button
-          variant="secondary"
-          className="w-full justify-center"
-          onClick={() => setGavetaAberta(true)}
-        >
-          <ListFilter aria-hidden />
-          {ativos > 0 ? `Filtros (${ativos})` : 'Filtros e ordem'}
-        </Button>
-      </div>
-
-      {/* Tablet e computador: um botão por campo, com o valor escrito dentro. */}
-      <div className="flex flex-wrap items-center gap-2 max-md:hidden">
-        {filtros.map((filtro) => seletorDe(filtro, false))}
-        {ordenacoes.length > 0 && <div className="ml-auto">{seletorDeOrdem(false)}</div>}
-      </div>
-
-      {/* Fichas dos filtros ativos: cada uma tira o seu filtro; "Limpar filtros" só com 2 ou mais. */}
-      {fichas.length > 0 && (
-        <ul className="flex flex-wrap items-center gap-2" aria-label="Filtros ativos">
-          {fichas.map((ficha) => (
-            <li key={ficha.id}>
-              <button
-                type="button"
-                onClick={ficha.remover}
-                aria-label={`Remover filtro ${ficha.texto}`}
-                className="rounded-controle border-border bg-primary-subtle text-meta hover:bg-muted focus-visible:outline-ring inline-flex h-8 max-w-full items-center gap-1.5 border pr-2 pl-3 transition-colors max-lg:min-h-11"
-              >
-                <span className="truncate">{ficha.texto}</span>
-                <X className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
-              </button>
-            </li>
-          ))}
-          {fichas.length >= 2 && (
-            <li>
-              <Button variant="secondary" size="sm" onClick={aoLimpar}>
-                Limpar filtros
-              </Button>
-            </li>
+      {/*
+        Régua da faixa (Carlos, 26/11/2026: "milimetricamente organizados e alinhados"): todo controle
+        tem 40 px (44 abaixo de 1024), o vão é 8 px dentro de um grupo e 16 px entre grupos (proximidade):
+        controles, depois fichas, e a contagem colada nas fichas. Nada passa do recuo da caixa.
+      */}
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Com a busca na faixa, a ordem fica à direita dela: duas peças que sempre cabem na mesma linha. */}
+          {inicio && (
+            <div className="flex w-full items-center gap-2 max-md:contents">
+              {inicio}
+              {ordenacoes.length > 0 && (
+                <div className="ml-auto max-md:hidden">{seletorDeOrdem(false)}</div>
+              )}
+            </div>
           )}
-        </ul>
-      )}
+          {/* Celular: busca e um botão só, cada um na largura inteira; ele abre a gaveta. */}
+          <Button
+            variant="secondary"
+            className="w-full justify-center md:hidden"
+            onClick={() => setGavetaAberta(true)}
+          >
+            <ListFilter aria-hidden />
+            {ativos > 0 ? `Filtros (${ativos})` : 'Filtros e ordem'}
+          </Button>
+          {/* Tablet e computador: um botão por campo, com o valor escrito dentro; a ordem fica à direita. */}
+          <div className="contents max-md:hidden">
+            {filtros.map((filtro) => seletorDe(filtro, false))}
+            {/* Sem a busca na faixa, a ordem segue os filtros no mesmo fluxo (nada empurrado sozinho para a direita). */}
+            {!inicio && ordenacoes.length > 0 && seletorDeOrdem(false)}
+          </div>
+        </div>
 
-      {/* Região viva: o leitor de tela anuncia o novo total quando o filtro muda. */}
-      <div
-        className="text-meta text-muted-foreground tabular-nums empty:sr-only"
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-      >
-        {resultado}
+        {/* Fichas dos filtros ativos: colunas iguais, cada uma tira o seu filtro; "Limpar filtros" só com 2 ou mais. */}
+        <div
+          className={cn(
+            'flex-col gap-2',
+            // Sem fichas nem total, o grupo some do fluxo (sem vão de 16 px à toa), mas a região viva fica no DOM.
+            fichas.length > 0 || resultado ? 'flex' : 'contents',
+          )}
+        >
+          {fichas.length > 0 && (
+            <ul
+              className="grid grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] gap-2"
+              aria-label="Filtros ativos"
+            >
+              {fichas.map((ficha) => (
+                <li key={ficha.id} className="min-w-0">
+                  <button
+                    type="button"
+                    onClick={ficha.remover}
+                    title={ficha.texto}
+                    aria-label={`Remover filtro ${ficha.texto}`}
+                    className="rounded-controle border-border bg-primary-subtle text-meta hover:bg-muted inline-flex h-10 w-full items-center justify-between gap-2 border pr-2.5 pl-3 transition-colors max-lg:h-11"
+                  >
+                    <span className="truncate">{ficha.texto}</span>
+                    <X className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
+                  </button>
+                </li>
+              ))}
+              {fichas.length >= 2 && (
+                <li className="min-w-0 max-md:col-span-full">
+                  <Button
+                    variant="secondary"
+                    className="h-10 w-full max-lg:h-11"
+                    onClick={aoLimpar}
+                  >
+                    Limpar filtros
+                  </Button>
+                </li>
+              )}
+            </ul>
+          )}
+
+          {/* Região viva: o leitor de tela anuncia o novo total quando o filtro muda. */}
+          <div
+            className="text-meta text-muted-foreground tabular-nums empty:sr-only"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {resultado}
+          </div>
+        </div>
       </div>
 
       <Sheet open={gavetaAberta} onOpenChange={setGavetaAberta}>
