@@ -49,7 +49,7 @@ const MANUAIS: readonly { id: MetodoGesso; titulo: string; descricao: string }[]
  * Gessagem pela argila, pelo manual que o agrônomo escolher: a Circular Técnica 32
  * (Cerrado) ou o Boletim 100 (SP). Abre no manual da região e diz isso em texto.
  * Argila, área e a camada de 20–40 cm valem para os dois; o critério de indicação
- * e a dose são de cada manual e chegam do backend na fita.
+ * e a dose são de cada manual e chegam do backend na conta passo a passo.
  */
 export function PainelGessagem(props: PropsPainel) {
   const { entradas, alterar, gessoDaRegiao } = props
@@ -202,7 +202,7 @@ function GessoBoletim100({
       entradas={entradas}
       alterar={alterar}
       erros={montagem.erros}
-      ajudaArgila="Da mesma amostra de 20–40 cm. O Boletim 100 usa g/kg; em %, a conversão entra na fita."
+      ajudaArgila="Da mesma amostra de 20–40 cm. O Boletim 100 usa g/kg; em %, a conversão entra na conta."
       cultura={
         <div className="space-y-1.5">
           <Label htmlFor="gesso-cultura">Cultura</Label>

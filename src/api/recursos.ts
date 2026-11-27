@@ -1119,7 +1119,7 @@ export async function calcularAdubacaoCamada(
   )
 }
 
-/** PDF da recomendação de um cálculo gravado, com a fita e o bloco de assinatura (CALC-11). */
+/** PDF da recomendação de um cálculo gravado, com a conta passo a passo e o bloco de assinatura (CALC-11). */
 export async function baixarPdfCalculo(id: number): Promise<Blob> {
   return getBlob(`/reports/soil-calculations/${id}/pdf`)
 }

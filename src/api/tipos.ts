@@ -667,7 +667,7 @@ export const ROTULO_INDICACAO_GESSAGEM: Record<IndicacaoGessagem, string> = {
 type ValorOpcional = number | string | null
 
 /**
- * Passo da fita de cálculo: fórmula, números do laudo substituídos, resultado e
+ * Passo da conta passo a passo: fórmula, números do laudo substituídos, resultado e
  * fonte. Vem pronto do backend, em pt-BR, com o valor exato antes da seta quando
  * há arredondamento ("0,375 → 0,38"); o frontend só exibe, nunca recalcula.
  */

@@ -2,7 +2,7 @@ import type { PassoCalculo } from '@/api/tipos'
 import { ROTULO_CAMPO } from './entradas'
 
 /**
- * Como a fita explica a conta sem pedir que o agrônomo decore as letras. Tudo sai
+ * Como a conta passo a passo é explicada sem pedir que o agrônomo decore as letras. Tudo sai
  * do que já existe: os nomes dos passos que o backend manda ("Soma de bases
  * (SB)") e os nomes dos campos informados ("saturação desejada (V2)"). Nenhuma
  * regra agronômica mora aqui — só a leitura do texto.
@@ -62,7 +62,7 @@ export interface OrigemDaLetra {
 }
 
 /**
- * De onde vem cada letra do lado direito da fórmula: de um passo anterior da fita
+ * De onde vem cada letra do lado direito da fórmula: de um passo anterior da conta
  * ou dos dados informados. Palavras que não são letras de conta ("dose aplicada")
  * ficam de fora.
  */
@@ -87,7 +87,7 @@ export interface LetraDaLegenda {
   readonly significado: string
 }
 
-/** As letras que aparecem nas fórmulas desta fita, com o nome por extenso. */
+/** As letras que aparecem nas fórmulas desta conta, com o nome por extenso. */
 export function legendaDasLetras(passos: readonly PassoCalculo[]): LetraDaLegenda[] {
   const calculadas = new Map<string, string>()
   for (const passo of passos) {

@@ -1,5 +1,3 @@
-import type { UnidadeCation } from '@/api/tipos'
-
 /**
  * A unidade própria do potássio, num lugar só. O laudo do Cerrado traz o K em mg/dm³
  * enquanto Ca, Mg e Al vêm em cmolc/dm³; o front NUNCA converte (o 391 mg/dm³ vai como
@@ -33,5 +31,3 @@ export function opcoesDaUnidadeDoPotassio(unidadeDosTeores: string) {
 
 /** A unidade que o laudo escolhido entrega: sempre a dos teores (o backend já converteu). */
 export const UNIDADE_DO_K_DO_LAUDO: UnidadeDoPotassio = 'IGUAL_AOS_TEORES'
-
-export type { UnidadeCation }

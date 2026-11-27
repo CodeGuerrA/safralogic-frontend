@@ -24,7 +24,7 @@ const PH_ALVOS: readonly PhAlvo[] = ['PH_5_5', 'PH_6_0', 'PH_6_5']
 /**
  * Calagem pelo índice SMP, método oficial do RS e de SC. A dose vem da Tabela 5.2
  * do manual (2016), indexada pelo SMP e pelo pH desejado — não de fórmula —, e a
- * fita mostra a linha usada para o agrônomo conferir na tabela impressa.
+ * conta passo a passo mostra a linha usada para o agrônomo conferir na tabela impressa.
  */
 export function PainelCalagemSmp({
   talhaoId,

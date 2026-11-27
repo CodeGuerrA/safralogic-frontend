@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PassoCalculo } from '@/api/tipos'
-import { legendaDasLetras, origensDoPasso, partesDaConta } from './leituraFita'
+import { legendaDasLetras, origensDoPasso, partesDaConta } from './leituraDaConta'
 
 const passo = (label: string, formula: string, substitution = ''): PassoCalculo => ({
   label,
@@ -80,7 +80,7 @@ describe('origensDoPasso', () => {
 })
 
 describe('legendaDasLetras', () => {
-  /* Só as letras que aparecem nesta fita, com o nome por extenso. */
+  /* Só as letras que aparecem nesta conta, com o nome por extenso. */
   it('explica as letras usadas, calculadas e informadas', () => {
     const legenda = legendaDasLetras(PASSOS)
 
