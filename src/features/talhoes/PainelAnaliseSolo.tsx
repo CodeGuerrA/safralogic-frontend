@@ -142,9 +142,11 @@ export function PainelAnaliseSolo({
         accessorKey: 'fileName',
         header: 'Laudo',
         cell: ({ row }) => (
-          <span className="inline-flex min-w-0 items-center gap-2 font-medium">
+          <span className="inline-flex max-w-full min-w-0 items-center gap-2 font-medium md:max-w-40 xl:max-w-80">
             <FileText className="text-muted-foreground size-4 shrink-0" aria-hidden />
-            <span className="truncate">{row.original.fileName}</span>
+            <span className="truncate" title={row.original.fileName}>
+              {row.original.fileName}
+            </span>
           </span>
         ),
       },
@@ -189,7 +191,8 @@ export function PainelAnaliseSolo({
           dados={laudos}
           colunas={colunas}
           carregando={analises.isPending}
-          placeholderBusca="Buscar pelo nome do arquivo"
+          placeholderBusca="Buscar laudo"
+          rotuloBusca="Buscar pelo nome do arquivo"
           chaveUrl="laudo"
           filtros={filtros}
           ordenacoes={ORDENACOES_DE_LAUDO}
