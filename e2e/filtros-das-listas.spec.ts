@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { safra, simularTalhao, type OperacaoSimulada } from './apiSimulada'
+import { auditarLayout } from './support/layout'
 import { abrir, fotografarLinha, problemasDaTela } from './linhaApoio'
 
 /*
@@ -72,7 +73,11 @@ async function prepararApi(page: Page) {
   )
   // Rotas registradas depois valem primeiro: a lista de laudos e a de visitas do talhão.
   await page.route('**/api/v1/fields/100/soil-analyses', (rota) =>
-    rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(laudos) }),
+    rota.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(laudos),
+    }),
   )
   await page.route('**/api/v1/fields/100/visits**', (rota) =>
     rota.fulfill({
@@ -114,7 +119,9 @@ const ABAS = [
 ]
 
 for (const aba of ABAS) {
-  test(`filtros de ${aba.nome}: fichas, limpar, contagem e medidas`, async ({ page }, info) => {
+  test(`filtros de ${aba.nome}: fichas, limpar, contagem e medidas`, async ({
+    page,
+  }, info) => {
     await prepararApi(page)
     await abrir(page, aba.rota)
 
@@ -134,7 +141,11 @@ for (const aba of ABAS) {
       await expect(limpar.first()).toBeVisible()
       const caixa = await limpar.first().evaluate((el) => {
         const e = getComputedStyle(el)
-        return { borda: e.borderTopWidth, fundo: e.backgroundColor, raio: e.borderTopLeftRadius }
+        return {
+          borda: e.borderTopWidth,
+          fundo: e.backgroundColor,
+          raio: e.borderTopLeftRadius,
+        }
       })
       expect(caixa.borda).not.toBe('0px')
       expect(caixa.fundo).not.toBe('rgba(0, 0, 0, 0)')
@@ -142,13 +153,39 @@ for (const aba of ABAS) {
 
     // Régua da suíte de responsividade: sem rolagem lateral, nada além da borda, alvos de 44 px abaixo de 1024.
     expect(await problemasDaTela(page)).toEqual([])
+    expect(await auditarLayout(page), 'alinhamento').toEqual([])
+    // O texto da busca cabe inteiro no campo, sem reticências (em 320 e 390 era o que cortava).
+    const busca = await page
+      .getByRole('searchbox')
+      .first()
+      .evaluate((el: HTMLInputElement) => {
+        const e = getComputedStyle(el)
+        const c = document.createElement('canvas').getContext('2d')!
+        c.font = `${e.fontStyle} ${e.fontWeight} ${e.fontSize} ${e.fontFamily}`
+        return {
+          texto: el.placeholder,
+          largura: Math.ceil(c.measureText(el.placeholder).width),
+          util: Math.floor(
+            el.clientWidth - parseFloat(e.paddingLeft) - parseFloat(e.paddingRight),
+          ),
+        }
+      })
+    expect(
+      busca.largura,
+      `"${busca.texto}" tem ${busca.largura} px e o campo ${busca.util} px`,
+    ).toBeLessThanOrEqual(busca.util)
     // A foto mostra a lista com a barra de filtros, não o topo da ficha.
-    await page.getByRole('searchbox').first().evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await page
+      .getByRole('searchbox')
+      .first()
+      .evaluate((el) => el.scrollIntoView({ block: 'center' }))
     await fotografarLinha(page, `filtros-${aba.nome}`, info)
   })
 }
 
-test('a ficha não é pílula e tira só o seu filtro; a URL guarda o resto', async ({ page }) => {
+test('a ficha não é pílula e tira só o seu filtro; a URL guarda o resto', async ({
+  page,
+}) => {
   await prepararApi(page)
   await abrir(page, ABAS[0]!.rota)
   const ficha = page.getByRole('button', { name: 'Remover filtro Tipo: Pulverização' })
@@ -161,7 +198,9 @@ test('a ficha não é pílula e tira só o seu filtro; a URL guarda o resto', as
   await expect(page).toHaveURL(/sem-situacao=finalizada/)
   await expect(page).not.toHaveURL(/sem-tipo=/)
   // Um filtro só: sem "Limpar filtros".
-  await expect(page.getByRole('button', { name: 'Limpar filtros', exact: true })).toHaveCount(0)
+  await expect(
+    page.getByRole('button', { name: 'Limpar filtros', exact: true }),
+  ).toHaveCount(0)
 })
 
 test('a busca espera 300 ms e o vazio com filtro oferece limpar', async ({ page }) => {
@@ -176,4 +215,46 @@ test('a busca espera 300 ms e o vazio com filtro oferece limpar', async ({ page 
   await page.getByRole('button', { name: 'Limpar filtros', exact: true }).last().click()
   await expect(page).not.toHaveURL(/sem-(tipo|situacao|q)=/)
   await expect(page.locator('tbody tr')).toHaveCount(6)
+})
+
+test('a ordem do foco na faixa segue a ordem visual, e a busca tem 16 px abaixo de 1024', async ({
+  page,
+}, info) => {
+  await prepararApi(page)
+  await abrir(page, ABAS[0]!.rota)
+  const largura = info.project.use.viewport?.width ?? 0
+  const busca = page.getByRole('searchbox').first()
+  if (largura < 1024) {
+    // O Safari do iPhone dá zoom ao focar campo com menos de 16 px (frontend-accessibility.md, item 14).
+    const fonte = await busca.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+    expect(fonte).toBeGreaterThanOrEqual(16)
+  }
+
+  // Item 13: do campo de busca até "Limpar filtros", o Tab nunca volta nem pula para cima na leitura.
+  await busca.focus()
+  const passos: { nome: string; esq: number; meio: number; alt: number }[] = []
+  for (let i = 0; i < 16; i++) {
+    passos.push(
+      await page.evaluate(() => {
+        const e = document.activeElement as HTMLElement
+        const r = e.getBoundingClientRect()
+        const nome = (e.getAttribute('aria-label') ?? e.textContent ?? '')
+          .trim()
+          .slice(0, 40)
+        return { nome, esq: r.left, meio: r.top + r.height / 2, alt: r.height }
+      }),
+    )
+    if (passos.at(-1)!.nome === 'Limpar filtros') break
+    await page.keyboard.press('Tab')
+  }
+  expect(passos.at(-1)!.nome, 'o Tab chega ao "Limpar filtros"').toBe('Limpar filtros')
+  for (let i = 1; i < passos.length; i++) {
+    const a = passos[i - 1]!
+    const b = passos[i]!
+    const mesmaLinha = Math.abs(a.meio - b.meio) < Math.min(a.alt, b.alt) / 2
+    const seguePara = mesmaLinha ? b.esq >= a.esq - 1 : b.meio > a.meio
+    expect(seguePara, `${a.nome} → ${b.nome}: o foco foi contra a ordem visual`).toBe(
+      true,
+    )
+  }
 })
