@@ -2299,13 +2299,13 @@ function respostaStreamFalsaAssistente(
       }
 
       controlador.enqueue(
-        codificador.encode('data:{"event":"tool_start","tool":"listFields"}\n'),
+        codificador.encode('data:{"event":"tool_start","tool":"listFields","label":"Consulta de talhões","loading":"Buscando os talhões…","icon":"map-pin"}\n'),
       )
       await new Promise((r) => setTimeout(r, 500))
       if (abortado()) return interromper()
 
       controlador.enqueue(
-        codificador.encode('data:{"event":"tool_done","tool":"listFields"}\n'),
+        codificador.encode('data:{"event":"tool_done","tool":"listFields","label":"Consulta de talhões","loading":"Buscando os talhões…","icon":"map-pin"}\n'),
       )
       await new Promise((r) => setTimeout(r, 200))
       if (abortado()) return interromper()

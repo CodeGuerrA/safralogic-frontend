@@ -1,6 +1,7 @@
 import { Check, Loader2, X } from 'lucide-react'
+import { createElement } from 'react'
 import { cn } from '@/lib/utils'
-import { obterInfoFerramenta } from './ferramentas'
+import { FERRAMENTA_PADRAO, iconeDaFerramenta } from './ferramentas'
 import type { FerramentaUsada } from './tipos'
 
 const TEXTO_ESTADO: Record<'concluida' | 'erro', string> = {
@@ -13,8 +14,8 @@ interface CartaoFerramentaProps {
 }
 
 export function CartaoFerramenta({ ferramenta }: CartaoFerramentaProps) {
-  const info = obterInfoFerramenta(ferramenta.nome)
-  const Icone = info.icone
+  const rotulo = ferramenta.rotulo ?? FERRAMENTA_PADRAO.rotulo
+  const carregando = ferramenta.carregando ?? FERRAMENTA_PADRAO.carregando
 
   return (
     <div
@@ -24,12 +25,12 @@ export function CartaoFerramenta({ ferramenta }: CartaoFerramentaProps) {
       )}
     >
       <span className="bg-muted text-muted-foreground grid size-6 shrink-0 place-items-center rounded-md">
-        <Icone className="size-3.5" aria-hidden />
+        {createElement(iconeDaFerramenta(ferramenta.icone), { className: 'size-3.5', 'aria-hidden': true })}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-medium">{info.nome}</p>
+        <p className="truncate font-medium">{rotulo}</p>
         <p className="text-muted-foreground truncate">
-          {ferramenta.estado === 'executando' ? info.textoCarregando : TEXTO_ESTADO[ferramenta.estado]}
+          {ferramenta.estado === 'executando' ? carregando : TEXTO_ESTADO[ferramenta.estado]}
         </p>
       </div>
       {ferramenta.estado === 'executando' && (

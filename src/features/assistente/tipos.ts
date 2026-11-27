@@ -8,6 +8,10 @@ export type PapelMensagem = 'usuario' | 'assistente'
 export interface FerramentaUsada {
   nome: string
   estado: EstadoFerramenta
+  /** Nome em português, texto de carregamento e chave do ícone: vêm do servidor. */
+  rotulo?: string
+  carregando?: string
+  icone?: string
 }
 
 /**

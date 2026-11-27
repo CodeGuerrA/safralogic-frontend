@@ -5,7 +5,15 @@ export type AcaoConversa =
   | { tipo: 'ENVIAR_USUARIO'; mensagem: MensagemChat }
   | { tipo: 'INICIAR_RESPOSTA'; id: string }
   | { tipo: 'ACRESCENTAR_TEXTO'; id: string; texto: string }
-  | { tipo: 'FERRAMENTA'; id: string; nome: string; estado: EstadoFerramenta }
+  | {
+      tipo: 'FERRAMENTA'
+      id: string
+      nome: string
+      estado: EstadoFerramenta
+      rotulo?: string
+      carregando?: string
+      icone?: string
+    }
   | { tipo: 'ACAO_PENDENTE'; id: string; acao: AcaoPendente }
   | { tipo: 'ESCOLHAS'; id: string; itens: Escolha[] }
   | { tipo: 'TAREFA_EM_ESPERA'; id: string; tarefa: TarefaEmEspera }
@@ -91,13 +99,24 @@ export function conversaReducer(estado: EstadoConversa, acao: AcaoConversa): Est
             )
             if (indice >= 0) {
               const ferramentas = m.ferramentas.slice()
-              ferramentas[indice] = { nome: acao.nome, estado: acao.estado }
+              const aberta = m.ferramentas[indice]
+              // O fechamento usa o texto do próprio evento; se faltar, fica o da abertura.
+              ferramentas[indice] = {
+                nome: acao.nome,
+                estado: acao.estado,
+                rotulo: acao.rotulo ?? aberta?.rotulo,
+                carregando: acao.carregando ?? aberta?.carregando,
+                icone: acao.icone ?? aberta?.icone,
+              }
               return { ...m, ferramentas }
             }
           }
           return {
             ...m,
-            ferramentas: [...m.ferramentas, { nome: acao.nome, estado: acao.estado }],
+            ferramentas: [
+              ...m.ferramentas,
+              { nome: acao.nome, estado: acao.estado, rotulo: acao.rotulo, carregando: acao.carregando, icone: acao.icone },
+            ],
           }
         }),
       }

@@ -42,7 +42,13 @@ export function agruparFerramentas(ferramentas: FerramentaUsada[]): FerramentaUs
     }
     if (prioridade(ferramenta.estado) > prioridade(atual.estado)) {
       // Substitui só o estado: a posição no Map já guarda a ordem de entrada.
-      porNome.set(ferramenta.nome, { ...atual, estado: ferramenta.estado })
+      porNome.set(ferramenta.nome, {
+        ...atual,
+        estado: ferramenta.estado,
+        rotulo: ferramenta.rotulo ?? atual.rotulo,
+        carregando: ferramenta.carregando ?? atual.carregando,
+        icone: ferramenta.icone ?? atual.icone,
+      })
     }
   }
 

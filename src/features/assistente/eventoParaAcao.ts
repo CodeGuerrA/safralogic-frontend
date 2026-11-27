@@ -10,7 +10,15 @@ type TraducaoDoEvento = { [T in EventoDeCartao['tipo']]: (evento: Extract<Evento
  * sem mexer no laço que consome o stream (o texto fica de fora: ele passa pelo buffer de 60 ms).
  */
 const TRADUCAO: TraducaoDoEvento = {
-  ferramenta: (evento, id) => ({ tipo: 'FERRAMENTA', id, nome: evento.nome, estado: evento.estado }),
+  ferramenta: (evento, id) => ({
+    tipo: 'FERRAMENTA',
+    id,
+    nome: evento.nome,
+    estado: evento.estado,
+    rotulo: evento.rotulo,
+    carregando: evento.carregando,
+    icone: evento.icone,
+  }),
   acao_pendente: (evento, id) => ({ tipo: 'ACAO_PENDENTE', id, acao: evento.acao }),
   tarefa_em_espera: (evento, id) => ({ tipo: 'TAREFA_EM_ESPERA', id, tarefa: evento.tarefa }),
   escolhas: (evento, id) => ({ tipo: 'ESCOLHAS', id, itens: evento.itens }),
