@@ -188,6 +188,27 @@ describe('enviarMensagemAssistente (parser de SSE)', () => {
     ])
   })
 
+  it('tool_start leva o nome em português, o texto de carregamento e a chave do ícone', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      respostaSse([
+        'data:{"event":"tool_start","tool":"updateFarm","label":"Edição de fazenda","loading":"Preparando a edição da fazenda…","icon":"pencil"}\n',
+        'data:{"event":"tool_done","tool":"updateFarm","label":"","loading":7}\n',
+      ]),
+    )
+
+    expect(await coletar()).toEqual([
+      {
+        tipo: 'ferramenta',
+        nome: 'updateFarm',
+        estado: 'executando',
+        rotulo: 'Edição de fazenda',
+        carregando: 'Preparando a edição da fazenda…',
+        icone: 'pencil',
+      },
+      { tipo: 'ferramenta', nome: 'updateFarm', estado: 'concluida' },
+    ])
+  })
+
   it('intercala deltas e eventos de ferramenta na ordem do stream', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
       respostaSse([

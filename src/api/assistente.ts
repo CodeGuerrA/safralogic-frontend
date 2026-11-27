@@ -28,7 +28,15 @@ export interface Escolha {
 
 export type EventoAssistente =
   | { tipo: 'delta'; texto: string }
-  | { tipo: 'ferramenta'; nome: string; estado: EstadoFerramenta }
+  | {
+      tipo: 'ferramenta'
+      nome: string
+      estado: EstadoFerramenta
+      /** O nome em português, o texto de carregamento e a chave do ícone vêm do servidor (opcionais). */
+      rotulo?: string
+      carregando?: string
+      icone?: string
+    }
   | { tipo: 'acao_pendente'; acao: AcaoPendente }
   | { tipo: 'escolhas'; itens: Escolha[] }
   | { tipo: 'tarefa_em_espera'; tarefa: TarefaEmEspera }
@@ -142,6 +150,11 @@ export function interpretarTarefaEmEspera(obj: Record<string, unknown>): TarefaE
   return { titulo: title, informado, faltam: missing as string[] }
 }
 
+/** Campo de texto opcional do evento: vazio ou de outro tipo conta como ausente. */
+function textoOpcional<C extends string>(chave: C, valor: unknown): Partial<Record<C, string>> {
+  return typeof valor === 'string' && valor.trim() ? ({ [chave]: valor } as Record<C, string>) : {}
+}
+
 const MAPA_EVENTO_FERRAMENTA: Record<string, EstadoFerramenta> = {
   tool_start: 'executando',
   tool_done: 'concluida',
@@ -191,7 +204,16 @@ function interpretarLinha(linha: string): EventoAssistente | null {
 
   if (typeof obj.event === 'string' && typeof obj.tool === 'string') {
     const estado = MAPA_EVENTO_FERRAMENTA[obj.event]
-    if (estado) return { tipo: 'ferramenta', nome: obj.tool, estado }
+    if (estado) {
+      return {
+        tipo: 'ferramenta',
+        nome: obj.tool,
+        estado,
+        ...textoOpcional('rotulo', obj.label),
+        ...textoOpcional('carregando', obj.loading),
+        ...textoOpcional('icone', obj.icon),
+      }
+    }
   }
 
   return null

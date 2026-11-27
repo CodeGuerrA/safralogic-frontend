@@ -70,6 +70,30 @@ describe('conversaReducer', () => {
     ])
   })
 
+  it('guarda o nome do evento e o fechamento herda o da abertura', () => {
+    let estado: EstadoConversa = { ...ESTADO_INICIAL_CONVERSA, mensagens: [mensagem({ id: 'r1' })] }
+    estado = conversaReducer(estado, {
+      tipo: 'FERRAMENTA',
+      id: 'r1',
+      nome: 'updateFarm',
+      estado: 'executando',
+      rotulo: 'Edição de fazenda',
+      carregando: 'Preparando a edição da fazenda…',
+      icone: 'pencil',
+    })
+    estado = conversaReducer(estado, { tipo: 'FERRAMENTA', id: 'r1', nome: 'updateFarm', estado: 'concluida' })
+
+    expect(estado.mensagens[0]?.ferramentas).toEqual([
+      {
+        nome: 'updateFarm',
+        estado: 'concluida',
+        rotulo: 'Edição de fazenda',
+        carregando: 'Preparando a edição da fazenda…',
+        icone: 'pencil',
+      },
+    ])
+  })
+
   it('INTERROMPER preserva o texto parcial e marca a mensagem', () => {
     let estado: EstadoConversa = {
       ...ESTADO_INICIAL_CONVERSA,

@@ -11,6 +11,23 @@ describe('eventoParaAcao', () => {
     })
   })
 
+  it('ferramenta leva o nome em português do evento para a ação', () => {
+    expect(
+      eventoParaAcao(
+        { tipo: 'ferramenta', nome: 'updateFarm', estado: 'executando', rotulo: 'Edição de fazenda', carregando: 'Preparando…', icone: 'pencil' },
+        'r1',
+      ),
+    ).toEqual({
+      tipo: 'FERRAMENTA',
+      id: 'r1',
+      nome: 'updateFarm',
+      estado: 'executando',
+      rotulo: 'Edição de fazenda',
+      carregando: 'Preparando…',
+      icone: 'pencil',
+    })
+  })
+
   it('escolhas viram a ação ESCOLHAS com os itens', () => {
     const itens = [{ rotulo: 'Soja', valor: 'soja', detalhe: null }]
     expect(eventoParaAcao({ tipo: 'escolhas', itens }, 'r1')).toEqual({ tipo: 'ESCOLHAS', id: 'r1', itens })
