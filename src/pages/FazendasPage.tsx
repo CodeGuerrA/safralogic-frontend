@@ -243,7 +243,8 @@ export function FazendasPage() {
               }}
             />
           }
-          placeholderBusca="Buscar por fazenda, produtor ou cidade"
+          placeholderBusca="Buscar fazenda"
+          rotuloBusca="Buscar por fazenda, produtor ou cidade"
           hrefLinha={(fazenda) => `/fazendas/${fazenda.id}`}
           acoes={(fazenda) => (
             <AcoesLinha

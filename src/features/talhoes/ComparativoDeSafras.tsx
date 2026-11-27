@@ -100,7 +100,10 @@ export function ComparativoDeSafras({
     queryFn: () => listarResultadosDoTalhao(talhaoId),
     enabled: habilitado,
   })
-  const filtros = useMemo(() => criarFiltrosDoComparativo(resultados.data), [resultados.data])
+  const filtros = useMemo(
+    () => criarFiltrosDoComparativo(resultados.data),
+    [resultados.data],
+  )
 
   if (!habilitado) return null
   if (resultados.isError) {
@@ -121,7 +124,8 @@ export function ComparativoDeSafras({
         dados={resultados.data}
         colunas={COLUNAS}
         carregando={resultados.isPending}
-        placeholderBusca="Buscar pelo nome da safra"
+        placeholderBusca="Buscar safra"
+        rotuloBusca="Buscar pelo nome da safra"
         chaveUrl="comp"
         filtros={filtros}
         ordenacoes={ORDENACOES_DE_SAFRA}
