@@ -14,10 +14,10 @@ import {
 } from '@/api/tipos'
 import { formatarDecimal } from '@/lib/formatadores'
 import { ROTULO_TOTAL_NA_AREA } from './rotulosDoResultado'
-import type { LeituraVisor } from './Visor'
+import type { LeituraVisor } from './tiposDoVisor'
 
 /**
- * O que o visor e a fita mostram de um resultado do backend. Os números passam
+ * O que o visor e a conta passo a passo mostram de um resultado do backend. Os números passam
  * como vieram — texto na escala que a calculadora decidiu ("3.00") —, e nada é
  * recalculado aqui: estas funções só escolhem o que vai para o número grande, o
  * que vai para as leituras menores e que frase explica cada um.

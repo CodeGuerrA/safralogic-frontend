@@ -1,8 +1,9 @@
 import { TriangleAlert } from 'lucide-react'
 import { formatarDecimal } from '@/lib/formatadores'
 import { cn } from '@/lib/utils'
+import { textoDoQueFalta } from './queFalta'
 import { SalvarNoHistorico, type EstadoDoSalvar } from './SalvarNoHistorico'
-import type { LeituraVisor } from './Visor'
+import type { LeituraVisor } from './tiposDoVisor'
 
 interface BarraDoResultadoProps {
   readonly principal: LeituraVisor | null
@@ -27,10 +28,9 @@ function resumo(
     const unidade = principal.unidade ? ` ${principal.unidade}` : ''
     return { rotulo: principal.rotulo, texto: `${formatarDecimal(principal.valor)}${unidade}` }
   }
-  const comeco = faltam === 1 ? 'Falta' : 'Faltam'
   return {
     rotulo: 'Resultado',
-    texto: faltam > 0 ? `${comeco} ${faltam} de ${total} ${substantivo}` : 'Calculando…',
+    texto: faltam > 0 ? textoDoQueFalta(faltam, total, substantivo) : 'Calculando…',
   }
 }
 

@@ -13,7 +13,7 @@ import {
 } from './entradas'
 import { MENSAGEM_DE_FALHA_DO_CALCULO, useCalculoAoVivo } from './useCalculoAoVivo'
 import { CODIGO_DO_K_FORA_DA_FAIXA } from './potassio'
-import type { ItemDoResultado } from './Visor'
+import type { ItemDoResultado } from './tiposDoVisor'
 
 interface UsePainelAoVivoParams<TEntrada, TResultado> {
   readonly chave: string
@@ -45,7 +45,7 @@ const comCampo = (campo: CampoPendente, rotulo: string): ItemDoResultado => ({
 
 /**
  * O ciclo de cada painel do instrumento: montar a entrada, calcular ao vivo,
- * salvar no histórico e entregar a leitura ao visor e à fita. Cada método só
+ * salvar no histórico e entregar a leitura ao visor e à conta passo a passo. Cada método só
  * diz como montar, como calcular e como ler — o resto é igual para todos.
  */
 export function usePainelAoVivo<TEntrada, TResultado>({

@@ -10,7 +10,7 @@ import {
   origensDoPasso,
   partesDaConta,
   type OrigemDaLetra,
-} from './leituraFita'
+} from './leituraDaConta'
 
 interface ComoAContaFoiFeitaProps {
   readonly passos: readonly PassoCalculo[]
@@ -56,7 +56,7 @@ function textoDasOrigens(origens: readonly OrigemDaLetra[]): string {
 function classeDestaque(alterado: boolean, semMovimento: boolean | null) {
   if (!alterado) return ''
   if (semMovimento) return 'bg-accent -mx-2 rounded-dica px-2'
-  return '-mx-2 animate-[fita-destaque_600ms_ease-out] rounded-dica px-2'
+  return '-mx-2 animate-[conta-destaque_600ms_ease-out] rounded-dica px-2'
 }
 
 /** Uma linha de detalhe do passo: rótulo curto à esquerda, conteúdo à direita. */

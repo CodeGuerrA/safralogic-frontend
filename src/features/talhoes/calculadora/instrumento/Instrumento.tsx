@@ -3,10 +3,11 @@ import type { PassoCalculo, ReferenciaMetodo } from '@/api/tipos'
 import { useTelaLarga } from '@/hooks/useTelaLarga'
 import { BarraDoResultado } from './BarraDoResultado'
 import { ComoAContaFoiFeita } from './ComoAContaFoiFeita'
-import { EscolhaDoMetodo, descricaoDoMetodo } from './EscolhaDoMetodo'
+import { EscolhaDoMetodo } from './EscolhaDoMetodo'
 import { SalvarNoHistorico, type EstadoDoSalvar } from './SalvarNoHistorico'
-import { Visor, type ItemDoResultado, type LeituraVisor } from './Visor'
-import type { MetodoId } from './metodos'
+import type { ItemDoResultado, LeituraVisor } from './tiposDoVisor'
+import { Visor } from './Visor'
+import { descricaoDoMetodo, type MetodoId } from './metodos'
 
 /** O que o painel do método ativo entrega ao instrumento a cada cálculo. */
 export interface LeituraMetodo {

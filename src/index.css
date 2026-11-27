@@ -137,7 +137,7 @@
   --sidebar-selecionado: #1d5640;
 
   /*
-   * Calculadora Instrumento — visor verde-profundo e fita de papel. Contraste
+   * Calculadora Instrumento — visor verde-profundo. Contraste
    * medido (WCAG): número 14,7:1; rótulo 11,5:1; destaque 9,7:1; aviso 10,2:1.
    * O visor é o único bloco escuro da tela: o resultado é o que o agrônomo leva.
    */
@@ -150,8 +150,6 @@
   /* Véu atrás de diálogo e gaveta: o verde da moldura, não preto nem azul, para o
      sistema inteiro escurecer numa cor só (login, menu e diálogos). */
   --veu-modal: color-mix(in oklab, var(--sidebar) 55%, transparent);
-  --fita: #ffffff;
-  --fita-borda: #e2e8f0;
 
   --radius: 0.625rem; /* 10px — o raio mais frequente no legado */
 }
@@ -219,8 +217,6 @@
   --color-visor-accent: var(--visor-accent);
   --color-visor-warning: var(--visor-warning);
   --color-visor-line: var(--visor-line);
-  --color-fita: var(--fita);
-  --color-fita-borda: var(--fita-borda);
 
   --font-sans: 'Inter Variable', system-ui, -apple-system, sans-serif;
 
@@ -862,8 +858,8 @@
   }
 }
 
-/* Linha da fita cuja conta mudou: fundo esmeralda-claro que esmaece em 600 ms. */
-@keyframes fita-destaque {
+/* Linha da conta cujo número mudou: fundo esmeralda-claro que esmaece em 600 ms. */
+@keyframes conta-destaque {
   from {
     background-color: var(--accent);
   }
