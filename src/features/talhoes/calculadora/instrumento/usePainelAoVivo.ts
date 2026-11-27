@@ -13,7 +13,7 @@ import {
 } from './entradas'
 import { MENSAGEM_DE_FALHA_DO_CALCULO, useCalculoAoVivo } from './useCalculoAoVivo'
 import { CODIGO_DO_K_FORA_DA_FAIXA } from './potassio'
-import type { ItemDoResultado } from './Visor'
+import type { ItemDoResultado } from './tiposDoVisor'
 
 interface UsePainelAoVivoParams<TEntrada, TResultado> {
   readonly chave: string

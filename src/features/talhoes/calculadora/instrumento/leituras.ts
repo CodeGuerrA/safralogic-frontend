@@ -14,7 +14,7 @@ import {
 } from '@/api/tipos'
 import { formatarDecimal } from '@/lib/formatadores'
 import { ROTULO_TOTAL_NA_AREA } from './rotulosDoResultado'
-import type { LeituraVisor } from './Visor'
+import type { LeituraVisor } from './tiposDoVisor'
 
 /**
  * O que o visor e a conta passo a passo mostram de um resultado do backend. Os números passam

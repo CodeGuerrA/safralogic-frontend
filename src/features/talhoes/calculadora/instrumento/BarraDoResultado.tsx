@@ -3,7 +3,7 @@ import { formatarDecimal } from '@/lib/formatadores'
 import { cn } from '@/lib/utils'
 import { textoDoQueFalta } from './queFalta'
 import { SalvarNoHistorico, type EstadoDoSalvar } from './SalvarNoHistorico'
-import type { LeituraVisor } from './Visor'
+import type { LeituraVisor } from './tiposDoVisor'
 
 interface BarraDoResultadoProps {
   readonly principal: LeituraVisor | null
