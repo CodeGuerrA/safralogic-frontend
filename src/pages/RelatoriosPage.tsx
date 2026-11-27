@@ -93,9 +93,9 @@ export function RelatoriosPage() {
               type="search"
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
-              placeholder="Buscar por relatório, talhão ou safra"
+              placeholder="Buscar relatório"
               maxLength={TAMANHO_MAXIMO_DA_BUSCA}
-              className="text-corpo rounded-controle h-10 pl-10 max-lg:h-11"
+              className="text-corpo rounded-controle h-10 pl-10 max-lg:h-11 max-lg:text-base"
             />
           </div>
           <div className="sm:ml-auto">

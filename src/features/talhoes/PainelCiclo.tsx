@@ -171,7 +171,8 @@ export function PainelCiclo({
           dados={todas}
           colunas={colunas}
           carregando={ciclos.isPending}
-          placeholderBusca="Buscar pelo nome da safra"
+          placeholderBusca="Buscar safra"
+          rotuloBusca="Buscar pelo nome da safra"
           ferramentas={emAba && acaoVisivel && <BotaoDaSecao acao={acaoVisivel} />}
           linhaAtual={(c) => c.id === safraSelecionada?.id}
           chaveUrl="safra"

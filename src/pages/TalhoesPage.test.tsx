@@ -132,7 +132,7 @@ describe('TalhoesPage', () => {
     expect(screen.queryByText('Órfão')).not.toBeInTheDocument()
     expect(screen.getByText('Mostrando 1 de 2 talhões')).toBeInTheDocument()
 
-    await limparFiltros(userEvent)
+    await limparFiltros(userEvent.setup())
     expect(screen.getByText('Órfão')).toBeInTheDocument()
   })
 

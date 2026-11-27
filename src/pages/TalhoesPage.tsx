@@ -53,8 +53,9 @@ export function TalhoesPage() {
     abrirExclusao,
     aoMudarExclusaoAberta,
   } = useCrudDialogs<Talhao>()
-  const { excluindo, erroExclusao, confirmarExclusao } = useExclusaoDeTalhao(itemExclusao, () =>
-    aoMudarExclusaoAberta(false),
+  const { excluindo, erroExclusao, confirmarExclusao } = useExclusaoDeTalhao(
+    itemExclusao,
+    () => aoMudarExclusaoAberta(false),
   )
 
   /*
@@ -225,7 +226,8 @@ export function TalhoesPage() {
               acao={{ rotulo: 'Cadastrar talhão', aoClicar: abrirCriar, principal: true }}
             />
           }
-          placeholderBusca="Buscar por talhão, fazenda ou cultura"
+          placeholderBusca="Buscar talhão"
+          rotuloBusca="Buscar por talhão, fazenda ou cultura"
           filtros={filtros}
           ordenacoes={ORDENACOES}
           substantivo={{ singular: 'talhão', plural: 'talhões' }}

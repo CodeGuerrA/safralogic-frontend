@@ -134,15 +134,17 @@ export function ProdutoresPage() {
       {
         accessorKey: 'email',
         header: 'E-mail',
-        meta: { celular: 'oculta' },
+        // Sai abaixo de 1280 px (como o produtor na lista de talhões): a tabela não cabe na caixa e a última coluna ficava cortada.
+        meta: { celular: 'oculta', aPartirDe: 'xl' },
         cell: ({ row }) =>
           row.original.email ? (
             <a
               href={`mailto:${row.original.email}`}
-              className="text-primary hover:text-primary-hover inline-flex items-center gap-1.5 transition-colors"
+              title={row.original.email}
+              className="text-primary hover:text-primary-hover inline-flex max-w-48 items-center gap-1.5 transition-colors"
             >
-              <Mail className="size-3.5" aria-hidden />
-              {row.original.email}
+              <Mail className="size-3.5 shrink-0" aria-hidden />
+              <span className="truncate">{row.original.email}</span>
             </a>
           ) : (
             <span className="text-muted-foreground">Sem e-mail</span>
@@ -239,7 +241,8 @@ export function ProdutoresPage() {
               }}
             />
           }
-          placeholderBusca="Buscar por nome, telefone ou e-mail"
+          placeholderBusca="Buscar produtor"
+          rotuloBusca="Buscar por nome, telefone ou e-mail"
           recuoCelular
           hrefLinha={(produtor) => `/produtores/${produtor.id}`}
           acoes={(produtor) => (

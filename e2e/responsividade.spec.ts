@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { esperarTelaPronta, fotografar, inspecionar } from './inspecao'
+import { auditarLayout } from './support/layout'
 import { prepararSessao } from './sessao'
 import { PENDENTES, TELAS } from './telas'
 
@@ -24,10 +25,18 @@ for (const tela of TELAS) {
       contentType: 'application/json',
     })
 
+    // Régua de alinhamento: altura única por faixa, ações iguais, recuo da caixa (e2e/support/layout.ts).
+    const layout = await auditarLayout(page)
+    await info.attach('layout', {
+      body: JSON.stringify(layout),
+      contentType: 'application/json',
+    })
+
     const print = info.outputPath(`${tela.nome}-${largura}.jpg`)
     await fotografar(page, print)
     await info.attach('print', { path: print, contentType: 'image/jpeg' })
 
     expect(resultado.problemas).toEqual([])
+    expect(layout, 'alinhamento (e2e/support/layout.ts)').toEqual([])
   })
 }
