@@ -46,8 +46,14 @@ describe('eventos de proposta e de escolhas', () => {
         resumo: ['Operação: Pulverização', 'Nova data: 20/11/2026'],
         link: '/talhoes/7',
         venceEm: '2026-11-16T15:10:00Z',
+        entradaExigida: null,
       },
     })
+  })
+
+  it('proposta que pede o documento marca o campo do cartão', async () => {
+    const [evento] = await eventosDe([JSON.stringify({ ...PROPOSTA, type: 'CREATE', requiredInput: 'DOCUMENT' })])
+    expect(evento).toMatchObject({ tipo: 'acao_pendente', acao: { tipo: 'criar', entradaExigida: 'documento' } })
   })
 
   it('descarta proposta de tipo fora da lista fechada (apagar não existe)', async () => {
@@ -97,6 +103,15 @@ describe('decidirAcao', () => {
         headers: { 'Content-Type': 'application/json' },
       }))
   }
+
+  it('Confirmar com documento manda só o documento no corpo', async () => {
+    const fetchMock = responderJson(200, { status: 'SAVED', message: 'Produtor cadastrado.' })
+
+    await decidirAcao('a1', 'confirmar', '529.982.247-25')
+
+    const [, init] = fetchMock.mock.calls[0] ?? []
+    expect(JSON.parse(String(init?.body))).toEqual({ document: '529.982.247-25' })
+  })
 
   it('manda só o id no caminho, sem corpo com tipo ou dados', async () => {
     const fetchMock = responderJson(200, {

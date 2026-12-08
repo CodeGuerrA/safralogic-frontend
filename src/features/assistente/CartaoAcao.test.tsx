@@ -16,6 +16,7 @@ function acao(parcial: Partial<AcaoNaMensagem> = {}): AcaoNaMensagem {
     resumo: ['Fazenda: Esperança', 'Cidade: Sorriso → Sinop'],
     link: null,
     venceEm: FUTURO,
+    entradaExigida: null,
     situacao: 'aguardando',
     mensagem: null,
     linkSalvo: null,
@@ -91,6 +92,24 @@ describe('CartaoAcao', () => {
     const { decidir } = desenhar(mensagem({ acao: acao() }))
     await userEvent.click(screen.getByRole('button', { name: 'Descartar' }))
     expect(decidir).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1' }), 'cancelar')
+  })
+
+  it('cadastro que pede documento: Confirmar só liga com o CPF completo e manda o número', async () => {
+    const { decidir } = desenhar(mensagem({ acao: acao({ tipo: 'criar', entradaExigida: 'documento' }) }))
+    const confirmar = screen.getByRole('button', { name: 'Confirmar' })
+    expect(confirmar).toBeDisabled()
+    expect(screen.getByText('Vai direto ao sistema, sem passar pelo assistente.')).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('CPF ou CNPJ'), '529.982.247-2')
+    expect(confirmar).toBeDisabled()
+    await userEvent.type(screen.getByLabelText('CPF ou CNPJ'), '5')
+    expect(confirmar).toBeEnabled()
+    await userEvent.click(confirmar)
+    expect(decidir).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1' }), 'confirmar', '529.982.247-25')
+  })
+
+  it('proposta que não pede documento não mostra o campo', () => {
+    desenhar(mensagem({ acao: acao() }))
+    expect(screen.queryByLabelText('CPF ou CNPJ')).not.toBeInTheDocument()
   })
 
   it('enviando: os dois botões ficam desligados', () => {

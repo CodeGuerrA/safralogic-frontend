@@ -15,6 +15,8 @@ import {
 import type { DecisaoAcao, TipoAcao } from '@/api/assistente'
 import { Button } from '@/components/ui/button'
 import { buttonVariants } from '@/components/ui/button-variants'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { useAcoesAssistente } from './useAcoesAssistente'
 import { horaDeVencimento, interpretarLinhaResumo, TITULO_ACAO } from './resumoAcao'
@@ -72,6 +74,11 @@ interface CartaoAcaoProps {
 export function CartaoAcao({ acao }: CartaoAcaoProps) {
   const { decidir } = useAcoesAssistente()
   const [decisao, setDecisao] = useState<DecisaoAcao>('confirmar')
+  // O CPF/CNPJ é digitado aqui e vai direto ao servidor no Confirmar: não passa pelo modelo nem fica no histórico.
+  const [documento, setDocumento] = useState('')
+  const exigeDocumento = acao.entradaExigida === 'documento'
+  const digitosDocumento = documento.replace(/\D/g, '').length
+  const documentoCompleto = digitosDocumento === 11 || digitosDocumento === 14
   const vencidoPeloRelogio = useVencimento(acao.venceEm, acao.situacao === 'aguardando')
   const situacao: SituacaoAcao =
     acao.situacao === 'aguardando' && vencidoPeloRelogio ? 'vencida' : acao.situacao
@@ -94,8 +101,10 @@ export function CartaoAcao({ acao }: CartaoAcaoProps) {
 
   function decidirAcao(nova: DecisaoAcao) {
     setDecisao(nova)
-    void decidir(acao, nova)
+    void (nova === 'confirmar' && exigeDocumento ? decidir(acao, nova, documento) : decidir(acao, nova))
   }
+
+  const idDocumento = `cartao-acao-documento-${acao.id}`
 
   return (
     <section
@@ -158,12 +167,34 @@ export function CartaoAcao({ acao }: CartaoAcaoProps) {
             </p>
           )}
 
+          {aguardando && exigeDocumento && (
+            <div className="space-y-1">
+              <Label htmlFor={idDocumento}>CPF ou CNPJ</Label>
+              <Input
+                id={idDocumento}
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={18}
+                value={documento}
+                disabled={enviando}
+                aria-describedby={`${idDocumento}-dica`}
+                onChange={(evento) => setDocumento(evento.target.value)}
+                onKeyDown={(evento) => {
+                  if (evento.key === 'Enter' && documentoCompleto && !enviando) decidirAcao('confirmar')
+                }}
+              />
+              <p id={`${idDocumento}-dica`} className="text-muted-foreground text-legenda">
+                Vai direto ao sistema, sem passar pelo assistente.
+              </p>
+            </div>
+          )}
+
           {aguardando && (
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 size="sm"
                 loading={enviando && decisao === 'confirmar'}
-                disabled={enviando}
+                disabled={enviando || (exigeDocumento && !documentoCompleto)}
                 onClick={() => decidirAcao('confirmar')}
               >
                 {comErro ? 'Tentar de novo' : 'Confirmar'}

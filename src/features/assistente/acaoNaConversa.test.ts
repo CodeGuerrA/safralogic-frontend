@@ -5,7 +5,7 @@ import { carregarHistorico, salvarHistorico } from './historico'
 import type { EstadoConversa, MensagemChat } from './tipos'
 
 function proposta(id: string, venceEm = '2026-11-16T15:10:00Z'): AcaoPendente {
-  return { id, tipo: 'editar', resumo: ['Nome: Fazenda Boa Vista'], link: null, venceEm }
+  return { id, tipo: 'editar', resumo: ['Nome: Fazenda Boa Vista'], link: null, venceEm, entradaExigida: null }
 }
 
 function resposta(id: string): MensagemChat {

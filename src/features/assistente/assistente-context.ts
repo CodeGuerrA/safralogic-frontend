@@ -24,7 +24,7 @@ export interface AssistenteAcoes {
   descartarTarefa: () => void
   cancelar: () => void
   /** Confirmar, Descartar ou Desfazer a proposta do cartão. */
-  decidir: (acao: AcaoNaMensagem, decisao: DecisaoAcao) => Promise<void>
+  decidir: (acao: AcaoNaMensagem, decisao: DecisaoAcao, documento?: string) => Promise<void>
   abrir: () => void
   fechar: () => void
   limpar: () => void
