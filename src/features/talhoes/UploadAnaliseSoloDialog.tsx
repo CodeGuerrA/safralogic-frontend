@@ -129,6 +129,16 @@ export function UploadAnaliseSoloDialog({
             vazio: 'Escolha o PDF do laudo',
           },
           {
+            rotulo: 'Quem lê',
+            valor: 'A IA da Anthropic, nos Estados Unidos, que apaga o arquivo em até 30 dias.',
+            vazio: '',
+          },
+          {
+            rotulo: 'Dados pessoais',
+            valor: 'No laudo digital, nome, documento, e-mail e telefone são cobertos antes do envio.',
+            vazio: '',
+          },
+          {
             rotulo: 'Depois de enviar',
             valor: 'O laudo entra na análise de solo do talhão.',
             vazio: '',

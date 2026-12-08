@@ -9,6 +9,7 @@ const acao: AcaoNaMensagem = {
   resumo: [],
   link: null,
   venceEm: '2099-01-01T00:00:00Z',
+  entradaExigida: null,
   situacao: 'enviando',
   mensagem: null,
   linkSalvo: '/fazendas/12',

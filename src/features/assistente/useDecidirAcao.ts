@@ -11,12 +11,12 @@ import type { AcaoNaMensagem } from './tipos'
  */
 export function useDecidirAcao(dispatch: Dispatch<AcaoConversa>) {
   return useCallback(
-    async (acao: AcaoNaMensagem, decisao: DecisaoAcao) => {
+    async (acao: AcaoNaMensagem, decisao: DecisaoAcao, documento?: string) => {
       const idEnviado = decisao === 'desfazer' ? acao.idDesfazer : acao.id
       if (!idEnviado) return
       dispatch({ tipo: 'ATUALIZAR_ACAO', idAcao: acao.id, mudanca: { situacao: 'enviando', mensagem: null } })
       try {
-        const resposta = await decidirAcao(idEnviado, decisao)
+        const resposta = await decidirAcao(idEnviado, decisao, documento)
         dispatch({ tipo: 'ATUALIZAR_ACAO', idAcao: acao.id, mudanca: desfechoDaDecisao(acao, decisao, resposta) })
       } catch (error) {
         // Rede ou 5xx: a proposta pode seguir valendo, então volta a esperar o clique com o motivo à vista.

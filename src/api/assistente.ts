@@ -16,6 +16,11 @@ export interface AcaoPendente {
   link: string | null
   /** Instante ISO em que o backend descarta a proposta (10 minutos). */
   venceEm: string
+  /**
+   * O que a pessoa precisa digitar no próprio cartão antes do Confirmar.
+   * O CPF/CNPJ vai direto ao servidor, sem passar pelo modelo (LGPD).
+   */
+  entradaExigida: 'documento' | null
 }
 
 export interface Escolha {
@@ -103,7 +108,7 @@ const MAPA_TIPO_ACAO: Record<string, TipoAcao> = {
  * também some — o cliente nunca mostra Confirmar para algo que não conhece.
  */
 function interpretarAcaoPendente(obj: Record<string, unknown>): AcaoPendente | null {
-  const { id, type, summary, link, expiresAt } = obj
+  const { id, type, summary, link, expiresAt, requiredInput } = obj
   const tipo = typeof type === 'string' ? MAPA_TIPO_ACAO[type] : undefined
   if (typeof id !== 'string' || !id || !tipo) return null
   if (!Array.isArray(summary) || !summary.every((l) => typeof l === 'string')) return null
@@ -114,6 +119,7 @@ function interpretarAcaoPendente(obj: Record<string, unknown>): AcaoPendente | n
     resumo: summary as string[],
     link: linkInterno(link),
     venceEm: expiresAt,
+    entradaExigida: requiredInput === 'DOCUMENT' ? 'documento' : null,
   }
 }
 
@@ -331,10 +337,17 @@ const MAPA_SITUACAO: Record<ActionOutcomeResponse['status'], SituacaoResposta> =
  * vencida, já usada e de outra pessoa — o backend responde igual de
  * propósito, e a tela diz o mesmo nos três casos.
  */
-export async function decidirAcao(id: string, decisao: DecisaoAcao): Promise<RespostaAcao> {
+export async function decidirAcao(
+  id: string,
+  decisao: DecisaoAcao,
+  documento?: string,
+): Promise<RespostaAcao> {
   try {
+    // O documento só vai no Confirmar da proposta que pediu; nunca entra no texto do chat.
+    const corpo = decisao === 'confirmar' && documento ? { document: documento } : undefined
     const resposta = await api.post<ActionOutcomeResponse>(
       `/ai/actions/${encodeURIComponent(id)}/${CAMINHO_DECISAO[decisao]}`,
+      corpo,
     )
     return {
       situacao: MAPA_SITUACAO[resposta.status] ?? 'falhou',
