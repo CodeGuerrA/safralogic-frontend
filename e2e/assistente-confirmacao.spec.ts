@@ -108,7 +108,7 @@ async function interceptarApi(page: Page, cenario: Cenario) {
         cancel: { status: 'CANCELLED', message: 'Pedido cancelado.' },
         undo: cenario.desfazerFalha
           ? { status: 'FAILED', message: 'O registro mudou depois da alteração; o desfazer foi cancelado.' }
-          : { status: 'UNDONE', message: 'Alteração desfeita.' },
+          : { status: 'UNDONE', message: 'Fazenda Esperança voltou aos dados anteriores.', link: '/fazendas/12' },
       }[acao!]
       return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json' }, json })
     }
@@ -219,7 +219,24 @@ test('proposta: aguardando, confirma, abre e desfaz, sem estouro e com alvos de 
 
   await cartao.getByRole('button', { name: 'Desfazer' }).click()
   await expect(cartao.getByText('Desfeito', { exact: true })).toBeVisible()
+  await expect(
+    cartao.getByText('A alteração foi desfeita. Fazenda Esperança voltou aos dados anteriores.', { exact: true }),
+  ).toBeVisible()
   expect(cenario.decisoes).toEqual(['confirm:acao-1', 'undo:undo-1'])
+  await semEstouro(page)
+  await foto(page, 'cartao-desfeito', largura)
+})
+
+test('Abrir leva à tela do registro e fecha a janela, que cobria a tela', async ({ page }, info) => {
+  const cenario: Cenario = { decisoes: [], mensagens: [] }
+  await interceptarApi(page, cenario)
+  await abrirAssistente(page, info.project.use.viewport!.width)
+  await enviar(page, 'editar a fazenda Esperança')
+  const cartao = page.getByRole('region', { name: 'Alteração de cadastro' })
+  await cartao.getByRole('button', { name: 'Confirmar' }).click()
+  await cartao.getByRole('link', { name: 'Abrir' }).click()
+  await expect(page).toHaveURL(/\/fazendas\/12$/)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
 for (const movimento of ['reduce', 'no-preference'] as const) {
@@ -347,7 +364,8 @@ test('desfazer que o servidor recusa mantém Salvo, mostra o motivo e tira o bot
   const cartao = page.getByRole('region', { name: 'Alteração de cadastro' })
   await cartao.getByRole('button', { name: 'Confirmar' }).click()
   await cartao.getByRole('button', { name: 'Desfazer' }).click()
-  await expect(cartao.getByText('O registro mudou depois da alteração; o desfazer foi cancelado.')).toBeVisible()
+  await expect(cartao.getByRole('alert')).toHaveText('O registro mudou depois da alteração; o desfazer foi cancelado.')
+  await expect(cartao.getByText('Fazenda atualizada.')).toBeVisible()
   await expect(cartao.getByText('Salvo', { exact: true })).toBeVisible()
   await expect(cartao.getByRole('button', { name: 'Desfazer' })).toHaveCount(0)
   await expect(cartao.getByRole('link', { name: 'Abrir' })).toBeVisible()
