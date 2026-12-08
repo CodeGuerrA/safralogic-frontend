@@ -7,6 +7,7 @@ import {
   retomarTarefa as retomarTarefaNoServidor,
   type TarefaEmEspera,
 } from './data/assistente'
+import { escolhaPeloNumero } from './escolhaPeloNumero'
 import { gerarId, mensagemVazia } from './novaMensagem'
 import type { MensagemChat } from './tipos'
 import { useTransmitirResposta, type AbrirFluxo } from './useTransmitirResposta'
@@ -20,8 +21,15 @@ export function useEnvioDoAssistente(mensagens: MensagemChat[], dispatch: Dispat
     tarefaNaTelaRef.current = mensagens.find((m) => m.tarefaEmEspera)?.tarefaEmEspera ?? null
   }, [mensagens])
 
+  /* As mensagens da tela, para o número digitado achar a opção da caixa aberta sem recriar o enviar. */
+  const mensagensRef = useRef(mensagens)
+  useEffect(() => {
+    mensagensRef.current = mensagens
+  }, [mensagens])
+
   const enviar = useCallback(
-    (texto: string, anexo?: AnexoPendente) => {
+    (digitado: string, anexo?: AnexoPendente) => {
+      const texto = (anexo ? null : escolhaPeloNumero(mensagensRef.current, digitado)) ?? digitado
       dispatch({ tipo: 'ENVIAR_USUARIO', mensagem: mensagemVazia(gerarId(), 'usuario', texto, anexo ?? null) })
       transmitir((signal) =>
         enviarMensagemAssistente(
