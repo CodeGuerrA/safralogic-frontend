@@ -1,7 +1,8 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { useContext } from 'react'
+import { useContext, type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { EventoAssistente, TarefaEmEspera } from '@/api/assistente'
+import type { AcaoPendente, EventoAssistente, TarefaEmEspera } from '@/api/assistente'
 import { ApiError } from '@/api/client'
 import { AssistenteProvider } from './AssistenteProvider'
 import { AssistenteAcoesContext, AssistenteEstadoContext } from './assistente-context'
@@ -31,15 +32,23 @@ async function* fluxoQueFalha(erro: Error): AsyncGenerator<EventoAssistente> {
 }
 
 function montar() {
+  const queryClient = new QueryClient()
   const { result } = renderHook(
     () => ({
       acoes: useContext(AssistenteAcoesContext)!,
       estado: useContext(AssistenteEstadoContext)!,
     }),
-    { wrapper: AssistenteProvider },
+    {
+      wrapper: ({ children }: { readonly children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>
+          <AssistenteProvider>{children}</AssistenteProvider>
+        </QueryClientProvider>
+      ),
+    },
   )
   // Getters, não cópia: cada leitura vê o estado e as ações do render mais recente.
   return {
+    queryClient,
     get acoes() {
       return result.current.acoes
     },
@@ -200,3 +209,91 @@ describe('AssistenteProvider: tarefa em espera', () => {
   })
 })
 
+
+describe('AssistenteProvider: decidir a ação do cartão', () => {
+  const PROPOSTA: AcaoPendente = {
+    id: 'a1',
+    tipo: 'reagendar',
+    resumo: ['Operação: Plantio no talhão T1', 'De: 13/11/2026 às 07:00', 'Para: 09/12/2026 às 14:00'],
+    link: '/talhoes/7?aba=operacoes',
+    venceEm: '2099-01-01T00:00:00Z',
+    entradaExigida: null,
+  }
+  const SALVA = {
+    situacao: 'salva',
+    mensagem: 'Operação reagendada para 09/12/2026 às 14:00.',
+    link: '/talhoes/7?aba=operacoes',
+    idDesfazer: 'u1',
+  }
+  const cartao = (c: ReturnType<typeof montar>) => c.estado.mensagens.find((m) => m.acao)?.acao ?? null
+
+  async function comCartaoSalvo() {
+    api.enviarMensagemAssistente.mockReturnValueOnce(fluxo({ tipo: 'acao_pendente', acao: PROPOSTA }))
+    const c = montar()
+    const invalidar = vi.spyOn(c.queryClient, 'invalidateQueries')
+    act(() => c.acoes.enviar('remarca o plantio'))
+    await waitFor(() => expect(cartao(c)?.situacao).toBe('aguardando'))
+    api.decidirAcao.mockResolvedValueOnce(SALVA)
+    await act(() => c.acoes.decidir(cartao(c)!, 'confirmar'))
+    return { c, invalidar }
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+  })
+
+  it('confirmar salvo invalida as telas em cache, para o Abrir mostrar o registro já mudado', async () => {
+    const { c, invalidar } = await comCartaoSalvo()
+    expect(cartao(c)).toMatchObject({ situacao: 'salva', idDesfazer: 'u1' })
+    expect(invalidar).toHaveBeenCalledTimes(1)
+  })
+
+  it('desfazer que deu certo vira Desfeito com a frase do servidor e invalida as telas de novo', async () => {
+    const { c, invalidar } = await comCartaoSalvo()
+    api.decidirAcao.mockResolvedValueOnce({
+      situacao: 'desfeita',
+      mensagem: 'Operação voltou para 13/11/2026 às 07:00.',
+      link: '/talhoes/7?aba=operacoes',
+      idDesfazer: null,
+    })
+    await act(() => c.acoes.decidir(cartao(c)!, 'desfazer'))
+    expect(api.decidirAcao).toHaveBeenLastCalledWith('u1', 'desfazer', undefined)
+    expect(cartao(c)).toMatchObject({
+      situacao: 'desfeita',
+      mensagem: 'Operação voltou para 13/11/2026 às 07:00.',
+      falhaDesfazer: null,
+    })
+    expect(invalidar).toHaveBeenCalledTimes(2)
+  })
+
+  it('desfazer recusado mantém a frase do salvo, guarda o motivo e não invalida nada', async () => {
+    const { c, invalidar } = await comCartaoSalvo()
+    api.decidirAcao.mockResolvedValueOnce({
+      situacao: 'falhou',
+      mensagem: 'O registro mudou depois da alteração; o desfazer foi cancelado.',
+      link: null,
+      idDesfazer: null,
+    })
+    await act(() => c.acoes.decidir(cartao(c)!, 'desfazer'))
+    expect(cartao(c)).toMatchObject({
+      situacao: 'salva',
+      mensagem: 'Operação reagendada para 09/12/2026 às 14:00.',
+      falhaDesfazer: 'O registro mudou depois da alteração; o desfazer foi cancelado.',
+      idDesfazer: null,
+    })
+    expect(invalidar).toHaveBeenCalledTimes(1)
+  })
+
+  it('desfazer sem conexão mostra uma frase fixa, nunca o texto cru do erro, e deixa tentar de novo', async () => {
+    const { c } = await comCartaoSalvo()
+    api.decidirAcao.mockRejectedValueOnce(new ApiError('Internal Server Error', 500))
+    await act(() => c.acoes.decidir(cartao(c)!, 'desfazer'))
+    expect(cartao(c)).toMatchObject({
+      situacao: 'salva',
+      mensagem: 'Operação reagendada para 09/12/2026 às 14:00.',
+      falhaDesfazer: 'Não foi possível desfazer agora. Verifique sua conexão e tente de novo.',
+      idDesfazer: 'u1',
+    })
+  })
+})

@@ -53,6 +53,21 @@ const TEXTO_PADRAO: Partial<Record<SituacaoAcao, string>> = {
   falhou: 'Não foi possível salvar.',
 }
 
+/** Abre a frase do Desfeito; a do servidor vem depois e diz para onde o registro voltou. */
+const FRASE_DESFEITA: Record<TipoAcao, string> = {
+  criar: 'O cadastro foi desfeito.',
+  editar: 'A alteração foi desfeita.',
+  agendar: 'O agendamento foi desfeito.',
+  reagendar: 'A remarcação foi desfeita.',
+}
+
+function textoDoRodape(acao: AcaoNaMensagem, situacao: SituacaoAcao, inativa: boolean): string | null {
+  if (situacao === 'desfeita') return [FRASE_DESFEITA[acao.tipo], acao.mensagem].filter(Boolean).join(' ')
+  // Descartado já diz tudo no selo; a frase do servidor só repetiria.
+  if (situacao === 'cancelada') return TEXTO_PADRAO.cancelada ?? null
+  return acao.mensagem ?? (inativa ? (TEXTO_PADRAO[situacao] ?? null) : null)
+}
+
 /** Vira "vencida" na tela assim que passa o prazo, sem esperar o 404 do servidor. */
 function useVencimento(venceEm: string, ativo: boolean): boolean {
   const alvo = Date.parse(venceEm)
@@ -72,7 +87,7 @@ interface CartaoAcaoProps {
 }
 
 export function CartaoAcao({ acao }: CartaoAcaoProps) {
-  const { decidir } = useAcoesAssistente()
+  const { decidir, fechar } = useAcoesAssistente()
   const [decisao, setDecisao] = useState<DecisaoAcao>('confirmar')
   // O CPF/CNPJ é digitado aqui e vai direto ao servidor no Confirmar: não passa pelo modelo nem fica no histórico.
   const [documento, setDocumento] = useState('')
@@ -94,10 +109,10 @@ export function CartaoAcao({ acao }: CartaoAcaoProps) {
   const IconeTipo = ICONE_TIPO[acao.tipo]
   const linhas = acao.resumo.map(interpretarLinhaResumo)
   const vence = horaDeVencimento(acao.venceEm)
-  // Descartado e Desfeito já dizem tudo no selo; a frase do servidor só repetiria.
-  const repetida = situacao === 'cancelada' || situacao === 'desfeita'
-  const mensagem = repetida ? (TEXTO_PADRAO[situacao] ?? null) : (acao.mensagem ?? (inativa ? TEXTO_PADRAO[situacao] : null))
+  const mensagem = textoDoRodape(acao, situacao, inativa)
   const comErro = situacao === 'aguardando' && !!acao.mensagem
+  // O resultado que a pessoa acabou de pedir não sai apagado como os demais encerrados.
+  const apagada = inativa && situacao !== 'falhou' && situacao !== 'desfeita'
 
   function decidirAcao(nova: DecisaoAcao) {
     setDecisao(nova)
@@ -160,10 +175,18 @@ export function CartaoAcao({ acao }: CartaoAcaoProps) {
               className={cn(
                 'text-sm [overflow-wrap:anywhere]',
                 comErro || situacao === 'falhou' ? 'text-destructive-strong' : 'text-foreground',
-                inativa && situacao !== 'falhou' && 'text-muted-foreground',
+                apagada && 'text-muted-foreground',
               )}
             >
               {mensagem}
+            </p>
+          )}
+
+          {salva && acao.falhaDesfazer && (
+            // O ícone separa o erro da frase do salvo logo acima, além da cor.
+            <p role="alert" className="text-destructive-strong flex items-start gap-1.5 text-sm [overflow-wrap:anywhere]">
+              <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span>{acao.falhaDesfazer}</span>
             </p>
           )}
 
@@ -219,7 +242,9 @@ export function CartaoAcao({ acao }: CartaoAcaoProps) {
           {salva && (
             <div className="flex flex-wrap items-center gap-2">
               {acao.linkSalvo && (
-                <Link to={acao.linkSalvo} className={buttonVariants({ size: 'sm' })}>
+                // A janela fica por cima da tela de destino (no celular, quase inteira): sem fechar,
+                // a navegação acontecia por trás e o clique parecia não fazer nada. A conversa continua.
+                <Link to={acao.linkSalvo} onClick={fechar} className={buttonVariants({ size: 'sm' })}>
                   Abrir
                 </Link>
               )}

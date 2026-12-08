@@ -21,7 +21,7 @@ export type AcaoConversa =
   | {
       tipo: 'ATUALIZAR_ACAO'
       idAcao: string
-      mudanca: Partial<Pick<AcaoNaMensagem, 'situacao' | 'mensagem' | 'linkSalvo' | 'idDesfazer'>>
+      mudanca: Partial<Pick<AcaoNaMensagem, 'situacao' | 'mensagem' | 'linkSalvo' | 'idDesfazer' | 'falhaDesfazer'>>
     }
   | { tipo: 'FINALIZAR'; id: string }
   | { tipo: 'INTERROMPER'; id: string }
