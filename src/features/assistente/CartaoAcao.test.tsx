@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AssistenteAcoesContext, AssistenteEstadoContext } from './assistente-context'
 import { BalaoMensagem } from './BalaoMensagem'
@@ -39,11 +39,19 @@ function mensagem(extra: Partial<MensagemChat>): MensagemChat {
   }
 }
 
+/** Mostra o endereço atual, para o teste ver que o Abrir navegou. */
+function Endereco() {
+  const local = useLocation()
+  return <output aria-label="Endereço atual">{local.pathname + local.search}</output>
+}
+
 function desenhar(msg: MensagemChat, ultima = true) {
   const decidir = vi.fn().mockResolvedValue(undefined)
   const enviar = vi.fn()
+  const fechar = vi.fn()
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <Endereco />
       <AssistenteEstadoContext.Provider value={ESTADO_INICIAL_CONVERSA}>
         <AssistenteAcoesContext.Provider
           value={{
@@ -53,7 +61,7 @@ function desenhar(msg: MensagemChat, ultima = true) {
             cancelar: vi.fn(),
             decidir,
             abrir: vi.fn(),
-            fechar: vi.fn(),
+            fechar,
             limpar: vi.fn(),
           }}
         >
@@ -62,8 +70,10 @@ function desenhar(msg: MensagemChat, ultima = true) {
       </AssistenteEstadoContext.Provider>
     </MemoryRouter>,
   )
-  return { decidir, enviar }
+  return { decidir, enviar, fechar }
 }
+
+const REMARCACAO = ['Operação: Plantio no talhão T1', 'De: 13/11/2026 às 07:00', 'Para: 09/12/2026 às 14:00']
 
 describe('CartaoAcao', () => {
   afterEach(() => vi.useRealTimers())
@@ -128,6 +138,84 @@ describe('CartaoAcao', () => {
     expect(screen.queryByRole('button', { name: 'Confirmar' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Desfazer' }))
     expect(decidir).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1' }), 'desfazer')
+  })
+
+  it('Abrir leva à tela do registro e fecha a janela do assistente, que cobria a tela', async () => {
+    const { fechar } = desenhar(
+      mensagem({
+        acao: acao({
+          tipo: 'reagendar',
+          resumo: REMARCACAO,
+          situacao: 'salva',
+          mensagem: 'Operação reagendada para 09/12/2026 às 14:00.',
+          linkSalvo: '/talhoes/7?aba=operacoes',
+          idDesfazer: 'u1',
+        }),
+      }),
+    )
+    expect(screen.getByRole('status', { name: 'Endereço atual' })).toHaveTextContent('/dashboard')
+    await userEvent.click(screen.getByRole('link', { name: 'Abrir' }))
+    expect(screen.getByRole('status', { name: 'Endereço atual' })).toHaveTextContent('/talhoes/7?aba=operacoes')
+    expect(fechar).toHaveBeenCalledTimes(1)
+  })
+
+  it('remarcação desfeita: diz Desfeito e o que voltou, com a frase do servidor', () => {
+    desenhar(
+      mensagem({
+        acao: acao({
+          tipo: 'reagendar',
+          resumo: REMARCACAO,
+          situacao: 'desfeita',
+          mensagem: 'Operação voltou para 13/11/2026 às 07:00.',
+          linkSalvo: '/talhoes/7?aba=operacoes',
+        }),
+      }),
+    )
+    expect(screen.getByText('Desfeito')).toBeInTheDocument()
+    expect(screen.getByText('A remarcação foi desfeita. Operação voltou para 13/11/2026 às 07:00.')).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('desfeita sem frase do servidor (histórico antigo) ainda diz o que aconteceu', () => {
+    desenhar(mensagem({ acao: acao({ situacao: 'desfeita', mensagem: null }) }))
+    expect(screen.getByText('A alteração foi desfeita.')).toBeInTheDocument()
+  })
+
+  it('desfazer recusado: continua Salvo, mantém a frase do salvo e mostra o motivo como erro, sem o botão', () => {
+    desenhar(
+      mensagem({
+        acao: acao({
+          tipo: 'reagendar',
+          resumo: REMARCACAO,
+          situacao: 'salva',
+          mensagem: 'Operação reagendada para 09/12/2026 às 14:00.',
+          linkSalvo: '/talhoes/7?aba=operacoes',
+          idDesfazer: null,
+          falhaDesfazer: 'O registro mudou depois da alteração; o desfazer foi cancelado.',
+        }),
+      }),
+    )
+    expect(screen.getByText('Salvo')).toBeInTheDocument()
+    expect(screen.getByText('Operação reagendada para 09/12/2026 às 14:00.')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('O registro mudou depois da alteração; o desfazer foi cancelado.')
+    expect(screen.queryByRole('button', { name: 'Desfazer' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Abrir' })).toBeInTheDocument()
+  })
+
+  it('desfazer sem conexão: mostra o erro e deixa tentar de novo', () => {
+    desenhar(
+      mensagem({
+        acao: acao({
+          situacao: 'salva',
+          mensagem: 'Fazenda atualizada.',
+          idDesfazer: 'u1',
+          falhaDesfazer: 'Não foi possível desfazer agora. Verifique sua conexão e tente de novo.',
+        }),
+      }),
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível desfazer agora.')
+    expect(screen.getByRole('button', { name: 'Desfazer' })).toBeEnabled()
   })
 
   it('salva sem idDesfazer não oferece Desfazer', () => {

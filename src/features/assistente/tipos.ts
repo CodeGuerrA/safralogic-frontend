@@ -28,6 +28,11 @@ export interface AcaoNaMensagem extends AcaoPendente {
   /** Para onde o "Abrir" leva depois de salvo. */
   linkSalvo: string | null
   idDesfazer: string | null
+  /**
+   * Por que o desfazer não aconteceu. Fica à parte de `mensagem` porque o registro
+   * continua salvo e a frase do salvo segue valendo. Opcional: o histórico antigo não tem.
+   */
+  falhaDesfazer?: string | null
 }
 
 export interface AnexoMensagem {
